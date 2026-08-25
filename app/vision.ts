@@ -24,7 +24,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-08-24-r3';
+export const MODEL_ASSET_VERSION = '2026-08-25-r4';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;

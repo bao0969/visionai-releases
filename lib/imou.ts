@@ -60,14 +60,26 @@ async function getToken() {
 export async function getImouLiveUrl() {
   const { deviceId } = config();
   const token = await getToken();
-  await callImou<Record<string, never>>(
-    'bindDeviceLive',
-    { token, deviceId, channelId: '0', streamId: 1, liveMode: 'proxy' },
-    false,
+  const liveParams = { token, deviceId, channelId: '0' };
+  const findStream = (data: LiveData) => (
+    data.streams?.find((item) => item.streamId === 1 && item.hls?.startsWith('https://'))
+    || data.streams?.find((item) => item.hls?.startsWith('https://'))
   );
-  const data = await callImou<LiveData>('getLiveStreamInfo', { token, deviceId, channelId: '0' });
-  const stream = data.streams?.find((item) => item.streamId === 1 && item.hls?.startsWith('https://'))
-    || data.streams?.find((item) => item.hls?.startsWith('https://'));
+
+  try {
+    await callImou<Record<string, never>>(
+      'bindDeviceLive',
+      { ...liveParams, streamId: 1, liveMode: 'proxy' },
+      false,
+    );
+  } catch (error) {
+    // Reuse an existing cloud-live stream. Imou reports this valid state as an
+    // API error when bindDeviceLive is called more than once.
+    if (!(error instanceof Error) || !/video live exists/i.test(error.message)) throw error;
+  }
+
+  const data = await callImou<LiveData>('getLiveStreamInfo', liveParams);
+  const stream = findStream(data);
   if (!stream?.hls) throw new Error('Không lấy được đường dẫn xem trực tiếp từ Imou Cloud.');
   return stream.hls;
 }

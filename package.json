@@ -1,0 +1,44 @@
+{
+  "name": "visionai",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vinext dev",
+    "build": "vinext build",
+    "build:vercel": "next build",
+    "build:local-ui": "node scripts/build_local_ui.mjs",
+    "start": "vinext start",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "test:web": "node --experimental-strip-types --test app/behavior.test.ts app/spatial-events.test.ts app/trusted-client-address.test.ts app/vision.test.ts app/wifi-sensing.test.ts"
+  },
+  "dependencies": {
+    "next": "^16.3.2",
+    "onnxruntime-web": "^1.27.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.53.1",
+    "@cloudflare/workers-types": "^5.20260822.1",
+    "@openai/sites-vite-plugin": "^0.1.0 || ^0.2.0",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "^6.1.0",
+    "@vitejs/plugin-rsc": "^0.5.34",
+    "chart.js": "4.5.1",
+    "eslint": "9.39.4",
+    "eslint-config-next": "^16.3.2",
+    "react-server-dom-webpack": "^19.2.8",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vinext": "^1.0.0-beta.8",
+    "vite": "^8.2.2",
+    "wrangler": "^4.125.0"
+  },
+  "type": "module"
+}

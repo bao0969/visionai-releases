@@ -1,0 +1,13 @@
+node_modules/
+.next/
+dist/
+.wrangler/
+.vinext/
+.env
+.env.*
+!.env.example
+work/
+outputs/
+*.log
+*.tsbuildinfo
+

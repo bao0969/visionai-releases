@@ -1,0 +1,1065 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type * as Ort from 'onnxruntime-web';
+import {
+  classifyPhoneUse,
+  confirmSpatialDetections,
+  createModelSession,
+  dangerEvidenceKey,
+  deduplicatePeople,
+  drawDetections,
+  filterDangerousDetections,
+  freshSpatialDetections,
+  loadManifest,
+  loadOrt,
+  runModel,
+  sameDangerEvidence,
+  selectClosePhoneFallback,
+  type Detection,
+  type ModelKey,
+  type ModelManifest,
+  type OrtSession,
+} from './vision';
+import {
+  analyzeFrameSample,
+  cameraQualityMessage,
+  CAMERA_QUALITY_CONFIRM_MS,
+  CROWD_CONFIRM_MS,
+  CROWD_PERSON_THRESHOLD,
+  isInferenceRunCurrent,
+  VISUAL_MOTION_THRESHOLD,
+  updateCameraQualityTimer,
+  type FrameQualityReason,
+} from './behavior';
+import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
+import { useWifiSensing } from './use-wifi-sensing';
+import {
+  createIntrusionTrackerState,
+  DEFAULT_INTRUSION_ZONE_CONFIG,
+  parseIntrusionZoneConfig,
+  rectangleToNormalizedPolygon,
+  serializeIntrusionZoneConfig,
+  updateIntrusionTracks,
+  type IntrusionZoneConfig,
+  type NormalizedPoint,
+} from './spatial-events';
+
+type AlertLevel = 'warning' | 'danger';
+type AlertRecord = { id: string; label: string; time: string; level: AlertLevel };
+
+const HISTORY_KEY = 'visionguard-web-alerts-v1';
+const INTRUSION_ZONE_KEY = 'visionai-web-intrusion-zone-v1';
+const INCIDENT_REMINDER_MS = 60_000;
+const INCIDENT_CLEAR_MS = 2_000;
+const monotonicNow = () => performance.now();
+
+type ZoneDraft = { left: string; top: string; width: string; height: string };
+
+function draftFromPolygon(polygon: readonly NormalizedPoint[]): ZoneDraft {
+  const xs = polygon.map((point) => point.x);
+  const ys = polygon.map((point) => point.y);
+  const left = Math.min(...xs) * 100;
+  const top = Math.min(...ys) * 100;
+  return {
+    left: String(Number(left.toFixed(1))),
+    top: String(Number(top.toFixed(1))),
+    width: String(Number(((Math.max(...xs) * 100) - left).toFixed(1))),
+    height: String(Number(((Math.max(...ys) * 100) - top).toFixed(1))),
+  };
+}
+
+function drawIntrusionZone(
+  context: CanvasRenderingContext2D,
+  polygon: readonly NormalizedPoint[],
+  frameWidth: number,
+  frameHeight: number,
+  active: boolean,
+) {
+  if (polygon.length < 3) return;
+  context.save();
+  context.beginPath();
+  polygon.forEach((point, index) => {
+    const x = point.x * frameWidth;
+    const y = point.y * frameHeight;
+    if (index === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  });
+  context.closePath();
+  context.fillStyle = active ? 'rgba(255, 63, 98, 0.16)' : 'rgba(255, 190, 76, 0.10)';
+  context.fill();
+  context.setLineDash([10, 7]);
+  context.lineWidth = Math.max(2, frameWidth / 420);
+  context.strokeStyle = active ? '#ff4167' : '#ffc454';
+  context.stroke();
+  context.setLineDash([]);
+  context.font = `700 ${Math.max(12, frameWidth / 64)}px system-ui, sans-serif`;
+  context.fillStyle = active ? '#ff8ca2' : '#ffd36e';
+  context.fillText(
+    active ? 'XÂM NHẬP VÙNG CẤM' : 'VÙNG GIÁM SÁT',
+    Math.max(8, polygon[0].x * frameWidth + 8),
+    Math.max(18, polygon[0].y * frameHeight - 8),
+  );
+  context.restore();
+}
+
+export default function Home() {
+  const router = useRouter();
+  const wifi = useWifiSensing();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
+  const manifestRef = useRef<ModelManifest | null>(null);
+  const ortRef = useRef<typeof Ort | null>(null);
+  const runningRef = useRef(false);
+  const startingRef = useRef(false);
+  const loopTimerRef = useRef<number | null>(null);
+  const runGenerationRef = useRef(0);
+  const cycleRef = useRef(0);
+  const cachedPostureRef = useRef<Detection[]>([]);
+  const cachedFallbackRef = useRef<Detection[]>([]);
+  const cachedWeaponRef = useRef<Detection[]>([]);
+  const previousFallbackRef = useRef<Detection[]>([]);
+  const previousWeaponRef = useRef<Detection[]>([]);
+  const fallbackScanAtRef = useRef(0);
+  const weaponScanAtRef = useRef(0);
+  const qualityCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const qualityGrayRef = useRef<Uint8Array | null>(null);
+  const visualMotionRef = useRef(0);
+  const lastFrameStartedRef = useRef(0);
+  const backendRef = useRef('Chưa khởi động');
+  const wifiSampleRef = useRef<WifiSensingSample | null>(null);
+  const intrusionTrackerRef = useRef(createIntrusionTrackerState());
+  const zoneConfigRef = useRef<IntrusionZoneConfig>(DEFAULT_INTRUSION_ZONE_CONFIG);
+  const temporalRef = useRef({
+    phoneSince: 0,
+    dangerSince: 0,
+    dangerKey: '',
+    dangerEvidence: [] as Detection[],
+    dangerGeneration: 0,
+    cameraSince: 0,
+    cameraReason: 'ok' as FrameQualityReason,
+    crowdSince: 0,
+    safeSince: 0,
+    lastAlertAt: 0,
+    activeIncident: '',
+  });
+
+  const [running, setRunning] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState('Model chỉ tải khi bạn bật camera');
+  const [backend, setBackend] = useState('Chưa khởi động');
+  const [loadedModels, setLoadedModels] = useState(0);
+  const [fps, setFps] = useState(0);
+  const [phoneState, setPhoneState] = useState('Chưa quét');
+  const [postureState, setPostureState] = useState('Chưa quét');
+  const [dangerState, setDangerState] = useState('An toàn');
+  const [cameraQualityState, setCameraQualityState] = useState('Chưa quét');
+  const [headline, setHeadline] = useState('Sẵn sàng giám sát');
+  const [detail, setDetail] = useState('Bật camera để nhận diện ngay trên thiết bị của bạn.');
+  const [level, setLevel] = useState<'idle' | 'safe' | 'warning' | 'danger'>('idle');
+  const [error, setError] = useState('');
+  const [history, setHistory] = useState<AlertRecord[]>([]);
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
+  const [selectedCameraId, setSelectedCameraId] = useState('');
+  const [zoneConfig, setZoneConfig] = useState<IntrusionZoneConfig>(DEFAULT_INTRUSION_ZONE_CONFIG);
+  const [zoneDraft, setZoneDraft] = useState<ZoneDraft>(() => draftFromPolygon(DEFAULT_INTRUSION_ZONE_CONFIG.polygon));
+  const [zoneError, setZoneError] = useState('');
+  const [intrusionState, setIntrusionState] = useState('Đã tắt');
+
+  useEffect(() => {
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') as AlertRecord[];
+        setHistory(Array.isArray(saved) ? saved.slice(0, 50) : []);
+      } catch {
+        setHistory([]);
+      }
+      const restoredZone = parseIntrusionZoneConfig(localStorage.getItem(INTRUSION_ZONE_KEY));
+      zoneConfigRef.current = restoredZone.config;
+      setZoneConfig(restoredZone.config);
+      setZoneDraft(draftFromPolygon(restoredZone.config.polygon));
+      setIntrusionState(restoredZone.config.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
+      if (!restoredZone.valid) setZoneError(`${restoredZone.error} Chức năng đã được tắt an toàn.`);
+    }, 0);
+    return () => {
+      window.clearTimeout(restoreTimer);
+      runningRef.current = false;
+      startingRef.current = false;
+      runGenerationRef.current += 1;
+      if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
+  useEffect(() => {
+    wifiSampleRef.current = wifi.sample;
+  }, [wifi.sample]);
+
+  useEffect(() => {
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices?.enumerateDevices) return;
+    const refresh = () => void refreshCameras();
+    refresh();
+    mediaDevices.addEventListener?.('devicechange', refresh);
+    return () => mediaDevices.removeEventListener?.('devicechange', refresh);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const validateSession = async () => {
+      try {
+        const response = await fetch('/api/auth/session', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+          redirect: 'manual',
+        });
+        if (!active || response.status !== 401) return;
+        runningRef.current = false;
+        startingRef.current = false;
+        runGenerationRef.current += 1;
+        if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
+        streamRef.current?.getTracks().forEach((track) => track.stop());
+        window.location.replace('/login?expired=1');
+      } catch {
+        // A temporary network interruption must not stop on-device monitoring.
+      }
+    };
+    const heartbeat = window.setInterval(() => void validateSession(), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(heartbeat);
+    };
+  }, []);
+
+  async function refreshCameras() {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const devices = (await navigator.mediaDevices.enumerateDevices()).filter((item) => item.kind === 'videoinput');
+      setCameras(devices);
+      setSelectedCameraId((current) => (
+        current && devices.some((device) => device.deviceId === current)
+          ? current
+          : devices[0]?.deviceId || ''
+      ));
+    } catch {
+      // Some browsers reject enumeration until camera permission is granted.
+    }
+  }
+
+  function saveAlert(label: string, alertLevel: AlertLevel) {
+    const item: AlertRecord = {
+      id: crypto.randomUUID(),
+      label,
+      level: alertLevel,
+      time: new Intl.DateTimeFormat('vi-VN', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        day: '2-digit', month: '2-digit', year: 'numeric',
+      }).format(new Date()),
+    };
+    setHistory((previous) => {
+      const next = [item, ...previous].slice(0, 50);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
+
+  function persistZoneConfig(next: IntrusionZoneConfig) {
+    try {
+      const serialized = serializeIntrusionZoneConfig(next);
+      localStorage.setItem(INTRUSION_ZONE_KEY, serialized);
+      zoneConfigRef.current = next;
+      setZoneConfig(next);
+      setZoneDraft(draftFromPolygon(next.polygon));
+      setZoneError('');
+      intrusionTrackerRef.current = createIntrusionTrackerState();
+      setIntrusionState(next.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
+    } catch (reason) {
+      setZoneError(reason instanceof Error ? reason.message : 'Không thể lưu vùng giám sát.');
+    }
+  }
+
+  function toggleIntrusionZone() {
+    persistZoneConfig({ ...zoneConfigRef.current, enabled: !zoneConfigRef.current.enabled });
+  }
+
+  function saveIntrusionZone() {
+    const rawValues = [zoneDraft.left, zoneDraft.top, zoneDraft.width, zoneDraft.height];
+    if (rawValues.some((value) => !value.trim())) {
+      setZoneError('Hãy nhập đủ vị trí trái, trên, chiều rộng và chiều cao.');
+      return;
+    }
+    const checked = rectangleToNormalizedPolygon(...rawValues.map(Number) as [number, number, number, number]);
+    if (!checked.valid) {
+      setZoneError(checked.error);
+      return;
+    }
+    persistZoneConfig({
+      version: 1,
+      enabled: zoneConfigRef.current.enabled,
+      polygon: checked.polygon,
+    });
+  }
+
+  async function ensureRuntime() {
+    if (!ortRef.current) ortRef.current = await loadOrt();
+    if (!manifestRef.current) manifestRef.current = await loadManifest();
+    return { ort: ortRef.current, manifest: manifestRef.current };
+  }
+
+  async function ensureModel(key: ModelKey, label: string, preferWebGpu: boolean) {
+    if (sessionsRef.current[key]) return;
+    const { ort, manifest } = await ensureRuntime();
+    setLoadingText(`Đang tải ${label}…`);
+    const loaded = await createModelSession(ort, manifest[key], preferWebGpu);
+    sessionsRef.current[key] = loaded.session;
+    const resolvedBackend = backendRef.current === 'CPU' || loaded.backend === 'CPU'
+      ? 'CPU'
+      : loaded.backend;
+    backendRef.current = resolvedBackend;
+    setBackend(resolvedBackend);
+    setLoadedModels(Object.keys(sessionsRef.current).length);
+  }
+
+  async function loadOptionalModels(preferWebGpu: boolean) {
+    const failed: string[] = [];
+    for (const [key, label] of [
+      ['weapon', 'model vũ khí và hành vi'],
+      ['phoneFallback', 'model điện thoại cận cảnh'],
+    ] as const) {
+      try {
+        await ensureModel(key, label, preferWebGpu);
+      } catch (reason) {
+        console.error(reason);
+        failed.push(label);
+      }
+    }
+    setLoadingText(failed.length
+      ? `Model chính vẫn chạy · Chưa tải được: ${failed.join(', ')}`
+      : 'Đã tải đủ 4 model · Sẵn sàng nhận diện');
+  }
+
+  function resetDetectionState() {
+    cycleRef.current = 0;
+    cachedPostureRef.current = [];
+    cachedFallbackRef.current = [];
+    cachedWeaponRef.current = [];
+    previousFallbackRef.current = [];
+    previousWeaponRef.current = [];
+    fallbackScanAtRef.current = 0;
+    weaponScanAtRef.current = 0;
+    qualityGrayRef.current = null;
+    visualMotionRef.current = 0;
+    lastFrameStartedRef.current = 0;
+    intrusionTrackerRef.current = createIntrusionTrackerState();
+    setIntrusionState(zoneConfigRef.current.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
+    temporalRef.current = {
+      phoneSince: 0,
+      dangerSince: 0,
+      dangerKey: '',
+      dangerEvidence: [] as Detection[],
+      dangerGeneration: 0,
+      cameraSince: 0,
+      cameraReason: 'ok',
+      crowdSince: 0,
+      safeSince: 0,
+      lastAlertAt: 0,
+      activeIncident: '',
+    };
+  }
+
+  function stopCamera(updateUi = true) {
+    runningRef.current = false;
+    startingRef.current = false;
+    runGenerationRef.current += 1;
+    if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
+    loopTimerRef.current = null;
+    const stream = streamRef.current;
+    streamRef.current = null;
+    stream?.getTracks().forEach((track) => track.stop());
+    if (videoRef.current) videoRef.current.srcObject = null;
+    resetDetectionState();
+    setLoading(false);
+    if (updateUi) {
+      setRunning(false);
+      setHeadline('Đã dừng camera');
+      setDetail('Nhấn Bật camera khi bạn muốn tiếp tục giám sát.');
+      setLevel('idle');
+    }
+  }
+
+  async function startCamera() {
+    if (runningRef.current || startingRef.current) return;
+    const generation = ++runGenerationRef.current;
+    startingRef.current = true;
+    setError('');
+    setLoading(true);
+    setHeadline('Đang chuẩn bị hệ thống');
+    setDetail('Camera và model được khởi tạo ngay trên trình duyệt.');
+    let stream: MediaStream | null = null;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera.');
+      resetDetectionState();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            ...(selectedCameraId ? { deviceId: { exact: selectedCameraId } } : { facingMode: 'user' }),
+          },
+          audio: false,
+        });
+      } catch (reason) {
+        if (generation !== runGenerationRef.current) return;
+        const retryDefault = selectedCameraId && reason instanceof DOMException
+          && ['NotFoundError', 'OverconstrainedError'].includes(reason.name);
+        if (!retryDefault) throw reason;
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+      }
+      if (generation !== runGenerationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (streamRef.current !== stream) return;
+        stopCamera(false);
+        setRunning(false);
+        setHeadline('Camera đã bị ngắt kết nối');
+        setDetail('Hãy cắm lại camera, chọn đúng nguồn rồi bật lại.');
+        setLevel('warning');
+        setError('Mất kết nối với camera đang sử dụng.');
+      }, { once: true });
+      const activeCameraId = stream.getVideoTracks()[0]?.getSettings().deviceId;
+      if (activeCameraId) setSelectedCameraId(activeCameraId);
+      void refreshCameras();
+      const video = videoRef.current;
+      if (!video) throw new Error('Không khởi tạo được vùng camera.');
+      video.srcObject = stream;
+      await video.play();
+      if (generation !== runGenerationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      const preferWebGpu = Boolean((navigator as Navigator & { gpu?: unknown }).gpu);
+      await Promise.all([
+        ensureModel('phone', 'model điện thoại', preferWebGpu),
+        ensureModel('posture', 'model tư thế', preferWebGpu),
+      ]);
+      if (generation !== runGenerationRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      runningRef.current = true;
+      startingRef.current = false;
+      setRunning(true);
+      setLoading(false);
+      setHeadline('Đang giám sát trực tiếp');
+      setDetail('Hình ảnh chỉ được xử lý trong trình duyệt và không rời khỏi thiết bị.');
+      setLevel('safe');
+      void loadOptionalModels(preferWebGpu);
+      void inferenceLoop(video, generation);
+    } catch (reason) {
+      if (generation !== runGenerationRef.current) {
+        stream?.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stopCamera(false);
+      const message = reason instanceof Error ? reason.message : 'Không thể mở camera hoặc tải model.';
+      setError(message.includes('Permission') || message.includes('NotAllowed')
+        ? 'Bạn chưa cho phép sử dụng camera. Hãy mở quyền camera trên thanh địa chỉ rồi thử lại.'
+        : message);
+      setHeadline('Không thể khởi động');
+      setDetail('Kiểm tra quyền camera và kết nối mạng rồi thử lại.');
+      setLevel('danger');
+      setLoading(false);
+    }
+  }
+
+  async function inferenceLoop(video: HTMLVideoElement, generation: number) {
+    if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+    const started = monotonicNow();
+    if (lastFrameStartedRef.current) {
+      setFps(Number((1000 / Math.max(started - lastFrameStartedRef.current, 1)).toFixed(1)));
+    }
+    lastFrameStartedRef.current = started;
+    try {
+      const canvas = canvasRef.current;
+      const ort = ortRef.current;
+      const manifest = manifestRef.current;
+      const phoneSession = sessionsRef.current.phone;
+      const postureSession = sessionsRef.current.posture;
+      if (!canvas || !ort || !manifest || !phoneSession || !postureSession || video.readyState < 2) {
+        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), 250);
+        return;
+      }
+
+      const frameWidth = Math.min(960, video.videoWidth || 960);
+      const frameHeight = Math.round(frameWidth * (video.videoHeight || 540) / (video.videoWidth || 960));
+      if (canvas.width !== frameWidth || canvas.height !== frameHeight) {
+        canvas.width = frameWidth;
+        canvas.height = frameHeight;
+      }
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Không khởi tạo được vùng vẽ camera.');
+      context.drawImage(video, 0, 0, frameWidth, frameHeight);
+      cycleRef.current += 1;
+
+      const qualityCanvas = qualityCanvasRef.current || document.createElement('canvas');
+      qualityCanvasRef.current = qualityCanvas;
+      qualityCanvas.width = 64;
+      qualityCanvas.height = 36;
+      const qualityContext = qualityCanvas.getContext('2d', { willReadFrequently: true });
+      qualityContext?.drawImage(video, 0, 0, qualityCanvas.width, qualityCanvas.height);
+      const sampledPixels = qualityContext?.getImageData(0, 0, qualityCanvas.width, qualityCanvas.height).data;
+      const frameAnalysis = sampledPixels
+        ? analyzeFrameSample(sampledPixels, qualityCanvas.width, qualityCanvas.height, qualityGrayRef.current)
+        : null;
+      if (frameAnalysis) {
+        qualityGrayRef.current = frameAnalysis.grayscale;
+        visualMotionRef.current = Math.max(frameAnalysis.motion, visualMotionRef.current * 0.62);
+      }
+      const frameNow = monotonicNow();
+      const qualityTimer = updateCameraQualityTimer(
+        temporalRef.current.cameraReason,
+        temporalRef.current.cameraSince,
+        frameAnalysis?.compromised ? frameAnalysis.reason : 'ok',
+        frameNow,
+      );
+      temporalRef.current.cameraReason = qualityTimer.reason;
+      temporalRef.current.cameraSince = qualityTimer.since;
+      const cameraQualityConfirmed = Boolean(
+        frameAnalysis?.compromised
+          && frameNow - temporalRef.current.cameraSince >= CAMERA_QUALITY_CONFIRM_MS,
+      );
+      setCameraQualityState(frameAnalysis?.compromised
+        ? `${cameraQualityConfirmed ? 'Không đạt' : 'Đang kiểm tra'} · ${cameraQualityMessage(frameAnalysis.reason)}`
+        : frameAnalysis ? `Tốt · độ sáng ${Math.round(frameAnalysis.brightness / 2.55)}%` : 'Không đọc được');
+
+      // Một frame tối/lóa/đồng nhất không được phép đóng góp bằng chứng hành vi,
+      // kể cả trong 2,5 giây đang xác nhận lỗi camera. Nếu tiếp tục inference ở đây,
+      // nhiễu của chính frame hỏng có thể tạo cảnh báo giả trước khi banner camera bật.
+      if (frameAnalysis?.compromised) {
+        cachedFallbackRef.current = [];
+        previousFallbackRef.current = [];
+        fallbackScanAtRef.current = 0;
+        cachedWeaponRef.current = [];
+        previousWeaponRef.current = [];
+        weaponScanAtRef.current = 0;
+        temporalRef.current.phoneSince = 0;
+        temporalRef.current.dangerSince = 0;
+        temporalRef.current.dangerKey = '';
+        temporalRef.current.dangerEvidence = [];
+        temporalRef.current.crowdSince = 0;
+        temporalRef.current.safeSince = 0;
+        intrusionTrackerRef.current = createIntrusionTrackerState();
+        setIntrusionState(zoneConfigRef.current.enabled ? 'Tạm dừng · ảnh không đủ chất lượng' : 'Đã tắt');
+        setPhoneState('Tạm dừng · ảnh không đủ chất lượng');
+        setPostureState('Tạm dừng · ảnh không đủ chất lượng');
+        setDangerState('Không đánh giá');
+        setHeadline(cameraQualityConfirmed
+          ? 'Cảnh báo: camera không đủ chất lượng'
+          : 'Đang xác minh chất lượng camera');
+        setDetail(cameraQualityMessage(frameAnalysis.reason));
+        setLevel('warning');
+        if (cameraQualityConfirmed && (
+          temporalRef.current.activeIncident !== 'camera-quality'
+          || frameNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS
+        )) {
+          temporalRef.current.activeIncident = 'camera-quality';
+          temporalRef.current.lastAlertAt = frameNow;
+          saveAlert('Cảnh báo camera bị che, quá tối hoặc lóa sáng', 'warning');
+        }
+        context.drawImage(video, 0, 0, frameWidth, frameHeight);
+        if (zoneConfigRef.current.enabled) {
+          drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
+        }
+        if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+          loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), 160);
+        }
+        return;
+      }
+
+      const phoneDetections = await runModel(
+        ort, phoneSession, manifest.phone, canvas, frameWidth, frameHeight, 'phone', new Set([0]),
+      );
+      if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+
+      let postureScanned = false;
+      if (cycleRef.current % 2 === 1 || cachedPostureRef.current.length === 0) {
+        const postureRaw = await runModel(
+          ort, postureSession, manifest.posture, canvas, frameWidth, frameHeight, 'posture', new Set([0, 1]),
+        );
+        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+        cachedPostureRef.current = deduplicatePeople(postureRaw);
+        postureScanned = true;
+      }
+
+      if (!phoneDetections.length && sessionsRef.current.phoneFallback && cycleRef.current % 2 === 0) {
+        const fallbackRaw = await runModel(
+          ort, sessionsRef.current.phoneFallback, manifest.phoneFallback,
+          canvas, frameWidth, frameHeight, 'phoneFallback', new Set([0, 67]),
+        );
+        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+        const selected = selectClosePhoneFallback(fallbackRaw, frameWidth, frameHeight);
+        cachedFallbackRef.current = confirmSpatialDetections(previousFallbackRef.current, selected);
+        previousFallbackRef.current = selected;
+        fallbackScanAtRef.current = monotonicNow();
+      } else if (phoneDetections.length) {
+        cachedFallbackRef.current = [];
+        previousFallbackRef.current = [];
+        fallbackScanAtRef.current = 0;
+      } else if (!freshSpatialDetections(
+        previousFallbackRef.current,
+        fallbackScanAtRef.current,
+        monotonicNow(),
+        1_200,
+      ).length) {
+        cachedFallbackRef.current = [];
+        previousFallbackRef.current = [];
+        fallbackScanAtRef.current = 0;
+      }
+
+      const freshFallback = freshSpatialDetections(
+        cachedFallbackRef.current,
+        fallbackScanAtRef.current,
+        monotonicNow(),
+        1_200,
+      );
+      if (freshFallback.length !== cachedFallbackRef.current.length) cachedFallbackRef.current = freshFallback;
+      const phones = phoneDetections.length ? phoneDetections : freshFallback;
+      const people = cachedPostureRef.current;
+      const shouldScanWeapon = sessionsRef.current.weapon
+        && (cycleRef.current % 3 === 0 || previousWeaponRef.current.length > 0);
+      if (shouldScanWeapon && sessionsRef.current.weapon) {
+        const weaponRaw = await runModel(
+          ort, sessionsRef.current.weapon, manifest.weapon,
+          canvas, frameWidth, frameHeight, 'weapon', new Set([0, 1, 2, 3, 5, 6, 7, 8]),
+        );
+        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+        const candidates = filterDangerousDetections(weaponRaw, phones, people);
+        cachedWeaponRef.current = confirmSpatialDetections(previousWeaponRef.current, candidates, 0.22);
+        previousWeaponRef.current = candidates;
+        weaponScanAtRef.current = monotonicNow();
+      } else if (!freshSpatialDetections(
+        previousWeaponRef.current,
+        weaponScanAtRef.current,
+        monotonicNow(),
+        1_500,
+      ).length) {
+        cachedWeaponRef.current = [];
+        previousWeaponRef.current = [];
+        weaponScanAtRef.current = 0;
+      }
+
+      const decisionNow = monotonicNow();
+      const freshWeapons = freshSpatialDetections(
+        cachedWeaponRef.current,
+        weaponScanAtRef.current,
+        decisionNow,
+        1_500,
+      );
+      if (freshWeapons.length !== cachedWeaponRef.current.length) cachedWeaponRef.current = freshWeapons;
+      const phoneUse = classifyPhoneUse(phones, people);
+      const bestPosture = [...people].sort((a, b) => b.score - a.score)[0];
+      const wifiFusion = fuseCameraWithWifi(people.length, wifiSampleRef.current);
+      const actionMotionConfirmed = wifiFusion.highMotion || visualMotionRef.current >= VISUAL_MOTION_THRESHOLD;
+      const motionPending = freshWeapons.filter(
+        (item) => [5, 6, 7].includes(item.classId) && !actionMotionConfirmed,
+      );
+      const dangerous = freshWeapons.filter(
+        (item) => ![5, 6, 7].includes(item.classId) || actionMotionConfirmed,
+      );
+      let intrusionTrackIds: readonly number[] = [];
+      if (zoneConfigRef.current.enabled) {
+        const intrusionUpdate = updateIntrusionTracks(
+          intrusionTrackerRef.current,
+          postureScanned ? people : [],
+          zoneConfigRef.current.polygon,
+          frameWidth,
+          frameHeight,
+          decisionNow,
+        );
+        intrusionTrackerRef.current = intrusionUpdate.state;
+        intrusionTrackIds = intrusionUpdate.activeTrackIds;
+        setIntrusionState(intrusionTrackIds.length
+          ? `${intrusionTrackIds.length} người trong vùng`
+          : 'Đang giám sát · chưa có xâm nhập');
+        intrusionUpdate.events.forEach((event) => {
+          saveAlert(`Xâm nhập vùng giám sát · người #${event.trackId}`, 'warning');
+        });
+      } else {
+        intrusionTrackerRef.current = createIntrusionTrackerState();
+        setIntrusionState('Đã tắt');
+      }
+      if (people.length >= CROWD_PERSON_THRESHOLD) temporalRef.current.crowdSince ||= decisionNow;
+      else temporalRef.current.crowdSince = 0;
+      const crowdConfirmed = Boolean(
+        temporalRef.current.crowdSince
+          && decisionNow - temporalRef.current.crowdSince >= CROWD_CONFIRM_MS,
+      );
+
+      const phoneContext = phoneUse.sitting ? 'Ngồi cầm' : phoneUse.standing ? 'Đứng cầm' : phoneUse.held ? 'Đang cầm · chưa rõ tư thế' : '';
+      setPhoneState(phoneContext ? `${phoneContext} · ${phones.length} thiết bị` : phones.length ? `Nhìn thấy · ${phones.length} thiết bị` : 'Không phát hiện');
+      setPostureState(bestPosture
+        ? `${bestPosture.label} · ${Math.round(bestPosture.score * 100)}%`
+        : wifiFusion.cameraBlindSpot && wifiSampleRef.current
+          ? `Có người ngoài khung · CSI ${Math.round(wifiSampleRef.current.confidence * 100)}%`
+          : 'Không thấy người');
+      setDangerState(dangerous.length
+        ? dangerous.map((item) => item.label).join(', ')
+        : motionPending.length ? `Chờ xác nhận chuyển động: ${motionPending.map((item) => item.label).join(', ')}`
+          : 'Không phát hiện');
+
+      if (dangerous.length) {
+        temporalRef.current.safeSince = 0;
+        const label = [...new Set(dangerous.map((item) => item.label))].sort().join(' · ');
+        const temporalKey = dangerEvidenceKey(dangerous);
+        const sameObjects = temporalRef.current.dangerKey === temporalKey
+          && sameDangerEvidence(temporalRef.current.dangerEvidence, dangerous);
+        if (!sameObjects) {
+          temporalRef.current.dangerKey = temporalKey;
+          temporalRef.current.dangerSince = decisionNow;
+          temporalRef.current.dangerGeneration += 1;
+        }
+        temporalRef.current.dangerEvidence = dangerous;
+        const requiredMs = Math.max(...dangerous.map((item) => (
+          [5, 6, 7].includes(item.classId) ? (wifiFusion.highMotion ? 850 : 1_200)
+            : item.classId === 0 ? 1_800
+              : [1, 2].includes(item.classId) ? 650
+                : 500
+        )));
+        const confirmed = decisionNow - temporalRef.current.dangerSince >= requiredMs;
+        const incidentKey = `danger:${temporalKey}:${temporalRef.current.dangerGeneration}`;
+        setHeadline(confirmed ? `NGUY HIỂM: ${label}` : `Đang xác minh: ${label}`);
+        setDetail(confirmed
+          ? wifiFusion.highMotion ? 'Camera và Wi‑Fi sensing cùng xác nhận chuyển động mạnh.' : 'Phát hiện đã duy trì đủ thời gian xác nhận.'
+          : 'Hệ thống đang đối chiếu qua nhiều khung hình để giảm báo nhầm.');
+        setLevel(confirmed ? 'danger' : 'warning');
+        if (confirmed && (
+          temporalRef.current.activeIncident !== incidentKey
+          || decisionNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS
+        )) {
+          temporalRef.current.lastAlertAt = decisionNow;
+          temporalRef.current.activeIncident = incidentKey;
+          saveAlert(`Nguy hiểm: ${label}`, 'danger');
+        }
+      } else {
+        temporalRef.current.dangerSince = 0;
+        temporalRef.current.dangerKey = '';
+        temporalRef.current.dangerEvidence = [];
+        if (intrusionTrackIds.length) {
+          temporalRef.current.safeSince = 0;
+          temporalRef.current.phoneSince = 0;
+          const intrusionKey = `intrusion:${intrusionTrackIds.join(',')}`;
+          temporalRef.current.activeIncident = intrusionKey;
+          setHeadline(`Cảnh báo: ${intrusionTrackIds.length} người trong vùng cấm`);
+          setDetail('Điểm chân người đã nằm trong vùng giám sát đủ thời gian xác nhận.');
+          setLevel('warning');
+        } else if (phoneUse.sitting) {
+          temporalRef.current.safeSince = 0;
+          temporalRef.current.phoneSince ||= decisionNow;
+          const confirmed = decisionNow - temporalRef.current.phoneSince >= 1500;
+          setHeadline(confirmed ? 'Cảnh báo: ngồi cầm điện thoại' : 'Đang xác minh ngồi cầm điện thoại');
+          setDetail(confirmed ? 'Điện thoại đã được ghép với đúng người đang ngồi.' : 'Đang kiểm tra liên tục để tránh nhận nhầm vật thể hoặc người bên cạnh.');
+          setLevel(confirmed ? 'warning' : 'safe');
+          if (confirmed && (
+            temporalRef.current.activeIncident !== 'sitting-phone'
+            || decisionNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS
+          )) {
+            temporalRef.current.lastAlertAt = decisionNow;
+            temporalRef.current.activeIncident = 'sitting-phone';
+            saveAlert('Cảnh báo ngồi cầm điện thoại', 'warning');
+          }
+        } else if (crowdConfirmed) {
+          temporalRef.current.safeSince = 0;
+          temporalRef.current.phoneSince = 0;
+          setHeadline(`Cảnh báo: phát hiện ít nhất ${people.length} người`);
+          setDetail(`Mật độ người trong khung hình vượt ngưỡng ${CROWD_PERSON_THRESHOLD} và đã duy trì đủ thời gian xác nhận.`);
+          setLevel('warning');
+          if (temporalRef.current.activeIncident !== 'crowd'
+              || decisionNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS) {
+            temporalRef.current.activeIncident = 'crowd';
+            temporalRef.current.lastAlertAt = decisionNow;
+            saveAlert(`Cảnh báo đông người: ít nhất ${people.length} người`, 'warning');
+          }
+        } else {
+          temporalRef.current.phoneSince = 0;
+          if (motionPending.length) {
+            setHeadline('Phát hiện hành động · chưa đủ bằng chứng chuyển động');
+            setDetail('Model ảnh đã thấy ứng viên nhưng camera/CSI chưa xác nhận chuyển động; hệ thống không tạo cảnh báo.');
+          } else
+          if (phoneUse.standing) {
+            setHeadline('Đứng cầm điện thoại · không cảnh báo');
+            setDetail('Theo quy tắc hiện tại, chỉ ngồi cầm điện thoại mới được ghi nhận là hành vi cần cảnh báo.');
+          } else if (phoneUse.unknown) {
+            setHeadline('Phát hiện cầm điện thoại · chưa rõ tư thế');
+            setDetail('Hệ thống chưa đủ căn cứ để kết luận hành vi xấu nên không tạo cảnh báo.');
+          } else if (wifiFusion.cameraBlindSpot) {
+            setHeadline('Wi‑Fi Sensing: có người ngoài khung hình');
+            setDetail('CSI xác nhận có người nhưng camera chưa nhìn thấy; hệ thống không tự kết luận hành vi nguy hiểm.');
+          } else {
+            setHeadline(phones.length ? 'Nhìn thấy điện thoại · chưa xác định đang cầm' : 'Ổn định · không phát hiện hành vi xấu');
+            setDetail(phones.length ? 'Vật thể chưa nằm trong vùng tay hoặc thân người.' : 'Hệ thống vẫn đang quét tư thế, điện thoại và hành vi nguy hiểm.');
+          }
+          setLevel('safe');
+          temporalRef.current.safeSince ||= decisionNow;
+          if (decisionNow - temporalRef.current.safeSince >= INCIDENT_CLEAR_MS) {
+            temporalRef.current.activeIncident = '';
+          }
+        }
+      }
+
+      context.drawImage(video, 0, 0, frameWidth, frameHeight);
+      drawDetections(context, [...people, ...phones, ...dangerous]);
+      if (zoneConfigRef.current.enabled) {
+        drawIntrusionZone(
+          context,
+          zoneConfigRef.current.polygon,
+          frameWidth,
+          frameHeight,
+          intrusionTrackIds.length > 0,
+        );
+      }
+      const delay = backendRef.current === 'CPU' ? 350 : 90;
+      if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), delay);
+      }
+    } catch (reason) {
+      if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+      console.error(reason);
+      setError(reason instanceof Error ? reason.message : 'Có lỗi khi xử lý khung hình.');
+      if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), 900);
+      }
+    }
+  }
+
+  function clearHistory() {
+    localStorage.removeItem(HISTORY_KEY);
+    setHistory([]);
+  }
+
+  async function logout() {
+    stopCamera();
+    try {
+      await wifi.disconnect();
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } finally {
+      router.replace('/login');
+      router.refresh();
+    }
+  }
+
+  const wifiStatusLabel = wifi.status === 'connected'
+    ? wifi.sample ? 'ĐANG HỢP NHẤT' : wifi.lastSample ? 'MẤT DỮ LIỆU' : 'CHỜ DỮ LIỆU CSI'
+    : wifi.status === 'connecting' ? 'ĐANG KẾT NỐI'
+      : wifi.status === 'unsupported' ? 'KHÔNG HỖ TRỢ'
+        : wifi.status === 'error' ? 'MẤT KẾT NỐI'
+          : 'CHƯA KẾT NỐI';
+  const wifiStateLabel = wifi.sample
+    ? `${wifi.sample.presence ? 'Có người' : 'Không có người'} · ${Math.round(wifi.sample.confidence * 100)}%`
+    : wifi.status === 'connected'
+      ? wifi.lastSample ? 'Mẫu CSI đã hết hạn' : 'Đang chờ ESP32 gửi dữ liệu'
+      : wifiStatusLabel;
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <div className="brand-mark">V</div>
+        <div>
+          <h1>Vision<span>AI</span></h1>
+          <p>Nhận diện hành vi trực tiếp trên trình duyệt</p>
+        </div>
+        <div className="privacy-chip">● Miễn phí · Xử lý riêng tư</div>
+        <button type="button" className="logout-button" onClick={logout}>Đăng xuất</button>
+      </header>
+
+      <section className="hero-strip">
+        <div><span className="pulse-dot" /> VISION AI TRÊN THIẾT BỊ</div>
+        <p>Camera và Wi‑Fi CSI được hợp nhất ngay trên thiết bị, không tải dữ liệu cảm biến lên máy chủ.</p>
+      </section>
+
+      <section className="dashboard">
+        <div className="camera-card">
+          <div className="card-heading">
+            <div>
+              <p className="eyebrow">CAMERA TRÌNH DUYỆT</p>
+              <h2>Giám sát trực tiếp</h2>
+            </div>
+            <span className={`live-pill ${running ? 'active' : ''}`}>● {running ? 'ĐANG CHẠY' : 'SẴN SÀNG'}</span>
+          </div>
+
+          <div className="camera-stage">
+            <video ref={videoRef} muted playsInline className="source-video" />
+            <canvas ref={canvasRef} className={running ? 'camera-canvas visible' : 'camera-canvas'} />
+            {!running && (
+              <div className="camera-placeholder">
+                <div className="camera-icon">◉</div>
+                <h3>{loading ? 'Đang tải trí tuệ nhân tạo…' : 'Bật camera để bắt đầu'}</h3>
+                <p>{loading ? loadingText : 'Hệ thống sẽ xin quyền camera và tải model vào bộ nhớ của trình duyệt.'}</p>
+                <button type="button" onClick={startCamera} disabled={loading}>
+                  {loading ? <><span className="spinner" /> Đang chuẩn bị</> : 'Bật camera'}
+                </button>
+              </div>
+            )}
+            {running && (
+              <div className={`status-overlay ${level}`}>
+                <span>{level === 'danger' ? 'NGUY HIỂM' : level === 'warning' ? 'CẢNH BÁO' : 'ỔN ĐỊNH'}</span>
+                <div><strong>{headline}</strong><small>{detail}</small></div>
+              </div>
+            )}
+          </div>
+
+          <div className="camera-actions">
+            <label className="camera-picker">
+              <span className="mini-label">NGUỒN CAMERA</span>
+              <select
+                value={selectedCameraId}
+                disabled={running || loading}
+                onChange={(event) => setSelectedCameraId(event.target.value)}
+                aria-label="Chọn camera"
+              >
+                {!cameras.length && <option value="">Camera mặc định</option>}
+                {cameras.map((camera, index) => (
+                  <option key={camera.deviceId || `camera-${index}`} value={camera.deviceId}>
+                    {camera.label || `Camera ${index + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div><span className="mini-label">MODEL</span><strong>{loadedModels}/4 đã tải</strong></div>
+            <div><span className="mini-label">XỬ LÝ</span><strong>{backend}</strong></div>
+            <div><span className="mini-label">TỐC ĐỘ</span><strong>{fps || '—'} FPS</strong></div>
+            {running && <button className="stop-button" type="button" onClick={() => stopCamera()}>Dừng camera</button>}
+          </div>
+          {error && <div className="error-banner">{error}</div>}
+        </div>
+
+        <aside className="side-column">
+          <div className={`side-panel signal-${level}`}>
+            <p className="eyebrow">TRẠNG THÁI HỆ THỐNG</p>
+            <h2>{headline}</h2>
+            <p className="status-copy">{detail}</p>
+            <div className="metric"><span><i className="dot posture" />Tư thế</span><strong>{postureState}</strong></div>
+            <div className="metric"><span><i className="dot phone" />Điện thoại</span><strong>{phoneState}</strong></div>
+            <div className="metric"><span><i className="dot danger" />Nguy hiểm</span><strong>{dangerState}</strong></div>
+            <div className="metric"><span><i className="dot intrusion" />Vùng cấm</span><strong>{intrusionState}</strong></div>
+            <div className="metric"><span><i className="dot quality" />Chất lượng ảnh</span><strong>{cameraQualityState}</strong></div>
+            <div className="metric"><span><i className="dot sensing" />Wi‑Fi CSI</span><strong>{wifiStateLabel}</strong></div>
+            <div className="notice">{loadingText}</div>
+          </div>
+
+          <div className="rules-panel">
+            <div className="rules-heading"><div><p className="eyebrow">QUY TẮC THỰC TẾ</p><h2>Đang bảo vệ</h2></div><span>9 NHÓM</span></div>
+            <div className="rule-chips">
+              <span>Ngồi cầm điện thoại</span><span>Dao / súng</span>
+              <span>Đấm / tát / bạo lực</span><span>Che mặt</span>
+              <span>Đông người ≥ {CROWD_PERSON_THRESHOLD}</span><span>Camera bị che / lóa</span>
+              <span>Xâm nhập vùng cấm</span><span>Vùng mù CSI</span><span>Mất camera</span>
+            </div>
+            <p>Hành động bạo lực cần cùng vị trí qua nhiều lần quét và có chuyển động camera hoặc CSI.</p>
+          </div>
+
+          <div className={`zone-panel ${zoneConfig.enabled ? 'zone-enabled' : ''}`}>
+            <div className="zone-heading">
+              <div><p className="eyebrow">VÙNG GIÁM SÁT</p><h2>Phát hiện xâm nhập</h2></div>
+              <button
+                type="button"
+                className={zoneConfig.enabled ? 'active' : ''}
+                aria-pressed={zoneConfig.enabled}
+                onClick={toggleIntrusionZone}
+              >
+                {zoneConfig.enabled ? 'ĐANG BẬT' : 'ĐANG TẮT'}
+              </button>
+            </div>
+            <p className="zone-copy">Đặt một vùng chữ nhật theo phần trăm khung hình. Cảnh báo chỉ bật sau nhiều lần thấy đúng người trong vùng.</p>
+            <div className="zone-grid">
+              {([
+                ['left', 'TRÁI', 0, 95],
+                ['top', 'TRÊN', 0, 95],
+                ['width', 'RỘNG', 5, 100],
+                ['height', 'CAO', 5, 100],
+              ] as const).map(([field, label, min, max]) => (
+                <label key={field}>
+                  <span>{label} (%)</span>
+                  <input
+                    type="number"
+                    min={min}
+                    max={max}
+                    step="1"
+                    inputMode="decimal"
+                    value={zoneDraft[field]}
+                    onChange={(event) => setZoneDraft((current) => ({
+                      ...current,
+                      [field]: event.target.value,
+                    }))}
+                  />
+                </label>
+              ))}
+            </div>
+            {zoneError && <p className="zone-error" role="alert">{zoneError}</p>}
+            <div className="zone-actions">
+              <button type="button" onClick={saveIntrusionZone}>Lưu vùng</button>
+              <small>Mặc định tắt · cấu hình chỉ lưu trong trình duyệt này</small>
+            </div>
+          </div>
+
+          <div className={`wifi-panel wifi-${wifi.status}`}>
+            <div className="wifi-heading">
+              <div><p className="eyebrow">CẢM BIẾN BỔ SUNG</p><h2>Wi‑Fi Sensing</h2></div>
+              <span>{wifiStatusLabel}</span>
+            </div>
+            <p className="wifi-copy">ESP32 gửi trạng thái hiện diện và chuyển động qua USB Serial. Dữ liệu chỉ được dùng để bổ sung vùng mù của camera.</p>
+            <div className="wifi-grid">
+              <div><span>HIỆN DIỆN</span><strong>{wifi.sample ? wifi.sample.presence ? 'Có người' : 'Không có người' : '—'}</strong></div>
+              <div><span>CHUYỂN ĐỘNG</span><strong>{wifi.sample ? `${Math.round(wifi.sample.motion * 100)}%` : '—'}</strong></div>
+              <div><span>TIN CẬY</span><strong>{wifi.sample ? `${Math.round(wifi.sample.confidence * 100)}%` : '—'}</strong></div>
+              <div><span>THIẾT BỊ</span><strong>{wifi.sample?.device || wifi.lastSample?.device || 'ESP32 CSI'}</strong></div>
+            </div>
+            {wifi.error && <p className="wifi-error">{wifi.error}</p>}
+            <div className="wifi-actions">
+              {wifi.status === 'connected' ? (
+                <button type="button" onClick={() => void wifi.disconnect()}>Ngắt kết nối</button>
+              ) : (
+                <button type="button" disabled={!wifi.supported || wifi.status === 'connecting'} onClick={() => void wifi.connect()}>
+                  {wifi.status === 'connecting' ? 'Đang kết nối…' : 'Kết nối ESP32'}
+                </button>
+              )}
+              <small>115200 baud · JSON từng dòng</small>
+            </div>
+          </div>
+
+          <div className="privacy-panel">
+            <div className="shield">✓</div>
+            <div><strong>Camera và CSI không rời thiết bị</strong><p>Không gửi video/CSI lên server, không phát sinh phí GPU.</p></div>
+          </div>
+        </aside>
+      </section>
+
+      <section className="history-card">
+        <div className="history-heading">
+          <div><p className="eyebrow">LƯU TRÊN TRÌNH DUYỆT NÀY</p><h2>Lịch sử cảnh báo</h2></div>
+          {history.length > 0 && <button type="button" onClick={clearHistory}>Xóa lịch sử</button>}
+        </div>
+        {history.length ? (
+          <div className="history-list">
+            {history.slice(0, 8).map((item) => (
+              <article key={item.id} className={item.level}>
+                <span className="history-symbol">{item.level === 'danger' ? '!' : '△'}</span>
+                <div><strong>{item.label}</strong><time>{item.time}</time></div>
+              </article>
+            ))}
+          </div>
+        ) : <div className="empty-history">Chưa có cảnh báo nào trên trình duyệt này.</div>}
+      </section>
+    </main>
+  );
+}

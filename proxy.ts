@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
+
+function protectSessionResponse(response: NextResponse, allowPrivateRevalidation = false) {
+  // Authentication runs before otherwise-static pages/models. Never let an edge,
+  // downstream proxy or browser reuse one session's authorization decision for
+  // another request. Vercel-CDN-Cache-Control has priority at Vercel's edge;
+  // CDN-Cache-Control covers any additional intermediary in front of the app.
+  response.headers.set(
+    'Cache-Control',
+    allowPrivateRevalidation
+      ? 'private, max-age=0, must-revalidate'
+      : 'private, no-store, max-age=0',
+  );
+  response.headers.set('CDN-Cache-Control', 'no-store');
+  response.headers.set('Vercel-CDN-Cache-Control', 'no-store');
+  response.headers.set('Pragma', 'no-cache');
+  response.headers.set('Vary', 'Cookie');
+  return response;
+}
+
+export async function proxy(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (await verifySessionToken(token)) {
+    const path = request.nextUrl.pathname;
+    const isModelAsset = path.startsWith('/models/') && path !== '/models/manifest.json';
+    return protectSessionResponse(NextResponse.next(), isModelAsset);
+  }
+
+  const loginUrl = new URL('/login', request.url);
+  return protectSessionResponse(NextResponse.redirect(loginUrl));
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.svg|og.png|login|api/auth/login|api/auth/session).*)'],
+};

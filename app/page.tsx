@@ -12,6 +12,7 @@ import {
   drawDetections,
   filterDangerousDetections,
   freshSpatialDetections,
+  inferCoarsePosture,
   loadManifest,
   loadOrt,
   runModel,
@@ -351,6 +352,13 @@ export default function Home() {
   async function ensureModel(key: ModelKey, label: string, preferWebGpu: boolean) {
     if (sessionsRef.current[key]) return;
     const { ort, manifest } = await ensureRuntime();
+    const reusable = (Object.entries(sessionsRef.current) as Array<[ModelKey, OrtSession | undefined]>)
+      .find(([loadedKey, session]) => session && manifest[loadedKey].url === manifest[key].url)?.[1];
+    if (reusable) {
+      sessionsRef.current[key] = reusable;
+      setLoadedModels(Object.keys(sessionsRef.current).length);
+      return;
+    }
     setLoadingText(`Đang tải ${label}…`);
     const loaded = await createModelSession(ort, manifest[key], preferWebGpu);
     sessionsRef.current[key] = loaded.session;
@@ -530,10 +538,8 @@ export default function Home() {
       }
 
       const preferWebGpu = Boolean((navigator as Navigator & { gpu?: unknown }).gpu);
-      await Promise.all([
-        ensureModel('phone', 'model điện thoại', preferWebGpu),
-        ensureModel('posture', 'model tư thế', preferWebGpu),
-      ]);
+      await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu);
+      await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
         hlsRef.current?.destroy();
@@ -676,17 +682,17 @@ export default function Home() {
       }
 
       const phoneDetections = await runModel(
-        ort, phoneSession, manifest.phone, canvas, frameWidth, frameHeight, 'phone', new Set([0]),
+        ort, phoneSession, manifest.phone, canvas, frameWidth, frameHeight, 'phone', new Set([67]),
       );
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
 
       let postureScanned = false;
       if (cycleRef.current % 2 === 1 || cachedPostureRef.current.length === 0) {
         const postureRaw = await runModel(
-          ort, postureSession, manifest.posture, canvas, frameWidth, frameHeight, 'posture', new Set([0, 1]),
+          ort, postureSession, manifest.posture, canvas, frameWidth, frameHeight, 'posture', new Set([0]),
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-        cachedPostureRef.current = deduplicatePeople(postureRaw);
+        cachedPostureRef.current = deduplicatePeople(inferCoarsePosture(postureRaw));
         postureScanned = true;
       }
 

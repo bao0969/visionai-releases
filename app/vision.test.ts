@@ -8,6 +8,7 @@ import {
   deduplicatePeople,
   filterDangerousDetections,
   freshSpatialDetections,
+  inferCoarsePosture,
   sameDangerEvidence,
   selectClosePhoneFallback,
   type Detection,
@@ -34,6 +35,14 @@ test('mỗi điện thoại chỉ được ghép với người phù hợp nhấ
   const owners = associatePhonesToPeople([phone], people);
   assert.equal(owners.length, 1);
   assert.equal(owners[0].personIndex, 1);
+});
+
+test('khung người COCO được đổi sang trạng thái ngồi hoặc đứng của bản demo', () => {
+  const tall = detection([10, 10, 110, 260], 0, 'posture', 0.9, 'person');
+  const wide = detection([10, 10, 210, 210], 0, 'posture', 0.9, 'person');
+  const [standing, sitting] = inferCoarsePosture([tall, wide]);
+  assert.deepEqual([standing.classId, standing.label], [1, 'Đứng']);
+  assert.deepEqual([sitting.classId, sitting.label], [0, 'Ngồi']);
 });
 
 test('chỉ ngồi cầm điện thoại được phân loại là hành vi cần cảnh báo', () => {

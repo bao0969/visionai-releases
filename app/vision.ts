@@ -24,7 +24,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-08-25-r4';
+export const MODEL_ASSET_VERSION = '2026-08-25-r5';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -56,6 +56,13 @@ export async function loadManifest(): Promise<ModelManifest> {
   const response = await fetch('/models/manifest.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Không tải được danh sách model.');
   const manifest = await response.json() as ModelManifest;
+  // The original custom phone/posture exports are no longer available. Use one
+  // verified COCO detector for both required sessions so the demo can still
+  // detect people and cell phones without depending on a specific camera.
+  const sharedCocoModel = '/models/coco/model.onnx';
+  const cocoClasses = manifest.phoneFallback.classes;
+  manifest.phone = { ...manifest.phone, url: sharedCocoModel, externalData: [], classes: cocoClasses, threshold: 0.22 };
+  manifest.posture = { ...manifest.posture, url: sharedCocoModel, externalData: [], classes: cocoClasses, threshold: 0.30 };
   const versionedUrl = (url: string) => `${url}${url.includes('?') ? '&' : '?'}v=${MODEL_ASSET_VERSION}`;
   return Object.fromEntries(
     Object.entries(manifest).map(([key, spec]) => [key, {
@@ -118,6 +125,21 @@ export function deduplicatePeople(detections: Detection[], threshold = 0.55) {
     kept.push(candidate);
   }
   return kept;
+}
+
+/** Convert COCO person boxes into the two posture states used by the demo.
+ * This is a coarse visual heuristic, not a trained posture classifier. */
+export function inferCoarsePosture(detections: Detection[], standingRatio = 1.55) {
+  return detections.map((item) => {
+    const width = Math.max(1, item.x2 - item.x1);
+    const height = Math.max(1, item.y2 - item.y1);
+    const standing = height / width >= standingRatio;
+    return {
+      ...item,
+      classId: standing ? 1 : 0,
+      label: standing ? 'Đứng' : 'Ngồi',
+    };
+  });
 }
 
 /** Require the same spatial object to appear in two real inference scans. */

@@ -99,6 +99,26 @@ function loadHls() {
   return hlsLoader;
 }
 
+/** hls.js hands back a status code and discards the response body, but the
+ * media proxy writes the actual reason into that body - which host was
+ * refused, which node never answered. Re-request the same URL on the failure
+ * path only, so the operator reads a sentence instead of "502". */
+async function proxyFailureReason(proxiedUrl: string) {
+  try {
+    const response = await fetch(proxiedUrl, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (response.ok) return '';
+    const payload = await response.json() as { error?: string };
+    return payload.error || '';
+  } catch {
+    // Diagnosis is a bonus; never let it replace the error being reported.
+    return '';
+  }
+}
+
 type ZoneDraft = { left: string; top: string; width: string; height: string };
 
 function draftFromPolygon(polygon: readonly NormalizedPoint[]): ZoneDraft {
@@ -542,11 +562,12 @@ export default function Home() {
             player.on(Hls.Events.MANIFEST_PARSED, () => { window.clearTimeout(timeout); resolve(); });
             player.on(Hls.Events.ERROR, (_event, data) => {
               const issue = data as { fatal?: boolean; details?: string; response?: { code?: number } };
-              if (issue.fatal) {
-                window.clearTimeout(timeout);
-                const suffix = [issue.details, issue.response?.code].filter(Boolean).join(' / ');
-                reject(new Error(`Không phát được luồng Imou Cloud${suffix ? ` (${suffix})` : ''}.`));
-              }
+              if (!issue.fatal) return;
+              window.clearTimeout(timeout);
+              const suffix = [issue.details, issue.response?.code].filter(Boolean).join(' / ');
+              const fallback = `Không phát được luồng Imou Cloud${suffix ? ` (${suffix})` : ''}.`;
+              void proxyFailureReason(payload.hlsUrl as string)
+                .then((reason) => reject(new Error(reason || fallback)));
             });
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {

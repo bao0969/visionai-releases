@@ -10,6 +10,10 @@ type LiveData = { streams?: Array<{ hls?: string; streamId?: number; status?: st
 type CachedToken = { value: string; expiresAt: number };
 let cachedToken: CachedToken | null = null;
 
+// Well inside a serverless function's own limit, so a stalled call surfaces as
+// a readable message instead of the platform killing the request first.
+const IMOU_API_TIMEOUT_MS = 8_000;
+
 // easy4ip.com carries the OpenAPI itself, and Imou hands out media on all four
 // of these depending on which node answers the bind.
 const allowedMediaHosts = ['easy4ip.com', 'easy4ipcloud.com', 'imoulife.com', 'lechange.com'];
@@ -56,16 +60,28 @@ async function callImou<T>(method: string, params: Record<string, unknown>, requ
   const nonce = randomUUID();
   const original = `time:${time},nonce:${nonce},appSecret:${appSecret}`;
   const sign = createHash('md5').update(original, 'utf8').digest('hex');
-  const response = await fetch(`${baseUrl}/openapi/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
-    body: JSON.stringify({
-      system: { ver: '1.0', appId, sign, time, nonce },
-      id: randomUUID(),
-      params,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/openapi/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      // getImouLiveUrl chains three of these calls, and none of them carried a
+      // deadline. An Imou endpoint that accepts the connection and then stalls
+      // would hang "Bật camera" with no error at all until the platform timed
+      // the function out, which reads to the operator as a frozen app.
+      signal: AbortSignal.timeout(IMOU_API_TIMEOUT_MS),
+      body: JSON.stringify({
+        system: { ver: '1.0', appId, sign, time, nonce },
+        id: randomUUID(),
+        params,
+      }),
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === 'TimeoutError';
+    if (timedOut) throw new Error(`Imou Cloud không phản hồi sau ${IMOU_API_TIMEOUT_MS / 1000}s (${method}).`);
+    throw new Error(`Không gọi được Imou Cloud (${method}): ${error instanceof Error ? error.message : 'lỗi mạng'}.`);
+  }
   if (!response.ok) throw new Error(`Imou Cloud không phản hồi (${response.status}).`);
   const payload = await response.json() as ImouResult<T>;
   if (payload.result?.code !== '0' || (requireData && !payload.result.data)) {

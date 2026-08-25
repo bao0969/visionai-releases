@@ -15,7 +15,7 @@ function validateImouUrl(rawUrl: string) {
   const url = new URL(rawUrl);
   const hostname = url.hostname.toLowerCase();
   const allowed = allowedHosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
-  const allowedPort = !url.port || url.port === '443' || url.port === '8890';
+  const allowedPort = !url.port || url.port === '443' || url.port === '7080' || url.port === '8890';
   if (url.protocol !== 'https:' || !allowed || !allowedPort || url.username || url.password) {
     throw new Error('URL media Imou không hợp lệ.');
   }

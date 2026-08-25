@@ -485,9 +485,11 @@ export default function Home() {
             const timeout = window.setTimeout(() => reject(new Error('Imou Cloud mất quá lâu để trả video.')), 20_000);
             player.on(Hls.Events.MANIFEST_PARSED, () => { window.clearTimeout(timeout); resolve(); });
             player.on(Hls.Events.ERROR, (_event, data) => {
-              if ((data as { fatal?: boolean }).fatal) {
+              const issue = data as { fatal?: boolean; details?: string; response?: { code?: number } };
+              if (issue.fatal) {
                 window.clearTimeout(timeout);
-                reject(new Error('Không phát được luồng Imou Cloud.'));
+                const suffix = [issue.details, issue.response?.code].filter(Boolean).join(' / ');
+                reject(new Error(`Không phát được luồng Imou Cloud${suffix ? ` (${suffix})` : ''}.`));
               }
             });
           });

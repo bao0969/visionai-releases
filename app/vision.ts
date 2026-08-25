@@ -40,6 +40,13 @@ export const WEAPON_THRESHOLDS: Record<number, number> = {
   8: 0.80,
 };
 
+/** WebGPU keeps inference off the CPU, so the proxy worker below is only needed
+ * when it is missing. Routing both call sites through one helper keeps the
+ * runtime setup and the session setup from disagreeing about the backend. */
+export function hasWebGpu() {
+  return Boolean((globalThis.navigator as (Navigator & { gpu?: unknown }) | undefined)?.gpu);
+}
+
 export async function loadOrt() {
   // The WebGPU entry uses ONNX Runtime's Asyncify build. It supports the same
   // WebGPU + WASM fallback used below while keeping each hosted asset below
@@ -49,6 +56,12 @@ export async function loadOrt() {
   ort.env.wasm.numThreads = globalThis.crossOriginIsolated
     ? Math.min(4, navigator.hardwareConcurrency || 2)
     : 1;
+  // Without a proxy worker session.run() executes on whichever thread calls it,
+  // which is the same main thread hls.js uses to append media segments. A 600 ms
+  // inference therefore starves the live buffer, the player drifts behind the
+  // live edge, and hls.js never recovers that lag on its own. WebGPU cannot run
+  // inside the proxy worker, so only take this path when WebGPU is missing.
+  ort.env.wasm.proxy = !hasWebGpu();
   return ort;
 }
 
@@ -95,11 +108,55 @@ export async function createModelSession(
     }
   }
 
-  const session = await ort.InferenceSession.create(spec.url, {
-    ...baseOptions,
-    executionProviders: ['wasm'],
-  });
+  const wasmOptions = { ...baseOptions, executionProviders: ['wasm' as const] };
+  const proxied = ort.env.wasm.proxy;
+  try {
+    const session = await ort.InferenceSession.create(spec.url, wasmOptions);
+    if (!proxied || await sessionAnswers(ort, session, spec.inputSize)) {
+      return { session, backend: 'CPU' };
+    }
+  } catch (error) {
+    // The proxy worker instantiates the WASM binary a second time, and a
+    // browser that blocks that (strict CSP, no worker-src) fails here rather
+    // than at env setup. Losing the worker costs smoothness; failing to load
+    // the model at all costs the whole feature, so keep going without it.
+    if (!proxied) throw error;
+    console.warn('Không khởi tạo được worker inference.', error);
+  }
+
+  ort.env.wasm.proxy = false;
+  const session = await ort.InferenceSession.create(spec.url, wasmOptions);
   return { session, backend: 'CPU' };
+}
+
+// Long enough that a slow laptop compiling kernels for the first time is not
+// mistaken for a broken worker.
+const WARMUP_TIMEOUT_MS = 20_000;
+
+/** A proxied session can fail later than creation - the worker may reject the
+ * first run, or never answer it at all. Prove it responds once while the
+ * loading screen is still up, instead of discovering it inside the detection
+ * loop where there is no way back. The run doubles as a kernel warm-up, so it
+ * moves a cost the first real frame would have paid anyway. */
+async function sessionAnswers(ort: OrtModule, session: OrtSession, size: number) {
+  const feeds = {
+    [session.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * size * size), [1, 3, size, size]),
+  };
+  let timer = 0;
+  try {
+    await Promise.race([
+      session.run(feeds),
+      new Promise<never>((_resolve, reject) => {
+        timer = window.setTimeout(() => reject(new Error('Worker inference không phản hồi.')), WARMUP_TIMEOUT_MS);
+      }),
+    ]);
+    return true;
+  } catch (error) {
+    console.warn('Worker inference không vượt qua bước chạy thử, chuyển về luồng chính.', error);
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export function intersectionOverUnion(a: Detection, b: Detection) {
@@ -230,6 +287,22 @@ function nonMaxSuppression(candidates: Detection[], threshold = 0.45, maxDetecti
   return kept;
 }
 
+// Two to three models run per frame, each of which used to allocate a fresh
+// letterbox canvas. Keeping one canvas per input size stops the GC from
+// churning several megabytes of pixel buffers every cycle.
+const letterboxCanvases = new Map<number, CanvasRenderingContext2D | null>();
+
+function letterboxContext(size: number) {
+  const cached = letterboxCanvases.get(size);
+  if (cached !== undefined) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  letterboxCanvases.set(size, context);
+  return context;
+}
+
 export async function runModel(
   ort: OrtModule,
   session: OrtSession,
@@ -241,10 +314,7 @@ export async function runModel(
   allowedClassIds?: Set<number>,
 ) {
   const size = spec.inputSize;
-  const inputCanvas = document.createElement('canvas');
-  inputCanvas.width = size;
-  inputCanvas.height = size;
-  const context = inputCanvas.getContext('2d', { willReadFrequently: true });
+  const context = letterboxContext(size);
   if (!context) return [];
 
   const scale = Math.min(size / sourceWidth, size / sourceHeight);

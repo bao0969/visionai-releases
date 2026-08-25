@@ -12,6 +12,7 @@ import {
   drawDetections,
   filterDangerousDetections,
   freshSpatialDetections,
+  hasWebGpu,
   inferCoarsePosture,
   loadManifest,
   loadOrt,
@@ -65,6 +66,12 @@ const HISTORY_KEY = 'visionguard-web-alerts-v1';
 const INTRUSION_ZONE_KEY = 'visionai-web-intrusion-zone-v1';
 const INCIDENT_REMINDER_MS = 60_000;
 const INCIDENT_CLEAR_MS = 2_000;
+// Surveillance is worth little if it shows the past, so trade smoothness for
+// recency: tolerate a few seconds of drift, then jump back to within one
+// segment of the live edge.
+const LIVE_EDGE_MAX_DRIFT_S = 6;
+const LIVE_EDGE_TARGET_S = 2;
+const LIVE_EDGE_CHECK_MS = 2_000;
 const monotonicNow = () => performance.now();
 
 let hlsLoader: Promise<HlsConstructor> | null = null;
@@ -148,6 +155,8 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const hlsRef = useRef<HlsInstance | null>(null);
+  const liveEdgeTimerRef = useRef<number | null>(null);
+  const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
   const manifestRef = useRef<ModelManifest | null>(null);
   const ortRef = useRef<typeof Ort | null>(null);
@@ -230,6 +239,9 @@ export default function Home() {
       runGenerationRef.current += 1;
       if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      // Inlined rather than calling releaseHls(), which the hook lint would
+      // want in the dependency array of this mount-once effect.
+      if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
       hlsRef.current?.destroy();
     };
   }, []);
@@ -417,6 +429,30 @@ export default function Home() {
     };
   }
 
+  function releaseHls() {
+    if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
+    liveEdgeTimerRef.current = null;
+    hlsRef.current?.destroy();
+    hlsRef.current = null;
+  }
+
+  /** hls.js only nudges playback rate while it is already near the live edge.
+   * Once the tab has stalled long enough to fall further behind than that, the
+   * gap is permanent: the player keeps decoding old segments and the operator
+   * watches a scene that ended half a minute ago. Re-seeking to the newest
+   * buffered moment is the only way back, so poll for the drift and jump. */
+  function startLiveEdgeWatchdog(video: HTMLVideoElement) {
+    if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
+    liveEdgeTimerRef.current = window.setInterval(() => {
+      if (video.seeking || video.readyState < 2 || video.paused) return;
+      const buffered = video.buffered;
+      if (!buffered.length) return;
+      const edge = buffered.end(buffered.length - 1);
+      if (edge - video.currentTime <= LIVE_EDGE_MAX_DRIFT_S) return;
+      video.currentTime = Math.max(edge - LIVE_EDGE_TARGET_S, buffered.start(0));
+    }, LIVE_EDGE_CHECK_MS);
+  }
+
   function stopCamera(updateUi = true) {
     runningRef.current = false;
     startingRef.current = false;
@@ -426,8 +462,7 @@ export default function Home() {
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
-    hlsRef.current?.destroy();
-    hlsRef.current = null;
+    releaseHls();
     if (videoRef.current) {
       videoRef.current.srcObject = null;
       videoRef.current.removeAttribute('src');
@@ -485,7 +520,20 @@ export default function Home() {
         video.muted = true;
         const Hls = await loadHls();
         if (Hls.isSupported()) {
-          const player = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 12 });
+          const player = new Hls({
+            enableWorker: true,
+            // Imou serves plain HLS with no #EXT-X-PART, so lowLatencyMode has
+            // nothing to act on and only adds bookkeeping. Latency comes from
+            // how many whole segments the player insists on holding back.
+            lowLatencyMode: false,
+            liveSyncDurationCount: 2,
+            liveMaxLatencyDurationCount: 6,
+            // Anything above 1 lets the player quietly consume the backlog
+            // instead of carrying it forever; 1.5x stays imperceptible.
+            maxLiveSyncPlaybackRate: 1.5,
+            maxBufferLength: 8,
+            backBufferLength: 10,
+          });
           hlsRef.current = player;
           player.loadSource(payload.hlsUrl);
           player.attachMedia(video);
@@ -506,11 +554,11 @@ export default function Home() {
         } else {
           throw new Error('Trình duyệt không hỗ trợ phát luồng Imou.');
         }
+        startLiveEdgeWatchdog(video);
       }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        hlsRef.current?.destroy();
-        hlsRef.current = null;
+        releaseHls();
         return;
       }
       if (stream) {
@@ -532,18 +580,16 @@ export default function Home() {
       await video.play();
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        hlsRef.current?.destroy();
-        hlsRef.current = null;
+        releaseHls();
         return;
       }
 
-      const preferWebGpu = Boolean((navigator as Navigator & { gpu?: unknown }).gpu);
+      const preferWebGpu = hasWebGpu();
       await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu);
       await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        hlsRef.current?.destroy();
-        hlsRef.current = null;
+        releaseHls();
         return;
       }
 
@@ -561,8 +607,7 @@ export default function Home() {
     } catch (reason) {
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        hlsRef.current?.destroy();
-        hlsRef.current = null;
+        releaseHls();
         return;
       }
       stopCamera(false);
@@ -603,7 +648,21 @@ export default function Home() {
       }
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Không khởi tạo được vùng vẽ camera.');
-      context.drawImage(video, 0, 0, frameWidth, frameHeight);
+
+      // The <video> element paints itself on the compositor thread, so the
+      // operator keeps seeing full-rate motion no matter how long a cycle
+      // takes. The visible canvas therefore carries only the boxes, and the
+      // models read from a separate off-screen frame. Copying the video into
+      // the visible canvas would have pinned the picture to the model's rate.
+      const frameCanvas = frameCanvasRef.current || document.createElement('canvas');
+      frameCanvasRef.current = frameCanvas;
+      if (frameCanvas.width !== frameWidth || frameCanvas.height !== frameHeight) {
+        frameCanvas.width = frameWidth;
+        frameCanvas.height = frameHeight;
+      }
+      const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true });
+      if (!frameContext) throw new Error('Không khởi tạo được vùng vẽ camera.');
+      frameContext.drawImage(video, 0, 0, frameWidth, frameHeight);
       cycleRef.current += 1;
 
       const qualityCanvas = qualityCanvasRef.current || document.createElement('canvas');
@@ -611,7 +670,9 @@ export default function Home() {
       qualityCanvas.width = 64;
       qualityCanvas.height = 36;
       const qualityContext = qualityCanvas.getContext('2d', { willReadFrequently: true });
-      qualityContext?.drawImage(video, 0, 0, qualityCanvas.width, qualityCanvas.height);
+      // frameCanvas already holds this frame, and sampling it avoids a second
+      // decode-to-canvas copy of the full video texture every cycle.
+      qualityContext?.drawImage(frameCanvas, 0, 0, qualityCanvas.width, qualityCanvas.height);
       const sampledPixels = qualityContext?.getImageData(0, 0, qualityCanvas.width, qualityCanvas.height).data;
       const frameAnalysis = sampledPixels
         ? analyzeFrameSample(sampledPixels, qualityCanvas.width, qualityCanvas.height, qualityGrayRef.current)
@@ -671,7 +732,7 @@ export default function Home() {
           temporalRef.current.lastAlertAt = frameNow;
           saveAlert('Cảnh báo camera bị che, quá tối hoặc lóa sáng', 'warning');
         }
-        context.drawImage(video, 0, 0, frameWidth, frameHeight);
+        context.clearRect(0, 0, frameWidth, frameHeight);
         if (zoneConfigRef.current.enabled) {
           drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
         }
@@ -682,14 +743,14 @@ export default function Home() {
       }
 
       const phoneDetections = await runModel(
-        ort, phoneSession, manifest.phone, canvas, frameWidth, frameHeight, 'phone', new Set([67]),
+        ort, phoneSession, manifest.phone, frameCanvas, frameWidth, frameHeight, 'phone', new Set([67]),
       );
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
 
       let postureScanned = false;
       if (cycleRef.current % 2 === 1 || cachedPostureRef.current.length === 0) {
         const postureRaw = await runModel(
-          ort, postureSession, manifest.posture, canvas, frameWidth, frameHeight, 'posture', new Set([0]),
+          ort, postureSession, manifest.posture, frameCanvas, frameWidth, frameHeight, 'posture', new Set([0]),
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         cachedPostureRef.current = deduplicatePeople(inferCoarsePosture(postureRaw));
@@ -699,7 +760,7 @@ export default function Home() {
       if (!phoneDetections.length && sessionsRef.current.phoneFallback && cycleRef.current % 2 === 0) {
         const fallbackRaw = await runModel(
           ort, sessionsRef.current.phoneFallback, manifest.phoneFallback,
-          canvas, frameWidth, frameHeight, 'phoneFallback', new Set([0, 67]),
+          frameCanvas, frameWidth, frameHeight, 'phoneFallback', new Set([0, 67]),
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         const selected = selectClosePhoneFallback(fallbackRaw, frameWidth, frameHeight);
@@ -735,7 +796,7 @@ export default function Home() {
       if (shouldScanWeapon && sessionsRef.current.weapon) {
         const weaponRaw = await runModel(
           ort, sessionsRef.current.weapon, manifest.weapon,
-          canvas, frameWidth, frameHeight, 'weapon', new Set([0, 1, 2, 3, 5, 6, 7, 8]),
+          frameCanvas, frameWidth, frameHeight, 'weapon', new Set([0, 1, 2, 3, 5, 6, 7, 8]),
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         const candidates = filterDangerousDetections(weaponRaw, phones, people);
@@ -911,7 +972,7 @@ export default function Home() {
         }
       }
 
-      context.drawImage(video, 0, 0, frameWidth, frameHeight);
+      context.clearRect(0, 0, frameWidth, frameHeight);
       drawDetections(context, [...people, ...phones, ...dangerous]);
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(
@@ -992,7 +1053,12 @@ export default function Home() {
           </div>
 
           <div className="camera-stage">
-            <video ref={videoRef} muted playsInline className="source-video" />
+            <video
+              ref={videoRef}
+              muted
+              playsInline
+              className={running ? 'source-video visible' : 'source-video'}
+            />
             <canvas ref={canvasRef} className={running ? 'camera-canvas visible' : 'camera-canvas'} />
             {!running && (
               <div className="camera-placeholder">

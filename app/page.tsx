@@ -48,12 +48,48 @@ import {
 
 type AlertLevel = 'warning' | 'danger';
 type AlertRecord = { id: string; label: string; time: string; level: AlertLevel };
+type VideoSource = 'webcam' | 'imou';
+type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
+type HlsConstructor = {
+  isSupported(): boolean;
+  Events: { MANIFEST_PARSED: string; ERROR: string };
+  new (config?: Record<string, unknown>): HlsInstance & { on(event: string, listener: (...args: unknown[]) => void): void };
+};
+
+declare global {
+  interface Window { Hls?: HlsConstructor }
+}
 
 const HISTORY_KEY = 'visionguard-web-alerts-v1';
 const INTRUSION_ZONE_KEY = 'visionai-web-intrusion-zone-v1';
 const INCIDENT_REMINDER_MS = 60_000;
 const INCIDENT_CLEAR_MS = 2_000;
 const monotonicNow = () => performance.now();
+
+let hlsLoader: Promise<HlsConstructor> | null = null;
+
+function loadHls() {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  if (hlsLoader) return hlsLoader;
+  hlsLoader = new Promise<HlsConstructor>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js';
+    script.async = true;
+    script.onload = () => {
+      if (window.Hls) resolve(window.Hls);
+      else {
+        hlsLoader = null;
+        reject(new Error('Không tải được trình phát HLS.'));
+      }
+    };
+    script.onerror = () => {
+      hlsLoader = null;
+      reject(new Error('Không tải được trình phát HLS. Kiểm tra kết nối mạng rồi thử lại.'));
+    };
+    document.head.appendChild(script);
+  });
+  return hlsLoader;
+}
 
 type ZoneDraft = { left: string; top: string; width: string; height: string };
 
@@ -110,6 +146,7 @@ export default function Home() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const hlsRef = useRef<HlsInstance | null>(null);
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
   const manifestRef = useRef<ModelManifest | null>(null);
   const ortRef = useRef<typeof Ort | null>(null);
@@ -164,6 +201,7 @@ export default function Home() {
   const [history, setHistory] = useState<AlertRecord[]>([]);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
+  const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
   const [zoneConfig, setZoneConfig] = useState<IntrusionZoneConfig>(DEFAULT_INTRUSION_ZONE_CONFIG);
   const [zoneDraft, setZoneDraft] = useState<ZoneDraft>(() => draftFromPolygon(DEFAULT_INTRUSION_ZONE_CONFIG.polygon));
   const [zoneError, setZoneError] = useState('');
@@ -191,6 +229,7 @@ export default function Home() {
       runGenerationRef.current += 1;
       if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      hlsRef.current?.destroy();
     };
   }, []);
 
@@ -379,7 +418,13 @@ export default function Home() {
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
-    if (videoRef.current) videoRef.current.srcObject = null;
+    hlsRef.current?.destroy();
+    hlsRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+      videoRef.current.removeAttribute('src');
+      videoRef.current.load();
+    }
     resetDetectionState();
     setLoading(false);
     if (updateUi) {
@@ -397,53 +442,88 @@ export default function Home() {
     setError('');
     setLoading(true);
     setHeadline('Đang chuẩn bị hệ thống');
-    setDetail('Camera và model được khởi tạo ngay trên trình duyệt.');
+    setDetail(videoSource === 'imou'
+      ? 'Đang kết nối luồng Imou Cloud và tải model vào trình duyệt.'
+      : 'Camera và model được khởi tạo ngay trên trình duyệt.');
     let stream: MediaStream | null = null;
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera.');
       resetDetectionState();
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            ...(selectedCameraId ? { deviceId: { exact: selectedCameraId } } : { facingMode: 'user' }),
-          },
-          audio: false,
-        });
-      } catch (reason) {
-        if (generation !== runGenerationRef.current) return;
-        const retryDefault = selectedCameraId && reason instanceof DOMException
-          && ['NotFoundError', 'OverconstrainedError'].includes(reason.name);
-        if (!retryDefault) throw reason;
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        });
-      }
-      if (generation !== runGenerationRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      streamRef.current = stream;
-      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
-        if (streamRef.current !== stream) return;
-        stopCamera(false);
-        setRunning(false);
-        setHeadline('Camera đã bị ngắt kết nối');
-        setDetail('Hãy cắm lại camera, chọn đúng nguồn rồi bật lại.');
-        setLevel('warning');
-        setError('Mất kết nối với camera đang sử dụng.');
-      }, { once: true });
-      const activeCameraId = stream.getVideoTracks()[0]?.getSettings().deviceId;
-      if (activeCameraId) setSelectedCameraId(activeCameraId);
-      void refreshCameras();
       const video = videoRef.current;
       if (!video) throw new Error('Không khởi tạo được vùng camera.');
-      video.srcObject = stream;
+      if (videoSource === 'webcam') {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera.');
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 1280 }, height: { ideal: 720 },
+              ...(selectedCameraId ? { deviceId: { exact: selectedCameraId } } : { facingMode: 'user' }),
+            },
+            audio: false,
+          });
+        } catch (reason) {
+          if (generation !== runGenerationRef.current) return;
+          const retryDefault = selectedCameraId && reason instanceof DOMException
+            && ['NotFoundError', 'OverconstrainedError'].includes(reason.name);
+          if (!retryDefault) throw reason;
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+          });
+        }
+      } else {
+        const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
+        const payload = await response.json() as { hlsUrl?: string; error?: string };
+        if (!response.ok || !payload.hlsUrl) throw new Error(payload.error || 'Không lấy được luồng Imou Cloud.');
+        video.crossOrigin = 'anonymous';
+        video.muted = true;
+        const Hls = await loadHls();
+        if (Hls.isSupported()) {
+          const player = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 12 });
+          hlsRef.current = player;
+          player.loadSource(payload.hlsUrl);
+          player.attachMedia(video);
+          await new Promise<void>((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error('Imou Cloud mất quá lâu để trả video.')), 20_000);
+            player.on(Hls.Events.MANIFEST_PARSED, () => { window.clearTimeout(timeout); resolve(); });
+            player.on(Hls.Events.ERROR, (_event, data) => {
+              if ((data as { fatal?: boolean }).fatal) {
+                window.clearTimeout(timeout);
+                reject(new Error('Không phát được luồng Imou Cloud.'));
+              }
+            });
+          });
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = payload.hlsUrl;
+        } else {
+          throw new Error('Trình duyệt không hỗ trợ phát luồng Imou.');
+        }
+      }
+      if (generation !== runGenerationRef.current) {
+        stream?.getTracks().forEach((track) => track.stop());
+        hlsRef.current?.destroy();
+        hlsRef.current = null;
+        return;
+      }
+      if (stream) {
+        streamRef.current = stream;
+        stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+          if (streamRef.current !== stream) return;
+          stopCamera(false);
+          setRunning(false);
+          setHeadline('Camera đã bị ngắt kết nối');
+          setDetail('Hãy cắm lại camera, chọn đúng nguồn rồi bật lại.');
+          setLevel('warning');
+          setError('Mất kết nối với camera đang sử dụng.');
+        }, { once: true });
+        const activeCameraId = stream.getVideoTracks()[0]?.getSettings().deviceId;
+        if (activeCameraId) setSelectedCameraId(activeCameraId);
+        void refreshCameras();
+        video.srcObject = stream;
+      }
       await video.play();
       if (generation !== runGenerationRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
+        stream?.getTracks().forEach((track) => track.stop());
+        hlsRef.current?.destroy();
+        hlsRef.current = null;
         return;
       }
 
@@ -453,7 +533,9 @@ export default function Home() {
         ensureModel('posture', 'model tư thế', preferWebGpu),
       ]);
       if (generation !== runGenerationRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
+        stream?.getTracks().forEach((track) => track.stop());
+        hlsRef.current?.destroy();
+        hlsRef.current = null;
         return;
       }
 
@@ -462,13 +544,17 @@ export default function Home() {
       setRunning(true);
       setLoading(false);
       setHeadline('Đang giám sát trực tiếp');
-      setDetail('Hình ảnh chỉ được xử lý trong trình duyệt và không rời khỏi thiết bị.');
+      setDetail(videoSource === 'imou'
+        ? 'Hình ảnh Imou đang được xử lý trong trình duyệt.'
+        : 'Hình ảnh chỉ được xử lý trong trình duyệt và không rời khỏi thiết bị.');
       setLevel('safe');
       void loadOptionalModels(preferWebGpu);
       void inferenceLoop(video, generation);
     } catch (reason) {
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
+        hlsRef.current?.destroy();
+        hlsRef.current = null;
         return;
       }
       stopCamera(false);
@@ -920,10 +1006,22 @@ export default function Home() {
 
           <div className="camera-actions">
             <label className="camera-picker">
+              <span className="mini-label">LOẠI NGUỒN</span>
+              <select
+                value={videoSource}
+                disabled={running || loading}
+                onChange={(event) => setVideoSource(event.target.value as VideoSource)}
+                aria-label="Chọn loại nguồn video"
+              >
+                <option value="webcam">Webcam / OBS Virtual Camera</option>
+                <option value="imou">Imou Cloud</option>
+              </select>
+            </label>
+            <label className="camera-picker">
               <span className="mini-label">NGUỒN CAMERA</span>
               <select
                 value={selectedCameraId}
-                disabled={running || loading}
+                disabled={running || loading || videoSource === 'imou'}
                 onChange={(event) => setSelectedCameraId(event.target.value)}
                 aria-label="Chọn camera"
               >

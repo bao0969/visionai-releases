@@ -177,6 +177,7 @@ export default function Home() {
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const resumeCleanupRef = useRef<(() => void) | null>(null);
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
   const manifestRef = useRef<ModelManifest | null>(null);
   const ortRef = useRef<typeof Ort | null>(null);
@@ -262,6 +263,7 @@ export default function Home() {
       // Inlined rather than calling releaseHls(), which the hook lint would
       // want in the dependency array of this mount-once effect.
       if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
+      resumeCleanupRef.current?.();
       hlsRef.current?.destroy();
     };
   }, []);
@@ -449,6 +451,30 @@ export default function Home() {
     };
   }
 
+  /** Chromium pauses video-only media as soon as it decides nobody is looking,
+   * and a hidden tab is enough. Nothing is broken when that happens, so resume
+   * rather than surface it - but throttle, because if the browser is going to
+   * re-pause immediately we must not spin against it. */
+  function keepPlaying(video: HTMLVideoElement, generation: number) {
+    resumeCleanupRef.current?.();
+    let lastAttempt = 0;
+    const resume = () => {
+      if (generation !== runGenerationRef.current || !video.paused) return;
+      if (document.visibilityState !== 'visible') return;
+      const now = monotonicNow();
+      if (now - lastAttempt < 1_000) return;
+      lastAttempt = now;
+      void video.play().catch(() => {});
+    };
+    video.addEventListener('pause', resume);
+    document.addEventListener('visibilitychange', resume);
+    resumeCleanupRef.current = () => {
+      video.removeEventListener('pause', resume);
+      document.removeEventListener('visibilitychange', resume);
+      resumeCleanupRef.current = null;
+    };
+  }
+
   function releaseHls() {
     if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
     liveEdgeTimerRef.current = null;
@@ -482,6 +508,7 @@ export default function Home() {
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
+    resumeCleanupRef.current?.();
     releaseHls();
     if (videoRef.current) {
       videoRef.current.srcObject = null;
@@ -598,7 +625,17 @@ export default function Home() {
         void refreshCameras();
         video.srcObject = stream;
       }
-      await video.play();
+      keepPlaying(video, generation);
+      try {
+        await video.play();
+      } catch (reason) {
+        // An AbortError here is the browser's power management talking, not a
+        // broken stream. Tearing the session down over it would strand the
+        // operator on an error screen for a stream that is fine; the resume
+        // listener above will start it as soon as the tab is looked at.
+        if (!(reason instanceof Error) || reason.name !== 'AbortError') throw reason;
+        console.warn('Trình duyệt tạm dừng video để tiết kiệm điện.', reason);
+      }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
         releaseHls();

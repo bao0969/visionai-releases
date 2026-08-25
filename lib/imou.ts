@@ -10,6 +10,32 @@ type LiveData = { streams?: Array<{ hls?: string; streamId?: number; status?: st
 type CachedToken = { value: string; expiresAt: number };
 let cachedToken: CachedToken | null = null;
 
+// easy4ip.com carries the OpenAPI itself, and Imou hands out media on all four
+// of these depending on which node answers the bind.
+const allowedMediaHosts = ['easy4ip.com', 'easy4ipcloud.com', 'imoulife.com', 'lechange.com'];
+
+/** Gate for every URL the media proxy is willing to fetch on the server's
+ * behalf. The point is to stop the proxy being aimed at anything that is not
+ * Imou; HTTPS plus an exact suffix match on the host already does that, since
+ * reaching an internal service through it would mean controlling DNS for an
+ * Imou domain. Port is deliberately not constrained: Imou answers on 443, 7080,
+ * 8890 and others depending on the node, and pinning the list to whichever
+ * ports happened to appear during testing is what kept taking live view down. */
+export function validateImouMediaUrl(rawUrl: string) {
+  const url = new URL(rawUrl);
+  const hostname = url.hostname.toLowerCase();
+  const allowed = allowedMediaHosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new Error('URL media Imou phải là HTTPS và không kèm thông tin đăng nhập.');
+  }
+  if (!allowed) {
+    // Naming the host matters: without it every rejection reaches the browser
+    // as an opaque 502 and the only way to learn the cause is to guess.
+    throw new Error(`Imou trả về media trên miền không được phép: ${url.host}`);
+  }
+  return url;
+}
+
 function config() {
   const appId = process.env.IMOU_APP_ID;
   const appSecret = process.env.IMOU_APP_SECRET;

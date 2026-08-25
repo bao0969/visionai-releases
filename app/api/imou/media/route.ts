@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server';
+import { validateImouMediaUrl } from '@/lib/imou';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const allowedHosts = ['easy4ipcloud.com', 'imoulife.com', 'lechange.com'];
 const noStoreHeaders = {
   'Cache-Control': 'private, no-store, max-age=0',
   'CDN-Cache-Control': 'no-store',
@@ -11,29 +11,26 @@ const noStoreHeaders = {
   Pragma: 'no-cache',
 };
 
-function validateImouUrl(rawUrl: string) {
-  const url = new URL(rawUrl);
-  const hostname = url.hostname.toLowerCase();
-  const allowed = allowedHosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
-  const allowedPort = !url.port || url.port === '443' || url.port === '7080' || url.port === '8890';
-  if (url.protocol !== 'https:' || !allowed || !allowedPort || url.username || url.password) {
-    throw new Error('URL media Imou không hợp lệ.');
-  }
-  return url;
-}
-
 async function fetchImou(url: URL, range: string | null) {
   let current = url;
   for (let redirect = 0; redirect < 4; redirect += 1) {
-    const response = await fetch(current, {
-      cache: 'no-store',
-      redirect: 'manual',
-      headers: range ? { Range: range } : undefined,
-    });
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        cache: 'no-store',
+        redirect: 'manual',
+        headers: range ? { Range: range } : undefined,
+      });
+    } catch (error) {
+      // A rejected fetch means the node never answered. Say so plainly rather
+      // than letting the browser report it as an indistinguishable 502.
+      const cause = error instanceof Error ? error.message : 'lỗi mạng';
+      throw new Error(`Không kết nối được node media Imou ${current.host} (${cause}).`);
+    }
     if (![301, 302, 303, 307, 308].includes(response.status)) return { response, url: current };
     const location = response.headers.get('location');
     if (!location) return { response, url: current };
-    current = validateImouUrl(new URL(location, current).href);
+    current = validateImouMediaUrl(new URL(location, current).href);
   }
   throw new Error('Luồng Imou chuyển hướng quá nhiều lần.');
 }
@@ -46,9 +43,9 @@ function rewritePlaylist(playlist: string, baseUrl: URL) {
   return playlist.split(/\r?\n/).map((line) => {
     const value = line.trim();
     if (!value) return line;
-    if (!value.startsWith('#')) return proxyUrl(validateImouUrl(new URL(value, baseUrl).href));
+    if (!value.startsWith('#')) return proxyUrl(validateImouMediaUrl(new URL(value, baseUrl).href));
     return line.replace(/URI="([^"]+)"/g, (_match, uri: string) => (
-      `URI="${proxyUrl(validateImouUrl(new URL(uri, baseUrl).href))}"`
+      `URI="${proxyUrl(validateImouMediaUrl(new URL(uri, baseUrl).href))}"`
     ));
   }).join('\n');
 }
@@ -58,7 +55,7 @@ export async function GET(request: NextRequest) {
     const rawUrl = request.nextUrl.searchParams.get('url');
     if (!rawUrl) return Response.json({ error: 'Thiếu URL media Imou.' }, { status: 400, headers: noStoreHeaders });
 
-    const { response, url } = await fetchImou(validateImouUrl(rawUrl), request.headers.get('range'));
+    const { response, url } = await fetchImou(validateImouMediaUrl(rawUrl), request.headers.get('range'));
     const contentType = response.headers.get('content-type') || '';
     const isPlaylist = /mpegurl/i.test(contentType) || url.pathname.toLowerCase().endsWith('.m3u8');
 

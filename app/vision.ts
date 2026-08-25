@@ -86,6 +86,10 @@ export async function loadManifest(): Promise<ModelManifest> {
   ) as ModelManifest;
 }
 
+// ort.env.wasm.proxy is read when the WASM backend first initialises and
+// ignored afterwards, so it can only be changed while this is still false.
+let wasmSessionCreated = false;
+
 export async function createModelSession(
   ort: OrtModule,
   spec: ManifestEntry,
@@ -105,12 +109,20 @@ export async function createModelSession(
       return { session, backend: 'WebGPU' };
     } catch (error) {
       console.warn('WebGPU không dùng được cho model này, chuyển sang CPU.', error);
+      // loadOrt() left the proxy worker off because navigator.gpu exists, but
+      // having the object is not the same as getting a working adapter. Landing
+      // here means we are about to run on the CPU after all, so turn the worker
+      // back on - otherwise this machine gets the worst of both: no GPU and
+      // inference blocking the same thread that feeds the video buffer. The
+      // flag is only respected before the first WASM session exists.
+      if (!wasmSessionCreated) ort.env.wasm.proxy = true;
     }
   }
 
   const wasmOptions = { ...baseOptions, executionProviders: ['wasm' as const] };
   const proxied = ort.env.wasm.proxy;
   try {
+    wasmSessionCreated = true;
     const session = await ort.InferenceSession.create(spec.url, wasmOptions);
     if (!proxied || await sessionAnswers(ort, session, spec.inputSize)) {
       return { session, backend: 'CPU' };

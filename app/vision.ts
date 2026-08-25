@@ -503,12 +503,11 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
     context.strokeStyle = color;
     context.lineWidth = 3;
     context.strokeRect(item.x1, item.y1, item.x2 - item.x1, item.y2 - item.y1);
-    const label = `${item.label} ${Math.round(item.score * 100)}%`;
-    const labelWidth = context.measureText(label).width + 16;
+    const labelWidth = context.measureText(item.label).width + 16;
     const top = Math.max(0, item.y1 - 27);
     context.fillStyle = color;
     context.fillRect(item.x1, top, labelWidth, 25);
     context.fillStyle = '#06101c';
-    context.fillText(label, item.x1 + 8, top + 5);
+    context.fillText(item.label, item.x1 + 8, top + 5);
   }
 }

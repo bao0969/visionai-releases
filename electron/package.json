@@ -9,6 +9,7 @@
     "dev": "pnpm run compile && electron .",
     "doctor": "pnpm run compile && electron . --doctor",
     "smoke": "pnpm run compile && electron . --smoke-ui",
+    "selftest": "pnpm run compile && electron selftest.cjs",
     "pack": "pnpm run compile && electron-builder --win nsis"
   },
   "dependencies": {

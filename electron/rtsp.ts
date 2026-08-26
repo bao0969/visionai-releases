@@ -21,7 +21,7 @@ export type CameraTestResult = {
   error?: string;
 };
 
-function args(url: string, transcode: boolean) {
+export function args(url: string, transcode: boolean) {
   const input = [
     // TCP, because UDP loses packets on wifi and the artefacts that produces
     // read as motion to the detector - false alarms are worse than a few ms.
@@ -96,10 +96,10 @@ export function startStream(
   child.on('close', (code) => {
     sessions.delete(id);
     if (code === 0 || code === null) return;
-    // The last stderr line is almost always the real reason - wrong password,
-    // unreachable host, unsupported transport - so surface it verbatim.
-    const reason = stderrTail.trim().split('\n').pop() || `FFmpeg thoát với mã ${code}`;
-    send('camera:error', { id, message: reason });
+    // Same treatment as the pre-flight test. A camera that drops mid-session
+    // is exactly when a readable reason matters most, and reading the last
+    // line here would surface FFmpeg's summary instead of the cause.
+    send('camera:error', { id, message: describeFailure(stderrTail, code) });
   });
 
   return { stop: () => stopStream(id) };
@@ -123,7 +123,7 @@ export function stopAllStreams() {
  * input files: Error number -138 occurred" while the line that says what
  * actually went wrong came earlier. Match the causes worth naming, and only
  * fall back to raw output when none of them fit. */
-function describeFailure(stderr: string, code: number | null) {
+export function describeFailure(stderr: string, code: number | null) {
   if (/401|[Uu]nauthorized/.test(stderr)) {
     return 'Sai tên đăng nhập hoặc mật khẩu camera.';
   }

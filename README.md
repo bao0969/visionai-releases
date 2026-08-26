@@ -55,6 +55,14 @@ Danh sách camera lưu tại `cameras.json` trong thư mục dữ liệu ngườ
 và mật khẩu được mã hóa bằng kho bảo mật của Windows; giao diện web chỉ nhìn
 thấy địa chỉ đã bỏ tài khoản/mật khẩu.
 
+Kiểm thử tiến trình chính — kho camera, mã hóa mật khẩu, thông báo lỗi và bộ
+cờ FFmpeg. Phải chạy dưới Electron chứ không phải Node thuần, vì kho camera
+dùng `safeStorage` của Electron:
+
+```bash
+cd electron && pnpm run selftest
+```
+
 Kiểm tra môi trường và tạo bộ cài Windows:
 
 ```bash

@@ -11,6 +11,24 @@ pnpm dev
 
 Ứng dụng cần các biến môi trường `VISIONAI_PASSWORD_HASH` và `VISIONAI_SESSION_SECRET`. Các tệp model ONNX được đặt trong `public/models/` theo `public/models/manifest.json`.
 
+## Bằng chứng sự cố và báo động tức thời
+
+Mỗi cảnh báo lưu kèm một ảnh chụp khung hình cùng khung nhận diện AI (đã thu nhỏ,
+mã hóa JPEG) trong lịch sử của trình duyệt. Bấm vào một mục có ảnh trong "Lịch sử
+cảnh báo" để xem lại toàn cảnh sự cố. Ảnh chỉ lưu cho khoảng chục cảnh báo gần nhất
+để tránh vượt hạn mức `localStorage`; các mục cũ hơn vẫn giữ nhãn và giờ nhưng mất ảnh.
+
+Muốn nhận báo động ngay trên điện thoại khi hệ thống xác nhận mức "nguy hiểm", cấu
+hình hai biến sau (bỏ trống để tắt tính năng, ứng dụng vẫn chạy bình thường):
+
+```bash
+TELEGRAM_BOT_TOKEN=...   # lấy từ @BotFather
+TELEGRAM_CHAT_ID=...     # id của người/nhóm sẽ nhận cảnh báo
+```
+
+Cảnh báo được gửi kèm ảnh bằng chứng qua `sendPhoto`, có giới hạn tốc độ gửi phía
+máy chủ để một tab lỗi không thể spam bot.
+
 ## Ứng dụng Windows (Camera Core RTSP / ONVIF)
 
 Trình duyệt không phát được RTSP, nên camera của các hãng ngoài Imou chỉ dùng

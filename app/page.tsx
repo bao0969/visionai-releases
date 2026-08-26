@@ -56,7 +56,7 @@ import {
 } from './spatial-events';
 
 type AlertLevel = 'warning' | 'danger';
-type AlertRecord = { id: string; label: string; time: string; level: AlertLevel };
+type AlertRecord = { id: string; label: string; time: string; level: AlertLevel; image?: string };
 type VideoSource = 'webcam' | 'imou' | 'rtsp';
 type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
 type HlsConstructor = {
@@ -254,6 +254,10 @@ export default function Home() {
   const [zoneDraft, setZoneDraft] = useState<ZoneDraft>(() => draftFromPolygon(DEFAULT_INTRUSION_ZONE_CONFIG.polygon));
   const [zoneError, setZoneError] = useState('');
   const [intrusionState, setIntrusionState] = useState('Đã tắt');
+  const [evidencePreview, setEvidencePreview] = useState<AlertRecord | null>(null);
+  // Boxes drawn on the current cycle, kept around only so a confirmed alert can
+  // snapshot "what the AI just saw" instead of a bare frame with no context.
+  const overlayDetectionsRef = useRef<Detection[]>([]);
 
   useEffect(() => {
     const restoreTimer = window.setTimeout(() => {
@@ -452,11 +456,49 @@ export default function Home() {
     }
   }
 
+  // Snapshots are downsized and re-encoded as JPEG so a night of alerts does
+  // not blow past localStorage's ~5-10 MB per-origin quota; a small evidence
+  // thumbnail is still enough for an operator to recognize the scene.
+  const EVIDENCE_MAX_WIDTH = 480;
+  const EVIDENCE_STORED_COUNT = 12;
+
+  /** Draws the raw camera frame plus the AI boxes that triggered this alert
+   * into a small offscreen canvas, so the saved evidence shows exactly what
+   * the detector saw - not a bare frame with no context. Returns undefined if
+   * no frame has been captured yet (for example, an intrusion event that
+   * fires before the first inference cycle finishes). */
+  function captureEvidenceImage(): string | undefined {
+    const source = frameCanvasRef.current;
+    if (!source || !source.width || !source.height) return undefined;
+    const scale = Math.min(1, EVIDENCE_MAX_WIDTH / source.width);
+    const width = Math.max(1, Math.round(source.width * scale));
+    const height = Math.max(1, Math.round(source.height * scale));
+    const snapshot = document.createElement('canvas');
+    snapshot.width = width;
+    snapshot.height = height;
+    const context = snapshot.getContext('2d');
+    if (!context) return undefined;
+    context.drawImage(source, 0, 0, width, height);
+    drawDetections(context, overlayDetectionsRef.current.map((item) => ({
+      ...item,
+      x1: item.x1 * scale, y1: item.y1 * scale, x2: item.x2 * scale, y2: item.y2 * scale,
+    })));
+    try {
+      return snapshot.toDataURL('image/jpeg', 0.72);
+    } catch {
+      // toDataURL throws on a tainted canvas (a cross-origin video frame);
+      // losing the thumbnail must never break the alert itself.
+      return undefined;
+    }
+  }
+
   function saveAlert(label: string, alertLevel: AlertLevel) {
+    const image = captureEvidenceImage();
     const item: AlertRecord = {
       id: crypto.randomUUID(),
       label,
       level: alertLevel,
+      image,
       time: new Intl.DateTimeFormat('vi-VN', {
         hour: '2-digit', minute: '2-digit', second: '2-digit',
         day: '2-digit', month: '2-digit', year: 'numeric',
@@ -464,9 +506,35 @@ export default function Home() {
     };
     setHistory((previous) => {
       const next = [item, ...previous].slice(0, 50);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(
+          next.map((entry, index) => (index < EVIDENCE_STORED_COUNT ? entry : { ...entry, image: undefined })),
+        ));
+      } catch {
+        // Quota exceeded: drop images from everything but the newest few and
+        // retry once. Losing old thumbnails is acceptable; losing the whole
+        // alert history to a quota exception is not.
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(
+            next.map((entry, index) => (index < 3 ? entry : { ...entry, image: undefined })),
+          ));
+        } catch {
+          // Still over quota with no images at all - give up silently and
+          // keep the in-memory history for this session.
+        }
+      }
       return next;
     });
+    if (alertLevel === 'danger') {
+      void fetch('/api/alerts/notify', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label, level: alertLevel, time: item.time, image }),
+      }).catch(() => {
+        // A failed push notification must never interrupt on-device monitoring.
+      });
+    }
   }
 
   function persistZoneConfig(next: IntrusionZoneConfig) {
@@ -563,6 +631,7 @@ export default function Home() {
     qualityGrayRef.current = null;
     visualMotionRef.current = 0;
     lastFrameStartedRef.current = 0;
+    overlayDetectionsRef.current = [];
     intrusionTrackerRef.current = createIntrusionTrackerState();
     setIntrusionState(zoneConfigRef.current.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
     temporalRef.current = {
@@ -1176,7 +1245,8 @@ export default function Home() {
       }
 
       context.clearRect(0, 0, frameWidth, frameHeight);
-      drawDetections(context, [...people, ...phones, ...dangerous]);
+      overlayDetectionsRef.current = [...people, ...phones, ...dangerous];
+      drawDetections(context, overlayDetectionsRef.current);
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(
           context,
@@ -1509,14 +1579,37 @@ export default function Home() {
         {history.length ? (
           <div className="history-list">
             {history.slice(0, 8).map((item) => (
-              <article key={item.id} className={item.level}>
-                <span className="history-symbol">{item.level === 'danger' ? '!' : '△'}</span>
+              <article
+                key={item.id}
+                className={`${item.level}${item.image ? ' has-evidence' : ''}`}
+                onClick={item.image ? () => setEvidencePreview(item) : undefined}
+                role={item.image ? 'button' : undefined}
+                tabIndex={item.image ? 0 : undefined}
+              >
+                {item.image ? (
+                  <img className="history-thumb" src={item.image} alt={`Bằng chứng: ${item.label}`} />
+                ) : (
+                  <span className="history-symbol">{item.level === 'danger' ? '!' : '△'}</span>
+                )}
                 <div><strong>{item.label}</strong><time>{item.time}</time></div>
               </article>
             ))}
           </div>
         ) : <div className="empty-history">Chưa có cảnh báo nào trên trình duyệt này.</div>}
       </section>
+
+      {evidencePreview && (
+        <div className="evidence-lightbox" role="dialog" aria-modal="true" onClick={() => setEvidencePreview(null)}>
+          <div className="evidence-lightbox-body" onClick={(event) => event.stopPropagation()}>
+            <img src={evidencePreview.image} alt={`Bằng chứng: ${evidencePreview.label}`} />
+            <div className="evidence-lightbox-caption">
+              <strong>{evidencePreview.label}</strong>
+              <time>{evidencePreview.time}</time>
+            </div>
+            <button type="button" onClick={() => setEvidencePreview(null)}>Đóng</button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

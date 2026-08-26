@@ -12,7 +12,7 @@
     "build:local-ui": "node scripts/build_local_ui.mjs",
     "start": "vinext start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern electron/dist --ignore-pattern electron/release --ignore-pattern .next",
-    "test:web": "node --experimental-strip-types --test app/behavior.test.ts app/desktop-camera.test.ts app/spatial-events.test.ts app/trusted-client-address.test.ts app/vision.test.ts app/wifi-sensing.test.ts"
+    "test:web": "node --experimental-strip-types --test app/behavior.test.ts app/desktop-camera.test.ts app/spatial-events.test.ts app/trusted-client-address.test.ts app/vision.test.ts app/wifi-sensing.test.ts lib/notify.test.ts"
   },
   "dependencies": {
     "next": "^16.3.2",

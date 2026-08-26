@@ -10,4 +10,7 @@ work/
 outputs/
 *.log
 *.tsbuildinfo
+.pnpm-store/
+electron/dist/
+electron/release/
 

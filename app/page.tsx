@@ -25,6 +25,12 @@ import {
   type OrtSession,
 } from './vision';
 import {
+  desktopBridge,
+  playRtspCamera,
+  type DesktopCamera,
+  type RtspSession,
+} from './desktop-camera';
+import {
   analyzeFrameSample,
   cameraQualityMessage,
   CAMERA_QUALITY_CONFIRM_MS,
@@ -50,7 +56,7 @@ import {
 
 type AlertLevel = 'warning' | 'danger';
 type AlertRecord = { id: string; label: string; time: string; level: AlertLevel };
-type VideoSource = 'webcam' | 'imou';
+type VideoSource = 'webcam' | 'imou' | 'rtsp';
 type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
 type HlsConstructor = {
   isSupported(): boolean;
@@ -119,6 +125,18 @@ async function proxyFailureReason(proxiedUrl: string) {
   }
 }
 
+/** An RTSP address usually carries the camera password in it. Showing the
+ * host alone keeps the list readable without printing the password onto a
+ * screen that gets shared, photographed or screen-recorded. */
+function safeCameraHost(url: string) {
+  try {
+    const parsed = new URL(url);
+    return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+  } catch {
+    return 'địa chỉ không đọc được';
+  }
+}
+
 type ZoneDraft = { left: string; top: string; width: string; height: string };
 
 function draftFromPolygon(polygon: readonly NormalizedPoint[]): ZoneDraft {
@@ -178,6 +196,7 @@ export default function Home() {
   const liveEdgeTimerRef = useRef<number | null>(null);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resumeCleanupRef = useRef<(() => void) | null>(null);
+  const rtspSessionRef = useRef<RtspSession | null>(null);
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
   const manifestRef = useRef<ModelManifest | null>(null);
   const ortRef = useRef<typeof Ort | null>(null);
@@ -233,6 +252,12 @@ export default function Home() {
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
+  // Only the desktop build can reach RTSP, so the option appears only there.
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [rtspCameras, setRtspCameras] = useState<DesktopCamera[]>([]);
+  const [selectedRtspId, setSelectedRtspId] = useState('');
+  const [rtspDraft, setRtspDraft] = useState({ name: '', url: '', transcode: false });
+  const [rtspError, setRtspError] = useState('');
   const [zoneConfig, setZoneConfig] = useState<IntrusionZoneConfig>(DEFAULT_INTRUSION_ZONE_CONFIG);
   const [zoneDraft, setZoneDraft] = useState<ZoneDraft>(() => draftFromPolygon(DEFAULT_INTRUSION_ZONE_CONFIG.polygon));
   const [zoneError, setZoneError] = useState('');
@@ -260,11 +285,12 @@ export default function Home() {
       runGenerationRef.current += 1;
       if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      // Inlined rather than calling releaseHls(), which the hook lint would
+      // Inlined rather than calling releaseStream(), which the hook lint would
       // want in the dependency array of this mount-once effect.
       if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
       resumeCleanupRef.current?.();
       hlsRef.current?.destroy();
+      void rtspSessionRef.current?.stop();
     };
   }, []);
 
@@ -321,6 +347,63 @@ export default function Home() {
     } catch {
       // Some browsers reject enumeration until camera permission is granted.
     }
+  }
+
+  useEffect(() => {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    setIsDesktop(true);
+    let active = true;
+    void bridge.listCameras().then((list) => {
+      if (!active) return;
+      setRtspCameras(list);
+      setSelectedRtspId((current) => (
+        current && list.some((item) => item.id === current) ? current : list[0]?.id || ''
+      ));
+    }).catch(() => {
+      if (active) setRtspError('Không đọc được danh sách camera đã lưu.');
+    });
+    return () => { active = false; };
+  }, []);
+
+  async function persistRtspCameras(next: DesktopCamera[]) {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    try {
+      const saved = await bridge.saveCameras(next);
+      setRtspCameras(saved);
+      setSelectedRtspId((current) => (
+        current && saved.some((item) => item.id === current) ? current : saved[0]?.id || ''
+      ));
+      setRtspError('');
+    } catch (reason) {
+      setRtspError(reason instanceof Error ? reason.message : 'Không lưu được danh sách camera.');
+    }
+  }
+
+  function addRtspCamera() {
+    const url = rtspDraft.url.trim();
+    const name = rtspDraft.name.trim();
+    if (!/^rtsps?:\/\/.+/i.test(url)) {
+      setRtspError('Địa chỉ phải bắt đầu bằng rtsp:// hoặc rtsps://');
+      return;
+    }
+    if (rtspCameras.some((item) => item.url === url)) {
+      setRtspError('Camera này đã có trong danh sách.');
+      return;
+    }
+    const camera: DesktopCamera = {
+      id: crypto.randomUUID(),
+      name: name || `Camera ${rtspCameras.length + 1}`,
+      url,
+      transcode: rtspDraft.transcode,
+    };
+    setRtspDraft({ name: '', url: '', transcode: false });
+    void persistRtspCameras([...rtspCameras, camera]);
+  }
+
+  function removeRtspCamera(id: string) {
+    void persistRtspCameras(rtspCameras.filter((item) => item.id !== id));
   }
 
   function saveAlert(label: string, alertLevel: AlertLevel) {
@@ -475,11 +558,19 @@ export default function Home() {
     };
   }
 
-  function releaseHls() {
+  /** Tear down whichever remote source is attached. Both kinds are released
+   * together because every caller is a teardown path that cannot know, or
+   * care, which one the last session happened to use. */
+  function releaseStream() {
     if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
     liveEdgeTimerRef.current = null;
     hlsRef.current?.destroy();
     hlsRef.current = null;
+    const rtsp = rtspSessionRef.current;
+    rtspSessionRef.current = null;
+    // Killing FFmpeg is fire-and-forget: the main process owns the child, and
+    // waiting here would stall a teardown that must stay synchronous.
+    void rtsp?.stop();
   }
 
   /** hls.js only nudges playback rate while it is already near the live edge.
@@ -509,7 +600,7 @@ export default function Home() {
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
     resumeCleanupRef.current?.();
-    releaseHls();
+    releaseStream();
     if (videoRef.current) {
       videoRef.current.srcObject = null;
       videoRef.current.removeAttribute('src');
@@ -534,7 +625,9 @@ export default function Home() {
     setHeadline('Đang chuẩn bị hệ thống');
     setDetail(videoSource === 'imou'
       ? 'Đang kết nối luồng Imou Cloud và tải model vào trình duyệt.'
-      : 'Camera và model được khởi tạo ngay trên trình duyệt.');
+      : videoSource === 'rtsp'
+        ? 'Đang kết nối trực tiếp tới camera qua RTSP và tải model.'
+        : 'Camera và model được khởi tạo ngay trên trình duyệt.');
     let stream: MediaStream | null = null;
     try {
       resetDetectionState();
@@ -559,6 +652,12 @@ export default function Home() {
             video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
           });
         }
+      } else if (videoSource === 'rtsp') {
+        if (!selectedRtspId) throw new Error('Chưa chọn camera RTSP. Hãy thêm một camera trước.');
+        video.muted = true;
+        // No proxy, no segments, no playlist: FFmpeg in the main process reads
+        // the camera and the fragments land straight in the media buffer.
+        rtspSessionRef.current = await playRtspCamera(video, selectedRtspId);
       } else {
         const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
         const payload = await response.json() as { hlsUrl?: string; error?: string };
@@ -606,7 +705,7 @@ export default function Home() {
       }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseHls();
+        releaseStream();
         return;
       }
       if (stream) {
@@ -638,7 +737,7 @@ export default function Home() {
       }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseHls();
+        releaseStream();
         return;
       }
 
@@ -647,7 +746,7 @@ export default function Home() {
       await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseHls();
+        releaseStream();
         return;
       }
 
@@ -665,7 +764,7 @@ export default function Home() {
     } catch (reason) {
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseHls();
+        releaseStream();
         return;
       }
       stopCamera(false);
@@ -1147,23 +1246,38 @@ export default function Home() {
               >
                 <option value="webcam">Webcam / OBS Virtual Camera</option>
                 <option value="imou">Imou Cloud</option>
+                {isDesktop && <option value="rtsp">Camera RTSP · mọi hãng</option>}
               </select>
             </label>
             <label className="camera-picker">
               <span className="mini-label">NGUỒN CAMERA</span>
-              <select
-                value={selectedCameraId}
-                disabled={running || loading || videoSource === 'imou'}
-                onChange={(event) => setSelectedCameraId(event.target.value)}
-                aria-label="Chọn camera"
-              >
-                {!cameras.length && <option value="">Camera mặc định</option>}
-                {cameras.map((camera, index) => (
-                  <option key={camera.deviceId || `camera-${index}`} value={camera.deviceId}>
-                    {camera.label || `Camera ${index + 1}`}
-                  </option>
-                ))}
-              </select>
+              {videoSource === 'rtsp' ? (
+                <select
+                  value={selectedRtspId}
+                  disabled={running || loading}
+                  onChange={(event) => setSelectedRtspId(event.target.value)}
+                  aria-label="Chọn camera RTSP"
+                >
+                  {!rtspCameras.length && <option value="">Chưa thêm camera nào</option>}
+                  {rtspCameras.map((camera) => (
+                    <option key={camera.id} value={camera.id}>{camera.name}</option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  value={selectedCameraId}
+                  disabled={running || loading || videoSource === 'imou'}
+                  onChange={(event) => setSelectedCameraId(event.target.value)}
+                  aria-label="Chọn camera"
+                >
+                  {!cameras.length && <option value="">Camera mặc định</option>}
+                  {cameras.map((camera, index) => (
+                    <option key={camera.deviceId || `camera-${index}`} value={camera.deviceId}>
+                      {camera.label || `Camera ${index + 1}`}
+                    </option>
+                  ))}
+                </select>
+              )}
             </label>
             <div><span className="mini-label">MODEL</span><strong>{loadedModels}/4 đã tải</strong></div>
             <div><span className="mini-label">XỬ LÝ</span><strong>{backend}</strong></div>
@@ -1171,6 +1285,48 @@ export default function Home() {
             {running && <button className="stop-button" type="button" onClick={() => stopCamera()}>Dừng camera</button>}
           </div>
           {error && <div className="error-banner">{error}</div>}
+          {isDesktop && videoSource === 'rtsp' && (
+            <div className="rtsp-panel">
+              <p className="eyebrow">CAMERA RTSP</p>
+              <ul className="rtsp-list">
+                {rtspCameras.map((camera) => (
+                  <li key={camera.id}>
+                    <div>
+                      <strong>{camera.name}</strong>
+                      {/* Credentials live in this URL, so show the host only. */}
+                      <small>{safeCameraHost(camera.url)}{camera.transcode ? ' · chuyển mã' : ''}</small>
+                    </div>
+                    <button type="button" disabled={running} onClick={() => removeRtspCamera(camera.id)}>
+                      Xóa
+                    </button>
+                  </li>
+                ))}
+                {!rtspCameras.length && <li className="rtsp-empty">Chưa có camera nào. Thêm bên dưới.</li>}
+              </ul>
+              <div className="rtsp-form">
+                <input
+                  value={rtspDraft.name}
+                  placeholder="Tên (vd: Cửa trước)"
+                  onChange={(event) => setRtspDraft({ ...rtspDraft, name: event.target.value })}
+                />
+                <input
+                  value={rtspDraft.url}
+                  placeholder="rtsp://user:matkhau@192.168.1.50:554/stream1"
+                  onChange={(event) => setRtspDraft({ ...rtspDraft, url: event.target.value })}
+                />
+                <label className="rtsp-check">
+                  <input
+                    type="checkbox"
+                    checked={rtspDraft.transcode}
+                    onChange={(event) => setRtspDraft({ ...rtspDraft, transcode: event.target.checked })}
+                  />
+                  Camera dùng H.265 (cần chuyển mã, tốn CPU hơn)
+                </label>
+                <button type="button" onClick={addRtspCamera}>Thêm camera</button>
+              </div>
+              {rtspError && <div className="error-banner">{rtspError}</div>}
+            </div>
+          )}
         </div>
 
         <aside className="side-column">

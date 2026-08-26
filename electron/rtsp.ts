@@ -14,6 +14,13 @@ export type StreamHandle = { stop: () => void };
 
 const sessions = new Map<string, ChildProcess>();
 
+export type CameraTestResult = {
+  ok: boolean;
+  codec?: 'h264' | 'h265' | 'unknown';
+  needsTranscode?: boolean;
+  error?: string;
+};
+
 function args(url: string, transcode: boolean) {
   const input = [
     // TCP, because UDP loses packets on wifi and the artefacts that produces
@@ -74,8 +81,8 @@ export function startStream(
   // FFmpeg writes progress to stderr, so only keep the tail for diagnosis
   // instead of forwarding every line into the renderer.
   let stderrTail = '';
-  child.stderr?.on('data', (chunk: Buffer) => {
-    stderrTail = `${stderrTail}${chunk.toString('utf8')}`.slice(-2_000);
+  child.stderr?.on('data', (chunk: Uint8Array) => {
+    stderrTail = `${stderrTail}${new TextDecoder().decode(chunk)}`.slice(-2_000);
   });
 
   child.on('error', (error) => {
@@ -106,4 +113,45 @@ export function stopStream(id: string) {
 
 export function stopAllStreams() {
   for (const id of [...sessions.keys()]) stopStream(id);
+}
+
+/** Open one frame before the operator starts AI. This separates network,
+ * password and codec failures from model-loading failures. */
+export function testStream(url: string, timeoutMs = 12_000): Promise<CameraTestResult> {
+  return new Promise((resolve) => {
+    const child = spawn(ffmpegBinary(), [
+      '-hide_banner', '-loglevel', 'info',
+      '-rtsp_transport', 'tcp',
+      '-stimeout', '8000000',
+      '-i', url,
+      '-frames:v', '1', '-an', '-f', 'null', '-',
+    ], { windowsHide: true });
+    let stderr = '';
+    let settled = false;
+
+    const finish = (result: CameraTestResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (child.exitCode === null) child.kill('SIGKILL');
+      resolve(result);
+    };
+
+    child.stderr?.on('data', (chunk: Uint8Array) => {
+      stderr = `${stderr}${new TextDecoder().decode(chunk)}`.slice(-8_000);
+    });
+    child.on('error', (error) => finish({ ok: false, error: `Không chạy được FFmpeg: ${error.message}` }));
+    child.on('close', (code) => {
+      if (settled) return;
+      const h265 = /Video:\s*(hevc|h265)/i.test(stderr);
+      const h264 = /Video:\s*h264/i.test(stderr);
+      if (code === 0) {
+        finish({ ok: true, codec: h265 ? 'h265' : h264 ? 'h264' : 'unknown', needsTranscode: h265 });
+        return;
+      }
+      const useful = stderr.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(-1)[0];
+      finish({ ok: false, error: useful || `FFmpeg thoát với mã ${code}` });
+    });
+    const timer = setTimeout(() => finish({ ok: false, error: 'Camera không phản hồi sau 12 giây.' }), timeoutMs);
+  });
 }

@@ -11,7 +11,7 @@ pnpm dev
 
 Ứng dụng cần các biến môi trường `VISIONAI_PASSWORD_HASH` và `VISIONAI_SESSION_SECRET`. Các tệp model ONNX được đặt trong `public/models/` theo `public/models/manifest.json`.
 
-## Ứng dụng máy tính (camera RTSP mọi hãng)
+## Ứng dụng Windows (Camera Core RTSP / ONVIF)
 
 Trình duyệt không phát được RTSP, nên camera của các hãng ngoài Imou chỉ dùng
 được qua bản desktop. Bản này bọc đúng giao diện web ở trên bằng Electron và
@@ -19,12 +19,13 @@ thêm một tiến trình nền đọc RTSP bằng FFmpeg, đẩy fragmented MP4
 video. Không qua máy chủ, không phân đoạn HLS, nên độ trễ chỉ còn bằng khoảng
 cách giữa hai khung hình khóa của camera thay vì hàng chục giây.
 
-`electron/` là một package riêng, **không** nằm trong lần `pnpm install` ở gốc.
-Chủ ý như vậy: `ffmpeg-static` tải về một binary khoảng 80MB mà bản web trên
-Vercel không bao giờ cần đến.
+`electron/` là package riêng để Vercel không phải tải Electron và FFmpeg.
+Ứng dụng đã đóng gói tải giao diện tin cậy từ `https://visionai-vn.vercel.app`,
+nhưng Camera Core và AI xử lý RTSP/ONVIF vẫn chạy tại máy tính.
 
 ```bash
-cd electron && npm install
+cd electron
+pnpm install
 ```
 
 Chạy thử cần hai cửa sổ lệnh. Cửa sổ thứ nhất chạy giao diện:
@@ -39,13 +40,30 @@ Cửa sổ thứ hai mở ứng dụng, nó sẽ nạp giao diện từ `http://
 cd electron && npm run dev
 ```
 
-Trong ứng dụng chọn **Loại nguồn → Camera RTSP · mọi hãng**, thêm camera bằng
-địa chỉ dạng `rtsp://user:matkhau@192.168.1.50:554/stream1`. Địa chỉ này khác
-nhau theo từng hãng, tra theo model camera. Camera dùng H.265 phải bật ô
-"chuyển mã" vì Chromium không giải mã được HEVC.
+Trong ứng dụng chọn **Loại nguồn → Camera RTSP · mọi hãng** rồi dùng một trong
+hai cách:
 
-Danh sách camera lưu tại `cameras.json` trong thư mục dữ liệu người dùng của
-ứng dụng. Tệp này chứa mật khẩu camera nên không được đồng bộ đi đâu.
+1. Nhấn **Quét ONVIF**, chọn camera tìm được và nhập tài khoản của camera.
+   Ứng dụng tự lấy URL luồng nên không phụ thuộc đường dẫn riêng của hãng.
+2. Nếu camera không hỗ trợ ONVIF, nhập URL RTSP thủ công, ví dụ
+   `rtsp://user:matkhau@192.168.1.50:554/stream1`.
+
+Mỗi camera được kiểm tra bằng FFmpeg trước khi lưu. Luồng H.265 được phát hiện
+và tự bật chuyển mã sang H.264 cho Chromium.
+
+Danh sách camera lưu tại `cameras.json` trong thư mục dữ liệu người dùng. URL
+và mật khẩu được mã hóa bằng kho bảo mật của Windows; giao diện web chỉ nhìn
+thấy địa chỉ đã bỏ tài khoản/mật khẩu.
+
+Kiểm tra môi trường và tạo bộ cài Windows:
+
+```bash
+cd electron
+pnpm run doctor
+pnpm run pack
+```
+
+Bộ cài được tạo tại `electron/release/VisionAI-Setup-0.2.0.exe`.
 
 Muốn giảm độ trễ thêm thì đặt khoảng khung hình khóa (GOP / I-frame interval)
 của camera về 1 giây trong trang cấu hình của nó.

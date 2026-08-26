@@ -1,35 +1,48 @@
 {
   "name": "visionai-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Vo boc desktop cho VisionAI: doc RTSP truc tiep tu camera bat ky hang nao.",
   "main": "dist/main.js",
   "scripts": {
     "compile": "tsc -p tsconfig.json",
-    "dev": "npm run compile && electron .",
-    "pack": "npm run compile && electron-builder"
+    "dev": "pnpm run compile && electron .",
+    "doctor": "pnpm run compile && electron . --doctor",
+    "pack": "pnpm run compile && electron-builder --win nsis"
   },
   "dependencies": {
-    "ffmpeg-static": "^5.2.0"
+    "ffmpeg-static": "^5.2.0",
+    "onvif": "^0.8.2"
   },
   "devDependencies": {
     "@types/node": "^22.19.19",
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0",
+    "electron": "^44.0.0",
+    "electron-builder": "^26.15.3",
     "typescript": "^5.9.3"
   },
   "build": {
     "appId": "app.visionai.desktop",
     "productName": "VisionAI",
+    "directories": {
+      "output": "release"
+    },
     "files": [
-      "dist/**/*",
+      "dist/*.js",
+      "dist/*.js.map",
       "package.json"
     ],
     "asarUnpack": [
       "node_modules/ffmpeg-static/**"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "artifactName": "VisionAI-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "mac": {
       "target": "dmg"

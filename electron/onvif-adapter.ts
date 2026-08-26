@@ -1,0 +1,91 @@
+import { createHash } from 'node:crypto';
+import { Discovery, type OnvifCam } from 'onvif';
+
+export type DiscoveredCamera = {
+  id: string;
+  name: string;
+  address: string;
+};
+
+export type OnvifCameraInput = {
+  discoveryId: string;
+  name?: string;
+  username?: string;
+  password?: string;
+  transcode?: boolean;
+};
+
+const discovered = new Map<string, OnvifCam>();
+
+// ONVIF discovery is multicast: one malformed reply must not become an
+// unhandled EventEmitter `error` and terminate the desktop process.
+Discovery.on('error', () => {});
+
+function idFor(camera: OnvifCam) {
+  return createHash('sha256')
+    .update(`${camera.urn || ''}|${camera.hostname}|${camera.port}|${camera.path}`)
+    .digest('hex')
+    .slice(0, 20);
+}
+
+export function discoverOnvif(timeout = 5_000): Promise<DiscoveredCamera[]> {
+  return new Promise((resolve, reject) => {
+    Discovery.probe({ timeout }, (error, cameras = []) => {
+      // Some devices send one malformed reply alongside valid replies. Keep
+      // the usable cameras and only fail when discovery found nothing at all.
+      if (error && cameras.length === 0) {
+        const first = Array.isArray(error) ? error[0] : error;
+        reject(first || new Error('Không quét được camera ONVIF.'));
+        return;
+      }
+      discovered.clear();
+      const result = cameras.map((camera) => {
+        const id = idFor(camera);
+        discovered.set(id, camera);
+        return {
+          id,
+          name: `Camera ${camera.hostname}`,
+          address: `${camera.hostname}:${camera.port || 80}`,
+        };
+      });
+      resolve(result);
+    });
+  });
+}
+
+export function resolveOnvifStream(input: OnvifCameraInput): Promise<{ name: string; url: string; transcode: boolean }> {
+  const camera = discovered.get(input.discoveryId);
+  if (!camera) {
+    return Promise.reject(new Error('Kết quả quét đã hết hạn. Hãy quét lại camera trong mạng.'));
+  }
+  camera.username = input.username?.trim() || '';
+  camera.password = input.password || '';
+  camera.timeout = 12_000;
+
+  return new Promise((resolve, reject) => {
+    camera.connect((connectError) => {
+      if (connectError) {
+        reject(new Error(`Không đăng nhập được camera ONVIF: ${connectError.message}`));
+        return;
+      }
+      camera.getStreamUri({ protocol: 'RTSP' }, (streamError, result) => {
+        if (streamError || !result?.uri) {
+          reject(new Error(`Camera không trả địa chỉ RTSP: ${streamError?.message || 'không có luồng'}`));
+          return;
+        }
+        try {
+          const uri = new URL(result.uri);
+          if (camera.username) uri.username = camera.username;
+          if (camera.password) uri.password = camera.password;
+          resolve({
+            name: input.name?.trim() || `Camera ${camera.hostname}`,
+            url: uri.toString(),
+            transcode: Boolean(input.transcode),
+          });
+        } catch {
+          reject(new Error('Camera ONVIF trả về địa chỉ RTSP không hợp lệ.'));
+        }
+      });
+    });
+  });
+}

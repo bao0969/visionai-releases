@@ -28,6 +28,7 @@ import {
   desktopBridge,
   playRtspCamera,
   type DesktopCamera,
+  type DiscoveredCamera,
   type RtspSession,
 } from './desktop-camera';
 import {
@@ -122,18 +123,6 @@ async function proxyFailureReason(proxiedUrl: string) {
   } catch {
     // Diagnosis is a bonus; never let it replace the error being reported.
     return '';
-  }
-}
-
-/** An RTSP address usually carries the camera password in it. Showing the
- * host alone keeps the list readable without printing the password onto a
- * screen that gets shared, photographed or screen-recorded. */
-function safeCameraHost(url: string) {
-  try {
-    const parsed = new URL(url);
-    return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
-  } catch {
-    return 'địa chỉ không đọc được';
   }
 }
 
@@ -258,6 +247,9 @@ export default function Home() {
   const [selectedRtspId, setSelectedRtspId] = useState('');
   const [rtspDraft, setRtspDraft] = useState({ name: '', url: '', transcode: false });
   const [rtspError, setRtspError] = useState('');
+  const [cameraAction, setCameraAction] = useState('');
+  const [onvifCameras, setOnvifCameras] = useState<DiscoveredCamera[]>([]);
+  const [onvifDraft, setOnvifDraft] = useState({ discoveryId: '', name: '', username: '', password: '', transcode: false });
   const [zoneConfig, setZoneConfig] = useState<IntrusionZoneConfig>(DEFAULT_INTRUSION_ZONE_CONFIG);
   const [zoneDraft, setZoneDraft] = useState<ZoneDraft>(() => draftFromPolygon(DEFAULT_INTRUSION_ZONE_CONFIG.polygon));
   const [zoneError, setZoneError] = useState('');
@@ -352,10 +344,10 @@ export default function Home() {
   useEffect(() => {
     const bridge = desktopBridge();
     if (!bridge) return;
-    setIsDesktop(true);
     let active = true;
     void bridge.listCameras().then((list) => {
       if (!active) return;
+      setIsDesktop(true);
       setRtspCameras(list);
       setSelectedRtspId((current) => (
         current && list.some((item) => item.id === current) ? current : list[0]?.id || ''
@@ -366,44 +358,98 @@ export default function Home() {
     return () => { active = false; };
   }, []);
 
-  async function persistRtspCameras(next: DesktopCamera[]) {
-    const bridge = desktopBridge();
-    if (!bridge) return;
-    try {
-      const saved = await bridge.saveCameras(next);
-      setRtspCameras(saved);
-      setSelectedRtspId((current) => (
-        current && saved.some((item) => item.id === current) ? current : saved[0]?.id || ''
-      ));
-      setRtspError('');
-    } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không lưu được danh sách camera.');
-    }
+  function applyDesktopCameras(saved: DesktopCamera[]) {
+    setRtspCameras(saved);
+    setSelectedRtspId((current) => (
+      current && saved.some((item) => item.id === current) ? current : saved[0]?.id || ''
+    ));
   }
 
-  function addRtspCamera() {
+  async function addRtspCamera() {
+    const bridge = desktopBridge();
+    if (!bridge) return;
     const url = rtspDraft.url.trim();
-    const name = rtspDraft.name.trim();
     if (!/^rtsps?:\/\/.+/i.test(url)) {
       setRtspError('Địa chỉ phải bắt đầu bằng rtsp:// hoặc rtsps://');
       return;
     }
-    if (rtspCameras.some((item) => item.url === url)) {
-      setRtspError('Camera này đã có trong danh sách.');
-      return;
+    setCameraAction('Đang kiểm tra luồng RTSP…');
+    try {
+      const saved = await bridge.addCamera({
+        name: rtspDraft.name.trim(),
+        url,
+        source: 'rtsp',
+        transcode: rtspDraft.transcode,
+      });
+      applyDesktopCameras(saved);
+      setRtspDraft({ name: '', url: '', transcode: false });
+      setRtspError('');
+    } catch (reason) {
+      setRtspError(reason instanceof Error ? reason.message : 'Không thêm được camera.');
+    } finally {
+      setCameraAction('');
     }
-    const camera: DesktopCamera = {
-      id: crypto.randomUUID(),
-      name: name || `Camera ${rtspCameras.length + 1}`,
-      url,
-      transcode: rtspDraft.transcode,
-    };
-    setRtspDraft({ name: '', url: '', transcode: false });
-    void persistRtspCameras([...rtspCameras, camera]);
   }
 
-  function removeRtspCamera(id: string) {
-    void persistRtspCameras(rtspCameras.filter((item) => item.id !== id));
+  async function removeRtspCamera(id: string) {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    try {
+      applyDesktopCameras(await bridge.deleteCamera(id));
+      setRtspError('');
+    } catch (reason) {
+      setRtspError(reason instanceof Error ? reason.message : 'Không xóa được camera.');
+    }
+  }
+
+  async function scanOnvif() {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    setCameraAction('Đang quét ONVIF trong mạng LAN (khoảng 5 giây)…');
+    setRtspError('');
+    try {
+      const found = await bridge.discoverOnvif();
+      setOnvifCameras(found);
+      setOnvifDraft((current) => ({ ...current, discoveryId: found[0]?.id || '' }));
+      if (!found.length) setRtspError('Không thấy camera ONVIF. Kiểm tra camera và máy tính đang cùng mạng LAN, ONVIF đã bật.');
+    } catch (reason) {
+      setRtspError(reason instanceof Error ? reason.message : 'Không quét được camera ONVIF.');
+    } finally {
+      setCameraAction('');
+    }
+  }
+
+  async function addOnvifCamera() {
+    const bridge = desktopBridge();
+    if (!bridge || !onvifDraft.discoveryId) return;
+    setCameraAction('Đang đăng nhập ONVIF và kiểm tra luồng…');
+    setRtspError('');
+    try {
+      const saved = await bridge.addOnvifCamera(onvifDraft);
+      applyDesktopCameras(saved);
+      setOnvifDraft({ discoveryId: '', name: '', username: '', password: '', transcode: false });
+      setOnvifCameras([]);
+    } catch (reason) {
+      setRtspError(reason instanceof Error ? reason.message : 'Không thêm được camera ONVIF.');
+    } finally {
+      setCameraAction('');
+    }
+  }
+
+  async function testSavedCamera(id: string) {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    setCameraAction('Đang kiểm tra camera…');
+    try {
+      const result = await bridge.testCamera(id);
+      setRtspError(result.ok
+        ? `Kết nối tốt · ${result.codec?.toUpperCase() || 'codec chưa xác định'}${result.needsTranscode ? ' · cần chuyển mã' : ''}`
+        : result.error || 'Không kết nối được camera.');
+    } catch (reason) {
+      setRtspError(reason instanceof Error ? reason.message : 'Không kiểm tra được camera.');
+    } finally {
+      setCameraAction('');
+    }
   }
 
   function saveAlert(label: string, alertLevel: AlertLevel) {
@@ -756,8 +802,8 @@ export default function Home() {
       setLoading(false);
       setHeadline('Đang giám sát trực tiếp');
       setDetail(videoSource === 'imou'
-        ? 'Hình ảnh Imou đang được xử lý trong trình duyệt.'
-        : 'Hình ảnh chỉ được xử lý trong trình duyệt và không rời khỏi thiết bị.');
+        ? 'Luồng đi qua Imou Cloud; AI nhận diện chạy trên thiết bị này.'
+        : 'Luồng camera và AI nhận diện đều chạy cục bộ trên thiết bị này.');
       setLevel('safe');
       void loadOptionalModels(preferWebGpu);
       void inferenceLoop(video, generation);
@@ -1188,7 +1234,7 @@ export default function Home() {
         <div className="brand-mark">V</div>
         <div>
           <h1>Vision<span>AI</span></h1>
-          <p>Nhận diện hành vi trực tiếp trên trình duyệt</p>
+          <p>Nhận diện hành vi trực tiếp trên web và ứng dụng Windows</p>
         </div>
         <div className="privacy-chip">● Miễn phí · Xử lý riêng tư</div>
         <button type="button" className="logout-button" onClick={logout}>Đăng xuất</button>
@@ -1196,7 +1242,7 @@ export default function Home() {
 
       <section className="hero-strip">
         <div><span className="pulse-dot" /> VISION AI TRÊN THIẾT BỊ</div>
-        <p>Camera và Wi‑Fi CSI được hợp nhất ngay trên thiết bị, không tải dữ liệu cảm biến lên máy chủ.</p>
+        <p>AI và Wi‑Fi CSI xử lý tại thiết bị; nguồn Imou Cloud vẫn đi qua hạ tầng Imou.</p>
       </section>
 
       <section className="dashboard">
@@ -1287,22 +1333,46 @@ export default function Home() {
           {error && <div className="error-banner">{error}</div>}
           {isDesktop && videoSource === 'rtsp' && (
             <div className="rtsp-panel">
-              <p className="eyebrow">CAMERA RTSP</p>
+              <p className="eyebrow">CAMERA CORE · RTSP / ONVIF</p>
               <ul className="rtsp-list">
                 {rtspCameras.map((camera) => (
                   <li key={camera.id}>
                     <div>
                       <strong>{camera.name}</strong>
-                      {/* Credentials live in this URL, so show the host only. */}
-                      <small>{safeCameraHost(camera.url)}{camera.transcode ? ' · chuyển mã' : ''}</small>
+                      <small>{camera.source.toUpperCase()} · {camera.address}{camera.transcode ? ' · chuyển mã H.265' : ''}</small>
                     </div>
-                    <button type="button" disabled={running} onClick={() => removeRtspCamera(camera.id)}>
+                    <button type="button" disabled={running || Boolean(cameraAction)} onClick={() => testSavedCamera(camera.id)}>
+                      Kiểm tra
+                    </button>
+                    <button type="button" disabled={running || Boolean(cameraAction)} onClick={() => removeRtspCamera(camera.id)}>
                       Xóa
                     </button>
                   </li>
                 ))}
                 {!rtspCameras.length && <li className="rtsp-empty">Chưa có camera nào. Thêm bên dưới.</li>}
               </ul>
+              <div className="onvif-box">
+                <div className="onvif-heading">
+                  <div><strong>Tự động tìm camera trong mạng</strong><small>Hoạt động với camera có chuẩn ONVIF Profile S/T.</small></div>
+                  <button type="button" disabled={Boolean(cameraAction)} onClick={scanOnvif}>Quét ONVIF</button>
+                </div>
+                {onvifCameras.length > 0 && (
+                  <div className="rtsp-form onvif-form">
+                    <select
+                      value={onvifDraft.discoveryId}
+                      onChange={(event) => setOnvifDraft({ ...onvifDraft, discoveryId: event.target.value })}
+                    >
+                      {onvifCameras.map((camera) => <option key={camera.id} value={camera.id}>{camera.name} · {camera.address}</option>)}
+                    </select>
+                    <input value={onvifDraft.name} placeholder="Tên gợi nhớ (không bắt buộc)" onChange={(event) => setOnvifDraft({ ...onvifDraft, name: event.target.value })} />
+                    <input value={onvifDraft.username} autoComplete="username" placeholder="Tài khoản camera" onChange={(event) => setOnvifDraft({ ...onvifDraft, username: event.target.value })} />
+                    <input type="password" value={onvifDraft.password} autoComplete="current-password" placeholder="Mật khẩu camera" onChange={(event) => setOnvifDraft({ ...onvifDraft, password: event.target.value })} />
+                    <label className="rtsp-check"><input type="checkbox" checked={onvifDraft.transcode} onChange={(event) => setOnvifDraft({ ...onvifDraft, transcode: event.target.checked })} />Buộc chuyển mã H.265</label>
+                    <button type="button" disabled={Boolean(cameraAction)} onClick={addOnvifCamera}>Thêm camera đã chọn</button>
+                  </div>
+                )}
+              </div>
+              <p className="rtsp-divider">HOẶC NHẬP RTSP THỦ CÔNG</p>
               <div className="rtsp-form">
                 <input
                   value={rtspDraft.name}
@@ -1322,8 +1392,9 @@ export default function Home() {
                   />
                   Camera dùng H.265 (cần chuyển mã, tốn CPU hơn)
                 </label>
-                <button type="button" onClick={addRtspCamera}>Thêm camera</button>
+                <button type="button" disabled={Boolean(cameraAction)} onClick={addRtspCamera}>Kiểm tra và thêm</button>
               </div>
+              {cameraAction && <div className="camera-action"><span className="spinner" /> {cameraAction}</div>}
               {rtspError && <div className="error-banner">{rtspError}</div>}
             </div>
           )}
@@ -1425,7 +1496,7 @@ export default function Home() {
 
           <div className="privacy-panel">
             <div className="shield">✓</div>
-            <div><strong>Camera và CSI không rời thiết bị</strong><p>Không gửi video/CSI lên server, không phát sinh phí GPU.</p></div>
+            <div><strong>AI nhận diện chạy trên thiết bị</strong><p>RTSP/ONVIF và CSI chạy cục bộ; Imou Cloud chỉ dùng khi bạn chủ động chọn nguồn Imou.</p></div>
           </div>
         </aside>
       </section>

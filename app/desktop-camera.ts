@@ -1,9 +1,32 @@
-export type DesktopCamera = { id: string; name: string; url: string; transcode: boolean };
+export type DesktopCamera = {
+  id: string;
+  name: string;
+  address: string;
+  source: 'rtsp' | 'onvif';
+  transcode: boolean;
+};
+export type DiscoveredCamera = { id: string; name: string; address: string };
+export type CameraTestResult = {
+  ok: boolean;
+  codec?: 'h264' | 'h265' | 'unknown';
+  needsTranscode?: boolean;
+  error?: string;
+};
 
 type Unsubscribe = () => void;
 type DesktopBridge = {
   listCameras(): Promise<DesktopCamera[]>;
-  saveCameras(cameras: DesktopCamera[]): Promise<DesktopCamera[]>;
+  addCamera(camera: { name?: string; url: string; source?: 'rtsp'; transcode?: boolean }): Promise<DesktopCamera[]>;
+  deleteCamera(id: string): Promise<DesktopCamera[]>;
+  discoverOnvif(): Promise<DiscoveredCamera[]>;
+  addOnvifCamera(camera: {
+    discoveryId: string;
+    name?: string;
+    username?: string;
+    password?: string;
+    transcode?: boolean;
+  }): Promise<DesktopCamera[]>;
+  testCamera(id: string): Promise<CameraTestResult>;
   startCamera(id: string): Promise<{ ok: boolean; error?: string }>;
   stopCamera(id: string): Promise<void>;
   onCameraData(listener: (message: { id: string; chunk: Uint8Array }) => void): Unsubscribe;
@@ -119,7 +142,11 @@ export function playRtspCamera(
       const chunk = pending.shift();
       if (!chunk) return;
       try {
-        sourceBuffer.appendBuffer(chunk);
+        // IPC may type the backing storage as ArrayBufferLike. Copy it into a
+        // renderer-owned ArrayBuffer, which is the exact BufferSource MSE accepts.
+        const owned = new Uint8Array(chunk.byteLength);
+        owned.set(chunk);
+        sourceBuffer.appendBuffer(owned.buffer);
       } catch (error) {
         fail(error instanceof Error ? error.message : 'Không ghép được dữ liệu video.');
       }

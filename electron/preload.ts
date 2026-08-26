@@ -1,24 +1,22 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { StoredCamera } from './store';
+import type { CameraInput, CameraSummary } from './store';
+import type { DiscoveredCamera, OnvifCameraInput } from './onvif-adapter';
+import type { CameraTestResult } from './rtsp';
 
 type DataMessage = { id: string; chunk: Uint8Array };
 type ErrorMessage = { id: string; message: string };
 
-/** The only surface the renderer can reach. Nothing here takes a path, a
- * command, or anything else the page could turn into arbitrary execution -
- * the renderer names a camera and receives bytes, and that is all. */
+/** Narrow, typed IPC surface. Camera credentials only cross this bridge while
+ * adding a camera and are never returned to the remote renderer. */
 const bridge = {
-  listCameras: (): Promise<StoredCamera[]> => ipcRenderer.invoke('cameras:list'),
-  saveCameras: (cameras: StoredCamera[]): Promise<StoredCamera[]> =>
-    ipcRenderer.invoke('cameras:save', cameras),
-
-  startCamera: (id: string): Promise<{ ok: boolean; error?: string }> =>
-    ipcRenderer.invoke('camera:start', id),
+  listCameras: (): Promise<CameraSummary[]> => ipcRenderer.invoke('cameras:list'),
+  addCamera: (camera: CameraInput): Promise<CameraSummary[]> => ipcRenderer.invoke('cameras:add', camera),
+  deleteCamera: (id: string): Promise<CameraSummary[]> => ipcRenderer.invoke('cameras:delete', id),
+  discoverOnvif: (): Promise<DiscoveredCamera[]> => ipcRenderer.invoke('onvif:discover'),
+  addOnvifCamera: (camera: OnvifCameraInput): Promise<CameraSummary[]> => ipcRenderer.invoke('onvif:add', camera),
+  testCamera: (id: string): Promise<CameraTestResult> => ipcRenderer.invoke('camera:test', id),
+  startCamera: (id: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('camera:start', id),
   stopCamera: (id: string): Promise<void> => ipcRenderer.invoke('camera:stop', id),
-
-  /** Both return an unsubscribe function. Handing the caller the exact
-   * listener back is what makes cleanup possible; removeAllListeners here
-   * would let one component tear down another component's subscription. */
   onCameraData: (listener: (message: DataMessage) => void) => {
     const wrapped = (_event: IpcRendererEvent, message: DataMessage) => listener(message);
     ipcRenderer.on('camera:data', wrapped);
@@ -32,7 +30,4 @@ const bridge = {
 };
 
 export type VisionAiBridge = typeof bridge;
-
-// Presence of this object is how the renderer tells the two builds apart: the
-// desktop app offers RTSP sources, the browser build simply does not see it.
 contextBridge.exposeInMainWorld('visionai', bridge);

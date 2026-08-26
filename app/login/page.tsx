@@ -53,7 +53,7 @@ export default function LoginPage() {
           </div>
           <div className={styles.features}>
             <p><span>⚡</span>Nhận diện thời gian thực</p>
-            <p><span>◆</span>Dữ liệu camera không rời thiết bị</p>
+            <p><span>◆</span>AI nhận diện chạy trên thiết bị</p>
             <p><span>▥</span>Lịch sử cảnh báo riêng tư</p>
           </div>
         </div>

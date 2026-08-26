@@ -29,7 +29,10 @@ function args(url: string, transcode: boolean) {
     '-fflags', 'nobuffer',
     '-flags', 'low_delay',
     // Give up rather than hang forever on a camera that stopped answering.
-    '-stimeout', '5000000',
+    // The flag is -timeout, not -stimeout: FFmpeg dropped the old spelling and
+    // the bundled 6.1 build rejects it outright, which failed every start
+    // before a single packet was read.
+    '-timeout', '5000000',
     '-i', url,
     '-an',
   ];
@@ -115,6 +118,33 @@ export function stopAllStreams() {
   for (const id of [...sessions.keys()]) stopStream(id);
 }
 
+/** Turn FFmpeg's output into something an operator can act on. The last line
+ * is the wrong thing to show: FFmpeg ends with a summary like "Error opening
+ * input files: Error number -138 occurred" while the line that says what
+ * actually went wrong came earlier. Match the causes worth naming, and only
+ * fall back to raw output when none of them fit. */
+function describeFailure(stderr: string, code: number | null) {
+  if (/401|[Uu]nauthorized/.test(stderr)) {
+    return 'Sai tên đăng nhập hoặc mật khẩu camera.';
+  }
+  if (/404|Not Found/.test(stderr)) {
+    return 'Camera từ chối đường dẫn luồng. Kiểm tra lại phần channel/subtype trong địa chỉ.';
+  }
+  if (/Connection refused/i.test(stderr)) {
+    return 'Camera từ chối kết nối. Nhiều khả năng RTSP đang tắt hoặc sai cổng.';
+  }
+  if (/Connection to tcp|timed out|Error number -138|No route to host/i.test(stderr)) {
+    return 'Không liên lạc được với camera. Kiểm tra địa chỉ IP, dây mạng và xem camera đã bật chưa.';
+  }
+  if (/Protocol not found|Invalid data found/i.test(stderr)) {
+    return 'Địa chỉ không phải luồng RTSP hợp lệ.';
+  }
+  const lines = stderr.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // Prefer a line that names a cause over FFmpeg's closing summary.
+  const detail = lines.find((line) => /error|fail|refus|denied/i.test(line) && !/^Error opening input files/i.test(line));
+  return detail || lines.at(-1) || `FFmpeg thoát với mã ${code}`;
+}
+
 /** Open one frame before the operator starts AI. This separates network,
  * password and codec failures from model-loading failures. */
 export function testStream(url: string, timeoutMs = 12_000): Promise<CameraTestResult> {
@@ -122,7 +152,7 @@ export function testStream(url: string, timeoutMs = 12_000): Promise<CameraTestR
     const child = spawn(ffmpegBinary(), [
       '-hide_banner', '-loglevel', 'info',
       '-rtsp_transport', 'tcp',
-      '-stimeout', '8000000',
+      '-timeout', '8000000',
       '-i', url,
       '-frames:v', '1', '-an', '-f', 'null', '-',
     ], { windowsHide: true });
@@ -149,8 +179,7 @@ export function testStream(url: string, timeoutMs = 12_000): Promise<CameraTestR
         finish({ ok: true, codec: h265 ? 'h265' : h264 ? 'h264' : 'unknown', needsTranscode: h265 });
         return;
       }
-      const useful = stderr.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(-1)[0];
-      finish({ ok: false, error: useful || `FFmpeg thoát với mã ${code}` });
+      finish({ ok: false, error: describeFailure(stderr, code) });
     });
     const timer = setTimeout(() => finish({ ok: false, error: 'Camera không phản hồi sau 12 giây.' }), timeoutMs);
   });

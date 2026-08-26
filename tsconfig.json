@@ -32,5 +32,6 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "// exclude": "electron/ is a separate package with its own tsconfig and its own node_modules. Type-checking it from here fails on electron, ffmpeg-static and onvif, which are deliberately not installed at the root so the web build never downloads them.",
+  "exclude": ["node_modules", "electron", ".pnpm-store"]
 }

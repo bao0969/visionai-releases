@@ -32,8 +32,9 @@ function requireTrusted(event: IpcMainInvokeEvent) {
   if (!trustedUrl(event.senderFrame?.url)) throw new Error('Yêu cầu không đến từ giao diện VisionAI tin cậy.');
 }
 
-function createWindow() {
+async function createWindow(show = true) {
   mainWindow = new BrowserWindow({
+    show,
     width: 1440,
     height: 960,
     minWidth: 1024,
@@ -69,7 +70,8 @@ function createWindow() {
     mainWindow = null;
   });
 
-  void mainWindow.loadURL(APP_URL);
+  await mainWindow.loadURL(APP_URL);
+  return mainWindow;
 }
 
 async function addCheckedCamera(input: CameraInput) {
@@ -152,6 +154,20 @@ function runDoctor() {
   app.exit(report.ok ? 0 : 1);
 }
 
+async function runUiSmoke() {
+  const window = await createWindow(false);
+  const result = await window.webContents.executeJavaScript(`(async () => ({
+    bridge: Boolean(window.visionai),
+    listMethod: typeof window.visionai?.listCameras === 'function',
+    cameraCount: window.visionai ? (await window.visionai.listCameras()).length : -1,
+    productionUi: document.body.innerText.includes('AI nhận diện chạy trên thiết bị')
+      || document.body.innerText.includes('CAMERA CORE · RTSP / ONVIF')
+  }))()`);
+  const report = { ok: result.bridge && result.listMethod && result.productionUi, ...result };
+  console.log(JSON.stringify(report));
+  app.exit(report.ok ? 0 : 1);
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -161,16 +177,20 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus();
   });
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     if (process.argv.includes('--doctor')) {
       runDoctor();
       return;
     }
     configurePermissions();
     registerHandlers();
-    createWindow();
+    if (process.argv.includes('--smoke-ui')) {
+      await runUiSmoke();
+      return;
+    }
+    void createWindow();
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      if (BrowserWindow.getAllWindows().length === 0) void createWindow();
     });
   });
 

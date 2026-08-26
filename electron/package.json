@@ -8,6 +8,7 @@
     "compile": "tsc -p tsconfig.json",
     "dev": "pnpm run compile && electron .",
     "doctor": "pnpm run compile && electron . --doctor",
+    "smoke": "pnpm run compile && electron . --smoke-ui",
     "pack": "pnpm run compile && electron-builder --win nsis"
   },
   "dependencies": {

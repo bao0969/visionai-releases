@@ -52,7 +52,7 @@ const MAX_BACK_BUFFER_S = 20;
  * Chromium rejects appended data whose real profile does not match what the
  * SourceBuffer was created with, and an RTSP camera can be Baseline, Main or
  * High - so read the four bytes of avcC that say which. */
-function readAvcCodec(data: Uint8Array): string | null {
+export function readAvcCodec(data: Uint8Array): string | null {
   for (let index = 0; index + 8 < data.length; index += 1) {
     if (data[index] !== 0x61 || data[index + 1] !== 0x76) continue; // 'a','v'
     if (data[index + 2] !== 0x63 || data[index + 3] !== 0x43) continue; // 'c','C'

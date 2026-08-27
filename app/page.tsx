@@ -46,6 +46,8 @@ import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
 import { useWifiSensing } from './use-wifi-sensing';
 import VideoSearchPanel from './video-search-panel';
 import VoiceAiPanel from './voice-ai-panel';
+import { buildReviewedDatasetJsonl, updateAlertFeedback } from './alert-feedback';
+import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
   createIntrusionTrackerState,
   DEFAULT_INTRUSION_ZONE_CONFIG,
@@ -58,7 +60,16 @@ import {
 } from './spatial-events';
 
 type AlertLevel = 'warning' | 'danger';
-type AlertRecord = { id: string; label: string; time: string; level: AlertLevel; image?: string };
+type AlertRecord = {
+  id: string;
+  label: string;
+  time: string;
+  level: AlertLevel;
+  image?: string;
+  occurredAt?: string;
+  cameraId?: string;
+  feedback?: { verdict: FeedbackVerdict; reasons: FeedbackReason[] };
+};
 type VideoSource = 'webcam' | 'imou' | 'rtsp';
 type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
 type HlsConstructor = {
@@ -497,11 +508,17 @@ export default function Home() {
   function saveAlert(label: string, alertLevel: AlertLevel) {
     const image = captureEvidenceImage();
     const occurredAt = new Date().toISOString();
+    const activeRtspCamera = videoSource === 'rtsp' ? rtspCameras.find((camera) => camera.id === selectedRtspId) : undefined;
+    const activeWebcam = videoSource !== 'rtsp' ? cameras.find((camera) => camera.deviceId === selectedCameraId) : undefined;
+    const cameraId = activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default');
+    const cameraName = activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định');
     const item: AlertRecord = {
       id: crypto.randomUUID(),
       label,
       level: alertLevel,
       image,
+      occurredAt,
+      cameraId,
       time: new Intl.DateTimeFormat('vi-VN', {
         hour: '2-digit', minute: '2-digit', second: '2-digit',
         day: '2-digit', month: '2-digit', year: 'numeric',
@@ -528,10 +545,6 @@ export default function Home() {
       }
       return next;
     });
-    const activeRtspCamera = videoSource === 'rtsp' ? rtspCameras.find((camera) => camera.id === selectedRtspId) : undefined;
-    const activeWebcam = videoSource !== 'rtsp' ? cameras.find((camera) => camera.deviceId === selectedCameraId) : undefined;
-    const cameraId = activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default');
-    const cameraName = activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định');
     void fetch('/api/video-events/ingest', {
       method: 'POST',
       credentials: 'same-origin',
@@ -1323,6 +1336,27 @@ export default function Home() {
     setHistory([]);
   }
 
+  function reviewAlert(item: AlertRecord, verdict: FeedbackVerdict, reasons: FeedbackReason[] = []) {
+    const updated = updateAlertFeedback(item, verdict, reasons) as AlertRecord;
+    setHistory((previous) => {
+      const next = previous.map((entry) => entry.id === item.id ? updated : entry);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* keep session state */ }
+      return next;
+    });
+    setEvidencePreview(updated);
+  }
+
+  function exportReviewedDataset() {
+    const content = buildReviewedDatasetJsonl(history);
+    if (!content) return;
+    const blob = new Blob([content], { type: 'application/x-ndjson;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `visionai-reviewed-${new Date().toISOString().slice(0, 10)}.jsonl`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   async function logout() {
     stopCamera();
     try {
@@ -1623,7 +1657,12 @@ export default function Home() {
       <section className="history-card">
         <div className="history-heading">
           <div><p className="eyebrow">LƯU TRÊN TRÌNH DUYỆT NÀY</p><h2>Lịch sử cảnh báo</h2></div>
-          {history.length > 0 && <button type="button" onClick={clearHistory}>Xóa lịch sử</button>}
+          <div className="history-heading-actions">
+            {history.some((item) => item.feedback && item.feedback.verdict !== 'unsure') && (
+              <button type="button" onClick={exportReviewedDataset}>Xuất dữ liệu đã duyệt</button>
+            )}
+            {history.length > 0 && <button type="button" onClick={clearHistory}>Xóa lịch sử</button>}
+          </div>
         </div>
         {history.length ? (
           <div className="history-list">
@@ -1657,6 +1696,25 @@ export default function Home() {
             <div className="evidence-lightbox-caption">
               <strong>{evidencePreview.label}</strong>
               <time>{evidencePreview.time}</time>
+            </div>
+            <div className="evidence-feedback" aria-label="Đánh giá kết quả nhận diện">
+              <p>Kết quả này có đúng không? Mẫu chưa duyệt hoặc “Không chắc” sẽ không được xuất vào dữ liệu training.</p>
+              <div className="feedback-verdicts">
+                <button type="button" className={evidencePreview.feedback?.verdict === 'correct' ? 'selected' : ''} onClick={() => reviewAlert(evidencePreview, 'correct')}>✓ Đúng</button>
+                <button type="button" className={evidencePreview.feedback?.verdict === 'unsure' ? 'selected' : ''} onClick={() => reviewAlert(evidencePreview, 'unsure')}>? Không chắc</button>
+              </div>
+              <strong>Nếu sai, chọn lý do:</strong>
+              <div className="feedback-reasons">
+                {([
+                  ['wrong_class', 'Sai lớp'], ['false_positive', 'Báo động giả'],
+                  ['missed_person_association', 'Ghép sai người'], ['posture_wrong', 'Sai tư thế'],
+                  ['phone_wrong', 'Sai điện thoại'], ['weapon_wrong', 'Sai vũ khí'],
+                  ['behavior_wrong', 'Sai hành vi'], ['occlusion', 'Bị che khuất'],
+                  ['bad_image', 'Ảnh xấu'], ['other', 'Khác'],
+                ] as const).map(([reason, label]) => (
+                  <button key={reason} type="button" className={evidencePreview.feedback?.reasons.includes(reason) ? 'selected' : ''} onClick={() => reviewAlert(evidencePreview, 'wrong', [reason])}>{label}</button>
+                ))}
+              </div>
             </div>
             <button type="button" onClick={() => setEvidencePreview(null)}>Đóng</button>
           </div>

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://visionai.local/schemas/dataset-metadata-1.0.json",
+  "title": "VisionAI reviewed dataset metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "samples"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "media_path", "session_id", "video_id", "captured_at", "time_window", "labels", "review"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "media_path": {"type": "string", "minLength": 1},
+          "session_id": {"type": "string", "minLength": 1},
+          "video_id": {"type": "string", "minLength": 1},
+          "captured_at": {"type": "string", "format": "date-time"},
+          "time_window": {"type": "string", "minLength": 1, "description": "Stable capture-window ID used as a leakage group."},
+          "camera_id": {"type": "string"},
+          "conditions": {"type": "object", "additionalProperties": {"type": ["string", "number", "boolean"]}},
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["class"],
+              "properties": {
+                "class": {"type": "string", "minLength": 1},
+                "bbox": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"}, {"type": "number"}], "minItems": 4, "maxItems": 4, "description": "Normalized [x1,y1,x2,y2]."},
+                "attributes": {"type": "object"}
+              }
+            }
+          },
+          "review": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "reviewer", "reviewed_at"],
+            "properties": {
+              "status": {"const": "approved"},
+              "reviewer": {"type": "string", "minLength": 1},
+              "reviewed_at": {"type": "string", "format": "date-time"},
+              "notes": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

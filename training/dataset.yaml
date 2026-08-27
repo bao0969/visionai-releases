@@ -1,0 +1,7 @@
+# YOLO dataset contract. Paths intentionally point to user-provided prepared data.
+path: ../datasets/yolo
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: person

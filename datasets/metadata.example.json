@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "samples": [
+    {
+      "id": "replace-with-real-reviewed-sample-id",
+      "media_path": "raw/replace-with-real-file.jpg",
+      "session_id": "capture-session-id",
+      "video_id": "source-video-id",
+      "captured_at": "2026-08-27T09:00:00+07:00",
+      "time_window": "capture-session-id/window-0001",
+      "camera_id": "camera-id",
+      "conditions": {"distance": "unknown", "lighting": "unknown", "occlusion": "unknown"},
+      "labels": [{"class": "person", "bbox": [0.1, 0.1, 0.5, 0.9]}],
+      "review": {
+        "status": "approved",
+        "reviewer": "replace-with-reviewer-id",
+        "reviewed_at": "2026-08-27T10:00:00+07:00",
+        "notes": "Template only; this is not a real sample or metric."
+      }
+    }
+  ]
+}

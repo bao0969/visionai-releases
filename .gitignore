@@ -10,6 +10,8 @@ work/
 outputs/
 *.log
 *.tsbuildinfo
+__pycache__/
+*.py[cod]
 .pnpm-store/
 electron/dist/
 electron/release/

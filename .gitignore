@@ -13,4 +13,7 @@ outputs/
 .pnpm-store/
 electron/dist/
 electron/release/
+data/*.db
+data/*.db-shm
+data/*.db-wal
 

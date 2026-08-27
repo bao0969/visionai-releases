@@ -53,7 +53,15 @@ export function discoverOnvif(timeout = 5_000): Promise<DiscoveredCamera[]> {
   });
 }
 
-export function resolveOnvifStream(input: OnvifCameraInput): Promise<{ name: string; url: string; transcode: boolean }> {
+export function resolveOnvifStream(input: OnvifCameraInput): Promise<{
+  name: string;
+  url: string;
+  transcode: boolean;
+  onvifHost: string;
+  onvifPort: number;
+  onvifUsername: string;
+  onvifPassword: string;
+}> {
   const camera = discovered.get(input.discoveryId);
   if (!camera) {
     return Promise.reject(new Error('Kết quả quét đã hết hạn. Hãy quét lại camera trong mạng.'));
@@ -81,6 +89,10 @@ export function resolveOnvifStream(input: OnvifCameraInput): Promise<{ name: str
             name: input.name?.trim() || `Camera ${camera.hostname}`,
             url: uri.toString(),
             transcode: Boolean(input.transcode),
+            onvifHost: camera.hostname,
+            onvifPort: Number(camera.port) || 80,
+            onvifUsername: camera.username || '',
+            onvifPassword: camera.password || '',
           });
         } catch {
           reject(new Error('Camera ONVIF trả về địa chỉ RTSP không hợp lệ.'));

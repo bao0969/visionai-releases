@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
+import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
+import { getLastVoiceInteraction, getVoiceSettings, saveVoiceSettings } from '@/lib/voice/voice-store';
+import type { VoiceActivationMode } from '@/lib/voice/activation';
+
+export const runtime = 'nodejs';
+const headers = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
+const modes: VoiceActivationMode[] = ['disabled', 'wake_phrase', 'push_to_talk'];
+
+async function authorized(request: NextRequest) { return verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value); }
+
+export async function GET(request: NextRequest) {
+  if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
+  const cameraId = request.nextUrl.searchParams.get('camera_id')?.trim();
+  if (!cameraId) return NextResponse.json({ error: 'Thiếu camera_id.' }, { status: 400, headers });
+  return NextResponse.json({ feature_enabled: isVoiceAiEnabled(), ptz_feature_enabled: isVoicePtzEnabled(), settings: getVoiceSettings(cameraId), last_interaction: getLastVoiceInteraction(cameraId) }, { headers });
+}
+
+export async function PUT(request: NextRequest) {
+  if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
+  if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
+  const cameraId = request.nextUrl.searchParams.get('camera_id')?.trim();
+  if (!cameraId) return NextResponse.json({ error: 'Thiếu camera_id.' }, { status: 400, headers });
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Dữ liệu cài đặt không hợp lệ.' }, { status: 400, headers }); }
+  const activationMode = typeof body.activation_mode === 'string' && modes.includes(body.activation_mode as VoiceActivationMode) ? body.activation_mode as VoiceActivationMode : undefined;
+  const patch = {
+    ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),
+    ...(typeof body.voice_ptz_enabled === 'boolean' ? { voice_ptz_enabled: body.voice_ptz_enabled } : {}),
+    ...(activationMode ? { activation_mode: activationMode } : {}),
+    ...(typeof body.wake_phrase === 'string' ? { wake_phrase: body.wake_phrase.trim().slice(0, 80) || 'ai' } : {}),
+    ...(typeof body.language === 'string' && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(body.language) ? { language: body.language } : {}),
+  };
+  return NextResponse.json({ feature_enabled: true, ptz_feature_enabled: isVoicePtzEnabled(), settings: saveVoiceSettings(cameraId, patch) }, { headers });
+}

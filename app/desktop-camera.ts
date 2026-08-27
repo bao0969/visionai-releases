@@ -12,6 +12,19 @@ export type CameraTestResult = {
   needsTranscode?: boolean;
   error?: string;
 };
+export type CameraAudioProbeResult = {
+  camera_id: string; reachable: boolean; authenticated: boolean; audio_input_supported: boolean;
+  codec: string | null; sample_rate: number | null; channel_count: number | null; rtsp_audio_available: boolean;
+  talkback_supported: boolean; talkback_protocol: string | null;
+  speaker_test: 'not_run' | 'success' | 'failed' | 'unsupported'; probed_at: string; probe_note: string;
+};
+export type PtzAmount = 'small' | 'medium' | 'large';
+export type PtzPreset = { id: string; name: string };
+export type PtzCapabilities = {
+  camera_id: string; ptz: boolean; pan: boolean; tilt: boolean; zoom: boolean; presets: boolean;
+  absolute_move: boolean; relative_move: boolean; continuous_move: boolean; stop: boolean; reason?: string;
+};
+export type PtzResult = { ok: boolean; error?: string };
 
 type Unsubscribe = () => void;
 type DesktopBridge = {
@@ -27,8 +40,17 @@ type DesktopBridge = {
     transcode?: boolean;
   }): Promise<DesktopCamera[]>;
   testCamera(id: string): Promise<CameraTestResult>;
+  probeCameraAudio(id: string): Promise<CameraAudioProbeResult>;
   startCamera(id: string): Promise<{ ok: boolean; error?: string }>;
   stopCamera(id: string): Promise<void>;
+  getPtzCapabilities(id: string): Promise<PtzCapabilities>;
+  panPtz(input: { cameraId: string; direction: 'left' | 'right'; amount: PtzAmount }): Promise<PtzResult>;
+  tiltPtz(input: { cameraId: string; direction: 'up' | 'down'; amount: PtzAmount }): Promise<PtzResult>;
+  stopPtz(id: string): Promise<PtzResult>;
+  zoomPtz(input: { cameraId: string; direction: 'in' | 'out'; amount: PtzAmount }): Promise<PtzResult>;
+  listPtzPresets(id: string): Promise<PtzPreset[]>;
+  gotoPtzPreset(input: { cameraId: string; presetId: string }): Promise<PtzResult>;
+  gotoPtzHome(id: string): Promise<PtzResult>;
   onCameraData(listener: (message: { id: string; chunk: Uint8Array }) => void): Unsubscribe;
   onCameraError(listener: (message: { id: string; message: string }) => void): Unsubscribe;
 };

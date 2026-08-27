@@ -44,6 +44,8 @@ import {
 } from './behavior';
 import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
 import { useWifiSensing } from './use-wifi-sensing';
+import VideoSearchPanel from './video-search-panel';
+import VoiceAiPanel from './voice-ai-panel';
 import {
   createIntrusionTrackerState,
   DEFAULT_INTRUSION_ZONE_CONFIG,
@@ -494,6 +496,7 @@ export default function Home() {
 
   function saveAlert(label: string, alertLevel: AlertLevel) {
     const image = captureEvidenceImage();
+    const occurredAt = new Date().toISOString();
     const item: AlertRecord = {
       id: crypto.randomUUID(),
       label,
@@ -524,6 +527,28 @@ export default function Home() {
         }
       }
       return next;
+    });
+    const activeRtspCamera = videoSource === 'rtsp' ? rtspCameras.find((camera) => camera.id === selectedRtspId) : undefined;
+    const activeWebcam = videoSource !== 'rtsp' ? cameras.find((camera) => camera.deviceId === selectedCameraId) : undefined;
+    const cameraId = activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default');
+    const cameraName = activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định');
+    void fetch('/api/video-events/ingest', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        camera_id: cameraId,
+        camera_name: cameraName,
+        object_type: /người/i.test(label) ? 'person' : 'event',
+        label,
+        attributes: { level: alertLevel },
+        zone: /vùng/i.test(label) ? 'Vùng giám sát' : '',
+        confidence: 0,
+        occurred_at: occurredAt,
+        snapshot: image,
+      }),
+    }).catch(() => {
+      // Search indexing is optional and must never interrupt local monitoring.
     });
     if (alertLevel === 'danger') {
       void fetch('/api/alerts/notify', {
@@ -1597,6 +1622,9 @@ export default function Home() {
           </div>
         ) : <div className="empty-history">Chưa có cảnh báo nào trên trình duyệt này.</div>}
       </section>
+
+      <VideoSearchPanel />
+      <VoiceAiPanel />
 
       {evidencePreview && (
         <div className="evidence-lightbox" role="dialog" aria-modal="true" onClick={() => setEvidencePreview(null)}>

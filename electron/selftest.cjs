@@ -60,6 +60,20 @@ app.whenReady().then(async () => {
     assert.ok(store.listCameras()[0].address.includes('192.168.1.108'));
   });
 
+  await kiem('thong tin ONVIF PTZ duoc ma hoa va khong ro ri sang giao dien', () => {
+    store.deleteCamera(store.listCameras()[0].id);
+    store.addCamera({ name: 'ONVIF PTZ', url: URL_MAU, source: 'onvif', onvifHost: '192.168.1.108', onvifPort: 8899,
+      onvifUsername: 'ptz-admin', onvifPassword: 'PtzMatKhauBiMat' });
+    const noiDung = fs.readFileSync(path.join(thuMucTam, 'cameras.json'), 'utf8');
+    assert.ok(noiDung.includes('encryptedOnvif'));
+    assert.ok(!noiDung.includes('PtzMatKhauBiMat'));
+    assert.ok(!noiDung.includes('ptz-admin'));
+    assert.equal(store.readCameras()[0].onvifPort, 8899);
+    const summary = JSON.stringify(store.listCameras());
+    assert.ok(!summary.includes('onvifPassword'));
+    assert.ok(!summary.includes('PtzMatKhauBiMat'));
+  });
+
   await kiem('tu choi them trung va xoa id khong ton tai', () => {
     assert.throws(() => store.addCamera({ url: URL_MAU }));
     assert.throws(() => store.deleteCamera('khong-ton-tai'));

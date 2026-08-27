@@ -11,6 +11,8 @@ import {
 } from './store';
 import { discoverOnvif, resolveOnvifStream, type OnvifCameraInput } from './onvif-adapter';
 import { startStream, stopAllStreams, stopStream, testStream } from './rtsp';
+import { probeRtspAudio } from './audio';
+import { ptzService, type PtzAmount } from './ptz';
 
 const DEV_SERVER = process.env.VISIONAI_DEV_SERVER || 'http://localhost:3000';
 const PROD_SERVER = process.env.VISIONAI_APP_URL || 'https://visionai-vn.vercel.app';
@@ -94,6 +96,7 @@ function registerHandlers() {
     requireTrusted(event);
     if (typeof id !== 'string' || !id) throw new Error('Mã camera không hợp lệ.');
     stopStream(id);
+    void ptzService.stopPtz(id).catch(() => {});
     return deleteCamera(id);
   });
   ipcMain.handle('onvif:discover', async (event) => {
@@ -112,6 +115,17 @@ function registerHandlers() {
     if (!camera) throw new Error('Không tìm thấy camera đã chọn.');
     return testStream(camera.url);
   });
+  ipcMain.handle('camera:probe-audio', async (event, id: string) => {
+    requireTrusted(event);
+    const camera = readCameras().find((item) => item.id === id);
+    if (!camera) {
+      return { camera_id: id, reachable: false, authenticated: false, audio_input_supported: false,
+        codec: null, sample_rate: null, channel_count: null, rtsp_audio_available: false,
+        talkback_supported: false, talkback_protocol: null, speaker_test: 'unsupported',
+        probed_at: new Date().toISOString(), probe_note: 'Không tìm thấy camera trong kho Electron.' };
+    }
+    return probeRtspAudio(camera.id, camera.url);
+  });
   ipcMain.handle('camera:start', (event, id: string) => {
     requireTrusted(event);
     const camera = readCameras().find((item) => item.id === id);
@@ -127,6 +141,59 @@ function registerHandlers() {
     requireTrusted(event);
     stopStream(id);
   });
+  ipcMain.handle('camera:ptz-capabilities', (event, id: string) => {
+    requireTrusted(event);
+    return ptzService.getPtzCapabilities(validCameraId(id));
+  });
+  ipcMain.handle('camera:ptz-pan', (event, input: unknown) => {
+    requireTrusted(event);
+    const command = validMove(input, ['left', 'right']);
+    return command.direction === 'left' ? ptzService.panLeft(command.cameraId, command.amount) : ptzService.panRight(command.cameraId, command.amount);
+  });
+  ipcMain.handle('camera:ptz-tilt', (event, input: unknown) => {
+    requireTrusted(event);
+    const command = validMove(input, ['up', 'down']);
+    return command.direction === 'up' ? ptzService.tiltUp(command.cameraId, command.amount) : ptzService.tiltDown(command.cameraId, command.amount);
+  });
+  ipcMain.handle('camera:ptz-stop', (event, id: string) => {
+    requireTrusted(event);
+    return ptzService.stopPtz(validCameraId(id));
+  });
+  ipcMain.handle('camera:ptz-zoom', (event, input: unknown) => {
+    requireTrusted(event);
+    const command = validMove(input, ['in', 'out']);
+    return command.direction === 'in' ? ptzService.zoomIn(command.cameraId, command.amount) : ptzService.zoomOut(command.cameraId, command.amount);
+  });
+  ipcMain.handle('camera:ptz-preset-list', (event, id: string) => {
+    requireTrusted(event);
+    return ptzService.getPresets(validCameraId(id));
+  });
+  ipcMain.handle('camera:ptz-preset-goto', (event, input: unknown) => {
+    requireTrusted(event);
+    if (!input || typeof input !== 'object') throw new Error('Preset PTZ không hợp lệ.');
+    const value = input as Record<string, unknown>;
+    const presetId = typeof value.presetId === 'string' ? value.presetId.trim().slice(0, 200) : '';
+    if (!presetId) throw new Error('Preset PTZ không hợp lệ.');
+    return ptzService.gotoPreset(validCameraId(value.cameraId), presetId);
+  });
+  ipcMain.handle('camera:ptz-home', (event, id: string) => {
+    requireTrusted(event);
+    return ptzService.gotoHome(validCameraId(id));
+  });
+}
+
+function validCameraId(value: unknown) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 100) throw new Error('Mã camera không hợp lệ.');
+  return value.trim();
+}
+
+function validMove(input: unknown, directions: readonly string[]) {
+  if (!input || typeof input !== 'object') throw new Error('Lệnh PTZ không hợp lệ.');
+  const value = input as Record<string, unknown>;
+  const direction = typeof value.direction === 'string' && directions.includes(value.direction) ? value.direction : '';
+  const amount = value.amount;
+  if (!direction || (amount !== 'small' && amount !== 'medium' && amount !== 'large')) throw new Error('Lệnh PTZ không hợp lệ.');
+  return { cameraId: validCameraId(value.cameraId), direction, amount: amount as PtzAmount };
 }
 
 function configurePermissions() {
@@ -196,7 +263,8 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     stopAllStreams();
+    ptzService.stopAll();
     if (process.platform !== 'darwin') app.quit();
   });
-  app.on('before-quit', stopAllStreams);
+  app.on('before-quit', () => { stopAllStreams(); ptzService.stopAll(); });
 }

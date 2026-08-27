@@ -1,0 +1,40 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
+import { evaluateActivation } from '@/lib/voice/activation';
+import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
+import { VoiceAgentService } from '@/lib/voice/voice-agent';
+import { getVoiceSettings, insertVoiceInteraction } from '@/lib/voice/voice-store';
+
+export const runtime = 'nodejs';
+const headers = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
+
+export async function POST(request: NextRequest) {
+  if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
+  if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
+  let body: { camera_id?: unknown; transcript?: unknown; session_id?: unknown };
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Dữ liệu truy vấn không hợp lệ.' }, { status: 400, headers }); }
+  const cameraId = typeof body.camera_id === 'string' ? body.camera_id.trim() : '';
+  const transcript = typeof body.transcript === 'string' ? body.transcript.trim() : '';
+  const sessionId = typeof body.session_id === 'string' ? body.session_id.trim().slice(0, 100) : undefined;
+  if (!cameraId || !transcript) return NextResponse.json({ error: 'Thiếu camera_id hoặc transcript.' }, { status: 400, headers });
+  if (transcript.length > 500) return NextResponse.json({ error: 'Transcript quá dài.' }, { status: 400, headers });
+  const settings = getVoiceSettings(cameraId);
+  if (!settings.enabled) return NextResponse.json({ error: 'Voice AI chưa được bật cho camera này.' }, { status: 409, headers });
+  const activation = evaluateActivation(transcript, { mode: settings.activation_mode, wakePhrases: settings.wake_phrase.split(',') });
+  if (!activation.accepted) return NextResponse.json({ ignored: true, reason: 'Không khớp chế độ kích hoạt hoặc wake phrase.' }, { headers });
+  const started = performance.now();
+  try {
+    const response = await new VoiceAgentService().handle(activation.command || transcript, { cameraId, sessionId });
+    const agentLatency = Math.round((performance.now() - started) * 100) / 100;
+    const responseSessionId = response.data && typeof response.data === 'object' && 'session_id' in response.data ? String(response.data.session_id) : sessionId || crypto.randomUUID();
+    const isPtz = Boolean(response.camera_action);
+    const interaction = insertVoiceInteraction({ session_id: responseSessionId, camera_id: cameraId, transcript, intent: response.intent,
+      spoken_response: response.spoken_response, status: isPtz ? 'pending' : 'completed', stt_latency_ms: null, agent_latency_ms: agentLatency,
+      tts_latency_ms: null, total_latency_ms: agentLatency, action_params: response.camera_action ? JSON.stringify(response.camera_action) : null,
+      action_result: null });
+    return NextResponse.json({ ...response, session_id: responseSessionId, interaction_id: interaction.id,
+      ptz_permissions: { globalEnabled: isVoicePtzEnabled(), cameraEnabled: settings.voice_ptz_enabled }, activation }, { headers });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Voice Agent không xử lý được yêu cầu.' }, { status: 500, headers });
+  }
+}

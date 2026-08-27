@@ -78,9 +78,9 @@ const INCIDENT_CLEAR_MS = 2_000;
 // Surveillance is worth little if it shows the past, so trade smoothness for
 // recency: tolerate a few seconds of drift, then jump back to within one
 // segment of the live edge.
-const LIVE_EDGE_MAX_DRIFT_S = 6;
-const LIVE_EDGE_TARGET_S = 2;
-const LIVE_EDGE_CHECK_MS = 2_000;
+const LIVE_EDGE_MAX_DRIFT_S = 4;
+const LIVE_EDGE_TARGET_S = 1.2;
+const LIVE_EDGE_CHECK_MS = 1_500;
 const monotonicNow = () => performance.now();
 
 let hlsLoader: Promise<HlsConstructor> | null = null;
@@ -810,15 +810,20 @@ export default function Home() {
             enableWorker: true,
             // Imou serves plain HLS with no #EXT-X-PART, so lowLatencyMode has
             // nothing to act on and only adds bookkeeping. Latency comes from
-            // how many whole segments the player insists on holding back.
+            // how many whole segments the player insists on holding back;
+            // trimmed from 2/6 to the minimum hls.js will accept without
+            // stalling on a slow segment, since every extra segment held back
+            // here is 2-4s of extra delay on top of Imou Cloud's own relay lag.
             lowLatencyMode: false,
-            liveSyncDurationCount: 2,
-            liveMaxLatencyDurationCount: 6,
+            liveSyncDurationCount: 1,
+            liveMaxLatencyDurationCount: 3,
             // Anything above 1 lets the player quietly consume the backlog
-            // instead of carrying it forever; 1.5x stays imperceptible.
-            maxLiveSyncPlaybackRate: 1.5,
-            maxBufferLength: 8,
-            backBufferLength: 10,
+            // instead of carrying it forever; pushed a bit harder than 1.5x so
+            // a stall is worked off faster instead of settling into a new,
+            // larger steady-state delay.
+            maxLiveSyncPlaybackRate: 1.8,
+            maxBufferLength: 4,
+            backBufferLength: 4,
           });
           hlsRef.current = player;
           player.loadSource(payload.hlsUrl);

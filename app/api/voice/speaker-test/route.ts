@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
-import { DahuaH3AEAudioAdapter } from '@/lib/voice/camera-audio-adapter';
+import { ImouCloudAudioAdapter } from '@/lib/voice/camera-audio-adapter';
 import { isVoiceAiEnabled } from '@/lib/voice/config';
 import { TalkbackService } from '@/lib/voice/talkback-service';
 import { MockTextToSpeechProvider } from '@/lib/voice/tts';
@@ -12,5 +12,8 @@ export async function POST(request: NextRequest) {
   if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
   const cameraId = request.nextUrl.searchParams.get('camera_id')?.trim();
   if (!cameraId) return NextResponse.json({ error: 'Thiếu camera_id.' }, { status: 400, headers });
-  return NextResponse.json(await new TalkbackService(new DahuaH3AEAudioAdapter(), new MockTextToSpeechProvider()).speak(cameraId, 'Kiểm tra loa.'), { headers });
+  // Active hardware is Imou (IPC-S42FP-D), not a Dahua H3AE. Imou Cloud's
+  // public OpenAPI has no two-way-talk endpoint (see camera-audio-adapter.ts),
+  // so report that honestly rather than reusing an unrelated Dahua adapter.
+  return NextResponse.json(await new TalkbackService(new ImouCloudAudioAdapter(), new MockTextToSpeechProvider()).speak(cameraId, 'Kiểm tra loa.'), { headers });
 }

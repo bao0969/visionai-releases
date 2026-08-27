@@ -78,9 +78,9 @@ const INCIDENT_CLEAR_MS = 2_000;
 // Surveillance is worth little if it shows the past, so trade smoothness for
 // recency: tolerate a few seconds of drift, then jump back to within one
 // segment of the live edge.
-const LIVE_EDGE_MAX_DRIFT_S = 4;
-const LIVE_EDGE_TARGET_S = 1.2;
-const LIVE_EDGE_CHECK_MS = 1_500;
+const LIVE_EDGE_MAX_DRIFT_S = 6;
+const LIVE_EDGE_TARGET_S = 2;
+const LIVE_EDGE_CHECK_MS = 2_000;
 const monotonicNow = () => performance.now();
 
 let hlsLoader: Promise<HlsConstructor> | null = null;
@@ -812,22 +812,29 @@ export default function Home() {
             // nothing to act on and only adds bookkeeping. Latency comes from
             // how many whole segments the player insists on holding back.
             //
-            // A first attempt at trimming this to 1/4s froze playback outright
-            // on the real Imou Cloud feed: Imou's relay segments run several
-            // seconds each, so a 4s maxBufferLength was smaller than a single
-            // segment and hls.js could never satisfy its own buffer target,
-            // stalling before the first frame ever painted. hls.js's own
-            // recommended default (2 sync segments) is the floor that is
-            // actually known to play; only maxBufferLength/backBufferLength
-            // and the watchdog were safe to trim from the original values.
+            // Two attempts at trimming these numbers down both backfired on
+            // the real Imou Cloud feed. First a 4s maxBufferLength froze
+            // playback outright (Imou's relay segments run longer than that,
+            // so hls.js could never satisfy its own buffer target). Then a
+            // 6s/6s buffer with a more aggressive live-edge watchdog (4s
+            // drift trigger, 1.5s poll) avoided the freeze but made the
+            // stream visibly choppy: the tighter buffer left less slack to
+            // absorb Imou's own relay jitter, and the watchdog was jumping
+            // video.currentTime often enough to be a visible stutter on its
+            // own. Restored to the values from the original latency pass
+            // (bd4229c), which are the last configuration confirmed smooth
+            // by the user. If latency needs to come down again, that has to
+            // happen on the RTSP path (electron/rtsp.ts), not by squeezing
+            // hls.js buffers further - Imou Cloud's own relay segments are
+            // the actual floor here.
             lowLatencyMode: false,
             liveSyncDurationCount: 2,
-            liveMaxLatencyDurationCount: 4,
+            liveMaxLatencyDurationCount: 6,
             // Anything above 1 lets the player quietly consume the backlog
             // instead of carrying it forever; 1.5x stays imperceptible.
             maxLiveSyncPlaybackRate: 1.5,
-            maxBufferLength: 6,
-            backBufferLength: 6,
+            maxBufferLength: 8,
+            backBufferLength: 10,
           });
           hlsRef.current = player;
           player.loadSource(payload.hlsUrl);

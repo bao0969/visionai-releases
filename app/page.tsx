@@ -1059,7 +1059,9 @@ export default function Home() {
           ort, postureSession, manifest.posture, frameCanvas, frameWidth, frameHeight, 'posture', new Set([0]),
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-        cachedPostureRef.current = deduplicatePeople(inferCoarsePosture(postureRaw));
+        cachedPostureRef.current = deduplicatePeople(
+          inferCoarsePosture(postureRaw, 1.55, { width: frameWidth, height: frameHeight }),
+        );
         postureScanned = true;
       }
 

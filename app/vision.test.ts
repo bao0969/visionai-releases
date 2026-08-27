@@ -45,6 +45,24 @@ test('khung người COCO được đổi sang trạng thái ngồi hoặc đứ
   assert.deepEqual([sitting.classId, sitting.label], [0, 'Ngồi']);
 });
 
+test('người ngồi bị bàn/màn hình che khuất phần thân dưới không bị đọc nhầm thành đứng', () => {
+  // Real-world box reported by a user: a person sitting at a desk far from a
+  // wide-angle camera, with the desk/monitor cutting off everything below
+  // the shoulders. The visible sliver is 55x145px in a ~1280px-wide frame -
+  // narrow enough that its own height/width ratio (2.6) clears the standing
+  // cutoff (1.55) even though the person is sitting, because occlusion
+  // narrows the box far more than it shortens it.
+  const occludedSitter = detection([1042, 470, 1097, 615], 0, 'posture', 0.9, 'person');
+  const [result] = inferCoarsePosture([occludedSitter], 1.55, { width: 1280, height: 720 });
+  assert.deepEqual([result.classId, result.label], [0, 'Ngồi']);
+});
+
+test('người đứng đầy đủ, không bị che, vẫn được nhận đúng dù có kích thước khung hình', () => {
+  const fullyVisibleStander = detection([100, 40, 260, 500], 0, 'posture', 0.9, 'person');
+  const [result] = inferCoarsePosture([fullyVisibleStander], 1.55, { width: 1280, height: 720 });
+  assert.deepEqual([result.classId, result.label], [1, 'Đứng']);
+});
+
 test('chỉ ngồi cầm điện thoại được phân loại là hành vi cần cảnh báo', () => {
   const phone = detection([80, 160, 125, 260], 0, 'phone');
   const sitting = classifyPhoneUse([phone], [detection([0, 0, 220, 500], 0, 'posture')]);

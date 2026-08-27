@@ -1067,7 +1067,7 @@ export default function Home() {
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         cachedPostureRef.current = deduplicatePeople(
-          inferCoarsePosture(postureRaw, 1.55, { width: frameWidth, height: frameHeight }),
+          inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }),
         );
         postureScanned = true;
       }

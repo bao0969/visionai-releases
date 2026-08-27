@@ -213,7 +213,17 @@ export function deduplicatePeople(detections: Detection[], threshold = 0.55) {
  * so those are kept at "sitting" instead of trusting the ratio. */
 export function inferCoarsePosture(
   detections: Detection[],
-  standingRatio = 1.55,
+  // Raised from 1.55 to 2.3 after a user-reported case: someone sitting
+  // upright close to the camera with their elbow tucked in near the chin
+  // produced a box with ratio ~2.17, clearing the old cutoff even though
+  // they were visibly seated. 2.3 keeps that case as sitting while still
+  // catching genuinely standing figures, whose boxes run considerably
+  // taller relative to width than a seated upper body at any distance this
+  // camera captures. Still a coarse heuristic: an unusually narrow standing
+  // pose (arms tight to the body, angled view) can still misread as
+  // sitting, but that failure direction is safer for an alerting system
+  // than the reverse.
+  standingRatio = 2.3,
   frame?: { width: number; height: number },
 ) {
   return detections.map((item) => {

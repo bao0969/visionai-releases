@@ -63,6 +63,19 @@ test('người đứng đầy đủ, không bị che, vẫn được nhận đú
   assert.deepEqual([result.classId, result.label], [1, 'Đứng']);
 });
 
+test('người ngồi thẳng lưng gần camera, tay đưa lên cằm, không bị đọc nhầm thành đứng', () => {
+  // Real-world box reported by a user: someone sitting upright close to the
+  // camera with their elbow raised to their chin narrows the box (arm tucked
+  // in, chair back cropped) enough that the old 1.55 cutoff misread it as
+  // standing (ratio ~2.17) even though the person is visibly seated. Unlike
+  // the earlier occlusion case this box is not a thin cropped sliver (width
+  // is 11.5% of the frame, above the 6% occlusion cutoff), so this needed a
+  // higher ratio threshold rather than the frame-width signal.
+  const uprightCloseSitter = detection([478, 318, 617, 620], 0, 'posture', 0.9, 'person');
+  const [result] = inferCoarsePosture([uprightCloseSitter], undefined, { width: 1203, height: 781 });
+  assert.deepEqual([result.classId, result.label], [0, 'Ngồi']);
+});
+
 test('chỉ ngồi cầm điện thoại được phân loại là hành vi cần cảnh báo', () => {
   const phone = detection([80, 160, 125, 260], 0, 'phone');
   const sitting = classifyPhoneUse([phone], [detection([0, 0, 220, 500], 0, 'posture')]);

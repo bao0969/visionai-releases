@@ -33,7 +33,11 @@ export const WEAPON_THRESHOLDS: Record<number, number> = {
   0: 0.80,
   1: 0.82,
   2: 0.70,
-  3: 0.60,
+  // Knife is the class most prone to false positives: any elongated object
+  // close to a hand (water bottle, pen, phone, ruler) can trigger it at low
+  // confidence. Raised from the model's default 0.60 after a close-up water
+  // bottle in front of the lens tripped it.
+  3: 0.78,
   5: 0.78,
   6: 0.65,
   7: 0.65,

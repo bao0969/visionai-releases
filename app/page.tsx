@@ -810,20 +810,24 @@ export default function Home() {
             enableWorker: true,
             // Imou serves plain HLS with no #EXT-X-PART, so lowLatencyMode has
             // nothing to act on and only adds bookkeeping. Latency comes from
-            // how many whole segments the player insists on holding back;
-            // trimmed from 2/6 to the minimum hls.js will accept without
-            // stalling on a slow segment, since every extra segment held back
-            // here is 2-4s of extra delay on top of Imou Cloud's own relay lag.
+            // how many whole segments the player insists on holding back.
+            //
+            // A first attempt at trimming this to 1/4s froze playback outright
+            // on the real Imou Cloud feed: Imou's relay segments run several
+            // seconds each, so a 4s maxBufferLength was smaller than a single
+            // segment and hls.js could never satisfy its own buffer target,
+            // stalling before the first frame ever painted. hls.js's own
+            // recommended default (2 sync segments) is the floor that is
+            // actually known to play; only maxBufferLength/backBufferLength
+            // and the watchdog were safe to trim from the original values.
             lowLatencyMode: false,
-            liveSyncDurationCount: 1,
-            liveMaxLatencyDurationCount: 3,
+            liveSyncDurationCount: 2,
+            liveMaxLatencyDurationCount: 4,
             // Anything above 1 lets the player quietly consume the backlog
-            // instead of carrying it forever; pushed a bit harder than 1.5x so
-            // a stall is worked off faster instead of settling into a new,
-            // larger steady-state delay.
-            maxLiveSyncPlaybackRate: 1.8,
-            maxBufferLength: 4,
-            backBufferLength: 4,
+            // instead of carrying it forever; 1.5x stays imperceptible.
+            maxLiveSyncPlaybackRate: 1.5,
+            maxBufferLength: 6,
+            backBufferLength: 6,
           });
           hlsRef.current = player;
           player.loadSource(payload.hlsUrl);
@@ -1191,7 +1195,12 @@ export default function Home() {
           [5, 6, 7].includes(item.classId) ? (wifiFusion.highMotion ? 850 : 1_200)
             : item.classId === 0 ? 1_800
               : [1, 2].includes(item.classId) ? 650
-                : 500
+                // Knife (3) is the class most prone to a single-frame false
+                // positive on an elongated close-up object (bottle, pen,
+                // phone), so it gets more temporal confirmation than the
+                // generic 500ms floor used for other classes.
+                : item.classId === 3 ? 1_100
+                  : 500
         )));
         const confirmed = decisionNow - temporalRef.current.dangerSince >= requiredMs;
         const incidentKey = `danger:${temporalKey}:${temporalRef.current.dangerGeneration}`;
@@ -1373,13 +1382,14 @@ export default function Home() {
                 </button>
               </div>
             )}
-            {running && (
-              <div className={`status-overlay ${level}`}>
-                <span>{level === 'danger' ? 'NGUY HIỂM' : level === 'warning' ? 'CẢNH BÁO' : 'ỔN ĐỊNH'}</span>
-                <div><strong>{headline}</strong><small>{detail}</small></div>
-              </div>
-            )}
           </div>
+
+          {running && (
+            <div className={`status-overlay ${level}`}>
+              <span>{level === 'danger' ? 'NGUY HIỂM' : level === 'warning' ? 'CẢNH BÁO' : 'ỔN ĐỊNH'}</span>
+              <div><strong>{headline}</strong><small>{detail}</small></div>
+            </div>
+          )}
 
           <div className="camera-actions">
             <label className="camera-picker">

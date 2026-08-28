@@ -1,0 +1,125 @@
+{
+  "generated_at": "2026-08-28T05:41:37Z",
+  "downloaded_sources": {
+    "kth": {
+      "real_files": 6,
+      "real_bytes": 1151542423,
+      "license": "Free for research use (KTH Royal Institute of Technology, no explicit redistribution restriction stated on the dataset page; academic/research use).",
+      "files": {
+        "walking.zip": 242442411,
+        "jogging.zip": 168961290,
+        "running.zip": 149756643,
+        "boxing.zip": 194498294,
+        "handclapping.zip": 176901831,
+        "handwaving.zip": 218981954
+      }
+    },
+    "ava": {
+      "real_files": 1,
+      "real_bytes": 7721406,
+      "license": "AVA dataset annotations are released by Google under a research-use license (see https://research.google.com/ava/ for terms). Annotations only; raw video must be pulled from YouTube separately (many source videos are no longer available, which is expected and must be logged per-clip, not fabricated).",
+      "files": {
+        "ava_v2.2.zip": 7721406
+      }
+    },
+    "open-images": {
+      "real_files": 2,
+      "real_bytes": 52675382,
+      "license": "Open Images v7 is CC-BY 4.0 (images/annotations); see https://storage.googleapis.com/openimages/web/factsfigures_v7.html",
+      "files": {
+        "oidv7-class-descriptions.csv": 501178,
+        "test-annotations-bbox.csv": 52174204
+      }
+    }
+  },
+  "failed_sources": {},
+  "license_blocked": [],
+  "real_files": 599,
+  "real_bytes": 1162375168,
+  "classes": {
+    "standing": 210079,
+    "sitting": 129830,
+    "sitting_down": 0,
+    "standing_up": 0,
+    "walking": 53141,
+    "running": 4540,
+    "bending": 10810,
+    "using_phone": 542,
+    "calling_phone": 4392,
+    "punching": 100,
+    "slapping": 0,
+    "fighting": 6265,
+    "holding_weapon": 0,
+    "normal": 0,
+    "hard-negatives": 3707,
+    "gun": 462,
+    "phone": 480,
+    "knife": 216
+  },
+  "sources_by_class_sample_count": {
+    "ava-v2.2": 422807,
+    "kth": 599,
+    "open-images-v7": 1158
+  },
+  "targets": {
+    "standing": 1000,
+    "sitting": 1000,
+    "sitting_down": 200,
+    "standing_up": 200,
+    "walking": 1500,
+    "running": 1000,
+    "bending": 500,
+    "using_phone": 1000,
+    "calling_phone": 500,
+    "punching": 500,
+    "slapping": 300,
+    "fighting": 1000,
+    "holding_weapon": 500,
+    "normal": 3000,
+    "hard-negatives": 2000
+  },
+  "insufficient_data": {
+    "sitting_down": 200,
+    "standing_up": 200,
+    "using_phone": 1000,
+    "punching": 500,
+    "slapping": 300,
+    "holding_weapon": 500,
+    "normal": 3000
+  },
+  "train": {
+    "count": 408
+  },
+  "val": {
+    "count": 95
+  },
+  "test": {
+    "count": 96
+  },
+  "duplicates_removed": 0,
+  "corrupt_removed": 0,
+  "pose_sequences_prepared": true,
+  "training": {
+    "status": "TRAINED",
+    "model": "temporal logistic regression (mean/std/motion pooled MediaPipe pose keypoints)",
+    "classes": [
+      "hard-negatives",
+      "punching",
+      "running",
+      "walking"
+    ],
+    "checkpoint": "training\\checkpoints\\temporal_lr_v2.json"
+  },
+  "evaluation": {
+    "status": "BENCHMARKED",
+    "leakage_validation": "PASSED",
+    "sample_count": 2013,
+    "report": "reports\\candidate-temporal-lr-v2\\model-evaluation.json"
+  },
+  "shadow_mode": {
+    "status": "NOT INTEGRATED",
+    "note": "candidate classifier evaluated offline only; not wired into any live/production inference path"
+  },
+  "production_changed": false,
+  "ready_for_training": true
+}

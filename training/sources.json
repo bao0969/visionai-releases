@@ -1,0 +1,69 @@
+{
+  "sources": [
+    {
+      "name": "kth",
+      "branch": "kth",
+      "license": "Free for research use (KTH Royal Institute of Technology, no explicit redistribution restriction stated on the dataset page; academic/research use).",
+      "source_url": "https://www.csc.kth.se/cvap/actions/",
+      "files": [
+        {"filename": "walking.zip", "url": "https://www.csc.kth.se/cvap/actions/walking.zip"},
+        {"filename": "jogging.zip", "url": "https://www.csc.kth.se/cvap/actions/jogging.zip"},
+        {"filename": "running.zip", "url": "https://www.csc.kth.se/cvap/actions/running.zip"},
+        {"filename": "boxing.zip", "url": "https://www.csc.kth.se/cvap/actions/boxing.zip"},
+        {"filename": "handclapping.zip", "url": "https://www.csc.kth.se/cvap/actions/handclapping.zip"},
+        {"filename": "handwaving.zip", "url": "https://www.csc.kth.se/cvap/actions/handwaving.zip"}
+      ]
+    },
+    {
+      "name": "ava",
+      "branch": "ava",
+      "license": "AVA dataset annotations are released by Google under a research-use license (see https://research.google.com/ava/ for terms). Annotations only; raw video must be pulled from YouTube separately (many source videos are no longer available, which is expected and must be logged per-clip, not fabricated).",
+      "source_url": "https://research.google.com/ava/download.html",
+      "files": [
+        {"filename": "ava_v2.2.zip", "url": "https://s3.amazonaws.com/ava-dataset/annotations/ava_v2.2.zip"}
+      ]
+    },
+    {
+      "name": "open-images",
+      "branch": "open-images",
+      "license": "Open Images v7 is CC-BY 4.0 (images/annotations); see https://storage.googleapis.com/openimages/web/factsfigures_v7.html",
+      "source_url": "https://storage.googleapis.com/openimages/web/download_v7.html",
+      "files": [
+        {"filename": "oidv7-class-descriptions.csv", "url": "https://storage.googleapis.com/openimages/v7/oidv7-class-descriptions.csv"},
+        {"filename": "test-annotations-bbox.csv", "url": "https://storage.googleapis.com/openimages/2018_04/test/test-annotations-bbox.csv"}
+      ]
+    },
+    {
+      "name": "ntu",
+      "branch": "ntu",
+      "blocked": "AUTH_REQUIRED",
+      "blocked_reason": "NTU RGB+D / RGB+D 120 requires a signed data-release agreement and ROSE Lab account approval (https://rose1.ntu.edu.sg/dataset/actionRecognition/). No credentials exist in this repository/environment and account creation cannot be automated. Skipped per safety rules; pipeline can ingest later if user supplies data.",
+      "source_url": "https://rose1.ntu.edu.sg/dataset/actionRecognition/",
+      "files": []
+    },
+    {
+      "name": "kinetics",
+      "branch": "kinetics",
+      "blocked": "SOURCE_UNAVAILABLE",
+      "blocked_reason": "Kinetics-700 is distributed as a list of YouTube video IDs (DeepMind), not direct downloadable archives; original CVDF S3 mirrors of the raw clips have been discontinued/inconsistent. Bulk per-video YouTube scraping is out of scope for an automated download step without per-video license/availability review. Logged as unavailable; can revisit with yt-dlp per-ID if user approves per-video ToS review.",
+      "source_url": "https://github.com/cvdfoundation/kinetics-dataset",
+      "files": []
+    },
+    {
+      "name": "ucf-crime",
+      "branch": "ucf-crime",
+      "blocked": "SOURCE_UNAVAILABLE",
+      "blocked_reason": "Official UCF-Crime distribution is via a Dropbox shared folder (https://www.dropbox.com/sh/75v5ehq4cdg5g5g) which requires an interactive browser session to resolve individual file tokens; direct scripted HTTP GET to the folder link returns connection resets from this environment and there is no stable, versioned direct-file URL to pin a checksum against. Not bypassed. A mirrored copy exists on Kaggle (odins0n/ucf-crime-dataset) but requires a Kaggle account + API token, which is not present in this environment (AUTH_REQUIRED). Logged, not faked.",
+      "source_url": "https://www.crcv.ucf.edu/projects/real-world/",
+      "files": []
+    },
+    {
+      "name": "lma",
+      "branch": "lma",
+      "blocked": "SOURCE_UNAVAILABLE",
+      "blocked_reason": "No canonical, directly-downloadable public dataset was found under the name 'LMA / Low-Moral Action' during this session's source discovery. Could not verify a legitimate hosting URL or license. Not fabricated. Will ingest if the user supplies a specific dataset URL/license.",
+      "source_url": null,
+      "files": []
+    }
+  ]
+}

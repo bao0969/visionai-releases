@@ -1,0 +1,14 @@
+{
+  "seed": "visionai-v1",
+  "total_input": 599,
+  "duplicates_removed": 0,
+  "total_unique": 599,
+  "counts": {
+    "train": 408,
+    "val": 95,
+    "test": 96
+  },
+  "leakage_check": "PASSED",
+  "leakage_problems": [],
+  "duplicates": []
+}

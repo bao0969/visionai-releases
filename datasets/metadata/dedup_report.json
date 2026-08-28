@@ -1,0 +1,11 @@
+{
+  "total_files_scanned": 599,
+  "exact_duplicate_groups": 0,
+  "exact_duplicate_files": 0,
+  "near_duplicate_groups (phash, images only)": 0,
+  "phash_available": false,
+  "moved_to_quarantine": 0,
+  "dry_run": true,
+  "exact_duplicates": {},
+  "near_duplicates": {}
+}

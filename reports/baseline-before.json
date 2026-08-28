@@ -1,0 +1,6 @@
+{
+  "status": "NOT BENCHMARKED",
+  "reason": "No trained/scoreable baseline exists for the current production heuristic pipeline over this taxonomy and test split; see reports/baseline-before.md for detail.",
+  "candidate_evaluation": "reports/candidate-temporal-lr-v2/model-evaluation.json",
+  "before_after_conclusion": "NOT PROVEN"
+}

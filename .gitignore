@@ -19,3 +19,57 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
+# Dataset binaries: never commit real media/checkpoints. Only downloader
+# code, metadata JSON/JSONL, manifests, reports, and checksums are tracked.
+datasets/external/**/*.zip
+datasets/external/**/*.rar
+datasets/external/**/*.tar
+datasets/external/**/*.tar.gz
+datasets/external/**/*.avi
+datasets/external/**/*.mp4
+datasets/external/**/*.mkv
+datasets/external/**/*.mov
+datasets/external/**/*.jpg
+datasets/external/**/*.jpeg
+datasets/external/**/*.png
+datasets/external/**/*.bmp
+datasets/external/**/*.part
+datasets/external/**/*.csv
+
+# Large derived metadata (from annotation-scale sources like AVA) stays local
+# only; commit small manifests/summaries instead, never the raw per-row dump.
+datasets/metadata/ava.*.jsonl
+datasets/metadata/open-images.objects.jsonl
+
+# Real pose-extraction model checkpoint: downloaded, not authored here.
+training/models/*.task
+
+# Prepared temporal pose sequences (raw per-frame keypoint arrays) are large,
+# fully regenerable from datasets/extracted + training/build_sequences.py,
+# and not meaningful to diff -- keep the small split_manifest.json (counts,
+# leakage-check result) but not the sequence payloads themselves.
+datasets/prepared/**/sequences*.jsonl
+datasets/prepared/**/test_predictions*.jsonl
+
+datasets/camera-real/raw/**/*
+datasets/camera-real/reviewed/**/*
+!datasets/camera-real/**/.gitkeep
+datasets/extracted/**/*
+!datasets/extracted/.gitkeep
+datasets/quarantine/**/*
+!datasets/quarantine/.gitkeep
+datasets/prepared/**/*.jpg
+datasets/prepared/**/*.jpeg
+datasets/prepared/**/*.png
+datasets/prepared/**/*.npy
+datasets/prepared/**/*.npz
+behavior-dataset/**/*.mp4
+behavior-dataset/**/*.avi
+behavior-dataset/**/*.jpg
+behavior-dataset/**/*.jpeg
+behavior-dataset/**/*.png
+training/checkpoints/
+training/*.pt
+training/*.onnx
+datasets/DOWNLOAD_STATE.json
+

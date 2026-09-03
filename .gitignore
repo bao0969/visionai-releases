@@ -43,6 +43,18 @@ datasets/metadata/open-images.objects.jsonl
 
 # Real pose-extraction model checkpoint: downloaded, not authored here.
 training/models/*.task
+training/models/*.pt
+
+# Downloaded third-party knife datasets and generated YOLO materializations.
+datasets/external/cctv-knife/
+datasets/yolo-knife/
+
+# Ultralytics training run artifacts (checkpoints, TensorBoard logs, per-epoch
+# images) are large, fully regenerable from training/train.py + the dataset
+# above, and must not be committed as binaries — same policy as other model
+# checkpoints in this repo. The deployed inference copy lives at
+# public/models/knife/model.onnx (tracked) instead.
+runs/
 
 # Prepared temporal pose sequences (raw per-frame keypoint arrays) are large,
 # fully regenerable from datasets/extracted + training/build_sequences.py,

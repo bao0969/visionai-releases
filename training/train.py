@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,15 @@ def _scalar_yaml(path: Path) -> dict[str, str]:
 
 def _not_trained(reason: str) -> dict[str, Any]:
     return {"status": "NOT TRAINED", "reason": reason}
+
+
+def _typed_yaml(path: Path) -> dict[str, Any]:
+    """Load framework options with their YAML scalar types preserved."""
+    import yaml
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        raise ValueError(f"training config must be a mapping: {path}")
+    return document
 
 
 def validate_training_request(dataset: Path, config: Path) -> dict[str, Any]:
@@ -46,7 +56,7 @@ def validate_training_request(dataset: Path, config: Path) -> dict[str, Any]:
         images = sorted(p for p in image_dir.rglob("*") if p.suffix.lower() in _IMAGE_SUFFIXES) if image_dir.is_dir() else []
         if not images:
             return _not_trained(f"{split} split has no images: {image_dir}")
-        label_dir = Path(str(image_dir).replace(f"images{Path.sep}", f"labels{Path.sep}"))
+        label_dir = Path(str(image_dir).replace(f"images{os.sep}", f"labels{os.sep}"))
         missing = [p.name for p in images if not (label_dir / f"{p.stem}.txt").is_file()]
         if missing:
             return _not_trained(f"{split} split has images without labels: {', '.join(missing[:3])}")
@@ -81,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({**result, "status": "NOT TRAINED", "reason": "validation only; pass --run to train"}))
         return 2
     from ultralytics import YOLO
-    settings = _scalar_yaml(args.config)
+    settings = _typed_yaml(args.config)
     model = YOLO(result["model"])
     options = {k: v for k, v in settings.items() if k not in {"model", "status"}}
     model.train(data=str(args.dataset), **options)

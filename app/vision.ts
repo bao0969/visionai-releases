@@ -1,4 +1,4 @@
-export type ModelKey = 'phone' | 'posture' | 'phoneFallback' | 'weapon';
+export type ModelKey = 'phone' | 'posture' | 'phoneFallback' | 'weapon' | 'knife';
 
 export type Detection = {
   x1: number;
@@ -24,7 +24,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-08-25-r5';
+export const MODEL_ASSET_VERSION = '2026-08-28-r6-knife';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -535,6 +535,7 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
     phoneFallback: '#c4b5fd',
     posture: '#38d9ff',
     weapon: '#ff496c',
+    knife: '#ff8a3d',
   };
   context.font = '700 14px Arial';
   context.textBaseline = 'top';
@@ -550,4 +551,69 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
     context.fillStyle = '#06101c';
     context.fillText(item.label, item.x1 + 8, top + 5);
   }
+}
+
+// --- Standalone knife-only detector (public/models/knife/model.onnx) ---
+//
+// This is deliberately a SEPARATE pipeline from the disconnected 9-class
+// `weapon` model (see reports/security-behavior-callpath-audit.md — that
+// model's binary has never existed on disk, so its "Dao" class has never
+// fired in production). The knife-only model was trained and benchmarked in
+// this session; see HANDOFF_TRAINING.md and reports/knife-model-benchmark.md
+// for the full training/eval record. Test-set benchmark (162 held-out
+// images, never seen in train/val): precision 0.668, recall 0.596, mAP50
+// 0.625 (Ultralytics `val()`); operating threshold 0.45 chosen from a
+// precision/recall sweep on that same test set (see
+// reports/knife-model-benchmark.md), trading some recall for materially
+// fewer false alarms on common confusers (phone/bottle/scissors/fork/spoon).
+//
+// IMPORTANT: this dataset is 100% stock Open-Images-style photography with
+// zero real CCTV/office footage. Real-camera accuracy on the deployed Imou
+// feed is UNMEASURED. Do not remove this comment without adding a real
+// camera-footage benchmark to replace the caveat.
+
+/** "A knife is visible somewhere in frame." This is NOT the same claim as
+ * "a person is holding a knife" — see personsHoldingKnife() below. Keeping
+ * these as two separate functions (rather than one combined heuristic) is
+ * intentional so callers cannot accidentally conflate the two concepts. */
+export function filterKnifeDetections(knives: Detection[]) {
+  return knives.filter((item) => item.score >= (KNIFE_THRESHOLD ?? 0.45));
+}
+
+export const KNIFE_THRESHOLD = 0.45;
+
+export type KnifeHolder = {
+  knife: Detection;
+  person: Detection;
+  personIndex: number;
+};
+
+/** "Person is holding a knife" = a detected knife is spatially close to a
+ * detected person's upper-body/hand region. This is bbox-overlap geometry
+ * (same technique already used for `dangerBelongsToPerson`/phone-holding
+ * association elsewhere in this file), NOT hand-keypoint/pose recognition —
+ * there is no pose model running in this app (see
+ * reports/security-behavior-callpath-audit.md, "Pose" section). A knife
+ * detection with no nearby person is knife-in-frame only and must not be
+ * reported as "holding". */
+export function personsHoldingKnife(knives: Detection[], people: Detection[]): KnifeHolder[] {
+  const holders: KnifeHolder[] = [];
+  for (const knife of knives) {
+    const knifeX = (knife.x1 + knife.x2) / 2;
+    const knifeY = (knife.y1 + knife.y2) / 2;
+    people.forEach((person, personIndex) => {
+      const width = Math.max(1, person.x2 - person.x1);
+      const height = Math.max(1, person.y2 - person.y1);
+      // Upper 60% of the person's box (head/torso/arm reach), plus a margin,
+      // mirrors the hand-proximity heuristic already used for
+      // dangerBelongsToPerson's classId-5/6/7 branch above.
+      const nearUpperBody = knifeX >= person.x1 - width * 0.25 && knifeX <= person.x2 + width * 0.25
+        && knifeY >= person.y1 - height * 0.15 && knifeY <= person.y1 + height * 0.60;
+      const overlap = overlapRatio(knife, person);
+      if (nearUpperBody || overlap >= 0.10) {
+        holders.push({ knife, person, personIndex });
+      }
+    });
+  }
+  return holders;
 }

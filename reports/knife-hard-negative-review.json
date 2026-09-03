@@ -1,0 +1,59 @@
+{
+  "model": "training\\models\\yolov8n-oiv7.pt",
+  "confidence": 0.03,
+  "reviewed_negatives": 340,
+  "flagged": 2,
+  "items": [
+    {
+      "source": "open-images-v7",
+      "source_split": "test",
+      "image_id": "28ffcb489d9cb575",
+      "target_split": "train",
+      "kind": "hard_negative",
+      "verified_negative": false,
+      "status": "ready",
+      "boxes": 0,
+      "image": "images/train/oi-test-28ffcb489d9cb575.jpg",
+      "label": "labels/train/oi-test-28ffcb489d9cb575.txt",
+      "sha256": "cb695b4d860df09068a303193fb355c054f35835203da290b39a2f7ff1413211",
+      "detections": [
+        {
+          "label": "Knife",
+          "confidence": 0.049964,
+          "xyxy": [
+            110.16,
+            150.17,
+            430.53,
+            1019.75
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-images-v7",
+      "source_split": "test",
+      "image_id": "150001b6b998f884",
+      "target_split": "val",
+      "kind": "hard_negative",
+      "verified_negative": true,
+      "status": "ready",
+      "boxes": 0,
+      "image": "images/val/oi-test-150001b6b998f884.jpg",
+      "label": "labels/val/oi-test-150001b6b998f884.txt",
+      "sha256": "e63447c03b6d235e157a298bb4a98612aac6edd033e886e1fe76d9fce6093409",
+      "detections": [
+        {
+          "label": "Knife",
+          "confidence": 0.249688,
+          "xyxy": [
+            43.54,
+            173.69,
+            998.61,
+            467.9
+          ]
+        }
+      ]
+    }
+  ],
+  "note": "Flagged items require visual review; they are not automatically deleted."
+}

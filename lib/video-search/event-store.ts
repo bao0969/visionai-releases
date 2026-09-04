@@ -39,6 +39,7 @@ type SearchHistoryRow = { id: string; query: string; parsed_query: string; resul
 
 let database: DatabaseAdapter | null | undefined;
 let databasePromise: Promise<DatabaseAdapter | null> | undefined;
+const unsourcedInsertQueues = new Map<string, Promise<void>>();
 let warned = false;
 
 const DEFAULT_VIDEO_EVENT_DEDUP_SECONDS = 10;
@@ -128,6 +129,20 @@ function mapEvent(row: VideoEventRow): VideoEvent {
   };
 }
 
+async function serializeUnsourcedInsert<T>(cameraId: string, insert: () => Promise<T>): Promise<T> {
+  const previous = unsourcedInsertQueues.get(cameraId) || Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  unsourcedInsertQueues.set(cameraId, current);
+  await previous;
+  try {
+    return await insert();
+  } finally {
+    release();
+    if (unsourcedInsertQueues.get(cameraId) === current) unsourcedInsertQueues.delete(cameraId);
+  }
+}
+
 export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEvent | null> {
   const db = await getDatabase();
   if (!db) return null;
@@ -143,47 +158,46 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
       })).rows[0] as VideoEventRow | undefined;
       if (sourced) return mapEvent(sourced);
     } else {
-      const occurredAtMs = Date.parse(event.occurredAt);
-      if (Number.isFinite(occurredAtMs)) {
-        const lowerBound = new Date(occurredAtMs - getVideoEventDedupSeconds() * 1000).toISOString();
-        const candidates = (await db.execute({
-          sql: `SELECT * FROM video_events
-            WHERE source IS NULL AND camera_id = ? AND occurred_at >= ? AND occurred_at <= ?
-              AND (object_type = ? COLLATE NOCASE OR json_extract(attributes, '$.track_id') = ?)
-            ORDER BY occurred_at DESC LIMIT 20`,
-          args: [event.cameraId, lowerBound, event.occurredAt, event.objectType,
-            event.attributes.track_id ?? null],
-        })).rows as VideoEventRow[];
-        const trackId = event.attributes.track_id;
-        const duplicate = candidates.find((row) => {
-          const candidate = mapEvent(row);
-          const candidateTrackId = candidate.attributes.track_id;
-          if (trackId != null && candidateTrackId != null) return String(trackId) === String(candidateTrackId);
-          return candidate.objectType.toLowerCase() === event.objectType.toLowerCase()
-            && (!candidate.zone || !event.zone || candidate.zone.toLowerCase() === event.zone.toLowerCase());
-        });
-        if (duplicate) {
-          const existing = mapEvent(duplicate);
-          const betterEvidence = event.confidence > existing.confidence;
-          const results = await db.batch([
-            {
-              sql: 'UPDATE video_events SET occurred_at = ?, confidence = ?, snapshot = ? WHERE id = ?',
-              args: [event.occurredAt, betterEvidence ? event.confidence : existing.confidence,
-                betterEvidence && event.snapshot ? event.snapshot : existing.snapshot, existing.id],
-            },
-            { sql: 'SELECT * FROM video_events WHERE id = ?', args: [existing.id] },
-          ]);
-          return mapEvent(results[1].rows[0] as VideoEventRow);
+      // This restores local-process atomicity but cannot serialize separate serverless instances.
+      return await serializeUnsourcedInsert(event.cameraId, async () => {
+        const occurredAtMs = Date.parse(event.occurredAt);
+        if (Number.isFinite(occurredAtMs)) {
+          const lowerBound = new Date(occurredAtMs - getVideoEventDedupSeconds() * 1000).toISOString();
+          const candidates = (await db.execute({
+            sql: `SELECT * FROM video_events
+              WHERE source IS NULL AND camera_id = ? AND occurred_at >= ? AND occurred_at <= ?
+                AND (object_type = ? COLLATE NOCASE OR json_extract(attributes, '$.track_id') = ?)
+              ORDER BY occurred_at DESC LIMIT 20`,
+            args: [event.cameraId, lowerBound, event.occurredAt, event.objectType,
+              event.attributes.track_id ?? null],
+          })).rows as VideoEventRow[];
+          const trackId = event.attributes.track_id;
+          const duplicate = candidates.find((row) => {
+            const candidate = mapEvent(row);
+            const candidateTrackId = candidate.attributes.track_id;
+            if (trackId != null && candidateTrackId != null) return String(trackId) === String(candidateTrackId);
+            return candidate.objectType.toLowerCase() === event.objectType.toLowerCase()
+              && (!candidate.zone || !event.zone || candidate.zone.toLowerCase() === event.zone.toLowerCase());
+          });
+          if (duplicate) {
+            const existing = mapEvent(duplicate);
+            const betterEvidence = event.confidence > existing.confidence;
+            const results = await db.batch([
+              {
+                sql: 'UPDATE video_events SET occurred_at = ?, confidence = ?, snapshot = ? WHERE id = ?',
+                args: [event.occurredAt, betterEvidence ? event.confidence : existing.confidence,
+                  betterEvidence && event.snapshot ? event.snapshot : existing.snapshot, existing.id],
+              },
+              { sql: 'SELECT * FROM video_events WHERE id = ?', args: [existing.id] },
+            ]);
+            return mapEvent(results[1].rows[0] as VideoEventRow);
+          }
         }
-      }
+        await insertEvent(db, event);
+        return event;
+      });
     }
-    await db.execute({
-      sql: `INSERT INTO video_events
-        (id, camera_id, camera_name, object_type, label, attributes, zone, confidence, occurred_at, snapshot, created_at, source, source_event_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [event.id, event.cameraId, event.cameraName, event.objectType, event.label, JSON.stringify(event.attributes),
-        event.zone, event.confidence, event.occurredAt, event.snapshot, event.createdAt, event.source, event.sourceEventId],
-    });
+    await insertEvent(db, event);
     return event;
   } catch (error) {
     if (event.source && event.sourceEventId) {
@@ -201,6 +215,16 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
     warnUnavailable(error);
     return null;
   }
+}
+
+async function insertEvent(db: DatabaseAdapter, event: VideoEvent) {
+  await db.execute({
+    sql: `INSERT INTO video_events
+      (id, camera_id, camera_name, object_type, label, attributes, zone, confidence, occurred_at, snapshot, created_at, source, source_event_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [event.id, event.cameraId, event.cameraName, event.objectType, event.label, JSON.stringify(event.attributes),
+      event.zone, event.confidence, event.occurredAt, event.snapshot, event.createdAt, event.source, event.sourceEventId],
+  });
 }
 
 export async function queryVideoEvents(filters: VideoEventFilters = {}): Promise<VideoEvent[]> {
@@ -274,5 +298,6 @@ export async function closeVideoEventStoreForTests() {
   database?.close();
   database = undefined;
   databasePromise = undefined;
+  unsourcedInsertQueues.clear();
   warned = false;
 }

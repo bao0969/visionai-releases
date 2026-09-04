@@ -41,6 +41,17 @@ test('deduplicates the same camera, object type, and non-empty zone within the w
   assert.equal((await queryVideoEvents()).length, 1);
 }));
 
+test('deduplicates concurrent unsourced inserts within the window', () => withStore(async () => {
+  const [first, second] = await Promise.all([
+    insertVideoEvent(event({ id: 'first' })),
+    insertVideoEvent(event({ id: 'second', occurredAt: '2026-08-27T08:00:09.000Z', confidence: 0.9 })),
+  ]);
+
+  assert.equal(second?.id, first?.id);
+  assert.equal(second?.confidence, 0.9);
+  assert.equal((await queryVideoEvents()).length, 1);
+}));
+
 test('keeps matching object types from different cameras separate', () => withStore(async () => {
   await insertVideoEvent(event({ id: 'first' }));
   await insertVideoEvent(event({ id: 'second', cameraId: 'camera-2', occurredAt: '2026-08-27T08:00:05.000Z' }));

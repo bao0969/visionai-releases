@@ -5,9 +5,24 @@ the earlier (separate, completed) knife-model *training* run, see
 `HANDOFF_TRAINING.md` — that milestone is finished and this file does not
 duplicate it.
 
-## STATUS: COMPLETED (this pass)
+## STATUS: BLOCKED — waiting on real CCTV video from user
 
-Last updated: 2026-09-04 (Hermes, hermes-main, this session)
+Last updated: 2026-09-04 (Hermes, hermes-main, this session — second pass)
+
+**This pass's finding:** user asked to continue the REAL CCTV GOLDEN SET
+milestone ("video CCTV thật mà tôi vừa thêm vào repo/workspace"), but a
+full workspace audit (repo, `%USERPROFILE%` incl. Downloads/Documents/
+Pictures/Videos/Desktop/OneDrive, and the two dataset-collector zip kits in
+Downloads) found **zero new real CCTV video files**. `datasets/camera-real/
+raw/<class>/` — the exact intake folder this repo's own tooling expects
+real footage in — is present with all 14 taxonomy class subfolders but
+contains only `.gitkeep` in every one, still empty. `datasets/
+DOWNLOAD_STATE.json` confirms the last automated collection run (28/08)
+only ever fetched KTH (action-recognition AVI, not CCTV), AVA v2.2
+(annotation CSVs only, no video), and Open Images (annotation CSVs only).
+No code was changed this pass; no data was fabricated; asked the user via
+clarify_ide where the real footage is and got no reply within the time
+limit — recorded here instead of guessing.
 
 ## CURRENT TASK
 
@@ -175,19 +190,37 @@ None running. No training, no background inference, nothing to reattach to.
 
 ## NEXT EXACT ACTION
 
-This pass is complete. The next model/session should, in order of priority:
+**Waiting on the user.** Real CCTV footage must be placed in
+`datasets/camera-real/raw/<class>/` (class = one of: bending,
+calling_phone, fighting, hard-negatives, holding_weapon, normal, punching,
+running, sitting, sitting_down, slapping, standing, standing_up,
+using_phone, walking — matching the existing taxonomy in that directory).
+Once footage is present:
 
-1. If the user provides real CCTV-camera footage (posture and/or
-   phone-use), run: `ingest_cctv.py` → `annotate_cctv.py` (human review,
-   required) → `offline_coco_adapter.py` or capture from live logs →
-   `assign_splits.py` → `evaluate_golden_cctv.py`. Do not skip the human
-   review step — `evaluate_golden_cctv.py` will reject unreviewed records.
-2. If the user wants real-camera knife validation (to close the remaining
-   synthetic-vs-real domain-transfer gap noted in
-   `reports/cctv-accuracy-pilot-20260904.md`), the same pipeline applies
-   with `--knife-model public/models/knife/model.onnx`.
-3. Otherwise, this milestone has no further automatic progress available;
-   wait for new data or a new task from the user.
+1. Re-run the audit: `find datasets/camera-real/raw -type f ! -name
+   ".gitkeep"` to confirm what landed and in which class folders.
+2. `training/ingest_cctv.py` against the new files → candidate manifest.
+3. `training/annotate_cctv.py` — human review is mandatory before any
+   evaluation; do not skip.
+4. `training/capture_predictions.py` (production models: knife @
+   `public/models/knife/model.onnx` imgsz=512 conf=0.45; posture/phone via
+   `training/offline_coco_adapter.py`, thresholds 0.30/0.22 per
+   `public/models/manifest.json` — recheck this file first in case it
+   changed).
+5. `training/assign_splits.py --policy video` (or session/camera field,
+   whichever the real footage's metadata actually supports — check before
+   assuming `video` works the same way).
+6. `training/evaluate_golden_cctv.py` per split, per behavior.
+7. Report per the format the user specified (STATUS / DATASET SUMMARY /
+   GROUND-TRUTH STATUS / POSTURE RESULTS / PHONE_USE RESULTS / KNIFE
+   RESULTS / FAILURE ANALYSIS / PRODUCTION READINESS / COMMITS / FINAL
+   HEAD / NEXT ACTION), broken out per class/camera/session as data allows.
+
+If the user instead confirms KTH/synthetic-only data should be used to
+continue the pipeline (not real CCTV), that is a deliberate scope change —
+get explicit confirmation first, then clearly label all resulting metrics
+as non-CCTV-domain in every report artifact, per constraint #10 (no
+production-ready claim without sufficient real ground truth).
 
 ## BLOCKERS
 

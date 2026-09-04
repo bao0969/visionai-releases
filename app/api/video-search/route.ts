@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Nội dung tìm kiếm quá dài.' }, { status: 400, headers: noStoreHeaders });
   }
 
-  const search = searchVideoEvents(query);
+  const search = await searchVideoEvents(query);
   const results = search.results.map((event) => ({
     camera_id: event.cameraId,
     timestamp: event.occurredAt,

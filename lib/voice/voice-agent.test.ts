@@ -8,16 +8,16 @@ import { VoiceAgentService } from './voice-agent.ts';
 import { VoiceSessionStore } from './voice-session.ts';
 import { closeVoiceStoreForTests } from './voice-store.ts';
 
-function withStore(run: (agent: VoiceAgentService) => Promise<void>) {
+async function withStore(run: (agent: VoiceAgentService) => Promise<void>) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'visionai-voice-agent-'));
   process.env.VISIONAI_VIDEO_EVENTS_DB = path.join(directory, 'events.db');
-  closeVideoEventStoreForTests(); closeVoiceStoreForTests();
+  await closeVideoEventStoreForTests(); closeVoiceStoreForTests();
   const sessions = new VoiceSessionStore(60_000, () => Date.now(), () => {});
   const agent = new VoiceAgentService(sessions);
-  insertVideoEvent({ id: 'person-now', cameraId: 'camera-1', cameraName: 'Camera 1', objectType: 'person', label: 'Người tại cổng',
+  await insertVideoEvent({ id: 'person-now', cameraId: 'camera-1', cameraName: 'Camera 1', objectType: 'person', label: 'Người tại cổng',
     attributes: {}, zone: 'Cổng', confidence: 0.9, occurredAt: new Date().toISOString(), snapshot: null });
-  return run(agent).finally(() => {
-    closeVideoEventStoreForTests(); closeVoiceStoreForTests(); delete process.env.VISIONAI_VIDEO_EVENTS_DB;
+  return run(agent).finally(async () => {
+    await closeVideoEventStoreForTests(); closeVoiceStoreForTests(); delete process.env.VISIONAI_VIDEO_EVENTS_DB;
     fs.rmSync(directory, { recursive: true, force: true });
   });
 }

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   const snapshot = /^data:image\/(?:jpeg|png|webp);base64,/i.test(snapshotText) ? snapshotText : null;
   const confidenceNumber = Number(body.confidence);
 
-  const event = insertVideoEvent({
+  const event = await insertVideoEvent({
     cameraId: text(body.camera_id, 200) || 'default',
     cameraName: text(body.camera_name, 200) || 'Camera mặc định',
     objectType: text(body.object_type, 80) || 'event',

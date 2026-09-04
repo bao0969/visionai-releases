@@ -3,15 +3,23 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { closeVideoEventStoreForTests, insertVideoEvent, queryVideoEvents } from './event-store.ts';
+import Database from 'better-sqlite3';
+import { setTursoClientFactoryForTests } from '../db/adapter.ts';
+import {
+  closeVideoEventStoreForTests,
+  insertSearchHistory,
+  insertVideoEvent,
+  listSearchHistory,
+  queryVideoEvents,
+} from './event-store.ts';
 
-function withStore(run: () => void) {
+async function withStore(run: () => Promise<void>) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'visionai-event-store-'));
   process.env.VISIONAI_VIDEO_EVENTS_DB = path.join(directory, 'events.db');
-  closeVideoEventStoreForTests();
-  try { run(); }
+  await closeVideoEventStoreForTests();
+  try { await run(); }
   finally {
-    closeVideoEventStoreForTests();
+    await closeVideoEventStoreForTests();
     delete process.env.VISIONAI_VIDEO_EVENTS_DB;
     fs.rmSync(directory, { recursive: true, force: true });
   }
@@ -25,36 +33,129 @@ function event(overrides: Partial<Parameters<typeof insertVideoEvent>[0]> = {}) 
   };
 }
 
-test('deduplicates the same camera, object type, and non-empty zone within the window', () => withStore(() => {
-  const first = insertVideoEvent(event({ id: 'first' }));
-  const second = insertVideoEvent(event({ id: 'second', occurredAt: '2026-08-27T08:00:09.000Z', confidence: 0.9 }));
+test('deduplicates the same camera, object type, and non-empty zone within the window', () => withStore(async () => {
+  const first = await insertVideoEvent(event({ id: 'first' }));
+  const second = await insertVideoEvent(event({ id: 'second', occurredAt: '2026-08-27T08:00:09.000Z', confidence: 0.9 }));
   assert.equal(second?.id, first?.id);
   assert.equal(second?.confidence, 0.9);
-  assert.equal(queryVideoEvents().length, 1);
+  assert.equal((await queryVideoEvents()).length, 1);
 }));
 
-test('keeps matching object types from different cameras separate', () => withStore(() => {
-  insertVideoEvent(event({ id: 'first' }));
-  insertVideoEvent(event({ id: 'second', cameraId: 'camera-2', occurredAt: '2026-08-27T08:00:05.000Z' }));
-  assert.equal(queryVideoEvents().length, 2);
+test('keeps matching object types from different cameras separate', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'first' }));
+  await insertVideoEvent(event({ id: 'second', cameraId: 'camera-2', occurredAt: '2026-08-27T08:00:05.000Z' }));
+  assert.equal((await queryVideoEvents()).length, 2);
 }));
 
-test('keeps matching camera and object events outside the window separate', () => withStore(() => {
-  insertVideoEvent(event({ id: 'first' }));
-  insertVideoEvent(event({ id: 'second', occurredAt: '2026-08-27T08:00:11.000Z' }));
-  assert.equal(queryVideoEvents().length, 2);
+test('keeps matching camera and object events outside the window separate', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'first' }));
+  await insertVideoEvent(event({ id: 'second', occurredAt: '2026-08-27T08:00:11.000Z' }));
+  assert.equal((await queryVideoEvents()).length, 2);
 }));
 
-test('keeps different non-empty zones separate', () => withStore(() => {
-  insertVideoEvent(event({ id: 'first' }));
-  insertVideoEvent(event({ id: 'second', zone: 'Cửa sau', occurredAt: '2026-08-27T08:00:05.000Z' }));
-  assert.equal(queryVideoEvents().length, 2);
+test('keeps different non-empty zones separate', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'first' }));
+  await insertVideoEvent(event({ id: 'second', zone: 'Cửa sau', occurredAt: '2026-08-27T08:00:05.000Z' }));
+  assert.equal((await queryVideoEvents()).length, 2);
 }));
 
-test('track IDs take priority over the camera, object, and zone heuristic', () => withStore(() => {
-  insertVideoEvent(event({ id: 'first', attributes: { track_id: 'track-1' } }));
-  insertVideoEvent(event({ id: 'second', attributes: { track_id: 'track-2' }, occurredAt: '2026-08-27T08:00:05.000Z' }));
-  const duplicate = insertVideoEvent(event({ id: 'third', objectType: 'car', zone: 'Bãi xe', attributes: { track_id: 'track-1' }, occurredAt: '2026-08-27T08:00:06.000Z' }));
+test('track IDs take priority over the camera, object, and zone heuristic', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'first', attributes: { track_id: 'track-1' } }));
+  await insertVideoEvent(event({ id: 'second', attributes: { track_id: 'track-2' }, occurredAt: '2026-08-27T08:00:05.000Z' }));
+  const duplicate = await insertVideoEvent(event({ id: 'third', objectType: 'car', zone: 'Bãi xe', attributes: { track_id: 'track-1' }, occurredAt: '2026-08-27T08:00:06.000Z' }));
   assert.equal(duplicate?.id, 'first');
-  assert.equal(queryVideoEvents().length, 2);
+  assert.equal((await queryVideoEvents()).length, 2);
 }));
+
+test('preserves event and search-history semantics through the mocked Turso path', async () => {
+  const sqlite = new Database(':memory:');
+  const original = {
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
+  let remoteCalls = 0;
+  function run(statement: string | { sql: string; args?: unknown[] }) {
+    remoteCalls += 1;
+    const input = typeof statement === 'string' ? { sql: statement, args: [] } : statement;
+    const prepared = sqlite.prepare(input.sql);
+    if (prepared.reader) return { rows: prepared.all(...(input.args || [])), rowsAffected: 0 };
+    const result = prepared.run(...(input.args || []));
+    return { rows: [], rowsAffected: result.changes };
+  }
+  setTursoClientFactoryForTests(() => ({
+    async execute(statement) { return run(statement as never) as never; },
+    async batch(statements) {
+      return sqlite.transaction(() => statements.map((statement) => run(statement as never)))() as never;
+    },
+    close() { sqlite.close(); },
+  }));
+  process.env.VERCEL = '1';
+  process.env.TURSO_DATABASE_URL = 'https://example.invalid';
+  process.env.TURSO_AUTH_TOKEN = 'test-placeholder';
+  await closeVideoEventStoreForTests();
+
+  try {
+    const first = await insertVideoEvent(event({ id: 'first' }));
+    const duplicate = await insertVideoEvent(event({ id: 'duplicate', occurredAt: '2026-08-27T08:00:09.000Z', confidence: 0.9 }));
+    const sourced = await insertVideoEvent(event({ id: 'legacy-1', source: 'legacy', sourceEventId: 'same' }));
+    const sourcedAgain = await insertVideoEvent(event({ id: 'legacy-2', source: 'legacy', sourceEventId: 'same' }));
+    await insertSearchHistory('người ở cổng', { objectType: 'person' }, 2);
+
+    assert.ok(remoteCalls > 0);
+    assert.equal(duplicate?.id, first?.id);
+    assert.equal(duplicate?.confidence, 0.9);
+    assert.equal(sourcedAgain?.id, sourced?.id);
+    assert.deepEqual((await queryVideoEvents({ zoneOrCamera: 'cong' })).map((item) => item.id), ['first', 'legacy-1']);
+    assert.equal((await listSearchHistory(500)).length, 1);
+  } finally {
+    await closeVideoEventStoreForTests();
+    setTursoClientFactoryForTests();
+    restoreEnvironment('VERCEL', original.vercel);
+    restoreEnvironment('TURSO_DATABASE_URL', original.url);
+    restoreEnvironment('TURSO_AUTH_TOKEN', original.token);
+  }
+});
+
+test('does not swallow Turso query errors after initialization', async () => {
+  const sqlite = new Database(':memory:');
+  const original = {
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
+  function run(statement: string | { sql: string; args?: unknown[] }) {
+    const input = typeof statement === 'string' ? { sql: statement, args: [] } : statement;
+    if (/^SELECT \* FROM video_events/i.test(input.sql.trim())) throw new Error('network unavailable');
+    const prepared = sqlite.prepare(input.sql);
+    if (prepared.reader) return { rows: prepared.all(...(input.args || [])), rowsAffected: 0 };
+    const result = prepared.run(...(input.args || []));
+    return { rows: [], rowsAffected: result.changes };
+  }
+  setTursoClientFactoryForTests(() => ({
+    async execute(statement) { return run(statement as never) as never; },
+    async batch(statements) {
+      return sqlite.transaction(() => statements.map((statement) => run(statement as never)))() as never;
+    },
+    close() { sqlite.close(); },
+  }));
+  process.env.VERCEL = '1';
+  process.env.TURSO_DATABASE_URL = 'https://example.invalid';
+  process.env.TURSO_AUTH_TOKEN = 'test-placeholder';
+  await closeVideoEventStoreForTests();
+
+  try {
+    await assert.rejects(queryVideoEvents(), /Remote Turso query failed/);
+  } finally {
+    await closeVideoEventStoreForTests();
+    setTursoClientFactoryForTests();
+    restoreEnvironment('VERCEL', original.vercel);
+    restoreEnvironment('TURSO_DATABASE_URL', original.url);
+    restoreEnvironment('TURSO_AUTH_TOKEN', original.token);
+  }
+});
+
+function restoreEnvironment(name: string, value: string | undefined) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}

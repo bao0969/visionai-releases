@@ -23,27 +23,27 @@ export class VoiceAgentService {
     }
     const followUpQuery = this.sessions.resolveFollowUp(session, clean);
     if (followUpQuery) {
-      const result = search_video({ query: followUpQuery, camera_id: session.activeCameraId, limit: 1 });
+      const result = await search_video({ query: followUpQuery, camera_id: session.activeCameraId, limit: 1 });
       const latest = result.results[0];
       const spoken = latest ? `Lần gần nhất là ${formatTime(latest.occurredAt)}.` : 'Chưa có sự kiện trước đó để đối chiếu.';
       return { spoken_response: spoken, display_response: latest ? `${spoken} ${latest.label} tại ${latest.cameraName || latest.cameraId}.` : spoken,
         data: { session_id: session.id, result: latest || null }, intent: 'follow_up_latest' };
     }
     if (/trang thai|hoat dong|online|camera.*sao/.test(folded)) {
-      const latest = queryVideoEvents({ cameraId: context.cameraId, limit: 1 })[0];
+      const latest = (await queryVideoEvents({ cameraId: context.cameraId, limit: 1 }))[0];
       const spoken = latest ? `Camera có sự kiện gần nhất lúc ${formatTime(latest.occurredAt)}.` : 'Chưa có tín hiệu sự kiện để xác định trạng thái camera.';
       return { spoken_response: spoken, display_response: latest ? `${spoken} Đây là hoạt động ingest gần nhất, không phải telemetry uptime.` : `${spoken} Trạng thái chi tiết chưa khả dụng.`,
         data: { session_id: session.id, latest_event: latest || null, live_health_available: false }, intent: 'get_camera_status' };
     }
     if (/bao nhieu|dem|so luong|hien tai|dang co/.test(folded)) {
-      const result = search_video({ query: clean, camera_id: context.cameraId, limit: 100 });
+      const result = await search_video({ query: clean, camera_id: context.cameraId, limit: 100 });
       const spoken = `Tìm thấy ${result.totalResults} sự kiện phù hợp.`;
       this.sessions.update(session, { lastQuery: clean, lastResultSummary: spoken, lastResultTimestamp: result.results[0]?.occurredAt });
       return { spoken_response: spoken, display_response: `${spoken} Số liệu dựa trên các sự kiện nhận diện đã lưu, không phải bộ đếm trực tiếp chưa lưu.`,
         data: { session_id: session.id, total_results: result.totalResults, results: result.results }, intent: 'get_detection_count' };
     }
     if (/tim|xem|luc|hom nay|hom qua|gan nhat|nguoi|xe|dong vat/.test(folded)) {
-      const result = search_video({ query: clean, camera_id: context.cameraId, limit: 20 });
+      const result = await search_video({ query: clean, camera_id: context.cameraId, limit: 20 });
       const spoken = result.totalResults ? `Tìm thấy ${result.totalResults} sự kiện phù hợp.` : 'Không tìm thấy sự kiện phù hợp.';
       this.sessions.update(session, { lastQuery: clean, lastResultSummary: spoken, lastResultTimestamp: result.results[0]?.occurredAt });
       return { spoken_response: spoken, display_response: `${spoken}${result.results[0] ? ` Gần nhất: ${result.results[0].label} lúc ${formatTime(result.results[0].occurredAt)}.` : ''}`,
@@ -55,7 +55,7 @@ export class VoiceAgentService {
     // fixed keyword list above missed a synonym (e.g. "tối qua", bare "ai").
     const fallbackParsed = parseVideoSearchQuery(clean);
     if (fallbackParsed.objectType || fallbackParsed.zoneOrCamera || fallbackParsed.startTime) {
-      const result = search_video({ query: clean, camera_id: context.cameraId, limit: 20 });
+      const result = await search_video({ query: clean, camera_id: context.cameraId, limit: 20 });
       const spoken = result.totalResults ? `Tìm thấy ${result.totalResults} sự kiện phù hợp.` : 'Không tìm thấy sự kiện phù hợp.';
       this.sessions.update(session, { lastQuery: clean, lastResultSummary: spoken, lastResultTimestamp: result.results[0]?.occurredAt });
       return { spoken_response: spoken, display_response: `${spoken}${result.results[0] ? ` Gần nhất: ${result.results[0].label} lúc ${formatTime(result.results[0].occurredAt)}.` : ''}`,

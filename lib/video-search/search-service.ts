@@ -19,16 +19,16 @@ function scoreEvent(event: VideoEvent, parsed: ParsedVideoSearchQuery) {
   return score;
 }
 
-export function searchVideoEvents(query: string, options: { cameraId?: string; limit?: number } = {}): VideoSearchResult {
+export async function searchVideoEvents(query: string, options: { cameraId?: string; limit?: number } = {}): Promise<VideoSearchResult> {
   const startedAt = performance.now();
   const safeQuery = typeof query === 'string' ? query : '';
   const parsedQuery = parseVideoSearchQuery(safeQuery);
   const limit = Math.min(Math.max(options.limit || 50, 1), 100);
   try {
-    const results = queryVideoEvents({ ...parsedQuery, cameraId: options.cameraId, limit: Math.max(limit, 100) })
+    const results = (await queryVideoEvents({ ...parsedQuery, cameraId: options.cameraId, limit: Math.max(limit, 100) }))
       .sort((left, right) => scoreEvent(right, parsedQuery) - scoreEvent(left, parsedQuery))
       .slice(0, limit);
-    insertSearchHistory(safeQuery, parsedQuery, results.length);
+    await insertSearchHistory(safeQuery, parsedQuery, results.length);
     console.info('[video-search] search completed', {
       query: safeQuery, parsedQuery,
       conditions: { cameraId: options.cameraId || null, limit, hasTimeRange: Boolean(parsedQuery.startTime || parsedQuery.endTime) },
@@ -41,13 +41,14 @@ export function searchVideoEvents(query: string, options: { cameraId?: string; l
       query: safeQuery, parsedQuery, durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
       resultCount: 0, error: error instanceof Error ? error.message : String(error),
     });
-    insertSearchHistory(safeQuery, parsedQuery, 0);
-    return { parsedQuery, results: [], totalResults: 0 };
+    try { await insertSearchHistory(safeQuery, parsedQuery, 0); }
+    catch { /* Preserve the original remote failure below. */ }
+    throw error;
   }
 }
 
-export function search_video(input: { query: string; camera_id?: string; start_time?: string; end_time?: string; limit?: number }) {
-  const result = searchVideoEvents(input.query, { cameraId: input.camera_id, limit: input.limit });
+export async function search_video(input: { query: string; camera_id?: string; start_time?: string; end_time?: string; limit?: number }) {
+  const result = await searchVideoEvents(input.query, { cameraId: input.camera_id, limit: input.limit });
   if (!input.start_time && !input.end_time) return result;
   const results = result.results.filter((event) => (
     (!input.start_time || event.occurredAt >= input.start_time)

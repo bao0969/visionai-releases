@@ -1,0 +1,221 @@
+# VisionAI CCTV Accuracy Pilot — HANDOFF
+
+Crash-recovery state for the autonomous CCTV accuracy pilot milestone. For
+the earlier (separate, completed) knife-model *training* run, see
+`HANDOFF_TRAINING.md` — that milestone is finished and this file does not
+duplicate it.
+
+## STATUS: COMPLETED (this pass)
+
+Last updated: 2026-09-04 (Hermes, hermes-main, this session)
+
+## CURRENT TASK
+
+Autonomous CCTV accuracy pilot: discover local footage, run the existing
+ingest/predict/split/evaluate toolchain against it using only independent
+(non-model-derived) ground truth, and report real metrics or an honest
+DATA_GAP — for posture, phone_use, and knife.
+
+## CURRENT HEAD
+
+`47d7fb0fb657c4bc864a6474536a7c6b8db94b61`
+
+## BRANCH
+
+`main`
+
+## WORKING TREE
+
+clean (verified via `git status --short` — no output)
+
+## UNCOMMITTED FILES
+
+none
+
+## LAST SAFE COMMIT
+
+`47d7fb0` — docs(reports): autonomous CCTV pilot results — knife
+BENCHMARKED, posture/phone DATA_GAP. This is also the current HEAD; all work
+from this session is committed.
+
+## COMPLETED
+
+- Resumed correctly from a provider-interrupted prior session: verified
+  actual HEAD (`2c6ac33f`) and uncommitted state before doing anything, per
+  the resume protocol.
+- Fixed `training/ingest_cctv.py`: candidate output was silently
+  **overwritten** every run instead of accumulated (`"w"` → `"a"` mode).
+  Commit `3f1e475`.
+- Fixed `training/capture_predictions.py`: knife inference used
+  `imgsz=640` but the production knife ONNX model requires `inputSize: 512`
+  per `public/models/manifest.json` — every prediction call was crashing.
+  Fixed to match production exactly. Commit `3f1e475`.
+- Discovered and worked around a local environment gap: `onnxruntime`
+  failed to import (DLL load failure) until Microsoft VC++ Redistributable
+  was installed (`winget install --id Microsoft.VCRedist.2015+.x64 -e`).
+  Environment-only, not a repo change.
+- Evaluated **KTH action-recognition clips** as a candidate posture data
+  source and **rejected them**: wrong domain (lab footage, not CCTV), no
+  standing/sitting ground truth (KTH labels are action categories), and
+  the interrupted prior session's auto-generated candidate metadata for
+  them was misleading (`provenance.source: "user-supplied target-camera
+  footage"` — untrue). Deleted rather than carried forward.
+- Built and ran a full independent-ground-truth pipeline for **knife**
+  against `datasets/external/cctv-knife/Knife_Dataset/` (114 Simuletic
+  synthetic CCTV-style images, CC-BY-4.0, ground truth from the dataset's
+  own official YOLO annotations — never touched by our production model):
+  ingest → predict (production `public/models/knife/model.onnx`,
+  threshold 0.45) → split (by video/session, leakage-checked) → evaluate.
+  **Result (locked final_test, 39 samples): precision 1.000, recall 0.914,
+  F1 0.955, 0 false positives.** Full numbers in
+  `reports/knife-synthetic-*-evaluation.json`; errors in
+  `reports/knife-synthetic-*-errors.jsonl`. Commit `47d7fb0`.
+- Built `training/offline_coco_adapter.py`: an evaluation-only Python CLI
+  that replicates `app/vision.ts`'s exact browser-only posture/phone
+  inference math (same letterbox/normalize/decode, same manifest-override
+  thresholds: person@0.30 for posture, person+cell_phone@0.22 for phone,
+  same `inferCoarsePosture()` box-ratio heuristic) — needed because
+  production posture/phone inference has zero server-side/CLI entry point.
+  Does not touch production code/model/thresholds. Verified against a real
+  video frame. Commit `aa8b0d0`.
+- Confirmed via search: **no phone-use footage/dataset exists anywhere
+  locally** (repo or `C:\Users\DP-IT\Downloads`). Confirmed real
+  posture/phone-use ground truth data does not exist locally either.
+- Wrote full pilot report: `reports/cctv-accuracy-pilot-20260904.md`
+  (data sources, fixes, results table, minimal human-review queue,
+  test/build verification). Commit `47d7fb0`.
+- Verification: Python 47/47 pass (`PYTHONPATH=. python -m unittest
+  discover -s tests -p "test_*.py"`), web 156/156 pass (`pnpm run
+  test:web`), `npx tsc --noEmit` clean. Build not re-run (no `app/`/`lib/`
+  production code changed this session).
+- Secret scan of all new/modified files: none found.
+
+## CURRENTLY IN PROGRESS
+
+Nothing — this pass of the milestone is complete and reported to the user
+(see FINAL RESPONSE FORMAT delivered this session). Not touching anything
+further unless asked.
+
+## LAST VERIFIED RESULTS
+
+- Python tests: 47/47 pass.
+- Web tests: 156/156 pass.
+- TypeScript: clean, no errors.
+- Knife final_test: TP 32, FP 0, FN 3, precision 1.000, recall 0.914,
+  F1 0.955 (39 samples, threshold 0.45, IoU match 0.5).
+- Knife development split: TP 28, FP 2, FN 4 (38 samples, at threshold
+  0.45; also swept 0.3/0.6, see JSON report).
+- Knife validation split: see
+  `reports/knife-synthetic-val-evaluation.json`.
+- Hard-case mining: 9 total errors across all 3 splits, 100% false
+  negatives (missed detections), 0 false positives.
+
+## DATA STATE
+
+- `datasets/external/cctv-knife/Knife_Dataset/` — source images/labels,
+  tracked in git (small, licensed sample dataset).
+- `datasets/golden-cctv/knife-synthetic-manifest.jsonl` — reviewed
+  manifest generated from the above (114 records, gitignored, regenerable
+  from the source dataset — see reproduction command below).
+- `datasets/golden-cctv/knife-synthetic-with-predictions.jsonl` —
+  predictions joined in (gitignored, regenerable).
+- `datasets/golden-cctv/knife-synthetic-final.jsonl` — final split-assigned
+  manifest actually scored (gitignored, regenerable; split policy=video,
+  ratios 0.34/0.33/0.33, seed 42).
+- `reports/knife-synthetic-{dev,val,final-test}-evaluation.json` and
+  matching `-errors.jsonl` — **committed**, these are the durable evidence.
+- No posture/phone manifests exist (no eligible source data).
+- Stale/incorrect KTH-derived `datasets/golden-cctv/candidates.jsonl` and
+  `knife-dataset-candidates.jsonl` from the interrupted prior session were
+  deleted (never committed, gitignored, safe).
+
+### Reproduction command for the knife manifest (if regeneration is ever needed)
+
+The manifest-building step used an inline script (not saved as a file) to
+convert `Knife_Dataset`'s YOLO labels into the golden-cctv schema — ground
+truth from class_id==1 boxes only, image size 916x1358, session_id/video_id
+both set to the per-image stem (each synthetic scenario is independent, no
+real multi-frame video). If this needs to be redone, treat
+`reports/cctv-accuracy-pilot-20260904.md`'s "New tooling added" /"Results"
+sections as the spec, or ask before re-deriving — do not re-guess the
+class_id mapping (1=knife, 0=person, confirmed from
+`datasets/external/cctv-knife/README.md`).
+
+## PROCESSES
+
+None running. No training, no background inference, nothing to reattach to.
+
+## DECISIONS ALREADY MADE
+
+- KTH action-recognition dataset is **not** valid posture/phone pilot data
+  — do not reintroduce it for that purpose without new, real
+  standing/sitting ground truth.
+- Model predictions must never be used as ground truth (already enforced by
+  `evaluate_golden_cctv.py`'s `review.status == "approved"` + independent
+  `provenance` requirements — do not weaken this).
+- `training/offline_coco_adapter.py` intentionally does not reproduce
+  `classifyPhoneUse()`'s phone-to-person association — do not silently add
+  a guessed association; either port it faithfully with tests, or keep
+  flagging `needs_association_review`.
+- Knife final_test threshold (0.45) is locked to match the shipped
+  production threshold in `public/models/manifest.json` — do not sweep it
+  against final_test; sweeps are development/validation only
+  (`evaluate_golden_cctv.py` already enforces this).
+
+## DO NOT REDO
+
+- Do not re-ingest KTH clips for posture/phone.
+- Do not re-run knife evaluation from scratch — the committed
+  `reports/knife-synthetic-*` JSON/JSONL are the accepted, verified result
+  for this dataset. Only regenerate if the underlying dataset or production
+  knife model/threshold changes.
+- Do not reinstall VC++ Redistributable — already present on this machine.
+- Do not re-run the full Python/web/tsc verification for zero-diff
+  no-ops — only re-run what's relevant to a new change.
+
+## NEXT EXACT ACTION
+
+This pass is complete. The next model/session should, in order of priority:
+
+1. If the user provides real CCTV-camera footage (posture and/or
+   phone-use), run: `ingest_cctv.py` → `annotate_cctv.py` (human review,
+   required) → `offline_coco_adapter.py` or capture from live logs →
+   `assign_splits.py` → `evaluate_golden_cctv.py`. Do not skip the human
+   review step — `evaluate_golden_cctv.py` will reject unreviewed records.
+2. If the user wants real-camera knife validation (to close the remaining
+   synthetic-vs-real domain-transfer gap noted in
+   `reports/cctv-accuracy-pilot-20260904.md`), the same pipeline applies
+   with `--knife-model public/models/knife/model.onnx`.
+3. Otherwise, this milestone has no further automatic progress available;
+   wait for new data or a new task from the user.
+
+## BLOCKERS
+
+- **NO_TRUSTED_GROUND_TRUTH for posture and phone_use** — no real CCTV
+  footage with independent standing/sitting or phone-use labels exists
+  anywhere locally. This is a genuine external data blocker, not a code or
+  tooling gap. Minimal review queue spec is in
+  `reports/cctv-accuracy-pilot-20260904.md` under "Minimal human review
+  queue still required."
+- Real-camera (vs. synthetic) validation of the knife detector remains
+  open — same category of blocker, lower priority since a real metric
+  already exists on synthetic-but-CCTV-styled data.
+
+## IMPORTANT PATHS
+
+- `reports/cctv-accuracy-pilot-20260904.md` — full pilot report (read this
+  first for narrative context).
+- `reports/knife-synthetic-{dev,val,final-test}-evaluation.json` /
+  `-errors.jsonl` — the actual evidence.
+- `training/offline_coco_adapter.py` — offline posture/phone inference
+  replica, ready for future use.
+- `training/ingest_cctv.py`, `training/annotate_cctv.py`,
+  `training/capture_predictions.py`, `training/assign_splits.py`,
+  `training/evaluate_golden_cctv.py` — the full pilot toolchain (all
+  pre-existing except the two bugfixes above).
+- `datasets/golden-cctv/schema.json` — the manifest schema contract.
+- `public/models/manifest.json` — source of truth for production model
+  thresholds/input sizes; always cross-check against this before writing
+  any offline evaluation tooling.
+- `HANDOFF_TRAINING.md` — separate, completed knife-model *training*
+  milestone; not this pilot.

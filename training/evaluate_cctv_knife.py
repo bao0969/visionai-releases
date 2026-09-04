@@ -1,0 +1,224 @@
+#!/usr/bin/env python
+"""Evaluate the deployed knife ONNX model on human-reviewed CCTV frames.
+
+The input JSONL is intentionally explicit and supports either still images
+(`media`) or a frame inside a video (`media` + `timestamp_ms`). Paths are
+resolved relative to the manifest file. Example:
+
+    {"id":"cam1-0001","media":"clips/cam1.mp4","timestamp_ms":1200,
+     "reviewed":true,
+     "objects":[{"label":"knife","bbox":[120,80,185,210]}],
+     "metadata":{"distance":"far","occlusion":"partial","lighting":"low",
+                 "hard_negative":false}}
+
+A negative/hard-negative frame has `objects: []`; set `hard_negative: true`
+when it is a known confuser (phone, bottle, scissors, etc.). Every record must
+be human-reviewed; the evaluator refuses synthetic/unreviewed truth. Bounding
+boxes are pixel-space [x1,y1,x2,y2]. For a still image, omit timestamp_ms.
+
+The model threshold defaults to the unchanged production threshold (0.45).
+The script never tunes on this dataset. False-positive hard negatives are
+written to a review JSONL for mining; they are never relabeled automatically.
+
+Runtime dependency (not needed by unit tests): `pip install ultralytics`.
+Ultralytics loads public/models/knife/model.onnx and handles ONNX Runtime.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Iterable
+
+BREAKDOWN_FIELDS = ("distance", "occlusion", "lighting")
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
+
+
+def validate_manifest_record(record: dict, line_number: int) -> None:
+    required = {"id", "media", "reviewed", "objects", "metadata"}
+    missing = required - record.keys()
+    if missing:
+        raise ValueError(f"manifest line {line_number} missing fields: {sorted(missing)}")
+    if record["reviewed"] is not True:
+        raise ValueError(f"manifest line {line_number}: only reviewed=true human annotations may be evaluated")
+    if not isinstance(record["objects"], list):
+        raise ValueError(f"manifest line {line_number}: objects must be a list")
+    for obj in record["objects"]:
+        bbox = obj.get("bbox") if isinstance(obj, dict) else None
+        if obj.get("label") != "knife" or not isinstance(bbox, list) or len(bbox) != 4:
+            raise ValueError(f"manifest line {line_number}: every knife object requires bbox [x1,y1,x2,y2]")
+        if not all(isinstance(value, (int, float)) for value in bbox) or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
+            raise ValueError(f"manifest line {line_number}: bbox must be finite ordered pixel coordinates")
+    metadata = record["metadata"]
+    if not isinstance(metadata, dict):
+        raise ValueError(f"manifest line {line_number}: metadata must be an object")
+    for field in BREAKDOWN_FIELDS:
+        if field not in metadata or not isinstance(metadata[field], str) or not metadata[field].strip():
+            raise ValueError(f"manifest line {line_number}: metadata.{field} is required")
+
+
+def _iou(left: list[float], right: list[float]) -> float:
+    x1, y1 = max(left[0], right[0]), max(left[1], right[1])
+    x2, y2 = min(left[2], right[2]), min(left[3], right[3])
+    intersection = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    area_l = max(0.0, left[2] - left[0]) * max(0.0, left[3] - left[1])
+    area_r = max(0.0, right[2] - right[0]) * max(0.0, right[3] - right[1])
+    union = area_l + area_r - intersection
+    return intersection / union if union else 0.0
+
+
+def _counts(record: dict, iou_threshold: float) -> dict[str, int]:
+    truth = list(record["truth"])
+    predictions = list(record["predictions"])
+    pairs = sorted(
+        ((_iou(t, p[:4]), ti, pi) for ti, t in enumerate(truth) for pi, p in enumerate(predictions)),
+        reverse=True,
+    )
+    matched_truth: set[int] = set()
+    matched_predictions: set[int] = set()
+    for overlap, ti, pi in pairs:
+        if overlap < iou_threshold:
+            break
+        if ti not in matched_truth and pi not in matched_predictions:
+            matched_truth.add(ti)
+            matched_predictions.add(pi)
+    return {
+        "tp": len(matched_truth),
+        "fp": len(predictions) - len(matched_predictions),
+        "fn": len(truth) - len(matched_truth),
+    }
+
+
+def _metrics(counts: dict[str, int]) -> dict:
+    tp, fp, fn = counts["tp"], counts["fp"], counts["fn"]
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {**counts, "precision": precision, "recall": recall, "f1": f1}
+
+
+def evaluate_records(records: Iterable[dict], iou_threshold: float = 0.5) -> dict:
+    records = list(records)
+    if not records:
+        return {"status": "DATA_GAP", "reason": "no reviewed CCTV records supplied"}
+    total = {"tp": 0, "fp": 0, "fn": 0}
+    slices: dict[str, dict[str, dict[str, int]]] = {field: {} for field in BREAKDOWN_FIELDS}
+    hard_negative_false_positives: list[str] = []
+    for record in records:
+        counts = _counts(record, iou_threshold)
+        for key in total:
+            total[key] += counts[key]
+        metadata = record.get("metadata", {})
+        for field in BREAKDOWN_FIELDS:
+            value = str(metadata.get(field) or "unknown")
+            bucket = slices[field].setdefault(value, {"tp": 0, "fp": 0, "fn": 0})
+            for key in bucket:
+                bucket[key] += counts[key]
+        if metadata.get("hard_negative") is True and counts["fp"]:
+            hard_negative_false_positives.append(record["id"])
+    return {
+        "status": "BENCHMARKED",
+        **_metrics(total),
+        "breakdowns": {
+            field: {value: _metrics(counts) for value, counts in values.items()}
+            for field, values in slices.items()
+        },
+        "hard_negative_false_positives": hard_negative_false_positives,
+    }
+
+
+def load_manifest(path: Path, require_media: bool = True) -> list[dict]:
+    records = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        validate_manifest_record(record, line_number)
+        media = path.parent / record["media"]
+        if require_media and (not media.exists() or media.stat().st_size == 0):
+            raise ValueError(f"manifest line {line_number}: media file missing or empty: {record['media']}")
+        if media.suffix.lower() in VIDEO_EXTENSIONS and not isinstance(record.get("timestamp_ms"), (int, float)):
+            raise ValueError(f"manifest line {line_number}: video records require numeric timestamp_ms")
+        records.append(record)
+    return records
+
+
+def _load_frame(media: Path, timestamp_ms: float | None):
+    import cv2
+    if media.suffix.lower() in IMAGE_EXTENSIONS:
+        frame = cv2.imread(str(media))
+    else:
+        capture = cv2.VideoCapture(str(media))
+        if timestamp_ms is not None:
+            capture.set(cv2.CAP_PROP_POS_MSEC, float(timestamp_ms))
+        ok, frame = capture.read()
+        capture.release()
+        if not ok:
+            frame = None
+    if frame is None:
+        raise ValueError(f"cannot decode requested frame from {media}")
+    return frame
+
+
+def run_model(records: list[dict], manifest_path: Path, model_path: Path, confidence: float) -> list[dict]:
+    try:
+        from ultralytics import YOLO
+    except ImportError as exc:
+        raise RuntimeError("ultralytics is required for model inference: pip install ultralytics") from exc
+    model = YOLO(str(model_path))
+    evaluated = []
+    for record in records:
+        frame = _load_frame(manifest_path.parent / record["media"], record.get("timestamp_ms"))
+        result = model.predict(frame, imgsz=640, conf=confidence, device="cpu", verbose=False)[0]
+        predictions = []
+        if result.boxes is not None:
+            for box in result.boxes:
+                predictions.append([*map(float, box.xyxy[0].tolist()), float(box.conf.item())])
+        evaluated.append({
+            "id": record["id"],
+            "truth": [obj["bbox"] for obj in record["objects"]],
+            "predictions": predictions,
+            "metadata": record["metadata"],
+            "media": record["media"],
+            "timestamp_ms": record.get("timestamp_ms"),
+        })
+    return evaluated
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--model", type=Path, default=Path("public/models/knife/model.onnx"))
+    parser.add_argument("--confidence", type=float, default=0.45,
+                        help="Production threshold; do not tune on the evaluation set")
+    parser.add_argument("--iou", type=float, default=0.5)
+    parser.add_argument("--report", type=Path, default=Path("reports/cctv-knife-evaluation.json"))
+    parser.add_argument("--hard-negatives", type=Path, default=Path("reports/cctv-knife-hard-negatives.jsonl"))
+    args = parser.parse_args()
+
+    records = load_manifest(args.manifest)
+    if not records:
+        print(json.dumps({"status": "DATA_GAP", "reason": "manifest has no reviewed records"}))
+        return 2
+    if not args.model.exists():
+        raise SystemExit(f"deployed knife model missing: {args.model}")
+    evaluated = run_model(records, args.manifest, args.model, args.confidence)
+    report = {
+        "model": str(args.model), "confidence": args.confidence, "iou_threshold": args.iou,
+        "record_count": len(evaluated), **evaluate_records(evaluated, args.iou),
+    }
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    hard_ids = set(report.get("hard_negative_false_positives", []))
+    with args.hard_negatives.open("w", encoding="utf-8") as output:
+        for record in evaluated:
+            if record["id"] in hard_ids:
+                output.write(json.dumps(record, ensure_ascii=False) + "\n")
+    print(json.dumps({"status": report["status"], "report": str(args.report),
+                      "hard_negatives": str(args.hard_negatives)}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

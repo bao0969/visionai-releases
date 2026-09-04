@@ -10,7 +10,6 @@ import {
   dangerEvidenceKey,
   deduplicatePeople,
   drawDetections,
-  filterDangerousDetections,
   filterKnifeDetections,
   freshSpatialDetections,
   hasWebGpu,
@@ -28,6 +27,7 @@ import {
 } from './vision';
 import { createPostureStabilizerState, stabilizePostureDetections } from '../lib/ai/posture-stabilizer.ts';
 import { createPhoneHoldTrackerState, updatePhoneHoldTracker } from '../lib/ai/phone-hold-tracker.ts';
+import { unavailableBehaviorSummary } from '../lib/ai/behavior-capabilities.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -42,7 +42,6 @@ import {
   CROWD_CONFIRM_MS,
   CROWD_PERSON_THRESHOLD,
   isInferenceRunCurrent,
-  VISUAL_MOTION_THRESHOLD,
   updateCameraQualityTimer,
   type FrameQualityReason,
 } from './behavior';
@@ -220,17 +219,13 @@ export default function Home() {
   const postureStabilizerRef = useRef(createPostureStabilizerState());
   const phoneHoldTrackerRef = useRef(createPhoneHoldTrackerState());
   const cachedFallbackRef = useRef<Detection[]>([]);
-  const cachedWeaponRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
-  const previousWeaponRef = useRef<Detection[]>([]);
   const fallbackScanAtRef = useRef(0);
-  const weaponScanAtRef = useRef(0);
   const cachedKnifeRef = useRef<Detection[]>([]);
   const previousKnifeRef = useRef<Detection[]>([]);
   const knifeScanAtRef = useRef(0);
   const qualityCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const qualityGrayRef = useRef<Uint8Array | null>(null);
-  const visualMotionRef = useRef(0);
   const lastFrameStartedRef = useRef(0);
   const backendRef = useRef('Chưa khởi động');
   const wifiSampleRef = useRef<WifiSensingSample | null>(null);
@@ -239,15 +234,11 @@ export default function Home() {
   const temporalRef = useRef({
     phoneSince: 0,
     knifeHoldSince: 0,
-    dangerSince: 0,
-    dangerKey: '',
-    dangerEvidence: [] as Detection[],
-    dangerGeneration: 0,
     knifeHoldEvidence: [] as Detection[],
     knifeHoldGeneration: 0,
     knifeLastAlertAt: 0,
     activeKnifeIncident: '',
-    activeDangerIncident: '',
+
     cameraSince: 0,
     cameraReason: 'ok' as FrameQualityReason,
     crowdSince: 0,
@@ -669,8 +660,11 @@ export default function Home() {
 
   async function loadOptionalModels(preferWebGpu: boolean) {
     const failed: string[] = [];
+    // The legacy nine-class weapon model is intentionally NOT loaded: its
+    // production binary does not exist, and the behaviors that depended on
+    // it (punching/fighting/holding_weapon/slapping) are fail-closed via
+    // lib/ai/behavior-capabilities.ts. Knife remains a separate real model.
     for (const [key, label] of [
-      ['weapon', 'model vũ khí và hành vi'],
       ['phoneFallback', 'model điện thoại cận cảnh'],
       ['knife', 'model dao'],
     ] as const) {
@@ -685,7 +679,7 @@ export default function Home() {
     }
     setLoadingText(failed.length
       ? `Model chính vẫn chạy · Chưa tải được: ${failed.join(', ')}`
-      : 'Đã tải đủ 5 model · Sẵn sàng nhận diện');
+      : 'Đã tải các model khả dụng · Hành vi thiếu model được tắt rõ ràng');
   }
 
   function resetDetectionState() {
@@ -694,16 +688,13 @@ export default function Home() {
     postureStabilizerRef.current = createPostureStabilizerState();
     phoneHoldTrackerRef.current = createPhoneHoldTrackerState();
     cachedFallbackRef.current = [];
-    cachedWeaponRef.current = [];
     previousFallbackRef.current = [];
-    previousWeaponRef.current = [];
     fallbackScanAtRef.current = 0;
-    weaponScanAtRef.current = 0;
     cachedKnifeRef.current = [];
     previousKnifeRef.current = [];
     knifeScanAtRef.current = 0;
     qualityGrayRef.current = null;
-    visualMotionRef.current = 0;
+
     lastFrameStartedRef.current = 0;
     overlayDetectionsRef.current = [];
     intrusionTrackerRef.current = createIntrusionTrackerState();
@@ -711,15 +702,11 @@ export default function Home() {
     temporalRef.current = {
       phoneSince: 0,
       knifeHoldSince: 0,
-      dangerSince: 0,
-      dangerKey: '',
-      dangerEvidence: [] as Detection[],
-      dangerGeneration: 0,
       knifeHoldEvidence: [] as Detection[],
       knifeHoldGeneration: 0,
       knifeLastAlertAt: 0,
       activeKnifeIncident: '',
-      activeDangerIncident: '',
+  
       cameraSince: 0,
       cameraReason: 'ok',
       crowdSince: 0,
@@ -1047,7 +1034,7 @@ export default function Home() {
         : null;
       if (frameAnalysis) {
         qualityGrayRef.current = frameAnalysis.grayscale;
-        visualMotionRef.current = Math.max(frameAnalysis.motion, visualMotionRef.current * 0.62);
+
       }
       const frameNow = monotonicNow();
       const qualityTimer = updateCameraQualityTimer(
@@ -1073,20 +1060,15 @@ export default function Home() {
         cachedFallbackRef.current = [];
         previousFallbackRef.current = [];
         fallbackScanAtRef.current = 0;
-        cachedWeaponRef.current = [];
-        previousWeaponRef.current = [];
-        weaponScanAtRef.current = 0;
         cachedKnifeRef.current = [];
         previousKnifeRef.current = [];
         knifeScanAtRef.current = 0;
         temporalRef.current.phoneSince = 0;
-        temporalRef.current.dangerSince = 0;
-        temporalRef.current.dangerKey = '';
-        temporalRef.current.dangerEvidence = [];
+
         temporalRef.current.knifeHoldSince = 0;
         temporalRef.current.knifeHoldEvidence = [];
         temporalRef.current.activeKnifeIncident = '';
-        temporalRef.current.activeDangerIncident = '';
+
         temporalRef.current.crowdSince = 0;
         temporalRef.current.safeSince = 0;
         intrusionTrackerRef.current = createIntrusionTrackerState();
@@ -1178,28 +1160,6 @@ export default function Home() {
       if (freshFallback.length !== cachedFallbackRef.current.length) cachedFallbackRef.current = freshFallback;
       const phones = phoneDetections.length ? phoneDetections : freshFallback;
       const people = cachedPostureRef.current;
-      const shouldScanWeapon = sessionsRef.current.weapon
-        && (cycleRef.current % 3 === 0 || previousWeaponRef.current.length > 0);
-      if (shouldScanWeapon && sessionsRef.current.weapon) {
-        const weaponRaw = await runModel(
-          ort, sessionsRef.current.weapon, manifest.weapon,
-          frameCanvas, frameWidth, frameHeight, 'weapon', new Set([0, 1, 2, 3, 5, 6, 7, 8]),
-        );
-        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-        const candidates = filterDangerousDetections(weaponRaw, phones, people);
-        cachedWeaponRef.current = confirmSpatialDetections(previousWeaponRef.current, candidates, 0.22);
-        previousWeaponRef.current = candidates;
-        weaponScanAtRef.current = monotonicNow();
-      } else if (!freshSpatialDetections(
-        previousWeaponRef.current,
-        weaponScanAtRef.current,
-        monotonicNow(),
-        1_500,
-      ).length) {
-        cachedWeaponRef.current = [];
-        previousWeaponRef.current = [];
-        weaponScanAtRef.current = 0;
-      }
 
       // --- Standalone knife detector (public/models/knife/model.onnx) ---
       // Deliberately independent of the weapon-model scan above: see
@@ -1233,13 +1193,6 @@ export default function Home() {
       }
 
       const decisionNow = monotonicNow();
-      const freshWeapons = freshSpatialDetections(
-        cachedWeaponRef.current,
-        weaponScanAtRef.current,
-        decisionNow,
-        1_500,
-      );
-      if (freshWeapons.length !== cachedWeaponRef.current.length) cachedWeaponRef.current = freshWeapons;
       const freshKnives = freshSpatialDetections(
         cachedKnifeRef.current,
         knifeScanAtRef.current,
@@ -1250,13 +1203,6 @@ export default function Home() {
       const phoneUse = classifyPhoneUse(phones, people);
       const bestPosture = [...people].sort((a, b) => b.score - a.score)[0];
       const wifiFusion = fuseCameraWithWifi(people.length, wifiSampleRef.current);
-      const actionMotionConfirmed = wifiFusion.highMotion || visualMotionRef.current >= VISUAL_MOTION_THRESHOLD;
-      const motionPending = freshWeapons.filter(
-        (item) => [5, 6, 7].includes(item.classId) && !actionMotionConfirmed,
-      );
-      const dangerous = freshWeapons.filter(
-        (item) => ![5, 6, 7].includes(item.classId) || actionMotionConfirmed,
-      );
       // Two DISTINCT claims, never conflated (see Phase 5 requirement /
       // personsHoldingKnife() doc comment in app/vision.ts):
       //  - knifeHolders: a detected knife AND a detected person are close
@@ -1302,10 +1248,7 @@ export default function Home() {
         : wifiFusion.cameraBlindSpot && wifiSampleRef.current
           ? `Có người ngoài khung · CSI ${Math.round(wifiSampleRef.current.confidence * 100)}%`
           : 'Không thấy người');
-      setDangerState(dangerous.length
-        ? dangerous.map((item) => item.label).join(', ')
-        : motionPending.length ? `Chờ xác nhận chuyển động: ${motionPending.map((item) => item.label).join(', ')}`
-          : 'Không phát hiện');
+      setDangerState(unavailableBehaviorSummary());
       // Knife state is reported separately from the (dead) weapon model's
       // danger state so the UI cannot make it look like the same detector.
       // See app/vision.ts personsHoldingKnife() doc comment for why these
@@ -1355,56 +1298,7 @@ export default function Home() {
       }
       if (!knifeHolders.length) temporalRef.current.activeKnifeIncident = '';
 
-      if (dangerous.length) {
-        temporalRef.current.safeSince = 0;
-        const label = [...new Set(dangerous.map((item) => item.label))].sort().join(' · ');
-        const temporalKey = dangerEvidenceKey(dangerous);
-        const sameObjects = temporalRef.current.dangerKey === temporalKey
-          && sameDangerEvidence(temporalRef.current.dangerEvidence, dangerous);
-        if (!sameObjects) {
-          temporalRef.current.dangerKey = temporalKey;
-          temporalRef.current.dangerSince = decisionNow;
-          temporalRef.current.dangerGeneration += 1;
-        }
-        temporalRef.current.dangerEvidence = dangerous;
-        const requiredMs = Math.max(...dangerous.map((item) => (
-          [5, 6, 7].includes(item.classId) ? (wifiFusion.highMotion ? 850 : 1_200)
-            : item.classId === 0 ? 1_800
-              : [1, 2].includes(item.classId) ? 650
-                // Knife (3) is the class most prone to a single-frame false
-                // positive on an elongated close-up object (bottle, pen,
-                // phone), so it gets more temporal confirmation than the
-                // generic 500ms floor used for other classes.
-                : item.classId === 3 ? 1_100
-                  : 500
-        )));
-        const dangerConfirmed = decisionNow - temporalRef.current.dangerSince >= requiredMs;
-        const incidentKey = `danger:${temporalKey}:${temporalRef.current.dangerGeneration}`;
-        if (dangerConfirmed && (
-          temporalRef.current.activeDangerIncident !== incidentKey
-          || decisionNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS
-        )) {
-          temporalRef.current.lastAlertAt = decisionNow;
-          temporalRef.current.activeDangerIncident = incidentKey;
-          temporalRef.current.activeIncident = incidentKey;
-          saveAlert(`Nguy hiểm: ${label}`, 'danger');
-        }
-        // Display priority: a confirmed knife-holder is the most severe,
-        // unambiguous claim, so it wins the headline even when the
-        // (independently alerting) weapon model also fired this frame.
-        if (!knifeConfirmed) {
-          setHeadline(dangerConfirmed ? `NGUY HIỂM: ${label}` : `Đang xác minh: ${label}`);
-          setDetail(dangerConfirmed
-            ? wifiFusion.highMotion ? 'Camera và Wi‑Fi sensing cùng xác nhận chuyển động mạnh.' : 'Phát hiện đã duy trì đủ thời gian xác nhận.'
-            : 'Hệ thống đang đối chiếu qua nhiều khung hình để giảm báo nhầm.');
-          setLevel(dangerConfirmed ? 'danger' : 'warning');
-        }
-      } else {
-        temporalRef.current.dangerSince = 0;
-        temporalRef.current.dangerKey = '';
-        temporalRef.current.dangerEvidence = [];
-        temporalRef.current.activeDangerIncident = '';
-        if (!knifeConfirmed && !knifeHolders.length) {
+      if (!knifeConfirmed && !knifeHolders.length) {
         if (intrusionTrackIds.length) {
           temporalRef.current.safeSince = 0;
           temporalRef.current.phoneSince = 0;
@@ -1454,10 +1348,6 @@ export default function Home() {
           }
         } else {
           temporalRef.current.phoneSince = 0;
-          if (motionPending.length) {
-            setHeadline('Phát hiện hành động · chưa đủ bằng chứng chuyển động');
-            setDetail('Model ảnh đã thấy ứng viên nhưng camera/CSI chưa xác nhận chuyển động; hệ thống không tạo cảnh báo.');
-          } else
           if (phoneUse.standing) {
             setHeadline('Đứng cầm điện thoại · không cảnh báo');
             setDetail('Theo quy tắc hiện tại, chỉ ngồi cầm điện thoại mới được ghi nhận là hành vi cần cảnh báo.');
@@ -1477,7 +1367,6 @@ export default function Home() {
             temporalRef.current.activeIncident = '';
           }
         }
-        }
       }
       // Knife-holder headline/level takes final display priority over
       // everything computed above (weapon danger, intrusion, phone, crowd,
@@ -1493,7 +1382,7 @@ export default function Home() {
       }
 
       context.clearRect(0, 0, frameWidth, frameHeight);
-      overlayDetectionsRef.current = [...people, ...phones, ...dangerous, ...freshKnives];
+      overlayDetectionsRef.current = [...people, ...phones, ...freshKnives];
       drawDetections(context, overlayDetectionsRef.current);
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(
@@ -1760,14 +1649,14 @@ export default function Home() {
           </div>
 
           <div className="rules-panel">
-            <div className="rules-heading"><div><p className="eyebrow">QUY TẮC THỰC TẾ</p><h2>Đang bảo vệ</h2></div><span>9 NHÓM</span></div>
+            <div className="rules-heading"><div><p className="eyebrow">QUY TẮC THỰC TẾ</p><h2>Khả năng hiện tại</h2></div><span>TRẠNG THÁI THẬT</span></div>
             <div className="rule-chips">
-              <span>Ngồi cầm điện thoại</span><span>Dao / súng</span>
-              <span>Đấm / tát / bạo lực</span><span>Che mặt</span>
-              <span>Đông người ≥ {CROWD_PERSON_THRESHOLD}</span><span>Camera bị che / lóa</span>
-              <span>Xâm nhập vùng cấm</span><span>Vùng mù CSI</span><span>Mất camera</span>
+              <span>Ngồi cầm điện thoại</span><span>Dao · detector riêng</span>
+              <span>Đấm / tát / bạo lực · không khả dụng</span><span>Cầm vũ khí · không khả dụng</span>
+              <span>Che mặt · chưa có detector</span><span>Đông người ≥ {CROWD_PERSON_THRESHOLD}</span>
+              <span>Camera bị che / lóa</span><span>Xâm nhập vùng cấm</span><span>Vùng mù CSI</span><span>Mất camera</span>
             </div>
-            <p>Hành động bạo lực cần cùng vị trí qua nhiều lần quét và có chuyển động camera hoặc CSI.</p>
+            <p>Hệ thống không tạo cảnh báo cho hành vi chưa có model production hợp lệ.</p>
           </div>
 
           <div className={`zone-panel ${zoneConfig.enabled ? 'zone-enabled' : ''}`}>

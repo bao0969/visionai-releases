@@ -80,7 +80,7 @@ def _run_knife_model(records: list[dict], model_path: Path, confidence: float) -
             print(f"Warning: cannot decode frame for {record['sample_id']}")
             continue
         # Run inference
-        result = model.predict(frame, imgsz=640, conf=confidence, device="cpu", verbose=False)[0]
+        result = model.predict(frame, imgsz=512, conf=confidence, device="cpu", verbose=False)[0]
         predictions = []
         if result.boxes is not None:
             for box in result.boxes:

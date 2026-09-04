@@ -89,8 +89,9 @@ def main() -> int:
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
+    # Append mode to accumulate across multiple runs
     written = 0
-    with args.out.open("w", encoding="utf-8") as out_f:
+    with args.out.open("a", encoding="utf-8") as out_f:
         for video_path in args.inputs:
             video_hash = _video_hash(video_path)
             video_id = f"{video_path.stem}-{video_hash}"

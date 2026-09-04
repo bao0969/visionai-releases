@@ -84,7 +84,6 @@ declare global {
   interface Window { Hls?: HlsConstructor }
 }
 
-const HISTORY_KEY = 'visionguard-web-alerts-v1';
 const INTRUSION_ZONE_KEY = 'visionai-web-intrusion-zone-v1';
 const INCIDENT_REMINDER_MS = 60_000;
 const INCIDENT_CLEAR_MS = 2_000;
@@ -289,15 +288,29 @@ export default function Home() {
   // Boxes drawn on the current cycle, kept around only so a confirmed alert can
   // snapshot "what the AI just saw" instead of a bare frame with no context.
   const overlayDetectionsRef = useRef<Detection[]>([]);
+  const historyMutationRef = useRef(0);
+  const historyPersistenceRef = useRef<Promise<void>>(Promise.resolve());
+
+  function persistHistory(operation: () => Promise<unknown>) {
+    historyPersistenceRef.current = historyPersistenceRef.current.then(operation).then(
+      () => undefined,
+      () => undefined,
+    );
+  }
 
   useEffect(() => {
     const restoreTimer = window.setTimeout(() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') as AlertRecord[];
-        setHistory(Array.isArray(saved) ? saved.slice(0, 50) : []);
-      } catch {
-        setHistory([]);
-      }
+      const restoreRevision = historyMutationRef.current;
+      void fetch('/api/alerts?limit=50', { cache: 'no-store', credentials: 'same-origin' })
+        .then(async (response) => response.ok ? response.json() as Promise<{ alerts?: AlertRecord[] }> : null)
+        .then((payload) => {
+          if (historyMutationRef.current === restoreRevision) {
+            setHistory(Array.isArray(payload?.alerts) ? payload.alerts : []);
+          }
+        })
+        .catch(() => {
+          if (historyMutationRef.current === restoreRevision) setHistory([]);
+        });
       const restoredZone = parseIntrusionZoneConfig(localStorage.getItem(INTRUSION_ZONE_KEY));
       zoneConfigRef.current = restoredZone.config;
       setZoneConfig(restoredZone.config);
@@ -487,11 +500,9 @@ export default function Home() {
     }
   }
 
-  // Snapshots are downsized and re-encoded as JPEG so a night of alerts does
-  // not blow past localStorage's ~5-10 MB per-origin quota; a small evidence
-  // thumbnail is still enough for an operator to recognize the scene.
+  // Snapshots are downsized and re-encoded as JPEG so persisted alert evidence
+  // remains bounded; a small thumbnail is enough to recognize the scene.
   const EVIDENCE_MAX_WIDTH = 480;
-  const EVIDENCE_STORED_COUNT = 12;
 
   /** Draws the raw camera frame plus the AI boxes that triggered this alert
    * into a small offscreen canvas, so the saved evidence shows exactly what
@@ -542,27 +553,22 @@ export default function Home() {
         day: '2-digit', month: '2-digit', year: 'numeric',
       }).format(new Date()),
     };
-    setHistory((previous) => {
-      const next = [item, ...previous].slice(0, 50);
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(
-          next.map((entry, index) => (index < EVIDENCE_STORED_COUNT ? entry : { ...entry, image: undefined })),
-        ));
-      } catch {
-        // Quota exceeded: drop images from everything but the newest few and
-        // retry once. Losing old thumbnails is acceptable; losing the whole
-        // alert history to a quota exception is not.
-        try {
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(
-            next.map((entry, index) => (index < 3 ? entry : { ...entry, image: undefined })),
-          ));
-        } catch {
-          // Still over quota with no images at all - give up silently and
-          // keep the in-memory history for this session.
-        }
-      }
-      return next;
-    });
+    historyMutationRef.current += 1;
+    setHistory((previous) => [item, ...previous].slice(0, 50));
+    persistHistory(() => fetch('/api/alerts', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: item.id,
+        label: item.label,
+        level: item.level,
+        time: item.time,
+        occurred_at: item.occurredAt,
+        camera_id: item.cameraId,
+        image: item.image,
+      }),
+    }));
     void fetch('/api/video-events/ingest', {
       method: 'POST',
       credentials: 'same-origin',
@@ -1486,18 +1492,22 @@ export default function Home() {
   }
 
   function clearHistory() {
-    localStorage.removeItem(HISTORY_KEY);
+    historyMutationRef.current += 1;
     setHistory([]);
+    persistHistory(() => fetch('/api/alerts', { method: 'DELETE', credentials: 'same-origin' }));
   }
 
   function reviewAlert(item: AlertRecord, verdict: FeedbackVerdict, reasons: FeedbackReason[] = []) {
     const updated = updateAlertFeedback(item, verdict, reasons) as AlertRecord;
-    setHistory((previous) => {
-      const next = previous.map((entry) => entry.id === item.id ? updated : entry);
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* keep session state */ }
-      return next;
-    });
+    historyMutationRef.current += 1;
+    setHistory((previous) => previous.map((entry) => entry.id === item.id ? updated : entry));
     setEvidencePreview(updated);
+    persistHistory(() => fetch(`/api/alerts/${encodeURIComponent(item.id)}`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verdict, reasons }),
+    }));
   }
 
   function exportReviewedDataset() {

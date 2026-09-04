@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NextRequest } from 'next/server.js';
+import { createSessionToken, SESSION_COOKIE } from '../../../lib/session.ts';
+import { closeAlertHistoryStoreForTests } from '../../../lib/alert-history/store.ts';
+import { DELETE, GET, POST } from './route.ts';
+import { PATCH } from './[id]/route.ts';
+
+const SESSION_SECRET = 'alert-history-route-tests-secret-value';
+
+type TestRequestInit = { method?: string; headers?: HeadersInit; body?: BodyInit };
+
+function request(path: string, init: TestRequestInit = {}, token?: string) {
+  const headers = new Headers(init.headers);
+  if (token) headers.set('cookie', `${SESSION_COOKIE}=${token}`);
+  return new NextRequest(`http://localhost${path}`, { ...init, headers });
+}
+
+test('alert routes require authentication for every method', async () => {
+  const unauthorized = await Promise.all([
+    GET(request('/api/alerts')),
+    POST(request('/api/alerts', { method: 'POST', body: '{}' })),
+    PATCH(request('/api/alerts/alert-1', { method: 'PATCH', body: '{}' }), { params: Promise.resolve({ id: 'alert-1' }) }),
+    DELETE(request('/api/alerts', { method: 'DELETE' })),
+  ]);
+  assert.deepEqual(unauthorized.map((response) => response.status), [401, 401, 401, 401]);
+  assert.ok(unauthorized.every((response) => response.headers.get('cache-control')?.includes('no-store')));
+});
+
+test('alert routes insert, list, update feedback, and clear persisted alerts', async () => {
+  process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
+  process.env.VISIONAI_ALERT_HISTORY_DB = ':memory:';
+  closeAlertHistoryStoreForTests();
+  try {
+    const token = await createSessionToken();
+    const body = JSON.stringify({
+      id: 'alert-1',
+      label: 'Người vào vùng giám sát',
+      level: 'danger',
+      time: '04/09/2026 10:00:00',
+      occurred_at: '2026-09-04T03:00:00.000Z',
+      camera_id: 'camera-1',
+      image: 'data:image/jpeg;base64,abc',
+    });
+    const inserted = await POST(request('/api/alerts', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body,
+    }, token));
+    assert.equal(inserted.status, 200);
+    const insertPayload = await inserted.json() as { stored: boolean };
+    assert.equal(insertPayload.stored, true);
+
+    const listed = await GET(request('/api/alerts?limit=50', {}, token));
+    const listPayload = await listed.json() as { alerts: Array<{ id: string; feedback?: unknown }> };
+    assert.deepEqual(listPayload.alerts.map((alert) => alert.id), ['alert-1']);
+
+    const feedbackBody = JSON.stringify({ verdict: 'wrong', reasons: ['false_positive'] });
+    const patched = await PATCH(request('/api/alerts/alert-1', {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: feedbackBody,
+    }, token), { params: Promise.resolve({ id: 'alert-1' }) });
+    assert.equal(patched.status, 200);
+    const patchPayload = await patched.json() as { alert: { feedback: unknown } };
+    assert.deepEqual(patchPayload.alert.feedback, { verdict: 'wrong', reasons: ['false_positive'] });
+
+    const cleared = await DELETE(request('/api/alerts', { method: 'DELETE' }, token));
+    const clearPayload = await cleared.json() as { cleared: boolean };
+    assert.equal(clearPayload.cleared, true);
+    const empty = await GET(request('/api/alerts', {}, token));
+    const emptyPayload = await empty.json() as { alerts: unknown[] };
+    assert.deepEqual(emptyPayload.alerts, []);
+  } finally {
+    closeAlertHistoryStoreForTests();
+    delete process.env.VISIONAI_ALERT_HISTORY_DB;
+    delete process.env.VISIONAI_SESSION_SECRET;
+  }
+});

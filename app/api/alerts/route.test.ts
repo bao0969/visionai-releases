@@ -28,8 +28,18 @@ test('alert routes require authentication for every method', async () => {
 });
 
 test('alert routes insert, list, update feedback, and clear persisted alerts', async () => {
+  const original = {
+    sessionSecret: process.env.VISIONAI_SESSION_SECRET,
+    filename: process.env.VISIONAI_ALERT_HISTORY_DB,
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
   process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
   process.env.VISIONAI_ALERT_HISTORY_DB = ':memory:';
+  delete process.env.VERCEL;
+  delete process.env.TURSO_DATABASE_URL;
+  delete process.env.TURSO_AUTH_TOKEN;
   closeAlertHistoryStoreForTests();
   try {
     const token = await createSessionToken();
@@ -69,7 +79,15 @@ test('alert routes insert, list, update feedback, and clear persisted alerts', a
     assert.deepEqual(emptyPayload.alerts, []);
   } finally {
     closeAlertHistoryStoreForTests();
-    delete process.env.VISIONAI_ALERT_HISTORY_DB;
-    delete process.env.VISIONAI_SESSION_SECRET;
+    for (const [name, value] of Object.entries({
+      VISIONAI_SESSION_SECRET: original.sessionSecret,
+      VISIONAI_ALERT_HISTORY_DB: original.filename,
+      VERCEL: original.vercel,
+      TURSO_DATABASE_URL: original.url,
+      TURSO_AUTH_TOKEN: original.token,
+    })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   }
 });

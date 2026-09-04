@@ -1,7 +1,6 @@
-import fs from 'node:fs';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import { FEEDBACK_REASONS, type FeedbackReason, type FeedbackVerdict } from '../ai-review/types.ts';
+import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 
 export const ALERT_HISTORY_LIMIT = 50;
 export const ALERT_HISTORY_IMAGE_LIMIT = 12;
@@ -36,44 +35,53 @@ type AlertRow = {
   created_at: string;
 };
 
-let database: Database.Database | null | undefined;
+let database: DatabaseAdapter | null | undefined;
+let databasePromise: Promise<DatabaseAdapter | null> | undefined;
 let warned = false;
 
 function warnUnavailable(error: unknown) {
   if (warned) return;
   warned = true;
-  console.warn('[alert-history] SQLite store unavailable; continuing with an empty store.', {
+  console.warn('[alert-history] Local SQLite store unavailable; continuing with an empty store.', {
     error: error instanceof Error ? error.message : String(error),
   });
 }
 
-function getDatabase() {
-  if (database !== undefined) return database;
-  try {
+async function getDatabase() {
+  if (databasePromise) return databasePromise;
+  databasePromise = (async () => {
     const filename = process.env.VISIONAI_ALERT_HISTORY_DB || path.join(process.cwd(), 'data', 'alert-history.db');
-    if (filename !== ':memory:') fs.mkdirSync(path.dirname(filename), { recursive: true });
-    database = new Database(filename);
-    database.pragma('journal_mode = WAL');
-    database.exec(`
-      CREATE TABLE IF NOT EXISTS alerts (
-        id TEXT PRIMARY KEY,
-        label TEXT NOT NULL,
-        level TEXT NOT NULL CHECK (level IN ('warning', 'danger')),
-        time TEXT NOT NULL,
-        occurred_at TEXT NOT NULL,
-        camera_id TEXT NOT NULL,
-        image TEXT,
-        feedback_verdict TEXT,
-        feedback_reasons TEXT NOT NULL DEFAULT '[]',
-        created_at TEXT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS idx_alerts_created_at ON alerts(created_at DESC);
-    `);
-  } catch (error) {
-    database = null;
-    warnUnavailable(error);
-  }
-  return database;
+    try {
+      database = createDatabaseAdapter({ localFilename: filename });
+      await database.batch([
+        { sql: `CREATE TABLE IF NOT EXISTS alerts (
+          id TEXT PRIMARY KEY,
+          label TEXT NOT NULL,
+          level TEXT NOT NULL CHECK (level IN ('warning', 'danger')),
+          time TEXT NOT NULL,
+          occurred_at TEXT NOT NULL,
+          camera_id TEXT NOT NULL,
+          image TEXT,
+          feedback_verdict TEXT,
+          feedback_reasons TEXT NOT NULL DEFAULT '[]',
+          created_at TEXT NOT NULL
+        )` },
+        { sql: 'CREATE INDEX IF NOT EXISTS idx_alerts_created_at ON alerts(created_at DESC)' },
+      ]);
+      return database;
+    } catch (error) {
+      if (database?.kind === 'turso' || process.env.VERCEL === '1') {
+        database?.close();
+        database = undefined;
+        throw error;
+      }
+      database?.close();
+      database = null;
+      warnUnavailable(error);
+      return null;
+    }
+  })();
+  return databasePromise;
 }
 
 function safeReasons(value: string): FeedbackReason[] {
@@ -106,79 +114,92 @@ function mapAlert(row: AlertRow): AlertHistoryRecord {
   };
 }
 
-export function insertAlert(input: AlertHistoryInput): AlertHistoryRecord | null {
-  const db = getDatabase();
+export async function insertAlert(input: AlertHistoryInput): Promise<AlertHistoryRecord | null> {
+  const db = await getDatabase();
   if (!db) return null;
   const alert: AlertHistoryRecord = { ...input, createdAt: input.createdAt || new Date().toISOString() };
   try {
-    return db.transaction(() => {
-      db.prepare(`INSERT OR REPLACE INTO alerts
-        (id, label, level, time, occurred_at, camera_id, image, feedback_verdict, feedback_reasons, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-        alert.id,
-        alert.label,
-        alert.level,
-        alert.time,
-        alert.occurredAt,
-        alert.cameraId,
-        alert.image || null,
-        alert.feedback?.verdict || null,
-        JSON.stringify(alert.feedback?.reasons || []),
-        alert.createdAt,
-      );
-      db.prepare(`UPDATE alerts SET image = NULL WHERE id IN (
-        SELECT id FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?
-      )`).run(ALERT_HISTORY_IMAGE_LIMIT);
-      db.prepare(`DELETE FROM alerts WHERE id IN (
-        SELECT id FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?
-      )`).run(ALERT_HISTORY_LIMIT);
-      const stored = db.prepare('SELECT * FROM alerts WHERE id = ?').get(alert.id) as AlertRow | undefined;
-      return stored ? mapAlert(stored) : null;
-    })();
+    const results = await db.batch([
+      {
+        sql: `INSERT OR REPLACE INTO alerts
+          (id, label, level, time, occurred_at, camera_id, image, feedback_verdict, feedback_reasons, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [alert.id, alert.label, alert.level, alert.time, alert.occurredAt, alert.cameraId,
+          alert.image || null, alert.feedback?.verdict || null,
+          JSON.stringify(alert.feedback?.reasons || []), alert.createdAt],
+      },
+      {
+        sql: `UPDATE alerts SET image = NULL WHERE id IN (
+          SELECT id FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?
+        )`,
+        args: [ALERT_HISTORY_IMAGE_LIMIT],
+      },
+      {
+        sql: `DELETE FROM alerts WHERE id IN (
+          SELECT id FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?
+        )`,
+        args: [ALERT_HISTORY_LIMIT],
+      },
+      { sql: 'SELECT * FROM alerts WHERE id = ?', args: [alert.id] },
+    ]);
+    const stored = results.at(-1)?.rows[0] as AlertRow | undefined;
+    return stored ? mapAlert(stored) : null;
   } catch (error) {
+    if (db.kind === 'turso') throw error;
     warnUnavailable(error);
     return null;
   }
 }
 
-export function listAlerts(limit = ALERT_HISTORY_LIMIT): AlertHistoryRecord[] {
-  const db = getDatabase();
+export async function listAlerts(limit = ALERT_HISTORY_LIMIT): Promise<AlertHistoryRecord[]> {
+  const db = await getDatabase();
   if (!db) return [];
   try {
-    const rows = db.prepare('SELECT * FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT ?')
-      .all(Math.min(Math.max(limit, 1), ALERT_HISTORY_LIMIT)) as AlertRow[];
+    const result = await db.execute({
+      sql: 'SELECT * FROM alerts ORDER BY created_at DESC, rowid DESC LIMIT ?',
+      args: [Math.min(Math.max(limit, 1), ALERT_HISTORY_LIMIT)],
+    });
+    const rows = result.rows as AlertRow[];
     return rows.map(mapAlert);
   } catch (error) {
+    if (db.kind === 'turso') throw error;
     warnUnavailable(error);
     return [];
   }
 }
 
-export function updateAlertFeedback(
+export async function updateAlertFeedback(
   id: string,
   verdict: FeedbackVerdict,
   reasons: readonly FeedbackReason[],
-): AlertHistoryRecord | null {
-  const db = getDatabase();
+): Promise<AlertHistoryRecord | null> {
+  const db = await getDatabase();
   if (!db) return null;
   try {
-    const result = db.prepare('UPDATE alerts SET feedback_verdict = ?, feedback_reasons = ? WHERE id = ?')
-      .run(verdict, JSON.stringify([...new Set(reasons)]), id);
-    if (!result.changes) return null;
-    return mapAlert(db.prepare('SELECT * FROM alerts WHERE id = ?').get(id) as AlertRow);
+    const results = await db.batch([
+      {
+        sql: 'UPDATE alerts SET feedback_verdict = ?, feedback_reasons = ? WHERE id = ?',
+        args: [verdict, JSON.stringify([...new Set(reasons)]), id],
+      },
+      { sql: 'SELECT * FROM alerts WHERE id = ?', args: [id] },
+    ]);
+    if (!results[0].rowsAffected) return null;
+    return mapAlert(results[1].rows[0] as AlertRow);
   } catch (error) {
+    if (db.kind === 'turso') throw error;
     warnUnavailable(error);
     return null;
   }
 }
 
-export function clearAlerts(): boolean {
-  const db = getDatabase();
+export async function clearAlerts(): Promise<boolean> {
+  const db = await getDatabase();
   if (!db) return false;
   try {
-    db.prepare('DELETE FROM alerts').run();
+    await db.execute({ sql: 'DELETE FROM alerts' });
     return true;
   } catch (error) {
+    if (db.kind === 'turso') throw error;
     warnUnavailable(error);
     return false;
   }
@@ -188,5 +209,6 @@ export function clearAlerts(): boolean {
 export function closeAlertHistoryStoreForTests() {
   database?.close();
   database = undefined;
+  databasePromise = undefined;
   warned = false;
 }

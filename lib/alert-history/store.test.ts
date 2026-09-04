@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import Database from 'better-sqlite3';
+import { setTursoClientFactoryForTests } from '../db/adapter.ts';
 import {
   ALERT_HISTORY_IMAGE_LIMIT,
   ALERT_HISTORY_LIMIT,
@@ -10,14 +12,31 @@ import {
   updateAlertFeedback,
 } from './store.ts';
 
-function withStore(run: () => void) {
+async function withStore(run: () => Promise<void>) {
+  const original = {
+    filename: process.env.VISIONAI_ALERT_HISTORY_DB,
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
   process.env.VISIONAI_ALERT_HISTORY_DB = ':memory:';
+  delete process.env.VERCEL;
+  delete process.env.TURSO_DATABASE_URL;
+  delete process.env.TURSO_AUTH_TOKEN;
   closeAlertHistoryStoreForTests();
-  try { run(); }
+  try { await run(); }
   finally {
     closeAlertHistoryStoreForTests();
-    delete process.env.VISIONAI_ALERT_HISTORY_DB;
+    restoreEnvironment('VISIONAI_ALERT_HISTORY_DB', original.filename);
+    restoreEnvironment('VERCEL', original.vercel);
+    restoreEnvironment('TURSO_DATABASE_URL', original.url);
+    restoreEnvironment('TURSO_AUTH_TOKEN', original.token);
   }
+}
+
+function restoreEnvironment(name: string, value: string | undefined) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
 }
 
 function alert(index: number) {
@@ -33,24 +52,24 @@ function alert(index: number) {
   };
 }
 
-test('inserts and lists alerts newest first', () => withStore(() => {
-  assert.equal(insertAlert(alert(1))?.id, 'alert-1');
-  insertAlert(alert(2));
-  assert.deepEqual(listAlerts().map((item) => item.id), ['alert-2', 'alert-1']);
+test('inserts and lists alerts newest first', () => withStore(async () => {
+  assert.equal((await insertAlert(alert(1)))?.id, 'alert-1');
+  await insertAlert(alert(2));
+  assert.deepEqual((await listAlerts()).map((item) => item.id), ['alert-2', 'alert-1']);
 }));
 
-test('updates persisted feedback and clears history', () => withStore(() => {
-  insertAlert(alert(1));
-  const updated = updateAlertFeedback('alert-1', 'wrong', ['false_positive', 'weapon_wrong']);
+test('updates persisted feedback and clears history', () => withStore(async () => {
+  await insertAlert(alert(1));
+  const updated = await updateAlertFeedback('alert-1', 'wrong', ['false_positive', 'weapon_wrong']);
   assert.deepEqual(updated?.feedback, { verdict: 'wrong', reasons: ['false_positive', 'weapon_wrong'] });
-  assert.deepEqual(listAlerts()[0].feedback, updated?.feedback);
-  assert.equal(clearAlerts(), true);
-  assert.deepEqual(listAlerts(), []);
+  assert.deepEqual((await listAlerts())[0].feedback, updated?.feedback);
+  assert.equal(await clearAlerts(), true);
+  assert.deepEqual(await listAlerts(), []);
 }));
 
-test('caps records and keeps images only on the newest alerts', () => withStore(() => {
-  for (let index = 0; index < ALERT_HISTORY_LIMIT + 5; index += 1) insertAlert(alert(index));
-  const stored = listAlerts(ALERT_HISTORY_LIMIT);
+test('caps records and keeps images only on the newest alerts', () => withStore(async () => {
+  for (let index = 0; index < ALERT_HISTORY_LIMIT + 5; index += 1) await insertAlert(alert(index));
+  const stored = await listAlerts(ALERT_HISTORY_LIMIT);
   assert.equal(stored.length, ALERT_HISTORY_LIMIT);
   assert.equal(stored[0].id, `alert-${ALERT_HISTORY_LIMIT + 4}`);
   assert.equal(stored.at(-1)?.id, 'alert-5');
@@ -58,3 +77,53 @@ test('caps records and keeps images only on the newest alerts', () => withStore(
   assert.ok(stored.slice(0, ALERT_HISTORY_IMAGE_LIMIT).every((item) => item.image));
   assert.ok(stored.slice(ALERT_HISTORY_IMAGE_LIMIT).every((item) => !item.image));
 }));
+
+test('preserves alert semantics through the mocked Turso path', async () => {
+  const sqlite = new Database(':memory:');
+  const original = {
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
+  let remoteCalls = 0;
+  function run(statement: string | { sql: string; args?: unknown[] }) {
+    remoteCalls += 1;
+    const input = typeof statement === 'string' ? { sql: statement, args: [] } : statement;
+    const prepared = sqlite.prepare(input.sql);
+    if (prepared.reader) return { rows: prepared.all(...(input.args || [])), rowsAffected: 0 };
+    const result = prepared.run(...(input.args || []));
+    return { rows: [], rowsAffected: result.changes };
+  }
+  setTursoClientFactoryForTests(() => ({
+    async execute(statement) { return run(statement as never) as never; },
+    async batch(statements) {
+      return sqlite.transaction(() => statements.map((statement) => run(statement as never)))() as never;
+    },
+    close() { sqlite.close(); },
+  }));
+  process.env.VERCEL = '1';
+  process.env.TURSO_DATABASE_URL = 'https://example.invalid';
+  process.env.TURSO_AUTH_TOKEN = 'test-placeholder';
+  closeAlertHistoryStoreForTests();
+
+  try {
+    for (let index = 0; index < ALERT_HISTORY_LIMIT + 5; index += 1) await insertAlert(alert(index));
+    const updated = await updateAlertFeedback('alert-54', 'wrong', ['false_positive', 'weapon_wrong']);
+    const stored = await listAlerts();
+
+    assert.ok(remoteCalls > 0);
+    assert.deepEqual(updated?.feedback, { verdict: 'wrong', reasons: ['false_positive', 'weapon_wrong'] });
+    assert.equal(stored.length, ALERT_HISTORY_LIMIT);
+    assert.equal(stored[0].id, 'alert-54');
+    assert.equal(stored.at(-1)?.id, 'alert-5');
+    assert.equal(stored.filter((item) => item.image).length, ALERT_HISTORY_IMAGE_LIMIT);
+    assert.equal(await clearAlerts(), true);
+    assert.deepEqual(await listAlerts(), []);
+  } finally {
+    closeAlertHistoryStoreForTests();
+    setTursoClientFactoryForTests();
+    restoreEnvironment('VERCEL', original.vercel);
+    restoreEnvironment('TURSO_DATABASE_URL', original.url);
+    restoreEnvironment('TURSO_AUTH_TOKEN', original.token);
+  }
+});

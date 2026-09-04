@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://visionai.local/schemas/golden-cctv-1.0.json",
+  "title": "VisionAI reviewed golden CCTV sample",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "sample_id", "split", "session_id", "video_id",
+    "media_path", "timestamp_ms", "behavior", "ground_truth", "prediction",
+    "camera", "near_duplicate_group", "notes", "provenance", "review"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "sample_id": {"type": "string", "minLength": 1},
+    "split": {"enum": ["development", "validation", "final_test"]},
+    "session_id": {"type": "string", "minLength": 1},
+    "video_id": {"type": "string", "minLength": 1},
+    "media_path": {"type": "string", "minLength": 1},
+    "frame_index": {"type": "integer", "minimum": 0},
+    "timestamp_ms": {"type": "number", "minimum": 0},
+    "behavior": {"enum": ["posture", "phone_use", "knife"]},
+    "ground_truth": {"type": "array", "items": {"$ref": "#/$defs/observation"}},
+    "prediction": {"type": "array", "items": {"$ref": "#/$defs/prediction"}},
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["camera_id", "view", "distance", "occlusion", "lighting"],
+      "properties": {
+        "camera_id": {"type": "string", "minLength": 1},
+        "view": {"type": "string", "minLength": 1},
+        "distance": {"enum": ["near", "medium", "far", "unknown"]},
+        "occlusion": {"enum": ["none", "partial", "heavy", "unknown"]},
+        "lighting": {"enum": ["daylight", "indoor", "low_light", "backlit", "mixed", "unknown"]}
+      }
+    },
+    "near_duplicate_group": {"type": "string", "minLength": 1},
+    "error_tags": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "notes": {"type": "string"},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "license", "usable"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "license": {"type": "string", "minLength": 1},
+        "usable": {"const": true}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewer", "reviewed_at"],
+      "properties": {
+        "status": {"const": "approved"},
+        "reviewer": {"type": "string", "minLength": 1},
+        "reviewed_at": {"type": "string", "format": "date-time"}
+      }
+    }
+  },
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "bbox"],
+      "properties": {
+        "label": {"enum": ["standing", "sitting", "using_phone", "not_using_phone", "knife"]},
+        "person_id": {"type": "string", "minLength": 1},
+        "track_id": {"type": ["string", "integer"]},
+        "bbox": {"$ref": "#/$defs/bbox"}
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "bbox", "confidence"],
+      "properties": {
+        "label": {"enum": ["standing", "sitting", "using_phone", "not_using_phone", "knife"]},
+        "person_id": {"type": "string", "minLength": 1},
+        "track_id": {"type": ["string", "integer"]},
+        "bbox": {"$ref": "#/$defs/bbox"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "bbox": {
+      "type": "array",
+      "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"}, {"type": "number"}],
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Pixel-space [x1,y1,x2,y2], x2>x1 and y2>y1. Ordered bounds are additionally enforced by the evaluator."
+    }
+  }
+}

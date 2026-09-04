@@ -9,6 +9,11 @@ export type Detection = {
   classId: number;
   label: string;
   group: ModelKey;
+  // Stamped only on posture detections by lib/ai/posture-stabilizer.ts so
+  // downstream association logic (phone-hold confirmation) can key its own
+  // per-track state instead of relying on array index, which is not stable
+  // across frames when people are re-sorted or one leaves the frame.
+  trackId?: number;
 };
 
 export type ManifestEntry = {

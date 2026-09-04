@@ -27,6 +27,7 @@ import {
   type OrtSession,
 } from './vision';
 import { createPostureStabilizerState, stabilizePostureDetections } from '../lib/ai/posture-stabilizer.ts';
+import { createPhoneHoldTrackerState, updatePhoneHoldTracker } from '../lib/ai/phone-hold-tracker.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -217,6 +218,7 @@ export default function Home() {
   const cycleRef = useRef(0);
   const cachedPostureRef = useRef<Detection[]>([]);
   const postureStabilizerRef = useRef(createPostureStabilizerState());
+  const phoneHoldTrackerRef = useRef(createPhoneHoldTrackerState());
   const cachedFallbackRef = useRef<Detection[]>([]);
   const cachedWeaponRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
@@ -690,6 +692,7 @@ export default function Home() {
     cycleRef.current = 0;
     cachedPostureRef.current = [];
     postureStabilizerRef.current = createPostureStabilizerState();
+    phoneHoldTrackerRef.current = createPhoneHoldTrackerState();
     cachedFallbackRef.current = [];
     cachedWeaponRef.current = [];
     previousFallbackRef.current = [];
@@ -1412,8 +1415,20 @@ export default function Home() {
           setLevel('warning');
         } else if (phoneUse.sitting) {
           temporalRef.current.safeSince = 0;
-          temporalRef.current.phoneSince ||= decisionNow;
-          const confirmed = decisionNow - temporalRef.current.phoneSince >= 1500;
+          // Per-track confirmation (reports/behavior-accuracy-audit-20260904.md
+          // item #2): key the confirmation window on the specific sitting
+          // person's stabilized posture track, so a different person
+          // momentarily holding a phone elsewhere in frame cannot reset or
+          // fast-forward this person's own timer.
+          const sittingOwner = phoneUse.owners.find((owner) => owner.person.classId === 0);
+          const phoneHold = updatePhoneHoldTracker(
+            phoneHoldTrackerRef.current,
+            sittingOwner?.person.trackId ?? null,
+            decisionNow,
+            1500,
+          );
+          phoneHoldTrackerRef.current = phoneHold.state;
+          const confirmed = phoneHold.confirmed;
           setHeadline(confirmed ? 'Cảnh báo: ngồi cầm điện thoại' : 'Đang xác minh ngồi cầm điện thoại');
           setDetail(confirmed ? 'Điện thoại đã được ghép với đúng người đang ngồi.' : 'Đang kiểm tra liên tục để tránh nhận nhầm vật thể hoặc người bên cạnh.');
           setLevel(confirmed ? 'warning' : 'safe');

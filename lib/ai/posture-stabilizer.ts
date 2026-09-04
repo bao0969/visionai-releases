@@ -9,7 +9,7 @@ import { createPostureState, updatePostureState } from './temporal-state.ts';
  * ("Đứng"). */
 export type PostureDetection = Readonly<{
   x1: number; y1: number; x2: number; y2: number; score: number;
-  classId: number; label: string;
+  classId: number; label: string; trackId?: number;
 }>;
 
 export type PostureStabilizerState = Readonly<{
@@ -71,10 +71,15 @@ export function stabilizePostureDetections<T extends PostureDetection>(
     postures.set(trackId, nextState);
 
     if (nextState.confirmed !== 'standing' && nextState.confirmed !== 'sitting') {
-      return item;
+      return { ...item, trackId };
     }
-    if (nextState.confirmed === raw) return item;
-    return { ...item, classId: nextState.confirmed === 'standing' ? 1 : 0, label: LABELS[nextState.confirmed] };
+    if (nextState.confirmed === raw) return { ...item, trackId };
+    return {
+      ...item,
+      trackId,
+      classId: nextState.confirmed === 'standing' ? 1 : 0,
+      label: LABELS[nextState.confirmed],
+    };
   });
 
   // Drop temporal state for tracks the tracker has already expired (TTL'd

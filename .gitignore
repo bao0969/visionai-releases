@@ -66,6 +66,10 @@ datasets/prepared/**/test_predictions*.jsonl
 datasets/camera-real/raw/**/*
 datasets/camera-real/reviewed/**/*
 !datasets/camera-real/**/.gitkeep
+datasets/golden-cctv/**/*.jsonl
+!datasets/golden-cctv/schema.json
+!datasets/golden-cctv/README.md
+!datasets/golden-cctv/manifest.example.jsonl
 datasets/extracted/**/*
 !datasets/extracted/.gitkeep
 datasets/quarantine/**/*

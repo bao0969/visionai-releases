@@ -26,6 +26,7 @@ import {
   type ModelManifest,
   type OrtSession,
 } from './vision';
+import { createPostureStabilizerState, stabilizePostureDetections } from '../lib/ai/posture-stabilizer.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -215,6 +216,7 @@ export default function Home() {
   const runGenerationRef = useRef(0);
   const cycleRef = useRef(0);
   const cachedPostureRef = useRef<Detection[]>([]);
+  const postureStabilizerRef = useRef(createPostureStabilizerState());
   const cachedFallbackRef = useRef<Detection[]>([]);
   const cachedWeaponRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
@@ -687,6 +689,7 @@ export default function Home() {
   function resetDetectionState() {
     cycleRef.current = 0;
     cachedPostureRef.current = [];
+    postureStabilizerRef.current = createPostureStabilizerState();
     cachedFallbackRef.current = [];
     cachedWeaponRef.current = [];
     previousFallbackRef.current = [];
@@ -1123,9 +1126,18 @@ export default function Home() {
           ort, postureSession, manifest.posture, frameCanvas, frameWidth, frameHeight, 'posture', new Set([0]),
         );
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-        cachedPostureRef.current = deduplicatePeople(
+        const deduped = deduplicatePeople(
           inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }),
         );
+        // Per-track majority-vote smoothing (reports/behavior-accuracy-audit-20260904.md
+        // item #1): a single occluded/ambiguous frame can no longer flip a
+        // person's reported posture on its own; a track needs 3 consistent
+        // observations before its confirmed label changes. Falls back to the
+        // raw single-frame label for a brand-new track (no history yet) so a
+        // person who just entered frame is never reported posture-less.
+        const stabilized = stabilizePostureDetections(postureStabilizerRef.current, deduped, monotonicNow());
+        postureStabilizerRef.current = stabilized.state;
+        cachedPostureRef.current = stabilized.people;
         postureScanned = true;
       }
 

@@ -5,6 +5,36 @@ the earlier (separate, completed) knife-model *training* run, see
 `HANDOFF_TRAINING.md` — that milestone is finished and this file does not
 duplicate it.
 
+## ⚠ RETRACTION 2026-09-11 — the knife benchmark was leaked, not benchmarked
+
+Everything below this block that calls knife **BENCHMARKED** (precision 1.000,
+recall 0.914, F1 0.955) is **withdrawn**. Those images were in the model's own
+training set.
+
+- `public/models/knife/model.onnx` ≡ `runs/detect/training/runs/knife-v1/weights/best.onnx`
+  by SHA-256 — the model fitted on `datasets/yolo-knife/`.
+- `datasets/yolo-knife/` was built partly from the same 114-image Simuletic
+  sample used as the golden set. 99/114 images are byte-identical.
+- Scored samples that were in training: **final_test 35/39**, validation 32/37,
+  development 32/38. Four genuinely unseen images in the locked split.
+
+The split-integrity check (`validate_dataset`) only ever compared the golden set
+*to itself*. Filenames differ (`Knife_scenario_1.png` → `cctv-<hash>.png`), so
+only content hashing exposes it.
+
+Fixed: `training/evaluate_golden_cctv.py` now hashes each scored sample against
+`datasets/yolo-knife/images` by default and returns status `LEAKED` (exit 2)
+rather than `BENCHMARKED`. `tests/test_training_leakage.py` covers it. All three
+`reports/knife-synthetic-*-evaluation.json` were regenerated and now carry
+`status: LEAKED` plus a `training_leakage` block naming every compromised
+sample.
+
+**Knife is a DATA_GAP.** It joins posture and phone. The cheapest way out does
+not need new footage: Open Images has unused `Knife`/`Kitchen knife`
+annotations that are absent from `datasets/yolo-knife/`.
+
+Do not re-mark knife BENCHMARKED on any set that fails the leakage check.
+
 ## STATUS: BLOCKED — waiting on real CCTV video from user
 
 Last updated: 2026-09-04 (Hermes, hermes-main, this session — second pass)

@@ -1,5 +1,5 @@
 {
-  "status": "BENCHMARKED",
+  "status": "LEAKED",
   "split": "validation",
   "sample_count": 37,
   "behaviors": {
@@ -52,5 +52,212 @@
         }
       }
     }
-  }
+  },
+  "training_leakage": {
+    "corpus_roots": [
+      "datasets\\yolo-knife\\images"
+    ],
+    "corpus_size": 668,
+    "checked": 37,
+    "overlap_count": 32,
+    "overlap_by_split": {
+      "validation": 32
+    },
+    "unreadable_sample_ids": [],
+    "overlap": [
+      {
+        "sample_id": "knife-synth-Knife_scenario_100-ae9a1a8e6cd87782",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_100.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-ae3edf24da148992.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_101-b59fcf8c6bf1515d",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_101.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-c06b9c1609b6dde1.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_106-666b29214011b76c",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_106.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-0c930a3b2fd55c3a.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_107-4204e139989a01d9",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_107.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-dd53fcb9d4e75d75.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_109-9971dd57e2bf29e3",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_109.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-78acbc02ef60ca28.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_111-dc9b55327e383dc6",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_111.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-60899ab423ee2b31.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_15-8e28a9df91dc4bfd",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_15.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-3558bffea1215490.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_16-7cb747694948e00e",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_16.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-ec91e56e11daede2.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_17-a333f49ee98405af",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_17.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-eb73f79aef257e79.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_19-8abb1579dbb237cf",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_19.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-0b5a0a9e53d21daa.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_22-85a3eb63269da623",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_22.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-b2244300f6f22f29.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_24-e5ddb022c1855ed7",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_24.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-e297b5cf16b0bdf0.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_32-f1e7903af3e4df66",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_32.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-682b12fbcb11193e.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_34-747e2709b838fc20",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_34.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-757e24230e975d93.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_47-4f225ded90fda076",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_47.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-333b8d2b000634c1.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_52-0a0c79868330300a",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_52.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-6b731b0647fd1b53.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_56-e4e0ee150b444241",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_56.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-9c8623715e7c23fc.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_58-94399f62f393031e",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_58.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-d14e9234c7923e50.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_59-3a6833c184127739",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_59.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-5c5cc28073994519.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_63-b04cfc59215173f8",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_63.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-9b267d669ee99939.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_64-df1621408ea81b50",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_64.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-60be693cb2aaae5c.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_68-9985de9c698b5816",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_68.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-5babae97e77d63b5.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_74-c398df0cddfaa5b3",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_74.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-8195916cc209421e.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_75-2dd1e5b6672a6f0a",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_75.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-f90b5caa8c4b947c.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_77-d8705481f7599596",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_77.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-3871adee5de00820.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_84-78f9876105b772e9",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_84.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-3afbe8204a18de51.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_85-3bef68b67b9e578c",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_85.png",
+        "training_file": "datasets\\yolo-knife\\images\\val\\cctv-142d0a7fb67ad274.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_9-67c43c2f226e6a97",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_9.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-aa0279d48153be99.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_92-64e9b6a0a98fd0ee",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_92.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-478399a36c4f23d7.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_95-14906658be9ecff7",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_95.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-d2617bd625f5d4b0.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_97-e0df982063ecd376",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_97.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-f19b4c1978aef285.png"
+      },
+      {
+        "sample_id": "knife-synth-Knife_scenario_99-b4c61b93b62b66eb",
+        "split": "validation",
+        "media_path": "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\external\\cctv-knife\\Knife_Dataset\\images\\Knife_scenario_99.png",
+        "training_file": "datasets\\yolo-knife\\images\\train\\cctv-e3d6d832d28c67b7.png"
+      }
+    ]
+  },
+  "reason": "32 of 37 scored samples are byte-identical to images in the training corpus; the metrics below measure recall of memorised data, not generalisation"
 }

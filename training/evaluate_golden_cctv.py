@@ -11,6 +11,7 @@ test accepts one locked threshold to prevent tuning against test.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from collections import defaultdict
@@ -22,6 +23,13 @@ SPLITS = {"development", "validation", "final_test"}
 BREAKDOWN_FIELDS = ("distance", "occlusion", "lighting")
 POSTURE_LABELS = {"standing", "sitting"}
 PHONE_LABELS = {"using_phone", "not_using_phone"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+
+# Checked automatically when present, because the failure this guards against
+# is silent: a model scored on its own training images reports near-perfect
+# precision and nothing in the output looks wrong. Requiring a flag would mean
+# forgetting the flag produces a confident, invalid number.
+DEFAULT_TRAINING_CORPORA = (Path("datasets/yolo-knife/images"),)
 
 
 def _finite_number(value: object) -> bool:
@@ -122,6 +130,74 @@ def validate_dataset(records: Iterable[dict]) -> None:
         for group, splits in groups.items():
             if len(splits) > 1:
                 raise ValueError(f"{field} {group!r} appears in multiple splits: {sorted(splits)}")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def hash_corpus(roots: Iterable[Path]) -> dict[str, Path]:
+    """Content hash of every image under the given roots.
+
+    Hashing rather than comparing paths is deliberate: dataset preparation
+    renames files (Knife_scenario_1.png became cctv-<hash>.png), so a path
+    comparison finds no overlap on data that is byte-for-byte identical.
+    """
+    corpus: dict[str, Path] = {}
+    for root in roots:
+        if not root.exists():
+            continue
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES:
+                corpus.setdefault(_sha256(path), path)
+    return corpus
+
+
+def find_training_overlap(records: Iterable[dict], roots: Iterable[Path]) -> dict:
+    """Evaluation samples whose pixels also appear in the model's training set.
+
+    validate_dataset already stops one video_id spanning two splits, but that
+    only keeps the golden set honest against itself. It says nothing about
+    whether the model was fitted on these exact frames, which is the leak that
+    actually inflates the score.
+    """
+    roots = list(roots)
+    records = list(records)
+    corpus = hash_corpus(roots)
+    overlap: list[dict] = []
+    unreadable: list[str] = []
+    for record in records:
+        media = Path(record.get("media_path", ""))
+        if not media.is_file():
+            # Reported rather than ignored: a manifest pointing at files that
+            # are gone cannot be cleared of leakage, and silently passing it
+            # would defeat the check.
+            unreadable.append(record["sample_id"])
+            continue
+        match = corpus.get(_sha256(media))
+        if match is not None:
+            overlap.append({
+                "sample_id": record["sample_id"],
+                "split": record["split"],
+                "media_path": str(media),
+                "training_file": str(match),
+            })
+    by_split: dict[str, int] = defaultdict(int)
+    for item in overlap:
+        by_split[item["split"]] += 1
+    return {
+        "corpus_roots": [str(root) for root in roots],
+        "corpus_size": len(corpus),
+        "checked": len(records),
+        "overlap_count": len(overlap),
+        "overlap_by_split": dict(sorted(by_split.items())),
+        "unreadable_sample_ids": unreadable,
+        "overlap": overlap,
+    }
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -379,17 +455,48 @@ def main() -> int:
     parser.add_argument("--iou", type=float, default=0.5)
     parser.add_argument("--report", type=Path, default=Path("reports/golden-cctv-evaluation.json"))
     parser.add_argument("--errors", type=Path, default=Path("reports/golden-cctv-errors.jsonl"))
+    parser.add_argument(
+        "--training-corpus",
+        type=Path,
+        action="append",
+        default=None,
+        help="image roots the scored model was trained on; defaults to %s" % ", ".join(str(p) for p in DEFAULT_TRAINING_CORPORA),
+    )
+    parser.add_argument(
+        "--allow-training-overlap",
+        action="store_true",
+        help="score anyway when evaluation images appear in the training corpus. The result is not a generalisation measure; use only to inspect a known-contaminated set.",
+    )
     args = parser.parse_args()
     records = load_jsonl(args.manifest)
     thresholds = [float(value) for value in args.thresholds.split(",")]
     result = evaluate_golden(records, args.split, thresholds, args.iou)
+
+    corpora = args.training_corpus if args.training_corpus is not None else list(DEFAULT_TRAINING_CORPORA)
+    leakage = find_training_overlap([r for r in records if r["split"] == args.split], corpora)
+    result["training_leakage"] = leakage
+    if leakage["overlap_count"] and not args.allow_training_overlap:
+        # Downgrade rather than crash. The report is the durable evidence, and
+        # a contaminated run is worth keeping on disk so the next person can
+        # see exactly which samples were compromised.
+        result["status"] = "LEAKED"
+        result["reason"] = (
+            f"{leakage['overlap_count']} of {leakage['checked']} scored samples are byte-identical to images in "
+            f"the training corpus; the metrics below measure recall of memorised data, not generalisation"
+        )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     mined = mine_errors([record for record in records if record["split"] == args.split], thresholds[0], args.iou)
     with args.errors.open("w", encoding="utf-8") as output:
         for item in mined:
             output.write(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n")
-    print(json.dumps({"status": result["status"], "report": str(args.report), "errors": str(args.errors), "error_count": len(mined)}))
+    print(json.dumps({
+        "status": result["status"],
+        "report": str(args.report),
+        "errors": str(args.errors),
+        "error_count": len(mined),
+        "training_overlap": leakage["overlap_count"],
+    }))
     return 0 if result["status"] == "BENCHMARKED" else 2
 
 

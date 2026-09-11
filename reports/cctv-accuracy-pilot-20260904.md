@@ -63,7 +63,36 @@ letterboxed/scaled).
 
 ## Results
 
-### Knife detector — BENCHMARKED (real, independently-labeled data)
+### Knife detector — ~~BENCHMARKED~~ → **LEAKED / DATA_GAP** (retracted 2026-09-11)
+
+> **Retraction.** The numbers in this section are invalid and must not be
+> quoted. They were measured on images the scored model had been trained on.
+>
+> - `public/models/knife/model.onnx` is byte-identical (SHA-256
+>   `547df468…b70c6`) to `runs/detect/training/runs/knife-v1/weights/best.onnx`,
+>   the model fitted on `datasets/yolo-knife/`.
+> - `datasets/yolo-knife/` was built partly *from* this same 114-image
+>   Simuletic sample (`HANDOFF_TRAINING.md`, "Dataset sources"). 99 of the 114
+>   evaluation images are byte-identical to training images.
+> - Per split, scored samples that were in training: **final_test 35/39 (90%)**,
+>   validation 32/37 (86%), development 32/38 (84%). Only **4** of the 39
+>   locked-test images were genuinely unseen.
+>
+> Why the original protocol missed it: `validate_dataset()` enforced that a
+> `video_id`/`session_id`/`near_duplicate_group` cannot span two splits — which
+> keeps the golden set honest *against itself* — but nothing compared the golden
+> set against the model's own training corpus. Filename comparison would not
+> have caught it either: dataset preparation renamed `Knife_scenario_1.png` to
+> `cctv-<hash>.png`, so only content hashing reveals the overlap.
+>
+> Now enforced: `training/evaluate_golden_cctv.py` hashes every scored sample
+> against `datasets/yolo-knife/images` by default and marks the run `LEAKED`
+> instead of `BENCHMARKED`. Re-running all three splits reproduces the counts
+> above (35/32/32). Covered by `tests/test_training_leakage.py`.
+>
+> Knife accuracy is a **DATA_GAP** until scored on images absent from
+> `datasets/yolo-knife/`. Open Images holds unused `Knife`/`Kitchen knife`
+> annotations and is the nearest clean source; it needs no new footage.
 
 Source: Simuletic synthetic CCTV-style dataset, 114 images. Ground truth
 from the dataset's own official YOLO annotations (not model-generated).
@@ -73,11 +102,17 @@ threshold 0.45, IoU match 0.5 (same protocol as
 `training/evaluate_golden_cctv.py`, which is already covered by
 `tests/test_golden_cctv_evaluator.py`).
 
-| split | n | TP | FP | FN | Precision | Recall | F1 |
-|---|---|---|---|---|---|---|---|
-| development | 38 | 28 | 2 | 4 | 0.933 | 0.875 | 0.903 |
-| validation | 37 | (see `reports/knife-synthetic-val-evaluation.json`) | | | | | |
-| **final_test (locked, untouched)** | 39 | 32 | 0 | 3 | **1.000** | **0.914** | **0.955** |
+Retained below only as the record of what was originally reported. Every row
+is contaminated; the "in training" column is what invalidates it.
+
+| split | n | in training | TP | FP | FN | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|---|
+| development | 38 | 32 (84%) | 28 | 2 | 4 | ~~0.933~~ | ~~0.875~~ | ~~0.903~~ |
+| validation | 37 | 32 (86%) | (see `reports/knife-synthetic-val-evaluation.json`) | | | | | |
+| ~~**final_test (locked, untouched)**~~ | 39 | **35 (90%)** | 32 | 0 | 3 | ~~1.000~~ | ~~0.914~~ | ~~0.955~~ |
+
+"final_test (locked, untouched)" was untouched by *threshold tuning*, which is
+what the locking protocol guarantees. It was not untouched by *training*.
 
 Error mining (`reports/knife-synthetic-*-errors.jsonl`): all 6 dev + 3
 final_test errors are `hard_positive` (missed detections / false negatives).

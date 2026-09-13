@@ -1,39 +1,39 @@
 #!/usr/bin/env python
-"""Offline replica of the production COCO-based posture/phone inference path.
+"""Offline detector for the production COCO posture/phone path.
 
-This is an EVALUATION-ONLY adapter. It exists because production posture/phone
-detection runs entirely client-side in the browser (onnxruntime-web + Canvas
-letterboxing in app/vision.ts) with no server-side or CLI entry point. It does
-NOT change production behavior, code, or model files; it replicates the exact
-preprocessing/postprocessing math already implemented in app/vision.ts:
+SCOPE, stated up front because it was previously overstated: this adapter
+reproduces production *preprocessing, decoding and NMS* only. It does not
+reproduce tracking, posture stabilisation, phone/knife association or any
+temporal confirmation — those live in TypeScript (lib/ai/*.ts) and are exercised
+by the replay harness in lib/replay/, which runs the real implementation rather
+than a second copy of it. Numbers from this adapter are detector metrics. They
+are not production behaviour metrics, and `prediction_status` on every record it
+emits says which is which.
 
-  - letterbox to a square `inputSize` (640 for posture and phone), padded
-    with mid-gray (matches `context.fillStyle = '#727272'` in runModel())
-  - NCHW float32, channel values / 255 (matches app/vision.ts runModel())
+What it does mirror, and is tested against a fixture generated from
+app/vision.ts (tests/fixtures/coco-decode-parity.json,
+tests/test_decode_parity.py):
+
+  - letterbox to a square `inputSize` (640), padded with 0x72 mid-grey
+    (matches `context.fillStyle = '#727272'` in runModel())
+  - NCHW float32, channel values / 255
   - output0 shape [1, 84, 8400]: box (cx,cy,w,h) + 80 COCO class scores
-  - per-point argmax restricted to an allowed class subset, thresholded,
-    scaled back to source-image pixel coordinates, then greedy IoU NMS
-    (mirrors nonMaxSuppression() in app/vision.ts)
+  - per-point argmax restricted to an allowed class subset, thresholded, scaled
+    back to source pixels, clamped to the frame, zero-area boxes dropped
+  - class-wise greedy NMS at IoU 0.45, candidates pre-sliced to the top 240 and
+    output capped at 40 — all three of which the earlier version got wrong. Its
+    NMS was class-agnostic, so a phone inside a person box was suppressed by the
+    person; and it had no cap, so a noisy frame could emit hundreds of boxes the
+    browser would never have produced.
 
-Posture: COCO class 0 (person) at threshold 0.30, same as manifest.posture
-override in loadManifest(). This yields PERSON boxes only — the coarse
-standing/sitting heuristic from inferCoarsePosture() (box height/width ratio)
-is applied afterward, exactly mirroring production, since the shared COCO
-model has no separate posture classes.
+Posture: COCO class 0 (person) at threshold 0.30, matching the manifest.posture
+override in loadManifest(). The coarse standing/sitting heuristic is applied
+afterwards, including the frame-relative minimum-width rule that reports
+`unknown` for a box too narrow to carry posture evidence — production added that
+to stop distant and desk-occluded people defaulting to "sitting", and an adapter
+without it measures a rule production does not use.
 
-Phone: COCO class 0 (person) + class 67 (cell phone) at threshold 0.22, same
-as manifest.phone override. classifyPhoneUse()-equivalent association logic
-is intentionally NOT reimplemented here (that requires per-frame Detection
-associations identical to app/vision.ts's associatePhonesToPeople(), which is
-non-trivial to port faithfully) — this adapter emits raw person/phone boxes
-and confidence only. If a stricter phone-use decision is required, run
-capture_predictions.py error mining against the boxes and mark such samples
-with error_tags: ["needs_association_review"] rather than guessing.
-
-Any accuracy numbers derived from this adapter are for the underlying COCO
-detector's box-and-class output only; they do NOT re-derive the temporal
-per-track stabilizer (lib/ai/posture-stabilizer.ts) or the phone-hold-timer
-(lib/ai/phone-hold-tracker.ts), which only exist in the TS runtime.
+Phone: COCO class 0 + class 67 at threshold 0.22, matching manifest.phone.
 """
 from __future__ import annotations
 
@@ -50,7 +50,15 @@ COCO_CELL_PHONE = 67
 POSTURE_THRESHOLD = 0.30
 PHONE_THRESHOLD = 0.22
 INPUT_SIZE = 640
-STANDING_RATIO = 2.3  # matches inferCoarsePosture() default in app/vision.ts
+# matches inferCoarsePosture() defaults in app/vision.ts
+STANDING_RATIO = 2.3
+POSTURE_MIN_WIDTH_RATIO = 0.06
+# matches nonMaxSuppression() in app/vision.ts
+NMS_IOU = 0.45
+NMS_MAX_DETECTIONS = 40
+NMS_CANDIDATE_LIMIT = 240
+# matches deduplicatePeople() in app/vision.ts
+PEOPLE_DEDUP_IOU = 0.55
 
 
 def _letterbox(frame: np.ndarray, size: int = INPUT_SIZE):
@@ -58,8 +66,7 @@ def _letterbox(frame: np.ndarray, size: int = INPUT_SIZE):
     scale = min(size / w, size / h)
     draw_w, draw_h = round(w * scale), round(h * scale)
     pad_x, pad_y = (size - draw_w) // 2, (size - draw_h) // 2
-    canvas = np.full((size, size, 3), 114, dtype=np.uint8)  # mid-gray ~ #727272 close enough
-    canvas[:] = 0x72
+    canvas = np.full((size, size, 3), 0x72, dtype=np.uint8)
     resized = cv2.resize(frame, (draw_w, draw_h), interpolation=cv2.INTER_LINEAR)
     canvas[pad_y:pad_y + draw_h, pad_x:pad_x + draw_w] = resized
     return canvas, scale, pad_x, pad_y
@@ -75,13 +82,105 @@ def _iou(a, b) -> float:
     return inter / union if union else 0.0
 
 
-def _nms(boxes: list[dict], threshold: float = 0.45) -> list[dict]:
+def non_max_suppression(
+    boxes: list[dict],
+    threshold: float = NMS_IOU,
+    max_detections: int = NMS_MAX_DETECTIONS,
+) -> list[dict]:
+    """Class-wise greedy NMS, matching nonMaxSuppression() in app/vision.ts.
+
+    Suppressing across classes (what this used to do) removes a phone held
+    against a torso, because the person box overlaps it and scores higher.
+    """
     kept: list[dict] = []
-    for candidate in sorted(boxes, key=lambda item: item["score"], reverse=True):
+    ordered = sorted(boxes, key=lambda item: item["score"], reverse=True)[:NMS_CANDIDATE_LIMIT]
+    for candidate in ordered:
+        if len(kept) >= max_detections:
+            break
+        if any(
+            item["classId"] == candidate["classId"] and _iou(item["bbox"], candidate["bbox"]) > threshold
+            for item in kept
+        ):
+            continue
+        kept.append(candidate)
+    return kept
+
+
+def decode_detections(
+    data: np.ndarray,
+    allowed_classes: set[int],
+    threshold: float,
+    scale: float,
+    pad_x: float,
+    pad_y: float,
+    source_width: int,
+    source_height: int,
+) -> list[dict]:
+    """Decode one model output into source-pixel boxes.
+
+    Separated from the session run for the same reason app/vision.ts separates
+    `runSession` from `decodeDetections`: the shared COCO model is executed once
+    and decoded once per branch, each with its own allowlist and threshold. A
+    single decode over the union of the allowlists is not equivalent, because the
+    per-point argmax would let "person" mask a phone candidate at the same point.
+    """
+    num_points = data.shape[1]
+    boxes: list[dict] = []
+    for point in range(num_points):
+        class_scores = data[4:, point]
+        best_class = -1
+        best_score = 0.0
+        for cls in sorted(allowed_classes):
+            score = float(class_scores[cls])
+            if score > best_score:
+                best_score = score
+                best_class = cls
+        if best_class < 0 or best_score < threshold:
+            continue
+        cx, cy, bw, bh = (float(data[index, point]) for index in range(4))
+        x1 = max(0.0, (cx - bw / 2 - pad_x) / scale)
+        y1 = max(0.0, (cy - bh / 2 - pad_y) / scale)
+        x2 = min(float(source_width), (cx + bw / 2 - pad_x) / scale)
+        y2 = min(float(source_height), (cy + bh / 2 - pad_y) / scale)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        boxes.append({"bbox": [x1, y1, x2, y2], "score": best_score, "classId": best_class})
+    return non_max_suppression(boxes)
+
+
+def deduplicate_people(detections: list[dict], threshold: float = PEOPLE_DEDUP_IOU) -> list[dict]:
+    """Class-agnostic dedup of person boxes, matching deduplicatePeople()."""
+    kept: list[dict] = []
+    for candidate in sorted(detections, key=lambda item: item["score"], reverse=True):
         if any(_iou(item["bbox"], candidate["bbox"]) > threshold for item in kept):
             continue
         kept.append(candidate)
     return kept
+
+
+def infer_coarse_posture(
+    person_boxes: list[dict],
+    frame_width: int | None = None,
+    standing_ratio: float = STANDING_RATIO,
+) -> list[dict]:
+    """Port of inferCoarsePosture() from app/vision.ts, including `unknown`.
+
+    `frame_width` is required to reach parity: without it the frame-relative
+    minimum-width rule cannot run, and every narrow box gets a standing/sitting
+    label that production would have refused to give.
+    """
+    out = []
+    for item in person_boxes:
+        x1, _y1, x2, y2 = item["bbox"][0], item["bbox"][1], item["bbox"][2], item["bbox"][3]
+        width = max(1.0, x2 - x1)
+        height = max(1.0, y2 - item["bbox"][1])
+        if frame_width and width / frame_width < POSTURE_MIN_WIDTH_RATIO:
+            out.append({**item, "label": "unknown", "posture": "unknown"})
+            continue
+        standing = height / width >= standing_ratio
+        label = "standing" if standing else "sitting"
+        out.append({**item, "label": label, "posture": label})
+    return out
 
 
 class OfflineCocoAdapter:
@@ -90,49 +189,19 @@ class OfflineCocoAdapter:
         self.input_name = self.session.get_inputs()[0].name
         self.output_name = self.session.get_outputs()[0].name
 
-    def run(self, frame: np.ndarray, allowed_classes: set[int], threshold: float) -> list[dict]:
+    def run_session(self, frame: np.ndarray):
+        """One inference. Returns the raw output plus the letterbox geometry, so a
+        frame shared by the posture and phone branches is executed once."""
         h, w = frame.shape[:2]
         canvas, scale, pad_x, pad_y = _letterbox(frame, INPUT_SIZE)
         rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
         chw = np.transpose(rgb, (2, 0, 1))[None, ...]
         result = self.session.run([self.output_name], {self.input_name: chw})[0]
-        # result: [1, 84, 8400]
-        data = result[0]  # [84, 8400]
-        num_points = data.shape[1]
-        boxes = []
-        for point in range(num_points):
-            class_scores = data[4:, point]
-            best_class = -1
-            best_score = 0.0
-            for cls in allowed_classes:
-                score = float(class_scores[cls])
-                if score > best_score:
-                    best_score = score
-                    best_class = cls
-            if best_class < 0 or best_score < threshold:
-                continue
-            cx, cy, bw, bh = data[0, point], data[1, point], data[2, point], data[3, point]
-            x1 = max(0.0, (cx - bw / 2 - pad_x) / scale)
-            y1 = max(0.0, (cy - bh / 2 - pad_y) / scale)
-            x2 = min(float(w), (cx + bw / 2 - pad_x) / scale)
-            y2 = min(float(h), (cy + bh / 2 - pad_y) / scale)
-            if x2 <= x1 or y2 <= y1:
-                continue
-            boxes.append({"bbox": [round(x1, 2), round(y1, 2), round(x2, 2), round(y2, 2)],
-                          "score": best_score, "classId": best_class})
-        return _nms(boxes)
+        return result[0], scale, pad_x, pad_y, w, h
 
-
-def infer_coarse_posture(person_boxes: list[dict]) -> list[dict]:
-    """Direct port of inferCoarsePosture() from app/vision.ts."""
-    out = []
-    for item in person_boxes:
-        x1, y1, x2, y2 = item["bbox"]
-        width = max(1.0, x2 - x1)
-        height = max(1.0, y2 - y1)
-        standing = height / width >= STANDING_RATIO
-        out.append({**item, "label": "standing" if standing else "sitting"})
-    return out
+    def run(self, frame: np.ndarray, allowed_classes: set[int], threshold: float) -> list[dict]:
+        data, scale, pad_x, pad_y, w, h = self.run_session(frame)
+        return decode_detections(data, allowed_classes, threshold, scale, pad_x, pad_y, w, h)
 
 
 def _read_frame(media_path: Path, timestamp_ms: float):
@@ -147,52 +216,126 @@ def _read_frame(media_path: Path, timestamp_ms: float):
     return frame if ok else None
 
 
+def _round_box(box: list[float]) -> list[float]:
+    return [round(value, 2) for value in box]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--coco-model", type=Path, default=Path("public/models/coco/model.onnx"))
+    parser.add_argument(
+        "--detections-out",
+        type=Path,
+        default=None,
+        help="also write raw per-frame detections for the TS replay harness "
+             "(lib/replay), which runs the real tracking/association/decision code",
+    )
     args = parser.parse_args()
 
     records = [json.loads(line) for line in args.manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
     adapter = OfflineCocoAdapter(args.coco_model)
+    detections_out: list[dict] = []
 
     for record in records:
         if record.get("review", {}).get("status") != "approved":
+            record["prediction_status"] = "skipped"
+            record["prediction_status_reason"] = "review not approved"
             continue
         media_path = Path(record["media_path"])
         if not media_path.exists():
+            record["prediction_status"] = "not_run"
+            record["prediction_status_reason"] = "media file not found"
+            record["prediction"] = []
             print(f"Warning: media not found for {record['sample_id']}")
             continue
         frame = _read_frame(media_path, record.get("timestamp_ms", 0))
         if frame is None:
+            record["prediction_status"] = "failed"
+            record["prediction_status_reason"] = "frame could not be decoded"
+            record["prediction"] = []
             print(f"Warning: cannot decode frame for {record['sample_id']}")
             continue
 
+        data, scale, pad_x, pad_y, width, height = adapter.run_session(frame)
+        persons = decode_detections(data, {COCO_PERSON}, POSTURE_THRESHOLD, scale, pad_x, pad_y, width, height)
+        phones = decode_detections(data, {COCO_CELL_PHONE}, PHONE_THRESHOLD, scale, pad_x, pad_y, width, height)
+        postured = infer_coarse_posture(deduplicate_people(persons), frame_width=width)
+
+        if args.detections_out is not None:
+            detections_out.append({
+                "sample_id": record["sample_id"],
+                "video_id": record.get("video_id"),
+                "session_id": record.get("session_id"),
+                "camera_id": record.get("camera", {}).get("camera_id"),
+                "timestamp_ms": record.get("timestamp_ms", 0),
+                "frame_width": width,
+                "frame_height": height,
+                "people": [
+                    {"bbox": _round_box(item["bbox"]), "score": item["score"], "posture": item["posture"]}
+                    for item in postured
+                ],
+                "phones": [
+                    {"bbox": _round_box(item["bbox"]), "score": item["score"]} for item in phones
+                ],
+                "knives": [],
+            })
+
         if record["behavior"] == "posture":
-            persons = adapter.run(frame, {COCO_PERSON}, POSTURE_THRESHOLD)
-            postured = infer_coarse_posture(persons)
+            # Single-frame posture only. The per-track majority vote in
+            # lib/ai/posture-stabilizer.ts is not reproduced here, and `track_id`
+            # is deliberately absent rather than invented: the evaluator requires
+            # an identity it can trust across frames, and a per-frame index is not
+            # one. Run the replay harness for track-level posture metrics.
             record["prediction"] = [
-                {"label": item["label"], "bbox": item["bbox"], "confidence": item["score"]}
-                for item in postured
+                {
+                    "label": item["posture"],
+                    "bbox": _round_box(item["bbox"]),
+                    "confidence": item["score"],
+                    "person_id": f"{record['sample_id']}#p{index}",
+                }
+                for index, item in enumerate(postured)
+                if item["posture"] in {"standing", "sitting"}
             ]
+            unknown = sum(1 for item in postured if item["posture"] == "unknown")
+            record["prediction_status"] = "ran"
+            record["prediction_scope"] = "detector_single_frame"
+            if unknown:
+                record.setdefault("error_tags", []).append("posture_unknown_present")
         elif record["behavior"] == "phone_use":
-            boxes = adapter.run(frame, {COCO_PERSON, COCO_CELL_PHONE}, PHONE_THRESHOLD)
-            # Raw boxes only; association to a specific person is NOT reproduced
-            # here (see module docstring). Mark for manual review instead of
-            # guessing which person a phone belongs to.
-            has_person = any(b["classId"] == COCO_PERSON for b in boxes)
-            has_phone = any(b["classId"] == COCO_CELL_PHONE for b in boxes)
-            record.setdefault("error_tags", [])
-            if has_person and has_phone:
-                record["error_tags"].append("needs_association_review")
-            record["prediction"] = []  # cannot safely emit using_phone/not_using_phone without association
+            # Association and the sitting-with-phone timer are production logic
+            # that only exists in TS. Emitting [] with status "ran" would have the
+            # evaluator score every frame as a correct "not using phone", which is
+            # how a broken pipeline raises precision.
+            record["prediction"] = []
+            record["prediction_status"] = "skipped"
+            record["prediction_status_reason"] = (
+                "phone-use requires track association and temporal confirmation, which this "
+                "detector-only adapter does not reproduce; use the replay harness in lib/replay"
+            )
+            if persons and phones:
+                record.setdefault("error_tags", []).append("needs_association_review")
+        else:
+            record["prediction_status"] = "skipped"
+            record["prediction_status_reason"] = f"behavior {record['behavior']!r} not produced by this adapter"
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", encoding="utf-8") as f:
+    with args.out.open("w", encoding="utf-8") as handle:
         for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-    print(json.dumps({"status": "DONE", "records": len(records), "output": str(args.out)}))
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    if args.detections_out is not None:
+        args.detections_out.parent.mkdir(parents=True, exist_ok=True)
+        with args.detections_out.open("w", encoding="utf-8") as handle:
+            for item in detections_out:
+                handle.write(json.dumps(item, ensure_ascii=False) + "\n")
+    print(json.dumps({
+        "status": "DONE",
+        "scope": "detector_only",
+        "records": len(records),
+        "output": str(args.out),
+        "detections": str(args.detections_out) if args.detections_out else None,
+    }))
     return 0
 
 

@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type * as Ort from 'onnxruntime-web';
 import {
-  associateKnivesToPeople,
-  associatePhonesToPeople,
   confirmSpatialDetections,
   createModelSession,
   decodeDetections,
@@ -18,7 +16,6 @@ import {
   loadManifest,
   loadOrt,
   MODEL_ASSET_VERSION,
-  objectEvidenceKey,
   postureOf,
   runModel,
   runSession,
@@ -33,14 +30,15 @@ import {
   postureAgreement,
   stabilizePostureDetections,
 } from '../lib/ai/posture-stabilizer.ts';
+// Shared with the replay harness so a benchmark cannot grade evidence
+// differently from the live loop.
+import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
   createDecisionState,
   DEFAULT_DECISION_OPTIONS,
   evaluateFrame,
   type BehaviorEvent,
   type FrameObservation,
-  type KnifeObservation,
-  type PhoneObservation,
 } from '../lib/ai/decision-engine.ts';
 import {
   browserDeliveryEnvironment,
@@ -1452,14 +1450,7 @@ export default function Home() {
       const decideStarted = monotonicNow();
       const evaluated = evaluateFrame(decisionRef.current, buildObservation(sample, {
         quality: { compromised: false, reason: 'ok' },
-        people: people.map((person) => ({
-          trackId: person.trackId ?? -1,
-          detectionScore: person.score,
-          posture: postureOf(person),
-          postureAgreement: person.trackId === undefined
-            ? 0
-            : postureAgreement(postureStabilizerRef.current, person.trackId).agreement,
-        })).filter((person) => person.trackId >= 0),
+        people: describePeople(people, postureStabilizerRef.current),
         phones: describePhones(phones, people),
         knives: describeKnives(freshKnives, people),
         intrusionTrackIds,
@@ -1534,39 +1525,6 @@ export default function Home() {
         ? renderFrameImage(frameCanvas, [], Math.max(width, 1), 0.92)
         : undefined,
     };
-  }
-
-  /** Grade each phone against the people in frame. `held_candidate` is the
-   * strongest claim bbox geometry supports and is named as a candidate for that
-   * reason — there is no pose model to confirm a hand is on it. */
-  function describePhones(phones: readonly Detection[], people: readonly Detection[]): PhoneObservation[] {
-    const owners = associatePhonesToPeople([...phones], [...people]);
-    const ownerByPhone = new Map(owners.map((owner) => [owner.phone, owner]));
-    return phones.map((phone) => {
-      const owner = ownerByPhone.get(phone);
-      const trackId = owner?.person.trackId;
-      return {
-        score: phone.score,
-        association: owner ? (trackId === undefined ? 'near_person' : 'held_candidate') : 'visible_only',
-        ownerTrackId: trackId ?? null,
-      };
-    });
-  }
-
-  function describeKnives(knives: readonly Detection[], people: readonly Detection[]): KnifeObservation[] {
-    return associateKnivesToPeople([...knives], [...people]).map((item) => {
-      const trackId = item.person?.trackId;
-      return {
-        score: item.object.score,
-        association: item.association === 'held_candidate' && trackId !== undefined
-          ? 'held_candidate'
-          : item.person
-            ? 'near_person'
-            : 'visible_only',
-        ownerTrackId: trackId ?? null,
-        evidenceKey: item.evidenceKey || objectEvidenceKey(item.object, 'knife'),
-      };
-    });
   }
 
   function describePostureState(people: readonly Detection[]) {

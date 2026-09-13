@@ -1,5 +1,7 @@
 # Security Behavior Production Audit
 
+> **TÀI LIỆU LỊCH SỬ — mô tả trạng thái trước 13/09/2026.** Phần mô tả lỗi vẫn đúng về mặt lịch sử, nhưng phần mô tả code và số liệu có thể không còn khớp với repo hiện tại. Trạng thái đo lường hiện tại: [docs/measurement-status.md](../docs/measurement-status.md).
+
 Audit date: 2026-08-28. Repository: `C:/Users/DP-IT/Downloads/du-an`. HEAD: `7a11620` (verified `git log --oneline -1` at start of this audit). Scope: static code trace + on-disk asset verification. No production code modified (verified again at end: `git status --porcelain` shows only this new report file).
 
 ## Production Entry Point

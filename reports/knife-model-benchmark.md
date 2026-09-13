@@ -1,5 +1,7 @@
 # VisionAI Knife Detector — Test-Set Benchmark (knife-v1, epoch 28 = best.pt)
 
+> **TÀI LIỆU LỊCH SỬ — mô tả trạng thái trước 13/09/2026.** Phần mô tả lỗi vẫn đúng về mặt lịch sử, nhưng phần mô tả code và số liệu có thể không còn khớp với repo hiện tại. Trạng thái đo lường hiện tại: [docs/measurement-status.md](../docs/measurement-status.md).
+
 Generated: 2026-08-28 15:55 Asia/Bangkok. Evaluated by Hermes (continuing Codex's training job) directly against the **untouched 162-image external test split** (`datasets/yolo-knife/images/test`, sourced from Open Images V7's `validation` split — never seen during training or validation-based checkpoint selection). Model: `runs/detect/training/runs/knife-v1/weights/best.pt` (epoch 28 by Ultralytics fitness).
 
 ## Headline metrics (Ultralytics `model.val(split='test')`, official COCO-style mAP)

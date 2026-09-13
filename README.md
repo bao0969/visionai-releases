@@ -1,6 +1,35 @@
 # VisionAI
 
-Ứng dụng nhận diện hành vi thời gian thực trong trình duyệt, gồm phát hiện tư thế, điện thoại và dấu hiệu nguy hiểm.
+Ứng dụng nhận diện hành vi thời gian thực trong trình duyệt, gồm phát hiện người,
+điện thoại và dao.
+
+## Model và hành vi thực sự khả dụng
+
+Đây là trạng thái hiện tại, đọc từ `public/models/manifest.json` và các tệp thật
+trong `public/models/`. `lib/ai/model-registry.ts` quyết định model nào được tải
+dựa trên manifest, nên một model không có trong bản build sẽ **không** bị gọi tải
+rồi báo "chưa tải được" — hai trạng thái đó được phân biệt rõ.
+
+| Model | Tệp | Trạng thái | Dùng cho |
+| --- | --- | --- | --- |
+| `phone`, `posture` | `public/models/coco/model.onnx` | Có, đã khai báo SHA-256 | Người (COCO class 0) và điện thoại (class 67). Một lần `session.run`, decode riêng từng nhánh với ngưỡng/allowlist riêng. |
+| `knife` | `public/models/knife/model.onnx` | Có, đã khai báo SHA-256 | Dao. Chỉ benchmark trên ảnh stock, **chưa đo trên camera thật**. |
+| `phoneFallback` | không có | Không có trong bản build | Nhánh điện thoại cận cảnh, vì vậy không khả dụng. |
+| `weapon` (9 lớp) | không có | Không có trong bản build | Đấm / tát / bạo lực / cầm vũ khí — fail-closed qua `lib/ai/behavior-capabilities.ts`. |
+
+Hành vi có thể phát ra cảnh báo, và chỉ những hành vi này
+(`BehaviorKind` trong `lib/ai/decision-engine.ts`): `camera_quality`,
+`knife_holder`, `intrusion`, `sitting_phone`, `crowd`.
+
+Tư thế là heuristic tỉ lệ khung bao cộng bỏ phiếu theo track, **không phải** bộ
+phân loại pose. Khung người quá hẹp so với khung hình được báo `unknown` thay vì
+đoán "ngồi". "Người đang cầm" là hình học khung bao (`held_candidate`), không phải
+nhận dạng bàn tay; `visible_only` / `near_person` / `held_candidate` là ba phát
+biểu khác nhau và không được dùng lẫn.
+
+Chưa có số đo độ chính xác nào trên camera thật. Xem
+[docs/measurement-status.md](docs/measurement-status.md) để biết cần dữ liệu gì và
+đo bằng công cụ nào.
 
 ## Chạy dự án
 
@@ -10,6 +39,53 @@ pnpm dev
 ```
 
 Ứng dụng cần các biến môi trường `VISIONAI_PASSWORD_HASH` và `VISIONAI_SESSION_SECRET`. Các tệp model ONNX được đặt trong `public/models/` theo `public/models/manifest.json`.
+
+## Kiểm thử
+
+```bash
+pnpm run test:web
+python -m pytest tests -q
+npx tsc --noEmit
+pnpm run lint
+pnpm run build:vercel
+```
+
+Kiểm thử tiến trình chính của bản desktop cần Electron, xem phần cuối tài liệu
+này. Type-check cho test của `electron/` chạy riêng:
+
+```bash
+cd electron && pnpm run typecheck:tests
+```
+
+## Đo độ chính xác
+
+Hai công cụ, hai phạm vi khác nhau, và cả hai đều từ chối công bố số khi thiếu
+bằng chứng:
+
+```bash
+# Chấm điểm detector trên golden set đã review.
+python training/evaluate_golden_cctv.py \
+  --manifest datasets/golden-cctv/manifest.jsonl \
+  --split final_test \
+  --model public/models/knife/model.onnx \
+  --training-corpus datasets/yolo-knife/images \
+  --report reports/golden-cctv-evaluation.json
+
+# Chấm điểm hành vi: chạy lại clip qua đúng lõi quyết định của production.
+python training/offline_coco_adapter.py \
+  --manifest datasets/golden-cctv/manifest.jsonl \
+  --out reports/manifest-with-predictions.jsonl \
+  --detections-out reports/detections.jsonl
+pnpm run benchmark:replay -- \
+  --detections reports/detections.jsonl \
+  --truth datasets/golden-cctv/events.json \
+  --out reports/replay-benchmark.json
+```
+
+Trạng thái báo cáo là `BENCHMARKED` / `DATA_GAP` / `LEAKED` / `UNVERIFIED`, và chỉ
+`BENCHMARKED` đặt `promotable: true`. Thiếu media, thiếu model để gắn số đo, thiếu
+thư mục corpus huấn luyện để đối chiếu, hoặc không ghi `prediction_status` đều là
+`UNVERIFIED` — "chưa kiểm tra được" khác với "đã kiểm tra và sạch".
 
 ## Bằng chứng sự cố và báo động tức thời
 

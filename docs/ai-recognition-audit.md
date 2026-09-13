@@ -1,5 +1,7 @@
 # VisionAI AI Recognition Audit
 
+> **TÀI LIỆU LỊCH SỬ — mô tả trạng thái trước 13/09/2026.** Phần mô tả lỗi vẫn đúng về mặt lịch sử, nhưng phần mô tả code và số liệu có thể không còn khớp với repo hiện tại. Trạng thái đo lường hiện tại: [docs/measurement-status.md](./measurement-status.md).
+
 Ngày audit: 2026-08-27  
 Repository: `C:/Users/DP-IT/Downloads/du-an`  
 HEAD khi bắt đầu audit: `a38c57e`  

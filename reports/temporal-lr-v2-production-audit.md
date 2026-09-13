@@ -1,5 +1,7 @@
 # temporal_lr_v2 Production Audit
 
+> **TÀI LIỆU LỊCH SỬ — mô tả trạng thái trước 13/09/2026.** Phần mô tả lỗi vẫn đúng về mặt lịch sử, nhưng phần mô tả code và số liệu có thể không còn khớp với repo hiện tại. Trạng thái đo lường hiện tại: [docs/measurement-status.md](../docs/measurement-status.md).
+
 Date: 2026-09-04. Decision: **DO NOT DEPLOY** for production punching.
 The checkpoint and reported benchmark are internally reproducible, but the
 training domain and missing production preprocessing contract make its metrics

@@ -1,5 +1,7 @@
 # BEHAVIOR ACCURACY AUDIT
 
+> **TÀI LIỆU LỊCH SỬ — mô tả trạng thái trước 13/09/2026.** Phần mô tả lỗi vẫn đúng về mặt lịch sử, nhưng phần mô tả code và số liệu có thể không còn khớp với repo hiện tại. Trạng thái đo lường hiện tại: [docs/measurement-status.md](../docs/measurement-status.md).
+
 Date: 2026-09-04. Repo: `du-an`. HEAD: `d4cca6a` (main). Method: re-verified the
 prior 2026-08-28 static audits (`reports/security-behavior-callpath-audit.md`,
 `reports/current-production-pipeline.md`, `reports/knife-model-benchmark.md`,

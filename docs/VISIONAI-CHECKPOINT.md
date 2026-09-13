@@ -1,5 +1,7 @@
 # VisionAI — checkpoint công việc
 
+> **TÀI LIỆU LỊCH SỬ — mô tả trạng thái trước 13/09/2026.** Phần mô tả lỗi vẫn đúng về mặt lịch sử, nhưng phần mô tả code và số liệu có thể không còn khớp với repo hiện tại. Trạng thái đo lường hiện tại: [docs/measurement-status.md](./measurement-status.md).
+
 Cập nhật: 26/08/2026 09:25 (Asia/Bangkok)
 
 ## Mục tiêu đang làm

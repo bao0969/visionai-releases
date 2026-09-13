@@ -12,5 +12,7 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts"],
+  "// exclude": "Tests import with explicit .ts specifiers so `node --test` can strip types directly; they are type-checked by tsconfig.test.json and must never reach dist/, which electron-builder ships verbatim.",
+  "exclude": ["*.test.ts"]
 }

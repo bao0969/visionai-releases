@@ -1,6 +1,28 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import type { WebContents } from 'electron';
 import ffmpegStatic from 'ffmpeg-static';
+import {
+  activeSessionId,
+  activeStreamIds,
+  describeFailure,
+  startStreamSession,
+  stopAllStreamSessions,
+  stopStreamSession,
+  type StreamHandle,
+  type StreamProcess,
+} from './stream-sessions';
+
+// The session lifecycle itself lives in ./stream-sessions so it can be tested
+// without Electron or FFmpeg on the machine; re-exported here because that is
+// where main.ts and selftest.cjs already look for it.
+export {
+  activeSessionId,
+  activeStreamIds,
+  describeFailure,
+  stopAllStreamSessions as stopAllStreams,
+  stopStreamSession as stopStream,
+};
+export type { StreamHandle, StreamProcess, StreamTarget } from './stream-sessions';
 
 /** Resolve the bundled FFmpeg. Inside a packaged app the binary lives in
  * app.asar.unpacked, and ffmpeg-static reports the asar path, so correct it. */
@@ -9,10 +31,6 @@ function ffmpegBinary() {
   if (!raw) throw new Error('Không tìm thấy FFmpeg đi kèm ứng dụng.');
   return raw.replace('app.asar', 'app.asar.unpacked');
 }
-
-export type StreamHandle = { stop: () => void };
-
-const sessions = new Map<string, ChildProcess>();
 
 export type CameraTestResult = {
   ok: boolean;
@@ -65,85 +83,14 @@ export function startStream(
   url: string,
   transcode: boolean,
   target: WebContents,
+  spawnStream: (commandArgs: readonly string[]) => StreamProcess = spawnFfmpeg,
 ): StreamHandle {
-  stopStream(id);
-
-  const child = spawn(ffmpegBinary(), args(url, transcode), { windowsHide: true });
-  sessions.set(id, child);
-
-  const send = (channel: string, payload: unknown) => {
-    if (!target.isDestroyed()) target.send(channel, payload);
-  };
-
-  child.stdout?.on('data', (chunk: Buffer) => {
-    // Copy out of the pooled Buffer: the structured clone that carries this to
-    // the renderer is asynchronous, and Node may reuse the underlying memory.
-    send('camera:data', { id, chunk: new Uint8Array(chunk) });
-  });
-
-  // FFmpeg writes progress to stderr, so only keep the tail for diagnosis
-  // instead of forwarding every line into the renderer.
-  let stderrTail = '';
-  child.stderr?.on('data', (chunk: Uint8Array) => {
-    stderrTail = `${stderrTail}${new TextDecoder().decode(chunk)}`.slice(-2_000);
-  });
-
-  child.on('error', (error) => {
-    sessions.delete(id);
-    send('camera:error', { id, message: `Không chạy được FFmpeg: ${error.message}` });
-  });
-
-  child.on('close', (code) => {
-    sessions.delete(id);
-    if (code === 0 || code === null) return;
-    // Same treatment as the pre-flight test. A camera that drops mid-session
-    // is exactly when a readable reason matters most, and reading the last
-    // line here would surface FFmpeg's summary instead of the cause.
-    send('camera:error', { id, message: describeFailure(stderrTail, code) });
-  });
-
-  return { stop: () => stopStream(id) };
+  return startStreamSession(id, args(url, transcode), target, spawnStream);
 }
 
-export function stopStream(id: string) {
-  const child = sessions.get(id);
-  if (!child) return;
-  sessions.delete(id);
-  child.stdout?.removeAllListeners();
-  child.stderr?.removeAllListeners();
-  child.kill('SIGKILL');
-}
+const spawnFfmpeg = (commandArgs: readonly string[]): StreamProcess =>
+  spawn(ffmpegBinary(), [...commandArgs], { windowsHide: true });
 
-export function stopAllStreams() {
-  for (const id of [...sessions.keys()]) stopStream(id);
-}
-
-/** Turn FFmpeg's output into something an operator can act on. The last line
- * is the wrong thing to show: FFmpeg ends with a summary like "Error opening
- * input files: Error number -138 occurred" while the line that says what
- * actually went wrong came earlier. Match the causes worth naming, and only
- * fall back to raw output when none of them fit. */
-export function describeFailure(stderr: string, code: number | null) {
-  if (/401|[Uu]nauthorized/.test(stderr)) {
-    return 'Sai tên đăng nhập hoặc mật khẩu camera.';
-  }
-  if (/404|Not Found/.test(stderr)) {
-    return 'Camera từ chối đường dẫn luồng. Kiểm tra lại phần channel/subtype trong địa chỉ.';
-  }
-  if (/Connection refused/i.test(stderr)) {
-    return 'Camera từ chối kết nối. Nhiều khả năng RTSP đang tắt hoặc sai cổng.';
-  }
-  if (/Connection to tcp|timed out|Error number -138|No route to host/i.test(stderr)) {
-    return 'Không liên lạc được với camera. Kiểm tra địa chỉ IP, dây mạng và xem camera đã bật chưa.';
-  }
-  if (/Protocol not found|Invalid data found/i.test(stderr)) {
-    return 'Địa chỉ không phải luồng RTSP hợp lệ.';
-  }
-  const lines = stderr.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  // Prefer a line that names a cause over FFmpeg's closing summary.
-  const detail = lines.find((line) => /error|fail|refus|denied/i.test(line) && !/^Error opening input files/i.test(line));
-  return detail || lines.at(-1) || `FFmpeg thoát với mã ${code}`;
-}
 
 /** Open one frame before the operator starts AI. This separates network,
  * password and codec failures from model-loading failures. */

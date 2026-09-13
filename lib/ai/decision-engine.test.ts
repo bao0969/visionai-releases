@@ -1,0 +1,294 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  createDecisionState,
+  DEFAULT_DECISION_OPTIONS,
+  evaluateFrame,
+  type BehaviorEvent,
+  type DecisionState,
+  type FrameObservation,
+  type PersonObservation,
+} from './decision-engine.ts';
+
+const sitting = (trackId: number, detectionScore = 0.8): PersonObservation =>
+  ({ trackId, detectionScore, posture: 'sitting', postureAgreement: 1 });
+const standing = (trackId: number, detectionScore = 0.8): PersonObservation =>
+  ({ trackId, detectionScore, posture: 'standing', postureAgreement: 1 });
+
+function frame(
+  captureTime: number,
+  frameId: number,
+  overrides: Partial<FrameObservation> = {},
+): FrameObservation {
+  return {
+    cameraId: 'cam-1',
+    frame: {
+      status: 'fresh',
+      frameId,
+      mediaTime: frameId * 0.1,
+      captureTime,
+      frozenForMs: 0,
+      discontinuity: false,
+    },
+    quality: { compromised: false, reason: 'ok' },
+    people: [],
+    phones: [],
+    knives: [],
+    intrusionTrackIds: [],
+    intrusionEntries: [],
+    zoneEnabled: false,
+    modelVersion: 'coco@sha256:abc',
+    configVersion: 'cfg-1',
+    ...overrides,
+  };
+}
+
+function drive(observations: readonly FrameObservation[], options = DEFAULT_DECISION_OPTIONS) {
+  let state: DecisionState = createDecisionState();
+  const events: BehaviorEvent[] = [];
+  const decisions = observations.map((observation) => {
+    const result = evaluateFrame(state, observation, options);
+    state = result.state;
+    events.push(...result.decision.events);
+    return result.decision;
+  });
+  return { state, events, decisions };
+}
+
+const heldPhone = (ownerTrackId: number, score = 0.6) =>
+  ({ score, association: 'held_candidate' as const, ownerTrackId });
+const heldKnife = (ownerTrackId: number, evidenceKey = 'knife-a', score = 0.7) =>
+  ({ score, association: 'held_candidate' as const, ownerTrackId, evidenceKey });
+
+// --- Regression: two qualifying people must produce two events ---------------
+// Alert de-duplication keyed on one scene-wide `activeIncident` string meant the
+// first person's event blocked the second's, and whichever behaviour wrote the
+// string last cleared the other's cooldown.
+
+test('hai người ngồi cầm điện thoại tạo hai sự kiện riêng với đúng trackId', () => {
+  const people = [sitting(1), sitting(2)];
+  const phones = [heldPhone(1), heldPhone(2)];
+  const { events } = drive([
+    frame(0, 1, { people, phones }),
+    frame(1_600, 2, { people, phones }),
+  ]);
+  const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone');
+  assert.equal(phoneEvents.length, 2);
+  assert.deepEqual(phoneEvents.map((event) => event.trackId).sort(), [1, 2]);
+  assert.notEqual(phoneEvents[0].incidentKey, phoneEvents[1].incidentKey);
+});
+
+test('timer của hai người chạy độc lập theo thời điểm riêng', () => {
+  const { events } = drive([
+    frame(0, 1, { people: [sitting(1), sitting(2)], phones: [heldPhone(1)] }),
+    frame(1_000, 2, { people: [sitting(1), sitting(2)], phones: [heldPhone(1), heldPhone(2)] }),
+    frame(1_600, 3, { people: [sitting(1), sitting(2)], phones: [heldPhone(1), heldPhone(2)] }),
+  ]);
+  const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone');
+  assert.deepEqual(phoneEvents.map((event) => event.trackId), [1], 'người 2 mới giữ 600ms, chưa đủ ngưỡng');
+});
+
+// --- Regression: priority must not gate evaluation --------------------------
+// The phone timer was updated only inside the `phoneUse.sitting` branch of an
+// else-if chain below the knife and intrusion branches, so an active knife or
+// intrusion froze it instead of advancing or resetting it.
+
+test('người cầm dao ở cùng khung hình không làm đóng băng timer điện thoại', () => {
+  const people = [sitting(1), standing(2)];
+  const phones = [heldPhone(1)];
+  const knives = [heldKnife(2)];
+  const { events, decisions } = drive([
+    frame(0, 1, { people, phones, knives }),
+    frame(1_600, 2, { people, phones, knives }),
+  ]);
+  assert.equal(decisions[1].headline, 'knife_holder', 'dao vẫn là tiêu đề ưu tiên');
+  const behaviors = events.map((event) => event.behavior).sort();
+  assert.deepEqual(behaviors, ['knife_holder', 'sitting_phone'], 'cả hai hành vi đều phải tạo sự kiện');
+});
+
+test('xâm nhập vùng cấm không chặn xử lý điện thoại và đông người', () => {
+  const people = [sitting(1), sitting(2), sitting(3), sitting(4)];
+  const phones = [heldPhone(1)];
+  const observations = [];
+  for (let tick = 0; tick <= 4_500; tick += 500) {
+    observations.push(frame(tick, tick / 500 + 1, { people, phones, intrusionTrackIds: [3], zoneEnabled: true }));
+  }
+  const { events, decisions } = drive(observations);
+  const last = decisions[decisions.length - 1];
+  assert.equal(last.headline, 'intrusion');
+  const kinds = new Set(events.map((event) => event.behavior));
+  assert.ok(kinds.has('intrusion'), 'xâm nhập phải tạo sự kiện');
+  assert.ok(kinds.has('sitting_phone'), 'điện thoại vẫn phải được xử lý');
+  assert.ok(kinds.has('crowd'), 'đông người vẫn phải được xử lý');
+  assert.equal(last.behaviors.crowd.confirmed, true);
+  assert.equal(last.behaviors.sitting_phone.confirmed, true);
+});
+
+// --- Regression: frozen frames must not accumulate evidence -----------------
+
+test('khung hình đứng hình không cộng thời gian cho bất kỳ hành vi nào', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const fresh = frame(0, 1, { people, phones });
+  const frozen: FrameObservation = {
+    ...frame(2_000, 1, { people, phones }),
+    frame: { status: 'stale', frameId: 1, mediaTime: 0.1, captureTime: 2_000, frozenForMs: 2_000, discontinuity: false },
+  };
+  const { events, decisions } = drive([fresh, frozen, frame(2_100, 2, { people, phones })]);
+  assert.equal(decisions[1].skipped, 'stale');
+  assert.deepEqual(events.filter((event) => event.behavior === 'sitting_phone'), []);
+  assert.equal(decisions[2].behaviors.sitting_phone.confirmed, false, 'sau khi đứng hình phải tích lại từ đầu');
+});
+
+test('khung hình lặp lại giữ nguyên tiến độ nhưng không cộng thêm', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const repeat: FrameObservation = {
+    ...frame(800, 1, { people, phones }),
+    frame: { status: 'repeat', frameId: 1, mediaTime: 0.1, captureTime: 800, frozenForMs: 800, discontinuity: false },
+  };
+  const { events } = drive([
+    frame(0, 1, { people, phones }),
+    repeat,
+    frame(1_600, 2, { people, phones }),
+  ]);
+  assert.equal(events.filter((event) => event.behavior === 'sitting_phone').length, 1);
+});
+
+test('gián đoạn (seek/kết nối lại) xóa bằng chứng đã tích', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const resumed: FrameObservation = {
+    ...frame(1_600, 2, { people, phones }),
+    frame: { status: 'fresh', frameId: 2, mediaTime: 0.2, captureTime: 1_600, frozenForMs: 0, discontinuity: true },
+  };
+  const { events } = drive([frame(0, 1, { people, phones }), resumed]);
+  assert.deepEqual(events, [], 'không được tính thời gian trước gián đoạn');
+});
+
+// --- Evidence quality -------------------------------------------------------
+
+test('sự kiện mang frameId, mediaTime, model/config version và lý do', () => {
+  const { events } = drive([
+    frame(0, 7, { people: [sitting(1)], phones: [heldPhone(1, 0.55)] }),
+    frame(1_600, 8, { people: [sitting(1)], phones: [heldPhone(1, 0.55)] }),
+  ]);
+  const [event] = events.filter((item) => item.behavior === 'sitting_phone');
+  assert.equal(event.frameId, 8);
+  assert.equal(event.mediaTime, 0.8);
+  assert.equal(event.captureTime, 1_600);
+  assert.equal(event.modelVersion, 'coco@sha256:abc');
+  assert.equal(event.configVersion, 'cfg-1');
+  assert.equal(event.confidence, 0.55);
+  assert.equal(event.confidenceBasis, 'phone_detection_score');
+  assert.match(event.reason, /ngưỡng 1500ms/);
+});
+
+test('hành vi không có điểm model thì confidence là null, không phải 0', () => {
+  const { events } = drive([
+    frame(0, 1, { quality: { compromised: true, reason: 'too-dark' } }),
+    frame(2_600, 2, { quality: { compromised: true, reason: 'too-dark' } }),
+  ]);
+  const [event] = events;
+  assert.equal(event.behavior, 'camera_quality');
+  assert.equal(event.confidence, null);
+  assert.equal(event.confidenceBasis, 'not_a_model_score');
+});
+
+test('điểm phát hiện người không bị gọi là độ tin cậy tư thế', () => {
+  const { events } = drive([
+    frame(0, 1, { people: [sitting(1, 0.91)], phones: [heldPhone(1, 0.42)] }),
+    frame(1_600, 2, { people: [sitting(1, 0.91)], phones: [heldPhone(1, 0.42)] }),
+  ]);
+  const [event] = events.filter((item) => item.behavior === 'sitting_phone');
+  assert.equal(event.confidence, 0.42, 'confidence của sự kiện là điểm của điện thoại được ghép');
+  assert.notEqual(event.confidence, 0.91);
+});
+
+// --- Association strength ---------------------------------------------------
+
+test('điện thoại chỉ nhìn thấy hoặc cạnh người không tạo cảnh báo cầm', () => {
+  const people = [sitting(1)];
+  const { events, decisions } = drive([
+    frame(0, 1, { people, phones: [{ score: 0.8, association: 'visible_only', ownerTrackId: null }] }),
+    frame(1_600, 2, { people, phones: [{ score: 0.8, association: 'near_person', ownerTrackId: 1 }] }),
+    frame(3_200, 3, { people, phones: [{ score: 0.8, association: 'near_person', ownerTrackId: 1 }] }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'sitting_phone'), []);
+  assert.equal(decisions[2].behaviors.sitting_phone.confirmed, false);
+});
+
+test('dao trên bàn không gắn với người thì không báo người cầm dao', () => {
+  const people = [standing(1)];
+  const knives = [{ score: 0.9, association: 'visible_only' as const, ownerTrackId: null, evidenceKey: 'k1' }];
+  const { events, decisions } = drive([
+    frame(0, 1, { people, knives }),
+    frame(1_400, 2, { people, knives }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), []);
+  assert.match(decisions[1].behaviors.knife_holder.detail, /chưa gắn với người/);
+});
+
+test('người đứng cầm điện thoại không phải hành vi cảnh báo', () => {
+  const people = [standing(1)];
+  const phones = [heldPhone(1)];
+  const { events } = drive([frame(0, 1, { people, phones }), frame(1_600, 2, { people, phones })]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'sitting_phone'), []);
+});
+
+test('dao khác trên cùng một người không kế thừa timer của dao cũ', () => {
+  const people = [standing(1)];
+  const { events } = drive([
+    frame(0, 1, { people, knives: [heldKnife(1, 'knife-a')] }),
+    frame(600, 2, { people, knives: [heldKnife(1, 'knife-a')] }),
+    frame(1_000, 3, { people, knives: [heldKnife(1, 'knife-b')] }),
+    frame(1_400, 4, { people, knives: [heldKnife(1, 'knife-b')] }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), []);
+});
+
+// --- Cooldown / reminder ----------------------------------------------------
+
+test('điều kiện vẫn đúng thì chỉ nhắc lại sau incidentReminderMs', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  // A real loop runs every few hundred ms; a continuous hold therefore produces
+  // one alert and then one reminder, not one per frame.
+  const observations = [];
+  for (let tick = 0; tick <= 63_000; tick += 500) {
+    observations.push(frame(tick, tick / 500 + 1, { people, phones }));
+  }
+  const { events } = drive(observations);
+  const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone');
+  assert.equal(phoneEvents.length, 2);
+  assert.equal(phoneEvents[0].reminder, false);
+  assert.equal(phoneEvents[1].reminder, true);
+});
+
+test('ảnh không đủ chất lượng thì mọi hành vi khác không được đánh giá', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const { decisions } = drive([
+    frame(0, 1, { people, phones }),
+    frame(1_000, 2, { people, phones, quality: { compromised: true, reason: 'obstructed' } }),
+  ]);
+  assert.equal(decisions[1].headline, 'camera_quality');
+  assert.equal(decisions[1].behaviors.sitting_phone.confirmed, false);
+  assert.match(decisions[1].behaviors.sitting_phone.detail, /không đủ chất lượng/);
+});
+
+test('người rời khung hình lâu thì lần tái phạm sau là sự kiện mới', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const { events } = drive([
+    frame(0, 1, { people, phones }),
+    frame(1_600, 2, { people, phones }),
+    frame(4_000, 3, {}),
+    frame(8_000, 4, {}),
+    frame(10_000, 5, { people, phones }),
+    frame(11_600, 6, { people, phones }),
+  ]);
+  const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone');
+  assert.equal(phoneEvents.length, 2);
+  assert.deepEqual(phoneEvents.map((event) => event.reminder), [false, false]);
+});

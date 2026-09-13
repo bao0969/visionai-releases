@@ -1,0 +1,242 @@
+/**
+ * Getting a confirmed event off the device and knowing whether it arrived.
+ *
+ * The previous code fired three `fetch` calls per alert and looked at none of
+ * the results: `persistHistory` swallowed both outcomes into `undefined`, the
+ * search-index POST had a bare `.catch(() => {})`, and no call checked
+ * `response.ok`. A 401 from an expired session, a 413 from an oversized
+ * snapshot and a 500 from the store were therefore indistinguishable from
+ * success — the alert appeared in the operator's list as if it had been saved,
+ * and was gone on the next reload.
+ *
+ * What this module guarantees:
+ *  - `response.ok` decides success; the body's `error` field is surfaced.
+ *  - Retries are finite and only for failures that can plausibly succeed later
+ *    (network error, 429, 5xx). A 400/401/413 is a bug or an expired session;
+ *    retrying it just delays the report.
+ *  - The idempotency key is derived from the event, so a retry — or a second
+ *    attempt after a reload — replaces the same row instead of adding one.
+ *  - Delivery state is returned, never hidden, so the UI can show "not yet
+ *    synced" instead of implying the record is safe.
+ */
+
+export type DeliveryTarget = 'alert_history' | 'video_index' | 'notification';
+
+export type FetchResponseLike = {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+};
+
+export type FetchLike = (url: string, init: {
+  method: string;
+  credentials: 'same-origin';
+  headers: Record<string, string>;
+  body: string;
+}) => Promise<FetchResponseLike>;
+
+export type DeliveryEnvironment = Readonly<{
+  fetch: FetchLike;
+  sleep(ms: number): Promise<void>;
+  /** Delay before each retry. Its length is the retry budget. */
+  retryDelaysMs?: readonly number[];
+}>;
+
+export type DeliveryResult = Readonly<{
+  target: DeliveryTarget;
+  ok: boolean;
+  status: number | null;
+  attempts: number;
+  error: string | null;
+  idempotencyKey: string;
+  /** True when the failure could succeed on a later attempt but the budget ran
+   * out, as opposed to a request the server will always reject. */
+  retryable: boolean;
+}>;
+
+const DEFAULT_RETRY_DELAYS_MS = [400, 1_200, 3_000] as const;
+
+/** Stable across retries, reloads and processes: same event, same key.
+ *
+ * `captureTime` is deliberately not part of it — that is a `performance.now()`
+ * reading which restarts at zero on reload, so two unrelated events could share
+ * one. `occurredAt` is wall-clock and `frameId` separates events inside the
+ * same millisecond. */
+export function deliveryIdempotencyKey(event: Readonly<{
+  cameraId: string;
+  behavior: string;
+  trackId: number | null;
+  occurredAt: string;
+  frameId: number;
+}>) {
+  const material = [event.cameraId, event.behavior, event.trackId ?? '-', event.occurredAt, event.frameId].join('|');
+  return `evt_${fnv1a32(material)}_${fnv1a32(material.split('').reverse().join(''))}`;
+}
+
+/** 32-bit FNV-1a. Used for a collision-resistant-enough event id, not security:
+ * the inputs are already unique, the hash only makes them a fixed-width key. */
+function fnv1a32(value: string) {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+function retryableStatus(status: number) {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+async function errorMessage(response: FetchResponseLike) {
+  try {
+    const payload = await response.json() as { error?: unknown };
+    if (typeof payload?.error === 'string' && payload.error.trim()) return payload.error.trim();
+  } catch {
+    // A body that is not JSON tells us nothing extra; the status still does.
+  }
+  return `HTTP ${response.status}`;
+}
+
+export async function deliverJson(
+  env: DeliveryEnvironment,
+  target: DeliveryTarget,
+  url: string,
+  body: unknown,
+  idempotencyKey: string,
+  method = 'POST',
+): Promise<DeliveryResult> {
+  const delays = env.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+  let attempts = 0;
+  let lastStatus: number | null = null;
+  let lastError = 'Không gửi được cảnh báo.';
+  let retryable = true;
+
+  for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+    attempts += 1;
+    try {
+      const response = await env.fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify(body),
+      });
+      lastStatus = response.status;
+      if (response.ok) {
+        return { target, ok: true, status: response.status, attempts, error: null, idempotencyKey, retryable: false };
+      }
+      lastError = await errorMessage(response);
+      retryable = retryableStatus(response.status);
+      if (!retryable) break;
+    } catch (reason) {
+      // A thrown fetch is a transport failure: worth another try.
+      lastStatus = null;
+      lastError = reason instanceof Error ? reason.message : 'Lỗi mạng khi gửi cảnh báo.';
+      retryable = true;
+    }
+    const delay = delays[attempt];
+    if (delay === undefined) break;
+    await env.sleep(delay);
+  }
+
+  return { target, ok: false, status: lastStatus, attempts, error: lastError, idempotencyKey, retryable };
+}
+
+export type AlertDeliveryPayload = Readonly<{
+  id: string;
+  label: string;
+  level: 'warning' | 'danger';
+  time: string;
+  occurredAt: string;
+  cameraId: string;
+  cameraName: string;
+  image?: string;
+  /** Event metadata carried into the search index so a reviewer can find the
+   * exact frame a decision was made on. */
+  evidence: Readonly<{
+    behavior: string;
+    trackId: number | null;
+    frameId: number;
+    mediaTime: number;
+    confidence: number | null;
+    confidenceBasis: string;
+    reason: string;
+    modelVersion: string;
+    configVersion: string;
+  }>;
+}>;
+
+export type AlertDeliveryReport = Readonly<{
+  idempotencyKey: string;
+  results: readonly DeliveryResult[];
+  /** False when any required target failed. The notification is best-effort and
+   * does not make the delivery unsynced. */
+  synced: boolean;
+}>;
+
+/** Deliver one alert to history, the search index and (for danger) push.
+ *
+ * History and indexing run sequentially so a single expired session produces one
+ * readable failure rather than three. None of them may throw: a storage problem
+ * must not stop on-device detection, which is why the result is reported instead.
+ */
+export async function deliverAlert(
+  env: DeliveryEnvironment,
+  payload: AlertDeliveryPayload,
+): Promise<AlertDeliveryReport> {
+  const key = payload.id;
+  const results: DeliveryResult[] = [];
+
+  results.push(await deliverJson(env, 'alert_history', '/api/alerts', {
+    id: payload.id,
+    label: payload.label,
+    level: payload.level,
+    time: payload.time,
+    occurred_at: payload.occurredAt,
+    camera_id: payload.cameraId,
+    image: payload.image,
+  }, key));
+
+  results.push(await deliverJson(env, 'video_index', '/api/video-events/ingest', {
+    camera_id: payload.cameraId,
+    camera_name: payload.cameraName,
+    object_type: payload.evidence.trackId === null ? 'event' : 'person',
+    label: payload.label,
+    attributes: {
+      level: payload.level,
+      behavior: payload.evidence.behavior,
+      track_id: payload.evidence.trackId,
+      frame_id: payload.evidence.frameId,
+      media_time: payload.evidence.mediaTime,
+      confidence_basis: payload.evidence.confidenceBasis,
+      reason: payload.evidence.reason,
+      model_version: payload.evidence.modelVersion,
+      config_version: payload.evidence.configVersion,
+    },
+    zone: payload.evidence.behavior === 'intrusion' ? 'Vùng giám sát' : '',
+    // Null rather than 0 when the behaviour has no model score: a hardcoded 0
+    // reads downstream as "the model was certain it was wrong".
+    confidence: payload.evidence.confidence,
+    occurred_at: payload.occurredAt,
+    snapshot: payload.image,
+  }, key));
+
+  if (payload.level === 'danger') {
+    results.push(await deliverJson(env, 'notification', '/api/alerts/notify', {
+      label: payload.label,
+      level: payload.level,
+      time: payload.time,
+      image: payload.image,
+    }, key));
+  }
+
+  const required = results.filter((result) => result.target !== 'notification');
+  return { idempotencyKey: key, results, synced: required.every((result) => result.ok) };
+}
+
+export function browserDeliveryEnvironment(): DeliveryEnvironment {
+  return {
+    fetch: (url, init) => fetch(url, init),
+    sleep: (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms); }),
+  };
+}

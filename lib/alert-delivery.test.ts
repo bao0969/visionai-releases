@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  deliverAlert,
+  deliverJson,
+  deliveryIdempotencyKey,
+  type AlertDeliveryPayload,
+  type DeliveryEnvironment,
+  type FetchResponseLike,
+} from './alert-delivery.ts';
+
+type Call = { url: string; method: string; headers: Record<string, string>; body: string };
+
+function env(responses: Array<FetchResponseLike | Error>, retryDelaysMs: readonly number[] = [1, 1, 1]) {
+  const calls: Call[] = [];
+  const slept: number[] = [];
+  let index = 0;
+  const environment: DeliveryEnvironment = {
+    retryDelaysMs,
+    sleep: async (ms) => { slept.push(ms); },
+    fetch: async (url, init) => {
+      calls.push({ url, method: init.method, headers: init.headers, body: init.body });
+      const next = responses[Math.min(index, responses.length - 1)];
+      index += 1;
+      if (next instanceof Error) throw next;
+      return next;
+    },
+  };
+  return { environment, calls, slept };
+}
+
+const ok = (status = 200): FetchResponseLike => ({ ok: true, status, json: async () => ({ stored: true }) });
+const fail = (status: number, error?: string): FetchResponseLike =>
+  ({ ok: false, status, json: async () => (error ? { error } : {}) });
+
+test('thành công thì chỉ gọi một lần và báo ok', async () => {
+  const { environment, calls } = env([ok()]);
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', { a: 1 }, 'key-1');
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers['Idempotency-Key'], 'key-1');
+});
+
+// --- Regression: a non-ok response was treated exactly like success ---------
+
+test('HTTP 500 được coi là thất bại và thử lại trong hạn mức', async () => {
+  const { environment, calls, slept } = env([fail(500, 'Kho dữ liệu lỗi')], [1, 1]);
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', {}, 'key-1');
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 500);
+  assert.equal(result.error, 'Kho dữ liệu lỗi');
+  assert.equal(result.attempts, 3, 'một lần đầu cộng hai lần thử lại');
+  assert.equal(calls.length, 3);
+  assert.deepEqual(slept, [1, 1]);
+  assert.equal(result.retryable, true);
+});
+
+test('HTTP 401 không thử lại vì phiên đã hết hạn', async () => {
+  const { environment, calls } = env([fail(401, 'Chưa đăng nhập.')]);
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', {}, 'key-1');
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 401);
+  assert.equal(result.error, 'Chưa đăng nhập.');
+  assert.equal(calls.length, 1, 'lỗi xác thực thử lại cũng vô ích');
+  assert.equal(result.retryable, false);
+});
+
+test('HTTP 413 (ảnh quá lớn) báo đúng lý do, không thử lại', async () => {
+  const { environment, calls } = env([fail(413, 'Dữ liệu cảnh báo quá lớn.')]);
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', {}, 'key-1');
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'Dữ liệu cảnh báo quá lớn.');
+  assert.equal(calls.length, 1);
+});
+
+test('lỗi mạng được thử lại rồi thành công', async () => {
+  const { environment, calls } = env([new Error('Failed to fetch'), ok()]);
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', {}, 'key-1');
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  assert.equal(calls.length, 2);
+});
+
+test('thân phản hồi không phải JSON vẫn báo mã trạng thái', async () => {
+  const broken: FetchResponseLike = { ok: false, status: 502, json: async () => { throw new Error('not json'); } };
+  const { environment } = env([broken], []);
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', {}, 'key-1');
+  assert.equal(result.error, 'HTTP 502');
+});
+
+test('khóa idempotency ổn định theo sự kiện, không theo lần gửi', () => {
+  const event = {
+    cameraId: 'cam-1',
+    behavior: 'sitting_phone',
+    trackId: 7,
+    occurredAt: '2026-09-13T01:02:03.456Z',
+    frameId: 912,
+  };
+  assert.equal(deliveryIdempotencyKey(event), deliveryIdempotencyKey({ ...event }));
+  assert.notEqual(deliveryIdempotencyKey(event), deliveryIdempotencyKey({ ...event, trackId: 8 }));
+  assert.notEqual(deliveryIdempotencyKey(event), deliveryIdempotencyKey({ ...event, frameId: 913 }));
+  assert.notEqual(deliveryIdempotencyKey(event), deliveryIdempotencyKey({ ...event, behavior: 'crowd' }));
+  assert.match(deliveryIdempotencyKey(event), /^evt_[0-9a-f]{8}_[0-9a-f]{8}$/);
+});
+
+function payload(overrides: Partial<AlertDeliveryPayload> = {}): AlertDeliveryPayload {
+  return {
+    id: 'evt_abc_def',
+    label: 'Cảnh báo ngồi cầm điện thoại · người #7',
+    level: 'warning',
+    time: '13/09/2026 08:00:00',
+    occurredAt: '2026-09-13T01:00:00.000Z',
+    cameraId: 'cam-1',
+    cameraName: 'Cổng trước',
+    image: 'data:image/jpeg;base64,abc',
+    evidence: {
+      behavior: 'sitting_phone',
+      trackId: 7,
+      frameId: 912,
+      mediaTime: 91.2,
+      confidence: 0.55,
+      confidenceBasis: 'phone_detection_score',
+      reason: 'giữ liên tục 1600ms',
+      modelVersion: 'coco@sha256:abc',
+      configVersion: 'cfg-1',
+    },
+    ...overrides,
+  };
+}
+
+test('cảnh báo mức warning gửi lịch sử và chỉ mục, không gửi push', async () => {
+  const { environment, calls } = env([ok()]);
+  const report = await deliverAlert(environment, payload());
+  assert.equal(report.synced, true);
+  assert.deepEqual(calls.map((call) => call.url), ['/api/alerts', '/api/video-events/ingest']);
+  assert.deepEqual(report.results.map((result) => result.target), ['alert_history', 'video_index']);
+});
+
+test('cảnh báo nguy hiểm gửi thêm push nhưng push lỗi không làm mất trạng thái đã lưu', async () => {
+  const { environment } = env([ok(), ok(), fail(500)], []);
+  const report = await deliverAlert(environment, payload({ level: 'danger' }));
+  assert.equal(report.synced, true, 'push là best-effort');
+  assert.equal(report.results.find((result) => result.target === 'notification')?.ok, false);
+});
+
+test('lưu lịch sử thất bại thì báo chưa đồng bộ', async () => {
+  const { environment } = env([fail(401, 'Chưa đăng nhập.')], []);
+  const report = await deliverAlert(environment, payload());
+  assert.equal(report.synced, false);
+  assert.equal(report.results[0].error, 'Chưa đăng nhập.');
+});
+
+test('confidence null được giữ nguyên, không bị đổi thành 0', async () => {
+  const { environment, calls } = env([ok()]);
+  await deliverAlert(environment, payload({
+    evidence: { ...payload().evidence, confidence: null, confidenceBasis: 'not_a_model_score' },
+  }));
+  const indexed = JSON.parse(calls[1].body) as { confidence: number | null; attributes: Record<string, unknown> };
+  assert.equal(indexed.confidence, null);
+  assert.equal(indexed.attributes.confidence_basis, 'not_a_model_score');
+});
+
+test('payload chỉ mục mang đủ dấu vết khung hình để người review tìm lại', async () => {
+  const { environment, calls } = env([ok()]);
+  await deliverAlert(environment, payload());
+  const indexed = JSON.parse(calls[1].body) as { attributes: Record<string, unknown> };
+  assert.equal(indexed.attributes.frame_id, 912);
+  assert.equal(indexed.attributes.media_time, 91.2);
+  assert.equal(indexed.attributes.track_id, 7);
+  assert.equal(indexed.attributes.model_version, 'coco@sha256:abc');
+  assert.equal(indexed.attributes.config_version, 'cfg-1');
+  assert.equal(indexed.attributes.reason, 'giữ liên tục 1600ms');
+});
+
+test('mọi lần gửi của một sự kiện dùng chung một khóa idempotency', async () => {
+  const { environment, calls } = env([ok()]);
+  await deliverAlert(environment, payload({ level: 'danger' }));
+  const keys = new Set(calls.map((call) => call.headers['Idempotency-Key']));
+  assert.deepEqual([...keys], ['evt_abc_def']);
+  assert.equal(JSON.parse(calls[0].body).id, 'evt_abc_def', 'id bản ghi chính là khóa, nên lưu lại là ghi đè');
+});

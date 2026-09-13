@@ -131,8 +131,10 @@ function registerHandlers() {
     const camera = readCameras().find((item) => item.id === id);
     if (!camera) return { ok: false, error: 'Không tìm thấy camera đã chọn.' };
     try {
-      startStream(camera.id, camera.url, camera.transcode, event.sender);
-      return { ok: true };
+      // The session id lets the renderer drop data and errors that belong to a
+      // stream it has already replaced, instead of feeding them to the new one.
+      const handle = startStream(camera.id, camera.url, camera.transcode, event.sender);
+      return { ok: true, sessionId: handle.sessionId };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Không mở được camera.' };
     }

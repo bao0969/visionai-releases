@@ -6,6 +6,7 @@
   "main": "dist/main.js",
   "scripts": {
     "compile": "tsc -p tsconfig.json",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
     "dev": "pnpm run compile && electron .",
     "doctor": "pnpm run compile && electron . --doctor",
     "smoke": "pnpm run compile && electron . --smoke-ui",

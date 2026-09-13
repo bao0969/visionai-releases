@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  associateKnivesToPeople,
   associatePhonesToPeople,
   classifyPhoneUse,
   confirmSpatialDetections,
   dangerEvidenceKey,
+  decodeDetections,
   deduplicatePeople,
   filterDangerousDetections,
   freshSpatialDetections,
   inferCoarsePosture,
+  objectEvidenceKey,
+  personsHoldingKnife,
+  postureOf,
   sameDangerEvidence,
   selectClosePhoneFallback,
   type Detection,
@@ -45,16 +50,98 @@ test('khung người COCO được đổi sang trạng thái ngồi hoặc đứ
   assert.deepEqual([sitting.classId, sitting.label], [0, 'Ngồi']);
 });
 
-test('người ngồi bị bàn/màn hình che khuất phần thân dưới không bị đọc nhầm thành đứng', () => {
+test('người bị che khuất thành dải hẹp được báo là chưa rõ tư thế, không đọc thành đứng', () => {
   // Real-world box reported by a user: a person sitting at a desk far from a
   // wide-angle camera, with the desk/monitor cutting off everything below
   // the shoulders. The visible sliver is 55x145px in a ~1280px-wide frame -
   // narrow enough that its own height/width ratio (2.6) clears the standing
   // cutoff (1.55) even though the person is sitting, because occlusion
   // narrows the box far more than it shortens it.
+  //
+  // It is equally wrong to call it sitting, which is what this used to do: the
+  // aspect ratio was set by where the desk cut the box, so it carries no posture
+  // evidence at all. "Unknown" keeps it out of the sitting-with-phone
+  // confirmation instead of feeding it a claim nothing supports.
   const occludedSitter = detection([1042, 470, 1097, 615], 0, 'posture', 0.9, 'person');
   const [result] = inferCoarsePosture([occludedSitter], 1.55, { width: 1280, height: 720 });
-  assert.deepEqual([result.classId, result.label], [0, 'Ngồi']);
+  assert.equal(result.posture, 'unknown');
+  assert.equal(result.label, 'Chưa rõ tư thế');
+  assert.equal(postureOf(result), 'unknown');
+});
+
+test('tư thế chưa rõ không được tính là ngồi khi phân loại hành vi điện thoại', () => {
+  const farPerson = detection([1042, 470, 1097, 615], 0, 'posture', 0.9, 'person');
+  const [resolved] = inferCoarsePosture([farPerson], 1.55, { width: 1280, height: 720 });
+  const phone = detection([1050, 500, 1070, 540], 0, 'phone');
+  const classified = classifyPhoneUse([phone], [resolved]);
+  assert.equal(classified.sitting, false, 'không được cảnh báo ngồi cầm điện thoại trên bằng chứng này');
+  assert.equal(classified.unknown, true);
+});
+
+test('detection cũ không có trường posture vẫn đọc được theo classId', () => {
+  assert.equal(postureOf(detection([0, 0, 10, 20], 1, 'posture')), 'standing');
+  assert.equal(postureOf(detection([0, 0, 10, 20], 0, 'posture')), 'sitting');
+});
+
+test('một con dao chỉ thuộc về một người, không nhân đôi khi hai người đứng gần', () => {
+  const left = detection([100, 100, 300, 600], 1, 'posture', 0.9, 'Đứng');
+  const right = detection([280, 100, 480, 600], 1, 'posture', 0.9, 'Đứng');
+  const knife = detection([290, 200, 330, 260], 0, 'knife', 0.8, 'Dao');
+  const holders = personsHoldingKnife([knife], [left, right]);
+  assert.equal(holders.length, 1, 'trước đây một con dao sinh ra hai ứng viên cầm dao');
+});
+
+test('dao trên bàn trước mặt người là near_person, không phải held_candidate', () => {
+  const person = detection([100, 100, 300, 600], 1, 'posture', 0.9, 'Đứng');
+  // Below the reach region: on a desk in front of them, not in their hands.
+  const knifeOnDesk = detection([150, 520, 260, 560], 0, 'knife', 0.8, 'Dao');
+  const [association] = associateKnivesToPeople([knifeOnDesk], [person]);
+  assert.equal(association.association, 'near_person');
+  assert.deepEqual(personsHoldingKnife([knifeOnDesk], [person]), []);
+});
+
+test('dao không có người nào gần là visible_only', () => {
+  const person = detection([100, 100, 300, 600], 1, 'posture', 0.9, 'Đứng');
+  const knifeElsewhere = detection([900, 100, 940, 160], 0, 'knife', 0.8, 'Dao');
+  const [association] = associateKnivesToPeople([knifeElsewhere], [person]);
+  assert.equal(association.association, 'visible_only');
+  assert.equal(association.person, null);
+});
+
+test('khóa bằng chứng của dao ổn định khi rung nhẹ, đổi khi sang vật khác', () => {
+  const knife = detection([200, 200, 260, 240], 0, 'knife', 0.8, 'Dao');
+  const jittered = detection([203, 202, 263, 242], 0, 'knife', 0.79, 'Dao');
+  const elsewhere = detection([700, 200, 760, 240], 0, 'knife', 0.8, 'Dao');
+  assert.equal(objectEvidenceKey(knife, 'knife'), objectEvidenceKey(jittered, 'knife'));
+  assert.notEqual(objectEvidenceKey(knife, 'knife'), objectEvidenceKey(elsewhere, 'knife'));
+});
+
+test('decode hai nhánh từ một lần chạy cho kết quả như chạy hai lần', () => {
+  // Two channel-first YOLO points: one that is clearly a person, one that is
+  // clearly a phone. Decoding the same tensor twice with each branch's own
+  // allowlist must produce exactly what two separate runs produced - in
+  // particular the phone point must survive, which a single combined-allowlist
+  // argmax pass would lose wherever "person" scores higher at the same point.
+  const classes = ['person', ...Array.from({ length: 66 }, (_item, index) => `c${index + 1}`), 'cell phone'];
+  const spec = { url: '', externalData: [], classes, threshold: 0.22, inputSize: 640 };
+  const attributes = classes.length + 4;
+  const points = 2;
+  const data = new Float32Array(attributes * points);
+  const put = (attribute: number, point: number, value: number) => { data[attribute * points + point] = value; };
+  // Point 0: a person box. Point 1: a phone box that also has some person score.
+  put(0, 0, 100); put(1, 0, 200); put(2, 0, 80); put(3, 0, 300); put(4, 0, 0.91);
+  put(0, 1, 130); put(1, 1, 150); put(2, 1, 20); put(3, 1, 40);
+  put(4, 1, 0.40); put(4 + 67, 1, 0.31);
+  const raw = {
+    data, dims: [1, attributes, points], scale: 1, padX: 0, padY: 0, sourceWidth: 640, sourceHeight: 480,
+  };
+
+  const people = decodeDetections(raw, { ...spec, threshold: 0.30 }, 'posture', new Set([0]));
+  const phones = decodeDetections(raw, { ...spec, threshold: 0.22 }, 'phone', new Set([67]));
+  assert.equal(people.length, 2, 'cả hai điểm đều vượt ngưỡng người 0.30');
+  assert.equal(phones.length, 1, 'điểm điện thoại không bị argmax của lớp người che mất');
+  assert.equal(phones[0].classId, 67);
+  assert.equal(Number(phones[0].score.toFixed(2)), 0.31);
 });
 
 test('người đứng đầy đủ, không bị che, vẫn được nhận đúng dù có kích thước khung hình', () => {

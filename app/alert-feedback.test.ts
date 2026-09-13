@@ -32,3 +32,27 @@ test('export chỉ chứa alert correct/wrong và loại unsure/chưa review', (
 test('wrong bắt buộc có ít nhất một lý do', () => {
   assert.throws(() => updateAlertFeedback(alert(), 'wrong', []), /lý do/);
 });
+
+// --- Regression: feedback on an event is not ground truth about the frame ---
+// Every exported row carried `verified: true`, so a row whose only content was
+// "operator says this alert was wrong" looked, downstream, exactly like a row
+// with a human-checked object label. That is how a false-positive review ends
+// up re-entering training as a confirmed positive.
+
+test('không tự gắn verified cho phản hồi chưa có ground truth về vật thể', () => {
+  const rejected = updateAlertFeedback(alert(), 'wrong', ['false_positive']);
+  const [record] = buildReviewedDatasetJsonl([rejected]).trim().split('\n').map((line) => JSON.parse(line));
+  assert.equal(record.verified, false, 'phản hồi sự kiện chưa phải ground truth đã kiểm tra');
+  assert.equal(record.scope, 'event_feedback');
+  assert.equal(record.groundTruth, null, 'không có nhãn vật thể/khung hình nào được xác nhận');
+});
+
+test('phân biệt phản hồi về sự kiện với ground truth về vật thể', () => {
+  const confirmed = updateAlertFeedback(alert({ id: 'event-ok' }), 'correct', []);
+  const [record] = buildReviewedDatasetJsonl([confirmed]).trim().split('\n').map((line) => JSON.parse(line));
+  assert.equal(record.scope, 'event_feedback');
+  assert.equal(record.eventVerdict, 'correct');
+  // "The alert was right" is a statement about the alert, not a bbox label.
+  assert.equal(record.groundTruth, null);
+  assert.equal(record.verified, false);
+});

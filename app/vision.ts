@@ -14,7 +14,21 @@ export type Detection = {
   // per-track state instead of relying on array index, which is not stable
   // across frames when people are re-sorted or one leaves the frame.
   trackId?: number;
+  /** Posture as a three-state claim. `classId` keeps the legacy 0 = sitting /
+   * 1 = standing encoding for drawing and for callers written before `unknown`
+   * existed; anything deciding an alert must read this field, because "we could
+   * not tell" is not the same claim as "sitting". */
+  posture?: PostureClaim;
 };
+
+export type PostureClaim = 'sitting' | 'standing' | 'unknown';
+
+/** Read a detection's posture without silently upgrading "unknown" to a guess.
+ * Detections that predate the field fall back to the classId encoding. */
+export function postureOf(item: Detection): PostureClaim {
+  if (item.posture) return item.posture;
+  return item.classId === 1 ? 'standing' : 'sitting';
+}
 
 export type ManifestEntry = {
   url: string;
@@ -216,6 +230,19 @@ export function deduplicatePeople(detections: Detection[], threshold = 0.55) {
  * size: a box whose width is a small fraction of the frame is very likely a
  * cropped/occluded person rather than a genuinely narrow standing figure,
  * so those are kept at "sitting" instead of trusting the ratio. */
+/** Below this share of the frame width a person box carries no usable posture
+ * evidence at all: the visible pixels are a cropped or distant sliver whose
+ * aspect ratio is set by how the occlusion cut it, not by how the person is
+ * standing or sitting.
+ *
+ * This used to force "sitting", which made every distant or desk-occluded
+ * figure eligible for the sitting-with-phone alert on no evidence. Reporting
+ * `unknown` removes those from confirmation (the hold tracker treats unknown as
+ * absence of evidence, not as a negative) at negligible recall cost: a person
+ * 6% of the frame wide is a few dozen pixels, and a phone in their hand is not
+ * resolvable at that size anyway. */
+const POSTURE_MIN_WIDTH_RATIO = 0.06;
+
 export function inferCoarsePosture(
   detections: Detection[],
   // Raised from 1.55 to 2.3 after a user-reported case: someone sitting
@@ -234,12 +261,16 @@ export function inferCoarsePosture(
   return detections.map((item) => {
     const width = Math.max(1, item.x2 - item.x1);
     const height = Math.max(1, item.y2 - item.y1);
-    const likelyOccludedSliver = frame ? width / frame.width < 0.06 : false;
-    const standing = !likelyOccludedSliver && height / width >= standingRatio;
+    const likelyOccludedSliver = frame ? width / frame.width < POSTURE_MIN_WIDTH_RATIO : false;
+    if (likelyOccludedSliver) {
+      return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };
+    }
+    const standing = height / width >= standingRatio;
     return {
       ...item,
       classId: standing ? 1 : 0,
       label: standing ? 'Đứng' : 'Ngồi',
+      posture: (standing ? 'standing' : 'sitting') as PostureClaim,
     };
   });
 }
@@ -348,19 +379,39 @@ function letterboxContext(size: number) {
   return context;
 }
 
-export async function runModel(
+/** One model's raw output for one frame, plus the letterbox geometry needed to
+ * map it back to frame pixels.
+ *
+ * Separated from decoding so a model shared by two branches can be executed once
+ * and decoded twice. The COCO detector is loaded once and used for both people
+ * and phones; `runModel` was being called for each, which meant two
+ * `session.run()` calls on byte-identical input every cycle. Merging the two into
+ * one call with a combined class allowlist would NOT be equivalent — the decoder
+ * takes the argmax over allowed classes, so a point where "person" outscores
+ * "cell phone" stops producing a phone candidate at all. Decoding the same
+ * tensor twice with each branch's own allowlist and threshold keeps the results
+ * identical to the two-run version. */
+export type RawInference = Readonly<{
+  data: Float32Array;
+  dims: readonly number[];
+  scale: number;
+  padX: number;
+  padY: number;
+  sourceWidth: number;
+  sourceHeight: number;
+}>;
+
+export async function runSession(
   ort: OrtModule,
   session: OrtSession,
   spec: ManifestEntry,
   source: CanvasImageSource,
   sourceWidth: number,
   sourceHeight: number,
-  group: ModelKey,
-  allowedClassIds?: Set<number>,
-) {
+): Promise<RawInference | null> {
   const size = spec.inputSize;
   const context = letterboxContext(size);
-  if (!context) return [];
+  if (!context) return null;
 
   const scale = Math.min(size / sourceWidth, size / sourceHeight);
   const drawWidth = Math.round(sourceWidth * scale);
@@ -384,8 +435,24 @@ export async function runModel(
   const outputName = session.outputNames[0];
   const result = await session.run({ [inputName]: new ort.Tensor('float32', input, [1, 3, size, size]) });
   const tensor = result[outputName];
-  const data = tensor.data as Float32Array;
-  const dims = tensor.dims.map(Number);
+  return {
+    data: tensor.data as Float32Array,
+    dims: tensor.dims.map(Number),
+    scale,
+    padX,
+    padY,
+    sourceWidth,
+    sourceHeight,
+  };
+}
+
+export function decodeDetections(
+  raw: RawInference,
+  spec: ManifestEntry,
+  group: ModelKey,
+  allowedClassIds?: Set<number>,
+): Detection[] {
+  const { data, dims, scale, padX, padY, sourceWidth, sourceHeight } = raw;
   if (dims.length !== 3) return [];
 
   const channelFirst = dims[1] === spec.classes.length + 4;
@@ -423,6 +490,21 @@ export async function runModel(
   }
 
   return nonMaxSuppression(candidates);
+}
+
+export async function runModel(
+  ort: OrtModule,
+  session: OrtSession,
+  spec: ManifestEntry,
+  source: CanvasImageSource,
+  sourceWidth: number,
+  sourceHeight: number,
+  group: ModelKey,
+  allowedClassIds?: Set<number>,
+) {
+  const raw = await runSession(ort, session, spec, source, sourceWidth, sourceHeight);
+  if (!raw) return [];
+  return decodeDetections(raw, spec, group, allowedClassIds);
 }
 
 export function selectClosePhoneFallback(detections: Detection[], frameWidth: number, frameHeight: number) {
@@ -494,10 +576,90 @@ export function classifyPhoneUse(phones: Detection[], people: Detection[]) {
   const unassignedClosePhone = phones.some(
     (phone) => phone.group === 'phoneFallback' && !assignedPhones.has(phone),
   );
-  const sitting = owners.some((owner) => owner.person.classId === 0);
-  const standing = owners.some((owner) => owner.person.classId === 1);
-  const unknown = unassignedClosePhone || owners.some((owner) => ![0, 1].includes(owner.person.classId));
+  const sitting = owners.some((owner) => postureOf(owner.person) === 'sitting');
+  const standing = owners.some((owner) => postureOf(owner.person) === 'standing');
+  // A phone we cannot attribute, or an owner whose posture we could not resolve,
+  // is explicitly unknown rather than quietly counted as one of the two states.
+  const unknown = unassignedClosePhone || owners.some((owner) => postureOf(owner.person) === 'unknown');
   return { held: owners.length > 0 || unassignedClosePhone, sitting, standing, unknown, owners };
+}
+
+/** How strongly an object can be attributed to a person, as three separate
+ * claims rather than one boolean.
+ *
+ * `held_candidate` is still geometry, not hand-keypoint detection — there is no
+ * pose model running in this app. It is the strongest claim the current evidence
+ * supports, and the naming says so: a candidate, not a fact. */
+export type ObjectAssociation = 'visible_only' | 'near_person' | 'held_candidate';
+
+export type AssociatedObject = {
+  object: Detection;
+  person: Detection | null;
+  personIndex: number;
+  association: ObjectAssociation;
+};
+
+/** Attribute each object to at most one person: the best candidate, not every
+ * person whose box it happens to touch.
+ *
+ * `reachRegion` is the fraction of the person's box height, measured from the
+ * top, within which an object can plausibly be in their hands. */
+function associateObjects(
+  objects: Detection[],
+  people: Detection[],
+  reachRegion: number,
+  heldOverlap: number,
+): AssociatedObject[] {
+  return objects.map((object) => {
+    const centerX = (object.x1 + object.x2) / 2;
+    const centerY = (object.y1 + object.y2) / 2;
+    let best: AssociatedObject = { object, person: null, personIndex: -1, association: 'visible_only' };
+    let bestDistance = Number.POSITIVE_INFINITY;
+
+    people.forEach((person, personIndex) => {
+      const width = Math.max(1, person.x2 - person.x1);
+      const height = Math.max(1, person.y2 - person.y1);
+      const overlap = overlapRatio(object, person);
+      const insideReach = centerX >= person.x1 - width * 0.25 && centerX <= person.x2 + width * 0.25
+        && centerY >= person.y1 - height * 0.15 && centerY <= person.y1 + height * reachRegion;
+      const nearBody = centerX >= person.x1 - width * 0.35 && centerX <= person.x2 + width * 0.35
+        && centerY >= person.y1 - height * 0.20 && centerY <= person.y2 + height * 0.10;
+      if (!insideReach && !nearBody && overlap < 0.05) return;
+
+      const personCenterX = (person.x1 + person.x2) / 2;
+      const personCenterY = (person.y1 + person.y2) / 2;
+      const distance = ((centerX - personCenterX) / width) ** 2 + ((centerY - personCenterY) / height) ** 2;
+      if (distance >= bestDistance) return;
+      bestDistance = distance;
+      best = {
+        object,
+        person,
+        personIndex,
+        // Overlap alone is not enough for "held": the object must also sit in the
+        // reach region, otherwise a knife on a desk in front of someone reads as
+        // held purely because the boxes intersect.
+        association: insideReach && overlap >= heldOverlap ? 'held_candidate' : 'near_person',
+      };
+    });
+    return best;
+  });
+}
+
+export type KnifeAssociation = AssociatedObject & { evidenceKey: string };
+
+/** Stable identity for one knife across frames: the quantised box. Coarse on
+ * purpose, so small jitter keeps the same key while a different object in a
+ * different place gets a new one and cannot inherit a confirmation timer. */
+export function objectEvidenceKey(item: Detection, group = item.group) {
+  const cell = (value: number) => Math.round(value / 24);
+  return `${group}:${cell(item.x1)},${cell(item.y1)},${cell(item.x2)},${cell(item.y2)}`;
+}
+
+export function associateKnivesToPeople(knives: Detection[], people: Detection[]): KnifeAssociation[] {
+  // 0.60 of the box height: head, torso and arm reach, matching the region the
+  // phone association and `dangerBelongsToPerson` already use.
+  return associateObjects(knives, people, 0.60, 0.08)
+    .map((item) => ({ ...item, evidenceKey: objectEvidenceKey(item.object, 'knife') }));
 }
 
 function dangerBelongsToPerson(item: Detection, people: Detection[]) {
@@ -602,23 +764,11 @@ export type KnifeHolder = {
  * detection with no nearby person is knife-in-frame only and must not be
  * reported as "holding". */
 export function personsHoldingKnife(knives: Detection[], people: Detection[]): KnifeHolder[] {
-  const holders: KnifeHolder[] = [];
-  for (const knife of knives) {
-    const knifeX = (knife.x1 + knife.x2) / 2;
-    const knifeY = (knife.y1 + knife.y2) / 2;
-    people.forEach((person, personIndex) => {
-      const width = Math.max(1, person.x2 - person.x1);
-      const height = Math.max(1, person.y2 - person.y1);
-      // Upper 60% of the person's box (head/torso/arm reach), plus a margin,
-      // mirrors the hand-proximity heuristic already used for
-      // dangerBelongsToPerson's classId-5/6/7 branch above.
-      const nearUpperBody = knifeX >= person.x1 - width * 0.25 && knifeX <= person.x2 + width * 0.25
-        && knifeY >= person.y1 - height * 0.15 && knifeY <= person.y1 + height * 0.60;
-      const overlap = overlapRatio(knife, person);
-      if (nearUpperBody || overlap >= 0.10) {
-        holders.push({ knife, person, personIndex });
-      }
-    });
-  }
-  return holders;
+  // One knife belongs to at most one person. The earlier version pushed an entry
+  // for every person whose box the knife touched, so two people standing close
+  // together turned one knife into two "someone is holding a knife" candidates.
+  return associateKnivesToPeople(knives, people)
+    .filter((item): item is KnifeAssociation & { person: Detection } =>
+      item.association === 'held_candidate' && item.person !== null)
+    .map((item) => ({ knife: item.object, person: item.person, personIndex: item.personIndex }));
 }

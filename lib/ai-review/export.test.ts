@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createReviewRecord, exportTrainingSamples, validateReviewSample } from './export.ts';
+import {
+  createReviewRecord,
+  exportTrainingSamples,
+  partitionReviewSamples,
+  validateReviewSample,
+} from './export.ts';
 import type { ReviewSample } from './types.ts';
 
 function sample(overrides: Partial<ReviewSample> = {}): ReviewSample {
@@ -70,4 +75,52 @@ test('wrong-label feedback requires and exports a corrected label', () => {
     reviewerId: 'operator-1', reviewedAt: '2026-08-27T09:00:00.000Z',
   });
   assert.equal(exported.trainingLabel, 'phone');
+});
+
+// --- Regression: a rejected prediction must never become its own label ---
+// `trainingLabel` fell back to `prediction.label` whenever `correctedLabel` was
+// absent. An operator marking a knife alert as a false positive therefore
+// produced a training row that asserts "this frame contains a knife" — the
+// exact opposite of the review, and a direct way to teach the error back in.
+
+const REVIEWER = { reviewerId: 'operator-1', reviewedAt: '2026-08-27T09:00:00.000Z' } as const;
+
+test('false positive không được xuất thành nhãn dương của chính dự đoán sai', () => {
+  const rejected = sample({ feedback: { verdict: 'wrong', reasons: ['false_positive'] } });
+  const [exported] = exportTrainingSamples([rejected], REVIEWER);
+  assert.ok(exported, 'một false positive vẫn là dữ liệu huấn luyện hợp lệ, nhưng là mẫu âm');
+  assert.equal(exported.polarity, 'negative');
+  assert.equal(exported.trainingLabel, '', 'mẫu âm không có nhãn dương');
+  assert.equal(exported.negativeFor, 'knife');
+  assert.equal(exported.groundTruthSource, 'confirmed_false_positive');
+});
+
+test('wrong nhưng không rõ nhãn đúng thì vào hàng chờ review, không vào training', () => {
+  const ambiguous = sample({ feedback: { verdict: 'wrong', reasons: ['occlusion'] } });
+  const exported = exportTrainingSamples([ambiguous], REVIEWER);
+  assert.deepEqual(exported, [], 'không đủ ground truth thì không được xuất');
+
+  const { training, reviewQueue } = partitionReviewSamples([ambiguous], REVIEWER);
+  assert.deepEqual(training, []);
+  assert.equal(reviewQueue.length, 1);
+  assert.equal(reviewQueue[0].eventId, 'event-1');
+  assert.match(reviewQueue[0].reason, /ground truth/i);
+});
+
+test('verdict correct vẫn là mẫu dương với nhãn đã được xác nhận', () => {
+  const confirmed = sample({ feedback: { verdict: 'correct', reasons: ['other'] } });
+  const [exported] = exportTrainingSamples([confirmed], REVIEWER);
+  assert.equal(exported.polarity, 'positive');
+  assert.equal(exported.trainingLabel, 'knife');
+  assert.equal(exported.groundTruthSource, 'confirmed_prediction');
+});
+
+test('nhãn sửa lại được ưu tiên hơn mọi lý do phủ định', () => {
+  const corrected = sample({
+    feedback: { verdict: 'wrong', reasons: ['false_positive', 'wrong_label'], correctedLabel: 'bottle' },
+  });
+  const [exported] = exportTrainingSamples([corrected], REVIEWER);
+  assert.equal(exported.polarity, 'positive');
+  assert.equal(exported.trainingLabel, 'bottle');
+  assert.equal(exported.groundTruthSource, 'corrected_label');
 });

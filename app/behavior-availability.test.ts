@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const pageSource = readFileSync(new URL('./page.tsx', import.meta.url), 'utf8');
+const decisionSource = readFileSync(new URL('../lib/ai/decision-engine.ts', import.meta.url), 'utf8');
 
 test('production page không fetch hoặc chạy missing weapon model', () => {
   assert.doesNotMatch(pageSource, /ensureModel\(\s*['"]weapon['"]/);
@@ -19,5 +20,24 @@ test('production page hiển thị trạng thái unavailable explicit và không
 
 test('historical schema và standalone knife path vẫn còn', () => {
   assert.match(pageSource, /\['knife', 'model dao'\]/);
-  assert.match(pageSource, /saveAlert\(['"]Nguy hiểm: người đang cầm dao['"]/);
+  assert.match(pageSource, /sessionsRef\.current\.knife/);
+  // The alert label moved out of the page when the decision logic was extracted
+  // into lib/ai/decision-engine.ts so live and replay share one implementation.
+  // The invariant being guarded is that a held-knife candidate still produces a
+  // danger-level event, not which file the string sits in.
+  assert.match(decisionSource, /behavior: 'knife_holder'/);
+  assert.match(decisionSource, /level: 'danger'/);
+  assert.match(decisionSource, /đang cầm dao/);
+});
+
+test('engine quyết định không có nhánh cho hành vi đã tắt có chủ đích', () => {
+  // Punch/slap/violence depend on the nine-class weapon model, whose binary has
+  // never existed on disk. The decision engine must not synthesise them from
+  // geometry, so its behaviour union stays limited to what a real model backs.
+  assert.match(decisionSource, /export type BehaviorKind = ([^;]+);/);
+  const [, union] = decisionSource.match(/export type BehaviorKind = ([^;]+);/) ?? [];
+  assert.deepEqual(
+    (union ?? '').split('|').map((part) => part.trim().replace(/'/g, '')).filter(Boolean).sort(),
+    ['camera_quality', 'crowd', 'intrusion', 'knife_holder', 'sitting_phone'],
+  );
 });

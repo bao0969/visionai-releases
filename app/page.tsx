@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type * as Ort from 'onnxruntime-web';
 import {
-  classifyPhoneUse,
+  associateKnivesToPeople,
+  associatePhonesToPeople,
   confirmSpatialDetections,
   createModelSession,
-  dangerEvidenceKey,
+  decodeDetections,
   deduplicatePeople,
   drawDetections,
   filterKnifeDetections,
@@ -16,17 +17,37 @@ import {
   inferCoarsePosture,
   loadManifest,
   loadOrt,
-  personsHoldingKnife,
+  MODEL_ASSET_VERSION,
+  objectEvidenceKey,
+  postureOf,
   runModel,
-  sameDangerEvidence,
+  runSession,
   selectClosePhoneFallback,
   type Detection,
   type ModelKey,
   type ModelManifest,
   type OrtSession,
 } from './vision';
-import { createPostureStabilizerState, stabilizePostureDetections } from '../lib/ai/posture-stabilizer.ts';
-import { createPhoneHoldTrackerState, updatePhoneHoldTracker } from '../lib/ai/phone-hold-tracker.ts';
+import {
+  createPostureStabilizerState,
+  postureAgreement,
+  stabilizePostureDetections,
+} from '../lib/ai/posture-stabilizer.ts';
+import {
+  createDecisionState,
+  DEFAULT_DECISION_OPTIONS,
+  evaluateFrame,
+  type BehaviorEvent,
+  type FrameObservation,
+  type KnifeObservation,
+  type PhoneObservation,
+} from '../lib/ai/decision-engine.ts';
+import {
+  browserDeliveryEnvironment,
+  deliverAlert,
+  deliveryIdempotencyKey,
+  type AlertDeliveryReport,
+} from '../lib/alert-delivery.ts';
 import { unavailableBehaviorSummary } from '../lib/ai/behavior-capabilities.ts';
 import {
   desktopBridge,
@@ -36,14 +57,16 @@ import {
   type RtspSession,
 } from './desktop-camera';
 import {
+  createFrameClock,
+  frameStatusMessage,
+  sampleFrameClock,
+  type FrameSample,
+} from './frame-clock';
+import {
   analyzeFrameSample,
   cameraQualityMessage,
-  CAMERA_QUALITY_CONFIRM_MS,
-  CROWD_CONFIRM_MS,
   CROWD_PERSON_THRESHOLD,
   isInferenceRunCurrent,
-  updateCameraQualityTimer,
-  type FrameQualityReason,
 } from './behavior';
 import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
 import { useWifiSensing } from './use-wifi-sensing';
@@ -72,7 +95,49 @@ type AlertRecord = {
   occurredAt?: string;
   cameraId?: string;
   feedback?: { verdict: FeedbackVerdict; reasons: FeedbackReason[] };
+  /** Why the system decided this, recorded at decision time rather than
+   * reconstructed later. Absent on records restored from the server, which only
+   * stores the operator-facing fields. */
+  evidence?: EventEvidence;
+  /** Whether the record is known to have reached the server. `undefined` means
+   * restored from the server (so, by definition, stored). */
+  delivery?: { synced: boolean; error: string | null };
 };
+
+/** Everything needed to re-examine a decision, captured from the frame that
+ * caused it.
+ *
+ * The previous code read `overlayDetectionsRef.current` inside
+ * `captureEvidenceImage()`, but that ref was only assigned *after* every
+ * `saveAlert()` call in the cycle — so the saved thumbnail always carried the
+ * boxes from the previous frame, and the one frame a reviewer would want to check
+ * was the one frame never drawn. Evidence is now built once, before any event is
+ * emitted, and passed by value. */
+type EventEvidence = Readonly<{
+  frameId: number;
+  mediaTime: number;
+  captureTime: number;
+  behavior: string;
+  trackId: number | null;
+  confidence: number | null;
+  confidenceBasis: string;
+  reason: string;
+  modelVersion: string;
+  configVersion: string;
+  thresholds: Readonly<Record<string, number>>;
+}>;
+
+/** The frame an event was decided on, with its detections frozen. */
+type FrameResult = Readonly<{
+  sample: FrameSample;
+  width: number;
+  height: number;
+  detections: readonly Detection[];
+  /** Small JPEG for the operator's list. Never the review artefact. */
+  thumbnail?: string;
+  /** Full-resolution crop-free capture, only when the operator opted in. */
+  fullFrame?: string;
+}>;
 type VideoSource = 'webcam' | 'imou' | 'rtsp';
 type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
 type HlsConstructor = {
@@ -86,13 +151,11 @@ declare global {
 }
 
 const INTRUSION_ZONE_KEY = 'visionai-web-intrusion-zone-v1';
-const INCIDENT_REMINDER_MS = 60_000;
-const INCIDENT_CLEAR_MS = 2_000;
-// Knife detections need more temporal confirmation than most weapon-model
-// classes because the standalone knife model was only benchmarked on stock
-// photography (Precision 0.668 / Recall 0.596 on a 162-image held-out test
-// set — see reports/knife-model-benchmark.md), not real camera footage.
-const KNIFE_HOLD_CONFIRM_MS = 1_200;
+const EVIDENCE_COLLECTION_KEY = 'visionai-evidence-collection-v1';
+/** Identifies the exact decision configuration an event was produced under, so a
+ * metric can never be attributed to thresholds that were not in force. Bump it
+ * whenever any threshold or confirmation window below changes. */
+const DECISION_CONFIG_VERSION = '2026-09-13-r1';
 // Surveillance is worth little if it shows the past, so trade smoothness for
 // recency: tolerate a few seconds of drift, then jump back to within one
 // segment of the live edge.
@@ -217,7 +280,9 @@ export default function Home() {
   const cycleRef = useRef(0);
   const cachedPostureRef = useRef<Detection[]>([]);
   const postureStabilizerRef = useRef(createPostureStabilizerState());
-  const phoneHoldTrackerRef = useRef(createPhoneHoldTrackerState());
+  const frameClockRef = useRef(createFrameClock());
+  const decisionRef = useRef(createDecisionState());
+  const videoFrameCallbackRef = useRef<{ handle: number; presentedFrames: number; mediaTime: number } | null>(null);
   const cachedFallbackRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
   const fallbackScanAtRef = useRef(0);
@@ -231,21 +296,10 @@ export default function Home() {
   const wifiSampleRef = useRef<WifiSensingSample | null>(null);
   const intrusionTrackerRef = useRef(createIntrusionTrackerState());
   const zoneConfigRef = useRef<IntrusionZoneConfig>(DEFAULT_INTRUSION_ZONE_CONFIG);
-  const temporalRef = useRef({
-    phoneSince: 0,
-    knifeHoldSince: 0,
-    knifeHoldEvidence: [] as Detection[],
-    knifeHoldGeneration: 0,
-    knifeLastAlertAt: 0,
-    activeKnifeIncident: '',
-
-    cameraSince: 0,
-    cameraReason: 'ok' as FrameQualityReason,
-    crowdSince: 0,
-    safeSince: 0,
-    lastAlertAt: 0,
-    activeIncident: '',
-  });
+  // Stage timings for the current cycle, so a slow machine can be diagnosed from
+  // where the time goes rather than from the end-to-end FPS alone.
+  const stageTimingRef = useRef({ capture: 0, quality: 0, inference: 0, decode: 0, decide: 0, draw: 0 });
+  const frameCountersRef = useRef({ decoded: 0, scored: 0, repeated: 0, stale: 0, unusable: 0 });
 
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -280,9 +334,15 @@ export default function Home() {
   const [zoneError, setZoneError] = useState('');
   const [intrusionState, setIntrusionState] = useState('Đã tắt');
   const [evidencePreview, setEvidencePreview] = useState<AlertRecord | null>(null);
-  // Boxes drawn on the current cycle, kept around only so a confirmed alert can
-  // snapshot "what the AI just saw" instead of a bare frame with no context.
-  const overlayDetectionsRef = useRef<Detection[]>([]);
+  const [frameState, setFrameState] = useState('Chưa quét');
+  const [deliveryState, setDeliveryState] = useState<{ pending: number; failed: number; lastError: string | null }>(
+    { pending: 0, failed: 0, lastError: null },
+  );
+  // Off by default: a full-resolution frame per event is the only artefact a
+  // reviewer can re-score, and also personal data. Retention is bounded by
+  // EVIDENCE_FULL_FRAME_LIMIT so enabling it cannot grow without limit.
+  const [collectFullFrames, setCollectFullFrames] = useState(false);
+  const collectFullFramesRef = useRef(false);
   const historyMutationRef = useRef(0);
   const historyPersistenceRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -306,6 +366,9 @@ export default function Home() {
         .catch(() => {
           if (historyMutationRef.current === restoreRevision) setHistory([]);
         });
+      const storedCollection = localStorage.getItem(EVIDENCE_COLLECTION_KEY) === '1';
+      collectFullFramesRef.current = storedCollection;
+      setCollectFullFrames(storedCollection);
       const restoredZone = parseIntrusionZoneConfig(localStorage.getItem(INTRUSION_ZONE_KEY));
       zoneConfigRef.current = restoredZone.config;
       setZoneConfig(restoredZone.config);
@@ -495,19 +558,29 @@ export default function Home() {
     }
   }
 
-  // Snapshots are downsized and re-encoded as JPEG so persisted alert evidence
-  // remains bounded; a small thumbnail is enough to recognize the scene.
+  // Thumbnails are downsized and re-encoded as JPEG so the operator's list stays
+  // bounded; a small image is enough to recognize the scene, and deliberately not
+  // enough to re-score a detection.
   const EVIDENCE_MAX_WIDTH = 480;
+  // Full-resolution captures are what a reviewer actually needs. Kept in memory
+  // only, newest first, and capped: evidence collection must have a finite
+  // footprint rather than accumulating for the life of the session.
+  const EVIDENCE_FULL_FRAME_LIMIT = 20;
+  const fullFrameStoreRef = useRef<Array<{ id: string; dataUrl: string }>>([]);
 
-  /** Draws the raw camera frame plus the AI boxes that triggered this alert
-   * into a small offscreen canvas, so the saved evidence shows exactly what
-   * the detector saw - not a bare frame with no context. Returns undefined if
-   * no frame has been captured yet (for example, an intrusion event that
-   * fires before the first inference cycle finishes). */
-  function captureEvidenceImage(): string | undefined {
-    const source = frameCanvasRef.current;
-    if (!source || !source.width || !source.height) return undefined;
-    const scale = Math.min(1, EVIDENCE_MAX_WIDTH / source.width);
+  /** Render one frozen frame plus the boxes from that same frame.
+   *
+   * Takes the detections as an argument rather than reading a ref, which is the
+   * whole point: the ref was written after the alerts were saved, so the saved
+   * image carried the previous cycle's boxes. */
+  function renderFrameImage(
+    source: HTMLCanvasElement,
+    detections: readonly Detection[],
+    maxWidth: number,
+    quality: number,
+  ): string | undefined {
+    if (!source.width || !source.height) return undefined;
+    const scale = Math.min(1, maxWidth / source.width);
     const width = Math.max(1, Math.round(source.width * scale));
     const height = Math.max(1, Math.round(source.height * scale));
     const snapshot = document.createElement('canvas');
@@ -516,81 +589,129 @@ export default function Home() {
     const context = snapshot.getContext('2d');
     if (!context) return undefined;
     context.drawImage(source, 0, 0, width, height);
-    drawDetections(context, overlayDetectionsRef.current.map((item) => ({
+    drawDetections(context, detections.map((item) => ({
       ...item,
       x1: item.x1 * scale, y1: item.y1 * scale, x2: item.x2 * scale, y2: item.y2 * scale,
     })));
     try {
-      return snapshot.toDataURL('image/jpeg', 0.72);
+      return snapshot.toDataURL('image/jpeg', quality);
     } catch {
       // toDataURL throws on a tainted canvas (a cross-origin video frame);
-      // losing the thumbnail must never break the alert itself.
+      // losing the image must never break the alert itself.
       return undefined;
     }
   }
 
-  function saveAlert(label: string, alertLevel: AlertLevel) {
-    const image = captureEvidenceImage();
-    const occurredAt = new Date().toISOString();
+  function activeCameraIdentity() {
     const activeRtspCamera = videoSource === 'rtsp' ? rtspCameras.find((camera) => camera.id === selectedRtspId) : undefined;
     const activeWebcam = videoSource !== 'rtsp' ? cameras.find((camera) => camera.deviceId === selectedCameraId) : undefined;
-    const cameraId = activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default');
-    const cameraName = activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định');
+    return {
+      cameraId: activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default'),
+      cameraName: activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định'),
+    };
+  }
+
+  /** Persist one confirmed behaviour event together with the frame that caused
+   * it, and report whether it actually reached the server. */
+  function deliverEvent(event: BehaviorEvent, result: FrameResult) {
+    const occurredAt = new Date().toISOString();
+    const { cameraId, cameraName } = activeCameraIdentity();
+    const id = deliveryIdempotencyKey({
+      cameraId,
+      behavior: event.behavior,
+      trackId: event.trackId,
+      occurredAt,
+      frameId: event.frameId,
+    });
+    const evidence: EventEvidence = {
+      frameId: event.frameId,
+      mediaTime: event.mediaTime,
+      captureTime: event.captureTime,
+      behavior: event.behavior,
+      trackId: event.trackId,
+      confidence: event.confidence,
+      confidenceBasis: event.confidenceBasis,
+      reason: event.reason,
+      modelVersion: event.modelVersion,
+      configVersion: event.configVersion,
+      thresholds: {
+        phoneConfirmMs: DEFAULT_DECISION_OPTIONS.phoneConfirmMs,
+        knifeConfirmMs: DEFAULT_DECISION_OPTIONS.knifeConfirmMs,
+        crowdPersonThreshold: DEFAULT_DECISION_OPTIONS.crowdPersonThreshold,
+        crowdConfirmMs: DEFAULT_DECISION_OPTIONS.crowdConfirmMs,
+      },
+    };
     const item: AlertRecord = {
-      id: crypto.randomUUID(),
-      label,
-      level: alertLevel,
-      image,
+      id,
+      label: event.label,
+      level: event.level,
+      image: result.thumbnail,
       occurredAt,
       cameraId,
+      evidence,
+      delivery: { synced: false, error: null },
       time: new Intl.DateTimeFormat('vi-VN', {
         hour: '2-digit', minute: '2-digit', second: '2-digit',
         day: '2-digit', month: '2-digit', year: 'numeric',
       }).format(new Date()),
     };
+    if (result.fullFrame) {
+      const store = [{ id, dataUrl: result.fullFrame }, ...fullFrameStoreRef.current]
+        .slice(0, EVIDENCE_FULL_FRAME_LIMIT);
+      fullFrameStoreRef.current = store;
+    }
     historyMutationRef.current += 1;
     setHistory((previous) => [item, ...previous].slice(0, 50));
-    persistHistory(() => fetch('/api/alerts', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: item.id,
-        label: item.label,
-        level: item.level,
+    setDeliveryState((previous) => ({ ...previous, pending: previous.pending + 1 }));
+
+    persistHistory(async () => {
+      const report: AlertDeliveryReport = await deliverAlert(browserDeliveryEnvironment(), {
+        id,
+        label: event.label,
+        level: event.level,
         time: item.time,
-        occurred_at: item.occurredAt,
-        camera_id: item.cameraId,
-        image: item.image,
-      }),
-    }));
-    void fetch('/api/video-events/ingest', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        camera_id: cameraId,
-        camera_name: cameraName,
-        object_type: /người/i.test(label) ? 'person' : 'event',
-        label,
-        attributes: { level: alertLevel },
-        zone: /vùng/i.test(label) ? 'Vùng giám sát' : '',
-        confidence: 0,
-        occurred_at: occurredAt,
-        snapshot: image,
-      }),
-    }).catch(() => {
-      // Search indexing is optional and must never interrupt local monitoring.
-    });
-    if (alertLevel === 'danger') {
-      void fetch('/api/alerts/notify', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, level: alertLevel, time: item.time, image }),
-      }).catch(() => {
-        // A failed push notification must never interrupt on-device monitoring.
+        occurredAt,
+        cameraId,
+        cameraName,
+        image: result.thumbnail,
+        evidence: {
+          behavior: event.behavior,
+          trackId: event.trackId,
+          frameId: event.frameId,
+          mediaTime: event.mediaTime,
+          confidence: event.confidence,
+          confidenceBasis: event.confidenceBasis,
+          reason: event.reason,
+          modelVersion: event.modelVersion,
+          configVersion: event.configVersion,
+        },
       });
+      const failure = report.results.find((entry) => !entry.ok && entry.target !== 'notification');
+      historyMutationRef.current += 1;
+      setHistory((previous) => previous.map((entry) => entry.id === id
+        ? { ...entry, delivery: { synced: report.synced, error: failure?.error ?? null } }
+        : entry));
+      setDeliveryState((previous) => ({
+        pending: Math.max(0, previous.pending - 1),
+        failed: previous.failed + (report.synced ? 0 : 1),
+        lastError: report.synced ? previous.lastError : failure?.error ?? 'Không gửi được cảnh báo.',
+      }));
+    });
+  }
+
+  /** Opt-in, persisted, and bounded. Full-resolution frames are the only artefact
+   * a reviewer can actually re-score, but they are also personal data, so the
+   * operator turns them on deliberately and only the most recent
+   * EVIDENCE_FULL_FRAME_LIMIT are retained. */
+  function persistEvidenceCollection(enabled: boolean) {
+    collectFullFramesRef.current = enabled;
+    setCollectFullFrames(enabled);
+    if (!enabled) fullFrameStoreRef.current = [];
+    try {
+      localStorage.setItem(EVIDENCE_COLLECTION_KEY, enabled ? '1' : '0');
+    } catch {
+      // Private-mode storage refusal must not stop the setting taking effect for
+      // this session.
     }
   }
 
@@ -686,7 +807,9 @@ export default function Home() {
     cycleRef.current = 0;
     cachedPostureRef.current = [];
     postureStabilizerRef.current = createPostureStabilizerState();
-    phoneHoldTrackerRef.current = createPhoneHoldTrackerState();
+    frameClockRef.current = createFrameClock();
+    decisionRef.current = createDecisionState();
+    frameCountersRef.current = { decoded: 0, scored: 0, repeated: 0, stale: 0, unusable: 0 };
     cachedFallbackRef.current = [];
     previousFallbackRef.current = [];
     fallbackScanAtRef.current = 0;
@@ -696,24 +819,25 @@ export default function Home() {
     qualityGrayRef.current = null;
 
     lastFrameStartedRef.current = 0;
-    overlayDetectionsRef.current = [];
     intrusionTrackerRef.current = createIntrusionTrackerState();
     setIntrusionState(zoneConfigRef.current.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
-    temporalRef.current = {
-      phoneSince: 0,
-      knifeHoldSince: 0,
-      knifeHoldEvidence: [] as Detection[],
-      knifeHoldGeneration: 0,
-      knifeLastAlertAt: 0,
-      activeKnifeIncident: '',
-  
-      cameraSince: 0,
-      cameraReason: 'ok',
-      crowdSince: 0,
-      safeSince: 0,
-      lastAlertAt: 0,
-      activeIncident: '',
-    };
+    setFrameState('Chưa quét');
+  }
+
+  /** Everything time-based that a discontinuity in the video timeline
+   * invalidates. The decision engine clears its own timers when it sees
+   * `discontinuity`; these live outside it. */
+  function resetTemporalTrackers() {
+    postureStabilizerRef.current = createPostureStabilizerState();
+    intrusionTrackerRef.current = createIntrusionTrackerState();
+    cachedPostureRef.current = [];
+    cachedFallbackRef.current = [];
+    previousFallbackRef.current = [];
+    fallbackScanAtRef.current = 0;
+    cachedKnifeRef.current = [];
+    previousKnifeRef.current = [];
+    knifeScanAtRef.current = 0;
+    qualityGrayRef.current = null;
   }
 
   /** Chromium pauses video-only media as soon as it decides nobody is looking,
@@ -738,6 +862,43 @@ export default function Home() {
       document.removeEventListener('visibilitychange', resume);
       resumeCleanupRef.current = null;
     };
+  }
+
+  /** Track presented video frames exactly, when the browser can tell us.
+   *
+   * `requestVideoFrameCallback` reports `mediaTime` and `presentedFrames` for each
+   * frame the compositor actually showed, which is the ground truth for "is this
+   * new pixels". Where it is missing, app/frame-clock.ts falls back to comparing
+   * `video.currentTime` — still media progress, never the wall clock. */
+  function trackPresentedFrames(video: HTMLVideoElement, generation: number) {
+    type FrameMetadata = { mediaTime: number; presentedFrames: number };
+    type WithCallback = HTMLVideoElement & {
+      requestVideoFrameCallback?: (callback: (now: number, metadata: FrameMetadata) => void) => number;
+      cancelVideoFrameCallback?: (handle: number) => void;
+    };
+    const element = video as WithCallback;
+    if (typeof element.requestVideoFrameCallback !== 'function') {
+      videoFrameCallbackRef.current = null;
+      return;
+    }
+    const step = (_now: number, metadata: FrameMetadata) => {
+      if (generation !== runGenerationRef.current) return;
+      const handle = element.requestVideoFrameCallback!(step);
+      videoFrameCallbackRef.current = {
+        handle,
+        mediaTime: metadata.mediaTime,
+        presentedFrames: metadata.presentedFrames,
+      };
+    };
+    const handle = element.requestVideoFrameCallback(step);
+    videoFrameCallbackRef.current = { handle, mediaTime: video.currentTime, presentedFrames: 0 };
+  }
+
+  function stopTrackingPresentedFrames(video: HTMLVideoElement | null) {
+    const element = video as (HTMLVideoElement & { cancelVideoFrameCallback?: (handle: number) => void }) | null;
+    const tracked = videoFrameCallbackRef.current;
+    videoFrameCallbackRef.current = null;
+    if (element?.cancelVideoFrameCallback && tracked) element.cancelVideoFrameCallback(tracked.handle);
   }
 
   /** Tear down whichever remote source is attached. Both kinds are released
@@ -782,6 +943,7 @@ export default function Home() {
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
     resumeCleanupRef.current?.();
+    stopTrackingPresentedFrames(videoRef.current);
     releaseStream();
     if (videoRef.current) {
       videoRef.current.srcObject = null;
@@ -839,7 +1001,32 @@ export default function Home() {
         video.muted = true;
         // No proxy, no segments, no playlist: FFmpeg in the main process reads
         // the camera and the fragments land straight in the media buffer.
-        rtspSessionRef.current = await playRtspCamera(video, selectedRtspId);
+        rtspSessionRef.current = await playRtspCamera(video, selectedRtspId, {
+          // Failures after playback started used to be discarded entirely: the
+          // promise had resolved, and the same `settled` flag gated the error
+          // path. The operator watched a frozen frame behind a green badge.
+          onRuntimeError: (failure) => {
+            if (generation !== runGenerationRef.current) return;
+            setError(failure.willReconnect
+              ? `${failure.message} Đang thử kết nối lại (lần ${failure.attempt}).`
+              : `${failure.message} Đã dừng thử kết nối lại.`);
+            if (!failure.willReconnect) {
+              stopCamera(false);
+              setRunning(false);
+              setHeadline('Mất kết nối camera RTSP');
+              setDetail('Kiểm tra camera và mạng, sau đó bật lại.');
+              setLevel('danger');
+            }
+          },
+          onStateChange: (state) => {
+            if (generation !== runGenerationRef.current) return;
+            if (state === 'reconnecting') {
+              setHeadline('Đang kết nối lại camera RTSP');
+              setLevel('warning');
+            }
+            if (state === 'playing') setError('');
+          },
+        });
       } else {
         const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
         const payload = await response.json() as { hlsUrl?: string; error?: string };
@@ -923,6 +1110,7 @@ export default function Home() {
         video.srcObject = stream;
       }
       keepPlaying(video, generation);
+      trackPresentedFrames(video, generation);
       try {
         await video.play();
       } catch (reason) {
@@ -977,6 +1165,59 @@ export default function Home() {
     }
   }
 
+  /** Report what the decision engine concluded. Display only: every behaviour was
+   * already evaluated and every event already emitted before this runs. */
+  function applyDecision(decision: ReturnType<typeof evaluateFrame>['decision'], sample: FrameSample) {
+    setFrameState(frameStatusMessage(sample));
+    setCameraQualityState(decision.behaviors.camera_quality.detail);
+    setKnifeState(!sessionsRef.current.knife && modelLoadFailedRef.current.knife
+      ? 'Không khả dụng · model chưa tải được'
+      : decision.behaviors.knife_holder.detail);
+    setPhoneState(decision.behaviors.sitting_phone.detail);
+    setIntrusionState(decision.behaviors.intrusion.detail);
+    setDangerState(unavailableBehaviorSummary());
+
+    if (decision.headline === 'paused') {
+      setHeadline('Tạm dừng · luồng camera chưa có khung hình mới');
+      setDetail(frameStatusMessage(sample));
+      setLevel(sample.status === 'fresh' ? 'safe' : 'warning');
+      return;
+    }
+    const headlines: Record<string, [string, string]> = {
+      camera_quality: [
+        decision.behaviors.camera_quality.confirmed
+          ? 'Cảnh báo: camera không đủ chất lượng'
+          : 'Đang xác minh chất lượng camera',
+        decision.behaviors.camera_quality.detail,
+      ],
+      knife_holder: [
+        decision.behaviors.knife_holder.confirmed ? 'NGUY HIỂM: Người đang cầm dao' : 'Đang xác minh: người cầm dao',
+        decision.behaviors.knife_holder.confirmed
+          ? 'Model dao (đã huấn luyện, chưa kiểm chứng trên camera thật) thấy dao gắn với người liên tục đủ thời gian xác nhận.'
+          : 'Hệ thống đang đối chiếu qua nhiều khung hình để giảm báo nhầm.',
+      ],
+      intrusion: [
+        `Cảnh báo: ${decision.behaviors.intrusion.detail}`,
+        'Điểm chân người đã nằm trong vùng giám sát đủ thời gian xác nhận.',
+      ],
+      sitting_phone: [
+        decision.behaviors.sitting_phone.confirmed ? 'Cảnh báo: ngồi cầm điện thoại' : 'Đang xác minh ngồi cầm điện thoại',
+        decision.behaviors.sitting_phone.confirmed
+          ? 'Điện thoại đã được ghép với đúng người đang ngồi qua nhiều khung hình liên tiếp.'
+          : 'Đang kiểm tra liên tục để tránh nhận nhầm vật thể hoặc người bên cạnh.',
+      ],
+      crowd: [
+        `Cảnh báo: ${decision.behaviors.crowd.detail}`,
+        `Mật độ người vượt ngưỡng ${CROWD_PERSON_THRESHOLD} và đã duy trì đủ thời gian xác nhận.`,
+      ],
+      safe: ['Ổn định · không phát hiện hành vi xấu', 'Hệ thống vẫn đang quét tư thế, điện thoại và hành vi nguy hiểm.'],
+    };
+    const [title, body] = headlines[decision.headline] ?? headlines.safe;
+    setHeadline(title);
+    setDetail(body);
+    setLevel(decision.level);
+  }
+
   async function inferenceLoop(video: HTMLVideoElement, generation: number) {
     if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
     const started = monotonicNow();
@@ -984,16 +1225,60 @@ export default function Home() {
       setFps(Number((1000 / Math.max(started - lastFrameStartedRef.current, 1)).toFixed(1)));
     }
     lastFrameStartedRef.current = started;
+    const reschedule = (delay: number) => {
+      if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), delay);
+      }
+    };
+
     try {
       const canvas = canvasRef.current;
       const ort = ortRef.current;
       const manifest = manifestRef.current;
-      const phoneSession = sessionsRef.current.phone;
-      const postureSession = sessionsRef.current.posture;
-      if (!canvas || !ort || !manifest || !phoneSession || !postureSession || video.readyState < 2) {
-        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), 250);
+      const cocoSession = sessionsRef.current.phone;
+      if (!canvas || !ort || !manifest || !cocoSession || !sessionsRef.current.posture) {
+        reschedule(250);
         return;
       }
+
+      // --- Is this a new video frame? ---------------------------------------
+      // Derived from media progress, never from "this loop ran again": a frozen
+      // stream keeps readyState >= 2 on its last decoded frame, and counting
+      // cycles let that one frame confirm every temporal rule.
+      const presented = videoFrameCallbackRef.current;
+      const clock = sampleFrameClock(frameClockRef.current, {
+        readyState: video.readyState,
+        mediaTime: presented?.mediaTime ?? video.currentTime,
+        now: monotonicNow(),
+        seeking: video.seeking,
+        presentedFrames: presented?.presentedFrames,
+      });
+      frameClockRef.current = clock.state;
+      const sample = clock.sample;
+      const counters = frameCountersRef.current;
+      if (sample.status === 'fresh') counters.decoded += 1;
+      else if (sample.status === 'repeat') counters.repeated += 1;
+      else if (sample.status === 'stale') counters.stale += 1;
+      else counters.unusable += 1;
+
+      if (sample.status !== 'fresh') {
+        // Let the engine see the non-fresh frame so it pauses (repeat) or discards
+        // accumulated evidence (stale/unusable) — but run no models: there is
+        // nothing new to score, and re-scoring the same pixels is what produced
+        // the phantom confirmations in the first place.
+        const paused = evaluateFrame(decisionRef.current, buildObservation(sample, {
+          quality: { compromised: false, reason: 'ok' },
+          people: [], phones: [], knives: [], intrusionTrackIds: [],
+        }), DEFAULT_DECISION_OPTIONS);
+        decisionRef.current = paused.state;
+        if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers();
+        applyDecision(paused.decision, sample);
+        context2dOf(canvas)?.clearRect(0, 0, canvas.width, canvas.height);
+        reschedule(sample.status === 'unusable' ? 250 : 80);
+        return;
+      }
+      if (sample.discontinuity) resetTemporalTrackers();
+      counters.scored += 1;
 
       const frameWidth = Math.min(960, video.videoWidth || 960);
       const frameHeight = Math.round(frameWidth * (video.videoHeight || 540) / (video.videoWidth || 960));
@@ -1001,14 +1286,14 @@ export default function Home() {
         canvas.width = frameWidth;
         canvas.height = frameHeight;
       }
-      const context = canvas.getContext('2d');
+      const context = context2dOf(canvas);
       if (!context) throw new Error('Không khởi tạo được vùng vẽ camera.');
 
       // The <video> element paints itself on the compositor thread, so the
       // operator keeps seeing full-rate motion no matter how long a cycle
       // takes. The visible canvas therefore carries only the boxes, and the
-      // models read from a separate off-screen frame. Copying the video into
-      // the visible canvas would have pinned the picture to the model's rate.
+      // models read from a separate off-screen frame.
+      const captureStarted = monotonicNow();
       const frameCanvas = frameCanvasRef.current || document.createElement('canvas');
       frameCanvasRef.current = frameCanvas;
       if (frameCanvas.width !== frameWidth || frameCanvas.height !== frameHeight) {
@@ -1019,112 +1304,71 @@ export default function Home() {
       if (!frameContext) throw new Error('Không khởi tạo được vùng vẽ camera.');
       frameContext.drawImage(video, 0, 0, frameWidth, frameHeight);
       cycleRef.current += 1;
+      stageTimingRef.current.capture = monotonicNow() - captureStarted;
 
+      // --- Frame quality ----------------------------------------------------
+      const qualityStarted = monotonicNow();
       const qualityCanvas = qualityCanvasRef.current || document.createElement('canvas');
       qualityCanvasRef.current = qualityCanvas;
       qualityCanvas.width = 64;
       qualityCanvas.height = 36;
       const qualityContext = qualityCanvas.getContext('2d', { willReadFrequently: true });
-      // frameCanvas already holds this frame, and sampling it avoids a second
-      // decode-to-canvas copy of the full video texture every cycle.
       qualityContext?.drawImage(frameCanvas, 0, 0, qualityCanvas.width, qualityCanvas.height);
       const sampledPixels = qualityContext?.getImageData(0, 0, qualityCanvas.width, qualityCanvas.height).data;
       const frameAnalysis = sampledPixels
         ? analyzeFrameSample(sampledPixels, qualityCanvas.width, qualityCanvas.height, qualityGrayRef.current)
         : null;
-      if (frameAnalysis) {
-        qualityGrayRef.current = frameAnalysis.grayscale;
+      if (frameAnalysis) qualityGrayRef.current = frameAnalysis.grayscale;
+      stageTimingRef.current.quality = monotonicNow() - qualityStarted;
 
-      }
-      const frameNow = monotonicNow();
-      const qualityTimer = updateCameraQualityTimer(
-        temporalRef.current.cameraReason,
-        temporalRef.current.cameraSince,
-        frameAnalysis?.compromised ? frameAnalysis.reason : 'ok',
-        frameNow,
-      );
-      temporalRef.current.cameraReason = qualityTimer.reason;
-      temporalRef.current.cameraSince = qualityTimer.since;
-      const cameraQualityConfirmed = Boolean(
-        frameAnalysis?.compromised
-          && frameNow - temporalRef.current.cameraSince >= CAMERA_QUALITY_CONFIRM_MS,
-      );
-      setCameraQualityState(frameAnalysis?.compromised
-        ? `${cameraQualityConfirmed ? 'Không đạt' : 'Đang kiểm tra'} · ${cameraQualityMessage(frameAnalysis.reason)}`
-        : frameAnalysis ? `Tốt · độ sáng ${Math.round(frameAnalysis.brightness / 2.55)}%` : 'Không đọc được');
-
-      // Một frame tối/lóa/đồng nhất không được phép đóng góp bằng chứng hành vi,
-      // kể cả trong 2,5 giây đang xác nhận lỗi camera. Nếu tiếp tục inference ở đây,
-      // nhiễu của chính frame hỏng có thể tạo cảnh báo giả trước khi banner camera bật.
       if (frameAnalysis?.compromised) {
-        cachedFallbackRef.current = [];
-        previousFallbackRef.current = [];
-        fallbackScanAtRef.current = 0;
-        cachedKnifeRef.current = [];
-        previousKnifeRef.current = [];
-        knifeScanAtRef.current = 0;
-        temporalRef.current.phoneSince = 0;
-
-        temporalRef.current.knifeHoldSince = 0;
-        temporalRef.current.knifeHoldEvidence = [];
-        temporalRef.current.activeKnifeIncident = '';
-
-        temporalRef.current.crowdSince = 0;
-        temporalRef.current.safeSince = 0;
-        intrusionTrackerRef.current = createIntrusionTrackerState();
-        setIntrusionState(zoneConfigRef.current.enabled ? 'Tạm dừng · ảnh không đủ chất lượng' : 'Đã tắt');
-        setPhoneState('Tạm dừng · ảnh không đủ chất lượng');
-        setPostureState('Tạm dừng · ảnh không đủ chất lượng');
-        setDangerState('Không đánh giá');
-        setKnifeState('Không đánh giá');
-        setHeadline(cameraQualityConfirmed
-          ? 'Cảnh báo: camera không đủ chất lượng'
-          : 'Đang xác minh chất lượng camera');
+        // Hand the engine the quality verdict and nothing else: noise in a dark
+        // or glared frame must not reach any behaviour timer.
+        const degraded = evaluateFrame(decisionRef.current, buildObservation(sample, {
+          quality: { compromised: true, reason: frameAnalysis.reason },
+          people: [], phones: [], knives: [], intrusionTrackIds: [],
+        }), DEFAULT_DECISION_OPTIONS);
+        decisionRef.current = degraded.state;
+        resetTemporalTrackers();
+        const evidence = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, []);
+        for (const event of degraded.decision.events) deliverEvent(event, evidence);
+        applyDecision(degraded.decision, sample);
+        setCameraQualityState(`${degraded.decision.behaviors.camera_quality.confirmed ? 'Không đạt' : 'Đang kiểm tra'} · ${cameraQualityMessage(frameAnalysis.reason)}`);
         setDetail(cameraQualityMessage(frameAnalysis.reason));
-        setLevel('warning');
-        if (cameraQualityConfirmed && (
-          temporalRef.current.activeIncident !== 'camera-quality'
-          || frameNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS
-        )) {
-          temporalRef.current.activeIncident = 'camera-quality';
-          temporalRef.current.lastAlertAt = frameNow;
-          saveAlert('Cảnh báo camera bị che, quá tối hoặc lóa sáng', 'warning');
-        }
         context.clearRect(0, 0, frameWidth, frameHeight);
         if (zoneConfigRef.current.enabled) {
           drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
         }
-        if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
-          loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), 160);
-        }
+        reschedule(160);
         return;
       }
 
-      const phoneDetections = await runModel(
-        ort, phoneSession, manifest.phone, frameCanvas, frameWidth, frameHeight, 'phone', new Set([67]),
-      );
+      // --- One COCO run, two decodes ---------------------------------------
+      // `phone` and `posture` resolve to the same session (ensureModel reuses it
+      // when the manifest URL matches), so running both specs was two
+      // session.run() calls on byte-identical pixels. Decoding the same tensor
+      // twice keeps each branch's own allowlist and threshold, which a single
+      // combined-allowlist pass would not: the decoder takes an argmax over
+      // allowed classes, so "person" would mask the phone candidate.
+      const inferenceStarted = monotonicNow();
+      const raw = await runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight);
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-
-      let postureScanned = false;
-      if (cycleRef.current % 2 === 1 || cachedPostureRef.current.length === 0) {
-        const postureRaw = await runModel(
-          ort, postureSession, manifest.posture, frameCanvas, frameWidth, frameHeight, 'posture', new Set([0]),
-        );
-        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-        const deduped = deduplicatePeople(
-          inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }),
-        );
-        // Per-track majority-vote smoothing (reports/behavior-accuracy-audit-20260904.md
-        // item #1): a single occluded/ambiguous frame can no longer flip a
-        // person's reported posture on its own; a track needs 3 consistent
-        // observations before its confirmed label changes. Falls back to the
-        // raw single-frame label for a brand-new track (no history yet) so a
-        // person who just entered frame is never reported posture-less.
-        const stabilized = stabilizePostureDetections(postureStabilizerRef.current, deduped, monotonicNow());
-        postureStabilizerRef.current = stabilized.state;
-        cachedPostureRef.current = stabilized.people;
-        postureScanned = true;
+      stageTimingRef.current.inference = monotonicNow() - inferenceStarted;
+      if (!raw) {
+        reschedule(250);
+        return;
       }
+      const decodeStarted = monotonicNow();
+      const phoneDetections = decodeDetections(raw, manifest.phone, 'phone', new Set([67]));
+      const postureRaw = decodeDetections(raw, manifest.posture, 'posture', new Set([0]));
+      stageTimingRef.current.decode = monotonicNow() - decodeStarted;
+
+      const deduped = deduplicatePeople(
+        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }),
+      );
+      const stabilized = stabilizePostureDetections(postureStabilizerRef.current, deduped, sample.captureTime);
+      postureStabilizerRef.current = stabilized.state;
+      cachedPostureRef.current = stabilized.people;
 
       if (!phoneDetections.length && sessionsRef.current.phoneFallback && cycleRef.current % 2 === 0) {
         const fallbackRaw = await runModel(
@@ -1135,16 +1379,13 @@ export default function Home() {
         const selected = selectClosePhoneFallback(fallbackRaw, frameWidth, frameHeight);
         cachedFallbackRef.current = confirmSpatialDetections(previousFallbackRef.current, selected);
         previousFallbackRef.current = selected;
-        fallbackScanAtRef.current = monotonicNow();
+        fallbackScanAtRef.current = sample.captureTime;
       } else if (phoneDetections.length) {
         cachedFallbackRef.current = [];
         previousFallbackRef.current = [];
         fallbackScanAtRef.current = 0;
       } else if (!freshSpatialDetections(
-        previousFallbackRef.current,
-        fallbackScanAtRef.current,
-        monotonicNow(),
-        1_200,
+        previousFallbackRef.current, fallbackScanAtRef.current, sample.captureTime, 1_200,
       ).length) {
         cachedFallbackRef.current = [];
         previousFallbackRef.current = [];
@@ -1152,23 +1393,13 @@ export default function Home() {
       }
 
       const freshFallback = freshSpatialDetections(
-        cachedFallbackRef.current,
-        fallbackScanAtRef.current,
-        monotonicNow(),
-        1_200,
+        cachedFallbackRef.current, fallbackScanAtRef.current, sample.captureTime, 1_200,
       );
       if (freshFallback.length !== cachedFallbackRef.current.length) cachedFallbackRef.current = freshFallback;
       const phones = phoneDetections.length ? phoneDetections : freshFallback;
       const people = cachedPostureRef.current;
 
-      // --- Standalone knife detector (public/models/knife/model.onnx) ---
-      // Deliberately independent of the weapon-model scan above: see
-      // app/vision.ts's "Standalone knife-only detector" comment block and
-      // reports/security-behavior-callpath-audit.md for why the weapon
-      // model's "Dao" class has never been reachable in production. This
-      // path uses its own session, its own cadence/cache, and — critically —
-      // does not reuse the weapon model's classId scheme, so it cannot be
-      // silently misclassified by the requiredMs lookup below.
+      // --- Standalone knife detector (public/models/knife/model.onnx) -------
       const shouldScanKnife = sessionsRef.current.knife
         && (cycleRef.current % 3 === 0 || previousKnifeRef.current.length > 0);
       if (shouldScanKnife && sessionsRef.current.knife) {
@@ -1180,232 +1411,186 @@ export default function Home() {
         const candidates = filterKnifeDetections(knifeRaw);
         cachedKnifeRef.current = confirmSpatialDetections(previousKnifeRef.current, candidates, 0.22);
         previousKnifeRef.current = candidates;
-        knifeScanAtRef.current = monotonicNow();
+        knifeScanAtRef.current = sample.captureTime;
       } else if (!freshSpatialDetections(
-        previousKnifeRef.current,
-        knifeScanAtRef.current,
-        monotonicNow(),
-        1_500,
+        previousKnifeRef.current, knifeScanAtRef.current, sample.captureTime, 1_500,
       ).length) {
         cachedKnifeRef.current = [];
         previousKnifeRef.current = [];
         knifeScanAtRef.current = 0;
       }
-
-      const decisionNow = monotonicNow();
       const freshKnives = freshSpatialDetections(
-        cachedKnifeRef.current,
-        knifeScanAtRef.current,
-        decisionNow,
-        1_500,
+        cachedKnifeRef.current, knifeScanAtRef.current, sample.captureTime, 1_500,
       );
       if (freshKnives.length !== cachedKnifeRef.current.length) cachedKnifeRef.current = freshKnives;
-      const phoneUse = classifyPhoneUse(phones, people);
-      const bestPosture = [...people].sort((a, b) => b.score - a.score)[0];
-      const wifiFusion = fuseCameraWithWifi(people.length, wifiSampleRef.current);
-      // Two DISTINCT claims, never conflated (see Phase 5 requirement /
-      // personsHoldingKnife() doc comment in app/vision.ts):
-      //  - knifeHolders: a detected knife AND a detected person are close
-      //    together in the same frame ("person holding knife" candidate).
-      //  - knifeOnlyDetections: a knife was detected with no nearby person
-      //    at all ("knife visible in frame", e.g. left on a table/counter).
-      const knifeHolders = personsHoldingKnife(freshKnives, people);
-      const heldKnifeSet = new Set(knifeHolders.map((holder) => holder.knife));
-      const knifeOnlyDetections = freshKnives.filter((item) => !heldKnifeSet.has(item));
+
+      // --- Intrusion zone ---------------------------------------------------
       let intrusionTrackIds: readonly number[] = [];
+      let intrusionEntries: readonly number[] = [];
       if (zoneConfigRef.current.enabled) {
         const intrusionUpdate = updateIntrusionTracks(
           intrusionTrackerRef.current,
-          postureScanned ? people : [],
+          people,
           zoneConfigRef.current.polygon,
           frameWidth,
           frameHeight,
-          decisionNow,
+          sample.captureTime,
         );
         intrusionTrackerRef.current = intrusionUpdate.state;
         intrusionTrackIds = intrusionUpdate.activeTrackIds;
-        setIntrusionState(intrusionTrackIds.length
-          ? `${intrusionTrackIds.length} người trong vùng`
-          : 'Đang giám sát · chưa có xâm nhập');
-        intrusionUpdate.events.forEach((event) => {
-          saveAlert(`Xâm nhập vùng giám sát · người #${event.trackId}`, 'warning');
-        });
+        intrusionEntries = intrusionUpdate.events.map((event) => event.trackId);
       } else {
         intrusionTrackerRef.current = createIntrusionTrackerState();
-        setIntrusionState('Đã tắt');
-      }
-      if (people.length >= CROWD_PERSON_THRESHOLD) temporalRef.current.crowdSince ||= decisionNow;
-      else temporalRef.current.crowdSince = 0;
-      const crowdConfirmed = Boolean(
-        temporalRef.current.crowdSince
-          && decisionNow - temporalRef.current.crowdSince >= CROWD_CONFIRM_MS,
-      );
-
-      const phoneContext = phoneUse.sitting ? 'Ngồi cầm' : phoneUse.standing ? 'Đứng cầm' : phoneUse.held ? 'Đang cầm · chưa rõ tư thế' : '';
-      setPhoneState(phoneContext ? `${phoneContext} · ${phones.length} thiết bị` : phones.length ? `Nhìn thấy · ${phones.length} thiết bị` : 'Không phát hiện');
-      setPostureState(bestPosture
-        ? `${bestPosture.label} · ${Math.round(bestPosture.score * 100)}%`
-        : wifiFusion.cameraBlindSpot && wifiSampleRef.current
-          ? `Có người ngoài khung · CSI ${Math.round(wifiSampleRef.current.confidence * 100)}%`
-          : 'Không thấy người');
-      setDangerState(unavailableBehaviorSummary());
-      // Knife state is reported separately from the (dead) weapon model's
-      // danger state so the UI cannot make it look like the same detector.
-      // See app/vision.ts personsHoldingKnife() doc comment for why these
-      // two concepts (knife-in-frame vs person-holding-knife) are kept apart.
-      setKnifeState(!sessionsRef.current.knife && modelLoadFailedRef.current.knife
-        ? 'Không khả dụng · model chưa tải được'
-        : knifeHolders.length
-          ? `Người đang cầm dao · ${knifeHolders.length} trường hợp`
-          : knifeOnlyDetections.length
-            ? `Phát hiện dao trong khung hình · ${knifeOnlyDetections.length} vật thể · chưa gắn với người`
-            : 'Không phát hiện');
-
-      // Knife-holder confirmation is evaluated as its OWN independent
-      // pipeline (own identity-keyed evidence + own alert dedupe), exactly
-      // parallel to the weapon-model `dangerous` pipeline below — NOT nested
-      // inside it. Previously this branch's `else` wrapped the entire
-      // `dangerous` block, which meant a confirmed/pending knife-holder
-      // candidate silently suppressed gun/violence alerts. That was a real
-      // regression, fixed here by computing both independently and only
-      // choosing display priority afterwards.
-      const knifeHoldKey = dangerEvidenceKey(knifeHolders.map((holder) => holder.knife));
-      const sameKnifeHoldObjects = knifeHoldKey !== ''
-        && sameDangerEvidence(temporalRef.current.knifeHoldEvidence, knifeHolders.map((holder) => holder.knife));
-      if (knifeHolders.length) {
-        if (!sameKnifeHoldObjects) {
-          temporalRef.current.knifeHoldSince = decisionNow;
-          temporalRef.current.knifeHoldGeneration += 1;
-        }
-        temporalRef.current.knifeHoldEvidence = knifeHolders.map((holder) => holder.knife);
-      } else {
-        temporalRef.current.knifeHoldSince = 0;
-        temporalRef.current.knifeHoldEvidence = [];
-      }
-      const knifeConfirmed = knifeHolders.length > 0
-        && temporalRef.current.knifeHoldSince > 0
-        && decisionNow - temporalRef.current.knifeHoldSince >= KNIFE_HOLD_CONFIRM_MS;
-      const knifeIncidentKey = `knife-holder:${knifeHoldKey}:${temporalRef.current.knifeHoldGeneration}`;
-      if (knifeHolders.length) temporalRef.current.safeSince = 0;
-      if (knifeConfirmed && (
-        temporalRef.current.activeKnifeIncident !== knifeIncidentKey
-        || decisionNow - temporalRef.current.knifeLastAlertAt >= INCIDENT_REMINDER_MS
-      )) {
-        temporalRef.current.knifeLastAlertAt = decisionNow;
-        temporalRef.current.activeKnifeIncident = knifeIncidentKey;
-        temporalRef.current.activeIncident = knifeIncidentKey;
-        saveAlert('Nguy hiểm: người đang cầm dao', 'danger');
-      }
-      if (!knifeHolders.length) temporalRef.current.activeKnifeIncident = '';
-
-      if (!knifeConfirmed && !knifeHolders.length) {
-        if (intrusionTrackIds.length) {
-          temporalRef.current.safeSince = 0;
-          temporalRef.current.phoneSince = 0;
-          const intrusionKey = `intrusion:${intrusionTrackIds.join(',')}`;
-          temporalRef.current.activeIncident = intrusionKey;
-          setHeadline(`Cảnh báo: ${intrusionTrackIds.length} người trong vùng cấm`);
-          setDetail('Điểm chân người đã nằm trong vùng giám sát đủ thời gian xác nhận.');
-          setLevel('warning');
-        } else if (phoneUse.sitting) {
-          temporalRef.current.safeSince = 0;
-          // Per-track confirmation (reports/behavior-accuracy-audit-20260904.md
-          // item #2): key the confirmation window on the specific sitting
-          // person's stabilized posture track, so a different person
-          // momentarily holding a phone elsewhere in frame cannot reset or
-          // fast-forward this person's own timer.
-          const sittingOwner = phoneUse.owners.find((owner) => owner.person.classId === 0);
-          const phoneHold = updatePhoneHoldTracker(
-            phoneHoldTrackerRef.current,
-            sittingOwner?.person.trackId ?? null,
-            decisionNow,
-            1500,
-          );
-          phoneHoldTrackerRef.current = phoneHold.state;
-          const confirmed = phoneHold.confirmed;
-          setHeadline(confirmed ? 'Cảnh báo: ngồi cầm điện thoại' : 'Đang xác minh ngồi cầm điện thoại');
-          setDetail(confirmed ? 'Điện thoại đã được ghép với đúng người đang ngồi.' : 'Đang kiểm tra liên tục để tránh nhận nhầm vật thể hoặc người bên cạnh.');
-          setLevel(confirmed ? 'warning' : 'safe');
-          if (confirmed && (
-            temporalRef.current.activeIncident !== 'sitting-phone'
-            || decisionNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS
-          )) {
-            temporalRef.current.lastAlertAt = decisionNow;
-            temporalRef.current.activeIncident = 'sitting-phone';
-            saveAlert('Cảnh báo ngồi cầm điện thoại', 'warning');
-          }
-        } else if (crowdConfirmed) {
-          temporalRef.current.safeSince = 0;
-          temporalRef.current.phoneSince = 0;
-          setHeadline(`Cảnh báo: phát hiện ít nhất ${people.length} người`);
-          setDetail(`Mật độ người trong khung hình vượt ngưỡng ${CROWD_PERSON_THRESHOLD} và đã duy trì đủ thời gian xác nhận.`);
-          setLevel('warning');
-          if (temporalRef.current.activeIncident !== 'crowd'
-              || decisionNow - temporalRef.current.lastAlertAt >= INCIDENT_REMINDER_MS) {
-            temporalRef.current.activeIncident = 'crowd';
-            temporalRef.current.lastAlertAt = decisionNow;
-            saveAlert(`Cảnh báo đông người: ít nhất ${people.length} người`, 'warning');
-          }
-        } else {
-          temporalRef.current.phoneSince = 0;
-          if (phoneUse.standing) {
-            setHeadline('Đứng cầm điện thoại · không cảnh báo');
-            setDetail('Theo quy tắc hiện tại, chỉ ngồi cầm điện thoại mới được ghi nhận là hành vi cần cảnh báo.');
-          } else if (phoneUse.unknown) {
-            setHeadline('Phát hiện cầm điện thoại · chưa rõ tư thế');
-            setDetail('Hệ thống chưa đủ căn cứ để kết luận hành vi xấu nên không tạo cảnh báo.');
-          } else if (wifiFusion.cameraBlindSpot) {
-            setHeadline('Wi‑Fi Sensing: có người ngoài khung hình');
-            setDetail('CSI xác nhận có người nhưng camera chưa nhìn thấy; hệ thống không tự kết luận hành vi nguy hiểm.');
-          } else {
-            setHeadline(phones.length ? 'Nhìn thấy điện thoại · chưa xác định đang cầm' : 'Ổn định · không phát hiện hành vi xấu');
-            setDetail(phones.length ? 'Vật thể chưa nằm trong vùng tay hoặc thân người.' : 'Hệ thống vẫn đang quét tư thế, điện thoại và hành vi nguy hiểm.');
-          }
-          setLevel('safe');
-          temporalRef.current.safeSince ||= decisionNow;
-          if (decisionNow - temporalRef.current.safeSince >= INCIDENT_CLEAR_MS) {
-            temporalRef.current.activeIncident = '';
-          }
-        }
-      }
-      // Knife-holder headline/level takes final display priority over
-      // everything computed above (weapon danger, intrusion, phone, crowd,
-      // safe) — it is evaluated last specifically so it can override without
-      // having prevented any of those other pipelines' own alerting/timers
-      // from running this frame.
-      if (knifeHolders.length) {
-        setHeadline(knifeConfirmed ? 'NGUY HIỂM: Người đang cầm dao' : 'Đang xác minh: người cầm dao');
-        setDetail(knifeConfirmed
-          ? 'Model dao (đã huấn luyện, chưa kiểm chứng trên camera thật) phát hiện dao gần người liên tục đủ thời gian xác nhận.'
-          : 'Hệ thống đang đối chiếu qua nhiều khung hình để giảm báo nhầm.');
-        setLevel(knifeConfirmed ? 'danger' : 'warning');
       }
 
+      // --- Evidence first, decisions second --------------------------------
+      // The frame and the boxes drawn on it are frozen before any event exists,
+      // so an event can only ever be accompanied by the frame it was decided on.
+      const overlay: readonly Detection[] = Object.freeze([...people, ...phones, ...freshKnives]);
+      const frameResult = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, overlay);
+
+      const decideStarted = monotonicNow();
+      const evaluated = evaluateFrame(decisionRef.current, buildObservation(sample, {
+        quality: { compromised: false, reason: 'ok' },
+        people: people.map((person) => ({
+          trackId: person.trackId ?? -1,
+          detectionScore: person.score,
+          posture: postureOf(person),
+          postureAgreement: person.trackId === undefined
+            ? 0
+            : postureAgreement(postureStabilizerRef.current, person.trackId).agreement,
+        })).filter((person) => person.trackId >= 0),
+        phones: describePhones(phones, people),
+        knives: describeKnives(freshKnives, people),
+        intrusionTrackIds,
+        intrusionEntries,
+      }), DEFAULT_DECISION_OPTIONS);
+      decisionRef.current = evaluated.state;
+      stageTimingRef.current.decide = monotonicNow() - decideStarted;
+
+      for (const event of evaluated.decision.events) deliverEvent(event, frameResult);
+      applyDecision(evaluated.decision, sample);
+      setPostureState(describePostureState(people));
+
+      const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
-      overlayDetectionsRef.current = [...people, ...phones, ...freshKnives];
-      drawDetections(context, overlayDetectionsRef.current);
+      drawDetections(context, [...overlay]);
       if (zoneConfigRef.current.enabled) {
-        drawIntrusionZone(
-          context,
-          zoneConfigRef.current.polygon,
-          frameWidth,
-          frameHeight,
-          intrusionTrackIds.length > 0,
-        );
+        drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);
       }
-      const delay = backendRef.current === 'CPU' ? 350 : 90;
-      if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
-        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), delay);
-      }
+      stageTimingRef.current.draw = monotonicNow() - drawStarted;
+
+      reschedule(backendRef.current === 'CPU' ? 350 : 90);
     } catch (reason) {
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
       console.error(reason);
       setError(reason instanceof Error ? reason.message : 'Có lỗi khi xử lý khung hình.');
-      if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
-        loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), 900);
-      }
+      // A failed frame is not evidence; drop what was accumulated rather than
+      // letting the next good frame continue a run that has a hole in it.
+      frameClockRef.current = createFrameClock();
+      resetTemporalTrackers();
+      reschedule(900);
     }
   }
+
+  function context2dOf(canvas: HTMLCanvasElement) {
+    return canvas.getContext('2d');
+  }
+
+  function buildObservation(
+    sample: FrameSample,
+    parts: Pick<FrameObservation, 'quality' | 'people' | 'phones' | 'knives' | 'intrusionTrackIds'>
+      & Partial<Pick<FrameObservation, 'intrusionEntries'>>,
+  ): FrameObservation {
+    return {
+      cameraId: activeCameraIdentity().cameraId,
+      frame: sample,
+      quality: parts.quality,
+      people: parts.people,
+      phones: parts.phones,
+      knives: parts.knives,
+      intrusionTrackIds: parts.intrusionTrackIds,
+      intrusionEntries: parts.intrusionEntries ?? [],
+      zoneEnabled: zoneConfigRef.current.enabled,
+      modelVersion: MODEL_ASSET_VERSION,
+      configVersion: DECISION_CONFIG_VERSION,
+    };
+  }
+
+  function buildFrameResult(
+    sample: FrameSample,
+    frameCanvas: HTMLCanvasElement,
+    width: number,
+    height: number,
+    detections: readonly Detection[],
+  ): FrameResult {
+    return {
+      sample,
+      width,
+      height,
+      detections,
+      thumbnail: renderFrameImage(frameCanvas, detections, EVIDENCE_MAX_WIDTH, 0.72),
+      fullFrame: collectFullFramesRef.current
+        ? renderFrameImage(frameCanvas, [], Math.max(width, 1), 0.92)
+        : undefined,
+    };
+  }
+
+  /** Grade each phone against the people in frame. `held_candidate` is the
+   * strongest claim bbox geometry supports and is named as a candidate for that
+   * reason — there is no pose model to confirm a hand is on it. */
+  function describePhones(phones: readonly Detection[], people: readonly Detection[]): PhoneObservation[] {
+    const owners = associatePhonesToPeople([...phones], [...people]);
+    const ownerByPhone = new Map(owners.map((owner) => [owner.phone, owner]));
+    return phones.map((phone) => {
+      const owner = ownerByPhone.get(phone);
+      const trackId = owner?.person.trackId;
+      return {
+        score: phone.score,
+        association: owner ? (trackId === undefined ? 'near_person' : 'held_candidate') : 'visible_only',
+        ownerTrackId: trackId ?? null,
+      };
+    });
+  }
+
+  function describeKnives(knives: readonly Detection[], people: readonly Detection[]): KnifeObservation[] {
+    return associateKnivesToPeople([...knives], [...people]).map((item) => {
+      const trackId = item.person?.trackId;
+      return {
+        score: item.object.score,
+        association: item.association === 'held_candidate' && trackId !== undefined
+          ? 'held_candidate'
+          : item.person
+            ? 'near_person'
+            : 'visible_only',
+        ownerTrackId: trackId ?? null,
+        evidenceKey: item.evidenceKey || objectEvidenceKey(item.object, 'knife'),
+      };
+    });
+  }
+
+  function describePostureState(people: readonly Detection[]) {
+    if (!people.length) {
+      const fusion = fuseCameraWithWifi(0, wifiSampleRef.current);
+      return fusion.cameraBlindSpot && wifiSampleRef.current
+        ? `Có người ngoài khung · CSI ${Math.round(wifiSampleRef.current.confidence * 100)}%`
+        : 'Không thấy người';
+    }
+    const best = [...people].sort((a, b) => b.score - a.score)[0];
+    const posture = postureOf(best);
+    const label = posture === 'unknown' ? 'Chưa rõ tư thế' : best.label;
+    const agreement = best.trackId === undefined
+      ? null
+      : postureAgreement(postureStabilizerRef.current, best.trackId);
+    // Two different numbers, reported as two different numbers: how sure the
+    // detector is a person is there, and how consistent that person's posture has
+    // been. The old UI printed the detection score as if it were the posture's.
+    const certainty = agreement && agreement.observations > 0
+      ? ` · tư thế ${Math.round(agreement.agreement * 100)}% nhất quán`
+      : '';
+    return `${label} · người ${Math.round(best.score * 100)}%${certainty}`;
+  }
+
 
   function clearHistory() {
     historyMutationRef.current += 1;
@@ -1644,7 +1829,32 @@ export default function Home() {
             <div className="metric"><span><i className="dot danger" />Dao (chưa kiểm chứng camera thật)</span><strong>{knifeState}</strong></div>
             <div className="metric"><span><i className="dot intrusion" />Vùng cấm</span><strong>{intrusionState}</strong></div>
             <div className="metric"><span><i className="dot quality" />Chất lượng ảnh</span><strong>{cameraQualityState}</strong></div>
+            {/* Media progress, not wall clock: a frozen stream keeps readyState
+                healthy, so this is the only honest "is the feed alive" signal. */}
+            <div className="metric"><span><i className="dot quality" />Khung hình</span><strong>{frameState}</strong></div>
+            <div className="metric">
+              <span><i className="dot sensing" />Đồng bộ cảnh báo</span>
+              <strong>
+                {deliveryState.failed
+                  ? `${deliveryState.failed} chưa lưu được · ${deliveryState.lastError ?? 'lỗi không rõ'}`
+                  : deliveryState.pending
+                    ? `Đang gửi ${deliveryState.pending}`
+                    : 'Đã đồng bộ'}
+              </strong>
+            </div>
             <div className="metric"><span><i className="dot sensing" />Wi‑Fi CSI</span><strong>{wifiStateLabel}</strong></div>
+            <label className="metric" style={{ cursor: 'pointer' }}>
+              <span><i className="dot quality" />Lưu khung hình gốc để review</span>
+              <strong>
+                <input
+                  type="checkbox"
+                  checked={collectFullFrames}
+                  onChange={(event) => persistEvidenceCollection(event.target.checked)}
+                />
+                {' '}
+                {collectFullFrames ? `Bật · giữ tối đa ${EVIDENCE_FULL_FRAME_LIMIT} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}
+              </strong>
+            </label>
             <div className="notice">{loadingText}</div>
           </div>
 

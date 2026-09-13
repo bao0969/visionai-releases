@@ -1,5 +1,5 @@
 import type { PersonTrackerState } from './person-tracker.ts';
-import { createPersonTracker, updatePersonTracker } from './person-tracker.ts';
+import { createPersonTracker, trackedIds, updatePersonTracker } from './person-tracker.ts';
 import type { PostureState, TemporalPostureState } from './temporal-state.ts';
 import { createPostureState, updatePostureState } from './temporal-state.ts';
 
@@ -10,6 +10,9 @@ import { createPostureState, updatePostureState } from './temporal-state.ts';
 export type PostureDetection = Readonly<{
   x1: number; y1: number; x2: number; y2: number; score: number;
   classId: number; label: string; trackId?: number;
+  /** Three-state posture claim from `inferCoarsePosture`. Absent on detections
+   * produced before the field existed, which fall back to the classId encoding. */
+  posture?: 'sitting' | 'standing' | 'unknown';
 }>;
 
 export type PostureStabilizerState = Readonly<{
@@ -23,8 +26,9 @@ export function createPostureStabilizerState(): PostureStabilizerState {
 
 const LABELS: Record<'standing' | 'sitting', string> = { standing: 'Đứng', sitting: 'Ngồi' };
 
-function rawPosture(classId: number): 'standing' | 'sitting' {
-  return classId === 1 ? 'standing' : 'sitting';
+function rawPosture(item: PostureDetection): 'standing' | 'sitting' | 'unknown' {
+  if (item.posture) return item.posture;
+  return item.classId === 1 ? 'standing' : 'sitting';
 }
 
 /**
@@ -56,12 +60,15 @@ export function stabilizePostureDetections<T extends PostureDetection>(
     x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, score: item.score,
   }));
   const tracker = updatePersonTracker(previous.tracker, boxes, now);
-  const activeTrackIds = new Set(tracker.tracks.map((track) => track.trackId));
+  // Includes tracks the detector missed this frame but that are still inside
+  // their TTL. Expiring against the visible set instead threw away the very
+  // majority vote that exists to absorb a one-frame miss.
+  const liveTrackIds = trackedIds(tracker);
   const postures = new Map(previous.postures);
 
   const people = detections.map((item, index) => {
     const trackId = tracker.tracks[index].trackId;
-    const raw = rawPosture(item.classId);
+    const raw = rawPosture(item);
     const priorState = postures.get(trackId) ?? createPostureState(trackId);
     const nextState = updatePostureState(priorState, {
       posture: raw as PostureState,
@@ -71,23 +78,48 @@ export function stabilizePostureDetections<T extends PostureDetection>(
     postures.set(trackId, nextState);
 
     if (nextState.confirmed !== 'standing' && nextState.confirmed !== 'sitting') {
-      return { ...item, trackId };
+      return { ...item, trackId, posture: raw };
     }
-    if (nextState.confirmed === raw) return { ...item, trackId };
+    if (nextState.confirmed === raw) return { ...item, trackId, posture: raw };
     return {
       ...item,
       trackId,
+      posture: nextState.confirmed,
       classId: nextState.confirmed === 'standing' ? 1 : 0,
       label: LABELS[nextState.confirmed],
     };
   });
 
-  // Drop temporal state for tracks the tracker has already expired (TTL'd
-  // out), so a person who leaves and later re-enters starts a fresh vote
-  // under their new trackId instead of an ever-growing Map.
+  // Drop temporal state only for tracks the tracker has already expired (past
+  // TTL_MS with no detection), so a person who leaves and later re-enters
+  // starts a fresh vote under their new trackId instead of an ever-growing Map.
   for (const trackId of postures.keys()) {
-    if (!activeTrackIds.has(trackId)) postures.delete(trackId);
+    if (!liveTrackIds.has(trackId)) postures.delete(trackId);
   }
 
   return { state: { tracker, postures }, people };
+}
+
+/** How much of a track's recent history agrees with its confirmed posture, in
+ * [0,1], plus how many observations that is out of.
+ *
+ * This is the posture decision's own confidence. The person *detection* score
+ * says how sure the detector is that a human is there, which is a different
+ * quantity entirely — reporting it as posture confidence (what the UI and the
+ * event payload used to do) overstates a bbox aspect-ratio heuristic as if a
+ * classifier had produced it. */
+export function postureAgreement(
+  state: PostureStabilizerState,
+  trackId: number,
+): Readonly<{ posture: PostureState; agreement: number; observations: number }> {
+  const entry = state.postures.get(trackId);
+  if (!entry || entry.observations.length === 0) {
+    return { posture: 'unknown', agreement: 0, observations: 0 };
+  }
+  const matching = entry.observations.filter((item) => item.posture === entry.confirmed).length;
+  return {
+    posture: entry.confirmed,
+    agreement: matching / entry.observations.length,
+    observations: entry.observations.length,
+  };
 }

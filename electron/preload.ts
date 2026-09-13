@@ -5,8 +5,12 @@ import type { CameraTestResult } from './rtsp';
 import type { CameraAudioProbeResult } from './audio';
 import type { PtzAmount, PtzCapabilities, PtzPreset, PtzResult } from './ptz';
 
-type DataMessage = { id: string; chunk: Uint8Array };
-type ErrorMessage = { id: string; message: string };
+// `sessionId` identifies one FFmpeg run for one camera. The renderer keeps the
+// id it got from `startCamera` and ignores anything stamped with a different
+// one, so bytes or an exit code from a stream that has already been replaced
+// cannot be appended to, or fail, the stream now playing.
+type DataMessage = { id: string; sessionId: string; chunk: Uint8Array };
+type ErrorMessage = { id: string; sessionId: string; message: string };
 
 /** Narrow, typed IPC surface. Camera credentials only cross this bridge while
  * adding a camera and are never returned to the remote renderer. */
@@ -18,7 +22,7 @@ const bridge = {
   addOnvifCamera: (camera: OnvifCameraInput): Promise<CameraSummary[]> => ipcRenderer.invoke('onvif:add', camera),
   testCamera: (id: string): Promise<CameraTestResult> => ipcRenderer.invoke('camera:test', id),
   probeCameraAudio: (id: string): Promise<CameraAudioProbeResult> => ipcRenderer.invoke('camera:probe-audio', id),
-  startCamera: (id: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('camera:start', id),
+  startCamera: (id: string): Promise<{ ok: boolean; sessionId?: string; error?: string }> => ipcRenderer.invoke('camera:start', id),
   stopCamera: (id: string): Promise<void> => ipcRenderer.invoke('camera:stop', id),
   getPtzCapabilities: (id: string): Promise<PtzCapabilities> => ipcRenderer.invoke('camera:ptz-capabilities', id),
   panPtz: (input: { cameraId: string; direction: 'left' | 'right'; amount: PtzAmount }): Promise<PtzResult> => ipcRenderer.invoke('camera:ptz-pan', input),

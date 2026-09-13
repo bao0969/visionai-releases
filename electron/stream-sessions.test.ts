@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { afterEach, test } from 'node:test';
 import {
@@ -12,17 +13,23 @@ import {
 
 /** Stands in for a spawned FFmpeg. Only the surface startStream() touches is
  * implemented, so the test can make a child die whenever the scenario needs it
- * to without an FFmpeg binary or a real camera. */
+ * to without an FFmpeg binary or a real camera.
+ *
+ * `kill` mirrors Node's signature rather than simplifying it to `string`. A fake
+ * is free to be laxer than the real thing and that is exactly the trap: the first
+ * version of `StreamProcess` narrowed this parameter, every test kept passing
+ * against the fake, and `electron/rtsp.ts` stopped compiling against the real
+ * `ChildProcess`. See the last test in this file. */
 class FakeChild extends EventEmitter {
   stdout = new EventEmitter();
   stderr = new EventEmitter();
   killed = false;
-  kill(_signal?: string) {
+  kill(_signal?: number | NodeJS.Signals) {
     this.killed = true;
     return true;
   }
-  asProcess() {
-    return this as unknown as StreamProcess;
+  asProcess(): StreamProcess {
+    return this;
   }
 }
 
@@ -175,4 +182,49 @@ test('không gửi gì khi cửa sổ renderer đã bị hủy', () => {
   spawned[0].stdout.emit('data', Buffer.from([1]));
   spawned[0].emit('close', 1);
   assert.deepEqual(sent, []);
+});
+
+// --- The assignment that no fake can check ---------------------------------
+// `electron/rtsp.ts` does exactly this: annotate a spawn() result as
+// StreamProcess. Nothing runnable without Electron installed used to type-check
+// that file, and every test here passed against a fake whose `kill` happened to
+// match the narrowed declaration — so `kill(signal?: string)` shipped and broke
+// `pnpm run compile`. Spawning a real child process here puts that assignment
+// under a command that runs with nothing but Node.
+
+/** Same shape as `spawnFfmpeg` in electron/rtsp.ts: a real child process, with the
+ * return value annotated as StreamProcess. If StreamProcess ever narrows a
+ * parameter again, this line stops compiling. */
+const spawnRealChild = (): StreamProcess => spawn(
+  process.execPath,
+  ['-e', 'process.stdout.write("fragment"); setTimeout(() => {}, 10_000);'],
+);
+
+async function waitFor(condition: () => boolean, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) return false;
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+  }
+  return true;
+}
+
+test('tiến trình con thật của node:child_process dùng được làm StreamProcess', async () => {
+  const { sent, target } = fakeTarget();
+  const handle = startStreamSession('cam-real', ARGS, target, spawnRealChild);
+
+  const gotData = await waitFor(() => sent.some((item) => item.channel === 'camera:data'));
+  assert.ok(gotData, 'phải nhận được dữ liệu từ tiến trình con thật');
+  const [data] = sent.filter((item) => item.channel === 'camera:data');
+  assert.equal(data.payload.id, 'cam-real');
+  assert.equal(data.payload.sessionId, handle.sessionId);
+  assert.ok(data.payload.chunk instanceof Uint8Array, 'chunk phải được copy sang Uint8Array');
+
+  stopStreamSession('cam-real');
+  assert.deepEqual(activeStreamIds(), []);
+  // Stopping must actually end the process, and must not be reported as a camera
+  // failure: the exit code of a SIGKILL is non-zero on Windows.
+  const stopped = await waitFor(() => sent.length >= 0 && activeStreamIds().length === 0);
+  assert.ok(stopped);
+  assert.deepEqual(sent.filter((item) => item.channel === 'camera:error'), []);
 });

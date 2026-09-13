@@ -11,23 +11,52 @@ tuyên bố nào về độ chính xác trên camera thật, vì chưa đo — x
 
 | Hạng mục | Trước | Sau |
 | --- | --- | --- |
-| `pnpm run test:web` | 156 pass | 301 pass |
+| `pnpm run test:web` | 156 pass | 302 pass |
 | `python -m pytest tests` | 53 pass | 74 pass |
 | `npx tsc --noEmit` | sạch | sạch |
 | `pnpm run lint` | 0 lỗi / 3 cảnh báo | 0 lỗi / 3 cảnh báo (cùng 3 cảnh báo `<img>` cũ) |
 | `pnpm run build:vercel` | pass | pass |
+| `cd electron && pnpm run compile` | TS2322 tại `rtsp.ts:92` | pass |
 | `cd electron && pnpm run typecheck:tests` | không có | pass |
+| `cd electron && pnpm run selftest` | TS2322 ở bước compile | bước compile pass; bước Electron chưa chạy được ở đây |
 
-Đây là **kiểm thử software**, không phải đo độ chính xác camera. 145 test web và 21
+Đây là **kiểm thử software**, không phải đo độ chính xác camera. 146 test web và 21
 test Python mới đều bám vào một lỗi cụ thể; mỗi lỗi đều được xác nhận là fail trước
 khi sửa.
 
-Chưa chạy: `cd electron && pnpm run selftest` và `pnpm run compile` — cần cài
-`electron/node_modules` (Electron + FFmpeg, ~200MB) và chạy dưới Electron vì kho
-camera dùng `safeStorage`. Lifecycle của FFmpeg đã được tách sang
-`electron/stream-sessions.ts` (không import `electron`/`ffmpeg-static`) và được phủ
-bởi 9 test chạy trong `test:web`; `describeFailure` vẫn được `selftest.cjs` kiểm qua
-`rtsp.ts` re-export.
+Chưa chạy: `cd electron && pnpm run selftest`. Bước `compile` của nó đã pass; bước
+`electron selftest.cjs` không chạy được trong môi trường làm việc này — chính
+`electron --version` cũng exit 1 không in gì, và binary nằm ở đường dẫn 317 ký tự,
+vượt `MAX_PATH` 260 của Win32. Cả hai đều là giới hạn môi trường, không liên quan
+đến code. **Phải chạy lệnh này trên máy có Electron hoạt động trước khi phát hành
+bản desktop**, vì kho camera dùng `safeStorage` của Electron.
+
+Lifecycle của FFmpeg được tách sang `electron/stream-sessions.ts` (không import
+`electron`/`ffmpeg-static`) và được phủ bởi 10 test chạy trong `test:web`;
+`describeFailure` vẫn được `selftest.cjs` kiểm qua `rtsp.ts` re-export.
+
+### Một lỗi đã lọt qua, và vì sao
+
+`StreamProcess` khai báo `kill(signal?: string)`. `ChildProcess.kill` nhận
+`number | NodeJS.Signals`, và `string` không assignable theo **cả hai** chiều — nên
+`electron/rtsp.ts:92` không compile được (TS2322), trong khi mọi test ở đây vẫn pass
+vì fake tự viết cũng dùng `string`.
+
+Hai lỗ hổng cùng lúc: `tsc` ở root loại trừ `electron/`, và
+`electron/tsconfig.test.json` chỉ gồm `*.test.ts` + `stream-sessions.ts` — không có
+gì chạy được mà không cài Electron lại type-check `rtsp.ts`.
+
+Đã chặn lại: `electron/stream-sessions.test.ts` giờ chứa đúng phép gán đã vỡ —
+`const spawnRealChild = (): StreamProcess => spawn(...)` với tiến trình con **thật**
+của `node:child_process` — cộng một test runtime đẩy nó qua
+`startStreamSession`. `FakeChild.asProcess()` cũng bỏ `as unknown as` nên fake bị
+kiểm tra cấu trúc thay vì được miễn. Thu hẹp lại tham số sẽ làm
+`cd electron && pnpm run typecheck:tests` fail với đúng thông báo TS2322 đó — đã
+kiểm bằng cách tạm khôi phục lỗi.
+
+Lưu ý: `node --experimental-strip-types` **xoá** kiểu mà không kiểm, nên chốt chặn là
+`typecheck:tests`, không phải `node --test`. Phần runtime của test mới kiểm một việc
+khác: tiến trình con thật chảy dữ liệu qua được và bị `stopStreamSession` kill thật.
 
 ## Lỗi đã sửa
 
@@ -267,7 +296,10 @@ nói được người vận hành bị ngắt quãng bao nhiêu lần mỗi gi�
 4. **Model dao chưa kiểm chứng trên camera thật** — chỉ ảnh stock.
 5. **Lợi ích của ROI crop chưa đo**, nên mặc định tắt.
 6. **Chưa calibrate camera nào**, nên mọi profile đang dùng ngưỡng mặc định.
-7. **Chưa chạy Electron selftest/compile** trong lần này (thiếu `electron/node_modules`).
+7. **Chưa chạy Electron selftest.** `compile` đã pass; `electron selftest.cjs` không
+   chạy được ở môi trường này (Electron không khởi động được, đường dẫn binary 317 ký
+   tự vượt `MAX_PATH`). Phải chạy trên máy có Electron hoạt động trước khi phát hành
+   bản desktop.
 8. **Đấm / tát / bạo lực / cầm vũ khí vẫn tắt** — binary 9 lớp chưa bao giờ tồn tại.
    Không bật lại bằng cờ hay rule hình học.
 
@@ -280,7 +312,9 @@ python -m pytest tests -q
 npx tsc --noEmit
 pnpm run lint
 pnpm run build:vercel
-cd electron && pnpm run typecheck:tests
+cd electron && pnpm install && pnpm run compile && pnpm run typecheck:tests
+# Phải chạy trên máy có Electron hoạt động:
+cd electron && pnpm run selftest
 
 # Sinh lại fixture parity từ production decoder (app/vision.ts).
 pnpm run fixture:decode

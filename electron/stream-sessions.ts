@@ -8,14 +8,28 @@
  * camera cannot be made to reproduce on demand.
  */
 
-/** Structural view of the pieces of a spawned FFmpeg this module touches. */
+/** Structural view of the pieces of a spawned FFmpeg this module touches.
+ *
+ * A real `ChildProcess` has to be assignable to this, so each member mirrors
+ * Node's own signature instead of narrowing it. Narrowing a *parameter* is what
+ * broke the first version: `kill(signal?: string)` looks harmless and is not
+ * assignable from `ChildProcess.kill(signal?: number | NodeJS.Signals)` in either
+ * direction — `string` is not one of the signal literals, and `number` is not a
+ * string — so the structural type silently stopped accepting the thing it was
+ * written to describe. Returning `unknown` is fine (anything is assignable to it);
+ * it is only the inputs that must stay at least as wide as Node's.
+ *
+ * `NodeJS.Signals` is an ambient global from `@types/node`, so naming it here does
+ * not give this module an import. That matters: staying free of `electron`,
+ * `ffmpeg-static` and `node:child_process` is what lets the session lifecycle be
+ * tested in a plain Node process. */
 export type StreamProcess = {
   stdout: { on(event: 'data', listener: (chunk: Buffer) => void): unknown; removeAllListeners(): unknown } | null;
   stderr: { on(event: 'data', listener: (chunk: Uint8Array) => void): unknown; removeAllListeners(): unknown } | null;
   on(event: 'error', listener: (error: Error) => void): unknown;
   on(event: 'close', listener: (code: number | null) => void): unknown;
   removeAllListeners(): unknown;
-  kill(signal?: string): unknown;
+  kill(signal?: number | NodeJS.Signals): unknown;
 };
 
 /** Structural view of an Electron WebContents. */

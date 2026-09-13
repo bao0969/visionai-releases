@@ -7,11 +7,13 @@ import {
   confirmSpatialDetections,
   createModelSession,
   decodeDetections,
+  fetchModelBytes,
+  probeSessionShape,
+  releaseSessions,
   deduplicatePeople,
   drawDetections,
   filterKnifeDetections,
   freshSpatialDetections,
-  hasWebGpu,
   inferCoarsePosture,
   loadManifest,
   loadOrt,
@@ -20,6 +22,7 @@ import {
   runModel,
   runSession,
   selectClosePhoneFallback,
+  webGpuAdapterAvailable,
   type Detection,
   type ModelKey,
   type ModelManifest,
@@ -47,6 +50,12 @@ import {
   type AlertDeliveryReport,
 } from '../lib/alert-delivery.ts';
 import { unavailableBehaviorSummary } from '../lib/ai/behavior-capabilities.ts';
+import {
+  describeRegistry,
+  resolveModelRegistry,
+  validateSessionContract,
+  type ModelRegistry,
+} from '../lib/ai/model-registry.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -222,6 +231,10 @@ function draftFromPolygon(polygon: readonly NormalizedPoint[]): ZoneDraft {
   };
 }
 
+/** A model the bundle never contained. Distinct from a load failure so the UI can
+ * say "not in this build" instead of implying a retry might work. */
+class ModelUnavailableError extends Error {}
+
 function drawIntrusionZone(
   context: CanvasRenderingContext2D,
   polygon: readonly NormalizedPoint[],
@@ -270,6 +283,13 @@ export default function Home() {
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
   const modelLoadFailedRef = useRef<Partial<Record<ModelKey, boolean>>>({});
   const manifestRef = useRef<ModelManifest | null>(null);
+  const registryRef = useRef<ModelRegistry | null>(null);
+  /** Result of an actual adapter request, resolved before the runtime is created
+   * so the proxy-worker decision is made on a GPU that exists. */
+  const preferWebGpuRef = useRef(false);
+  /** Real SHA-256 of the weights in use, so an event's modelVersion names the
+   * artefact that produced it instead of a build-time constant. */
+  const modelHashRef = useRef<Partial<Record<ModelKey, string | null>>>({});
   const ortRef = useRef<typeof Ort | null>(null);
   const runningRef = useRef(false);
   const startingRef = useRef(false);
@@ -298,6 +318,7 @@ export default function Home() {
   // where the time goes rather than from the end-to-end FPS alone.
   const stageTimingRef = useRef({ capture: 0, quality: 0, inference: 0, decode: 0, decide: 0, draw: 0 });
   const frameCountersRef = useRef({ decoded: 0, scored: 0, repeated: 0, stale: 0, unusable: 0 });
+  const perfReportedAtRef = useRef(0);
 
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -310,6 +331,8 @@ export default function Home() {
   const [dangerState, setDangerState] = useState('An toàn');
   const [knifeState, setKnifeState] = useState('Không phát hiện');
   const [cameraQualityState, setCameraQualityState] = useState('Chưa quét');
+  const [modelRegistryState, setModelRegistryState] = useState('Chưa đọc manifest');
+  const [perfState, setPerfState] = useState('Chưa đo');
   const [headline, setHeadline] = useState('Sẵn sàng giám sát');
   const [detail, setDetail] = useState('Bật camera để nhận diện ngay trên thiết bị của bạn.');
   const [level, setLevel] = useState<'idle' | 'safe' | 'warning' | 'danger'>('idle');
@@ -751,24 +774,55 @@ export default function Home() {
   }
 
   async function ensureRuntime() {
-    if (!ortRef.current) ortRef.current = await loadOrt();
+    if (!ortRef.current) ortRef.current = await loadOrt(preferWebGpuRef.current);
     if (!manifestRef.current) manifestRef.current = await loadManifest();
-    return { ort: ortRef.current, manifest: manifestRef.current };
+    if (!registryRef.current) {
+      registryRef.current = resolveModelRegistry(manifestRef.current);
+      setModelRegistryState(describeRegistry(registryRef.current));
+    }
+    return { ort: ortRef.current, manifest: manifestRef.current, registry: registryRef.current };
   }
 
   async function ensureModel(key: ModelKey, label: string, preferWebGpu: boolean) {
     if (sessionsRef.current[key]) return;
-    const { ort, manifest } = await ensureRuntime();
+    const { ort, manifest, registry } = await ensureRuntime();
+    const availability = registry.models[key];
+    if (!availability?.loadable) {
+      // Not a failure to report as one: this asset was never published, so
+      // fetching it would only produce a 404 and a misleading "chưa tải được".
+      throw new ModelUnavailableError(availability?.reason ?? 'Model không có trong bản build.');
+    }
     const reusable = (Object.entries(sessionsRef.current) as Array<[ModelKey, OrtSession | undefined]>)
       .find(([loadedKey, session]) => session && manifest[loadedKey].url === manifest[key].url)?.[1];
     if (reusable) {
       sessionsRef.current[key] = reusable;
+      modelHashRef.current[key] = modelHashRef.current[
+        (Object.keys(manifest) as ModelKey[]).find((other) => manifest[other].url === manifest[key].url) ?? key
+      ];
       setLoadedModels(Object.keys(sessionsRef.current).length);
       return;
     }
     setLoadingText(`Đang tải ${label}…`);
-    const loaded = await createModelSession(ort, manifest[key], preferWebGpu);
+    const spec = manifest[key];
+    // External-data models have to be loaded by URL so the runtime can resolve
+    // each shard; nothing published currently uses them, and the registry records
+    // that such a load is unverified rather than pretending otherwise.
+    const verifiable = spec.externalData.length === 0;
+    const fetched = verifiable ? await fetchModelBytes(spec.url, availability.sha256) : null;
+    const loaded = await createModelSession(ort, spec, preferWebGpu, fetched?.bytes ?? spec.url);
+
+    const probe = await probeSessionShape(ort, loaded.session, spec.inputSize);
+    const violations = validateSessionContract(availability, loaded.session, probe ?? undefined);
+    if (violations.length) {
+      await releaseSessions([loaded.session]);
+      throw new Error(
+        `Model ${label} không đúng hợp đồng input/output: `
+        + violations.map((item) => `${item.field} mong đợi ${item.expected}, nhận ${item.actual}`).join('; '),
+      );
+    }
+
     sessionsRef.current[key] = loaded.session;
+    modelHashRef.current[key] = fetched?.sha256 ?? null;
     const resolvedBackend = backendRef.current === 'CPU' || loaded.backend === 'CPU'
       ? 'CPU'
       : loaded.backend;
@@ -779,14 +833,21 @@ export default function Home() {
 
   async function loadOptionalModels(preferWebGpu: boolean) {
     const failed: string[] = [];
-    // The legacy nine-class weapon model is intentionally NOT loaded: its
-    // production binary does not exist, and the behaviors that depended on
-    // it (punching/fighting/holding_weapon/slapping) are fail-closed via
-    // lib/ai/behavior-capabilities.ts. Knife remains a separate real model.
+    const unavailable: string[] = [];
+    // The legacy nine-class weapon model and the close-up phone fallback are both
+    // absent from the bundle, and the registry says so, so neither is fetched. The
+    // behaviors that depended on the weapon model are fail-closed via
+    // lib/ai/behavior-capabilities.ts. Knife is a separate, real model.
+    const { registry } = await ensureRuntime();
     for (const [key, label] of [
       ['phoneFallback', 'model điện thoại cận cảnh'],
       ['knife', 'model dao'],
     ] as const) {
+      if (!registry.models[key]?.loadable) {
+        unavailable.push(label);
+        modelLoadFailedRef.current[key] = false;
+        continue;
+      }
       try {
         await ensureModel(key, label, preferWebGpu);
         modelLoadFailedRef.current[key] = false;
@@ -796,8 +857,13 @@ export default function Home() {
         modelLoadFailedRef.current[key] = true;
       }
     }
-    setLoadingText(failed.length
-      ? `Model chính vẫn chạy · Chưa tải được: ${failed.join(', ')}`
+    // Three distinct outcomes, said as three different things: loaded, never
+    // shipped, and tried but failed.
+    const parts: string[] = [];
+    if (failed.length) parts.push(`Chưa tải được: ${failed.join(', ')}`);
+    if (unavailable.length) parts.push(`Không có trong bản build: ${unavailable.join(', ')}`);
+    setLoadingText(parts.length
+      ? `Model chính vẫn chạy · ${parts.join(' · ')}`
       : 'Đã tải các model khả dụng · Hành vi thiếu model được tắt rõ ràng');
   }
 
@@ -948,6 +1014,11 @@ export default function Home() {
       videoRef.current.removeAttribute('src');
       videoRef.current.load();
     }
+    const sessions = Object.values(sessionsRef.current);
+    sessionsRef.current = {};
+    modelHashRef.current = {};
+    setLoadedModels(0);
+    void releaseSessions(sessions);
     resetDetectionState();
     setLoading(false);
     if (updateUi) {
@@ -1125,7 +1196,9 @@ export default function Home() {
         return;
       }
 
-      const preferWebGpu = hasWebGpu();
+      // An adapter, not just the object: see webGpuAdapterAvailable().
+      const preferWebGpu = await webGpuAdapterAvailable();
+      preferWebGpuRef.current = preferWebGpu;
       await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu);
       await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
       if (generation !== runGenerationRef.current) {
@@ -1216,6 +1289,28 @@ export default function Home() {
     setLevel(decision.level);
   }
 
+  /** Per-stage timings and frame accounting, refreshed about once a second.
+   *
+   * End-to-end FPS alone cannot tell a slow model from a slow canvas read, and it
+   * says nothing about how many of those cycles scored a *new* frame. Reporting
+   * decoded vs scored vs repeated vs stale separately is what makes "the detector
+   * is keeping up" a checkable claim rather than an impression. */
+  function publishPerformance(cycleStartedAt: number) {
+    const now = monotonicNow();
+    if (now - perfReportedAtRef.current < 1_000) return;
+    perfReportedAtRef.current = now;
+    const stages = stageTimingRef.current;
+    const counters = frameCountersRef.current;
+    const ms = (value: number) => `${value.toFixed(0)}ms`;
+    const frameAge = now - cycleStartedAt;
+    setPerfState(
+      `chu kỳ ${ms(frameAge)} · suy luận ${ms(stages.inference)} · decode ${ms(stages.decode)}`
+      + ` · quyết định ${ms(stages.decide)} · vẽ ${ms(stages.draw)}`
+      + ` · khung mới ${counters.decoded}/chấm ${counters.scored}`
+      + ` · lặp ${counters.repeated} · đứng hình ${counters.stale} · không dùng được ${counters.unusable}`,
+    );
+  }
+
   async function inferenceLoop(video: HTMLVideoElement, generation: number) {
     if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
     const started = monotonicNow();
@@ -1224,6 +1319,7 @@ export default function Home() {
     }
     lastFrameStartedRef.current = started;
     const reschedule = (delay: number) => {
+      publishPerformance(started);
       if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
         loopTimerRef.current = window.setTimeout(() => void inferenceLoop(video, generation), delay);
       }
@@ -1503,7 +1599,9 @@ export default function Home() {
       intrusionTrackIds: parts.intrusionTrackIds,
       intrusionEntries: parts.intrusionEntries ?? [],
       zoneEnabled: zoneConfigRef.current.enabled,
-      modelVersion: MODEL_ASSET_VERSION,
+      modelVersion: modelHashRef.current.phone
+        ? `coco@sha256:${modelHashRef.current.phone.slice(0, 16)}`
+        : MODEL_ASSET_VERSION,
       configVersion: DECISION_CONFIG_VERSION,
     };
   }
@@ -1790,6 +1888,8 @@ export default function Home() {
             {/* Media progress, not wall clock: a frozen stream keeps readyState
                 healthy, so this is the only honest "is the feed alive" signal. */}
             <div className="metric"><span><i className="dot quality" />Khung hình</span><strong>{frameState}</strong></div>
+            <div className="metric"><span><i className="dot sensing" />Model</span><strong>{modelRegistryState}</strong></div>
+            <div className="metric"><span><i className="dot quality" />Hiệu năng</span><strong>{perfState}</strong></div>
             <div className="metric">
               <span><i className="dot sensing" />Đồng bộ cảnh báo</span>
               <strong>

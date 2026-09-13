@@ -2,13 +2,20 @@
   "phone": {
     "url": "/models/phone/model.onnx",
     "bytes": 10604128,
-    "sha256": "16d9233b8c850ef720b82942090319bd9ca76fcf053a8df8f0bdd6801966a631",
+    "sha256": "b2bc52f40e8e1c532427d5bde3575a5d5b571b739fab2c6df443733ed1589cbd",
     "externalData": [],
     "classes": [
       "Điện thoại"
     ],
     "threshold": 0.36,
-    "inputSize": 640
+    "inputSize": 640,
+    "published": true,
+    "inputShape": [
+      1,
+      3,
+      640,
+      640
+    ]
   },
   "posture": {
     "url": "/models/posture/model.onnx",
@@ -18,7 +25,15 @@
       "Đứng"
     ],
     "threshold": 0.5,
-    "inputSize": 640
+    "inputSize": 640,
+    "published": true,
+    "sha256": "b2bc52f40e8e1c532427d5bde3575a5d5b571b739fab2c6df443733ed1589cbd",
+    "inputShape": [
+      1,
+      3,
+      640,
+      640
+    ]
   },
   "phoneFallback": {
     "url": "/models/phoneFallback/model.onnx",
@@ -575,7 +590,9 @@
       "toothbrush"
     ],
     "threshold": 0.1,
-    "inputSize": 640
+    "inputSize": 640,
+    "published": false,
+    "unavailableReason": "Không có trong bản build: model.onnx và 117 tệp external data chưa bao giờ được xuất bản. Nhánh điện thoại cận cảnh vì vậy không khả dụng."
   },
   "weapon": {
     "url": "/models/weapon/model.onnx",
@@ -1061,7 +1078,9 @@
       "Cầm vũ khí"
     ],
     "threshold": 0.25,
-    "inputSize": 480
+    "inputSize": 480,
+    "published": false,
+    "unavailableReason": "Không có trong bản build: binary 9 lớp chưa bao giờ tồn tại trên đĩa. Các hành vi đấm/tát/bạo lực/cầm vũ khí fail-closed theo lib/ai/behavior-capabilities.ts."
   },
   "knife": {
     "url": "/models/knife/model.onnx",
@@ -1072,6 +1091,13 @@
       "Dao"
     ],
     "threshold": 0.45,
-    "inputSize": 512
+    "inputSize": 512,
+    "published": true,
+    "inputShape": [
+      1,
+      3,
+      512,
+      512
+    ]
   }
 }

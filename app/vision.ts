@@ -36,6 +36,14 @@ export type ManifestEntry = {
   classes: string[];
   threshold: number;
   inputSize: number;
+  /** False for a model the bundle does not contain. The loader must not fetch it;
+   * see lib/ai/model-registry.ts for why "never shipped" and "failed to load"
+   * have to be different states. */
+  published?: boolean;
+  unavailableReason?: string;
+  /** SHA-256 of the ONNX file, checked before the weights are used. */
+  sha256?: string;
+  inputShape?: number[];
 };
 
 export type ModelManifest = Record<ModelKey, ManifestEntry>;
@@ -70,7 +78,30 @@ export function hasWebGpu() {
   return Boolean((globalThis.navigator as (Navigator & { gpu?: unknown }) | undefined)?.gpu);
 }
 
-export async function loadOrt() {
+/** Whether WebGPU can actually produce an adapter.
+ *
+ * `navigator.gpu` existing is not the same thing: a machine with a blocklisted
+ * driver, a headless session, or a GPU process that failed to start all expose the
+ * object and then hand back null. Deciding the backend from the object alone meant
+ * the proxy worker was left off — so when session creation fell back to WASM, a
+ * 600ms inference ran on the thread feeding the media buffer. */
+export async function webGpuAdapterAvailable(): Promise<boolean> {
+  const gpu = (globalThis.navigator as (Navigator & {
+    gpu?: { requestAdapter(): Promise<unknown> };
+  }) | undefined)?.gpu;
+  if (!gpu?.requestAdapter) return false;
+  try {
+    return Boolean(await gpu.requestAdapter());
+  } catch {
+    return false;
+  }
+}
+
+/** `preferWebGpu` should be the result of `webGpuAdapterAvailable()`, not of
+ * `hasWebGpu()`: the proxy worker decision is only correct if it is based on a GPU
+ * that actually exists. Defaults to the cheap check so existing callers keep
+ * working. */
+export async function loadOrt(preferWebGpu = hasWebGpu()) {
   // The WebGPU entry uses ONNX Runtime's Asyncify build. It supports the same
   // WebGPU + WASM fallback used below while keeping each hosted asset below
   // Sites' 25 MiB per-file limit (the default JSEP binary is slightly larger).
@@ -84,7 +115,7 @@ export async function loadOrt() {
   // inference therefore starves the live buffer, the player drifts behind the
   // live edge, and hls.js never recovers that lag on its own. WebGPU cannot run
   // inside the proxy worker, so only take this path when WebGPU is missing.
-  ort.env.wasm.proxy = !hasWebGpu();
+  ort.env.wasm.proxy = !preferWebGpu;
   return ort;
 }
 
@@ -113,10 +144,39 @@ export async function loadManifest(): Promise<ModelManifest> {
 // ignored afterwards, so it can only be changed while this is still false.
 let wasmSessionCreated = false;
 
+export type ModelSource = string | Uint8Array;
+
+/** Download the weights once and check them against the manifest hash before any
+ * frame is scored through them.
+ *
+ * Letting ONNX Runtime fetch the URL itself means the bytes are never seen, so a
+ * truncated download, a stale CDN copy or a swapped artefact produces a session
+ * that runs and returns plausible-looking boxes. Fetching here costs nothing extra
+ * — the bytes were going to be downloaded anyway — and makes the hash in an
+ * event's `modelVersion` a fact rather than a constant. */
+export async function fetchModelBytes(
+  url: string,
+  expectedSha256: string | null,
+): Promise<{ bytes: Uint8Array; sha256: string }> {
+  const response = await fetch(url, { cache: 'force-cache' });
+  if (!response.ok) throw new Error(`Không tải được model (${response.status}).`);
+  const buffer = await response.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  const sha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  if (expectedSha256 && sha256 !== expectedSha256) {
+    throw new Error(
+      `Model không đúng hash khai báo (mong đợi ${expectedSha256.slice(0, 12)}…, nhận ${sha256.slice(0, 12)}…). `
+      + 'Từ chối dùng để tránh đo sai trên một artefact khác.',
+    );
+  }
+  return { bytes: new Uint8Array(buffer), sha256 };
+}
+
 export async function createModelSession(
   ort: OrtModule,
   spec: ManifestEntry,
   preferWebGpu: boolean,
+  source: ModelSource = spec.url,
 ): Promise<{ session: OrtSession; backend: 'WebGPU' | 'CPU' }> {
   const baseOptions = {
     graphOptimizationLevel: 'all' as const,
@@ -125,7 +185,7 @@ export async function createModelSession(
 
   if (preferWebGpu) {
     try {
-      const session = await ort.InferenceSession.create(spec.url, {
+      const session = await ort.InferenceSession.create(source as string, {
         ...baseOptions,
         executionProviders: ['webgpu'],
       });
@@ -146,7 +206,7 @@ export async function createModelSession(
   const proxied = ort.env.wasm.proxy;
   try {
     wasmSessionCreated = true;
-    const session = await ort.InferenceSession.create(spec.url, wasmOptions);
+    const session = await ort.InferenceSession.create(source as string, wasmOptions);
     if (!proxied || await sessionAnswers(ort, session, spec.inputSize)) {
       return { session, backend: 'CPU' };
     }
@@ -160,8 +220,54 @@ export async function createModelSession(
   }
 
   ort.env.wasm.proxy = false;
-  const session = await ort.InferenceSession.create(spec.url, wasmOptions);
+  const session = await ort.InferenceSession.create(source as string, wasmOptions);
   return { session, backend: 'CPU' };
+}
+
+/** Run one zero-filled frame to learn the output shape, and prove the session
+ * answers at all, before the detection loop depends on it.
+ *
+ * The decode in this file derives its class count from `spec.classes.length`, so a
+ * model whose output has a different number of channels is not rejected — it is
+ * reinterpreted, producing boxes in the wrong places at plausible confidences.
+ * This is the only point where that can be caught cheaply. */
+export async function probeSessionShape(
+  ort: OrtModule,
+  session: OrtSession,
+  size: number,
+): Promise<{ inputShape: number[]; outputDims: number[] } | null> {
+  const inputShape = [1, 3, size, size];
+  try {
+    const feeds = {
+      [session.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * size * size), inputShape),
+    };
+    const result = await session.run(feeds);
+    const tensor = result[session.outputNames[0]];
+    return { inputShape, outputDims: tensor.dims.map(Number) };
+  } catch (error) {
+    console.warn('Không chạy thử được model để kiểm tra hợp đồng input/output.', error);
+    return null;
+  }
+}
+
+/** Release a set of sessions, each underlying session only once.
+ *
+ * `ensureModel` deliberately reuses one session for every manifest key pointing at
+ * the same URL, so the map can hold the same object under several keys; releasing
+ * per key would call release() on an already-freed session. */
+export async function releaseSessions(sessions: Iterable<OrtSession | undefined>) {
+  const released = new Set<OrtSession>();
+  for (const session of sessions) {
+    if (!session || released.has(session)) continue;
+    released.add(session);
+    try {
+      await (session as unknown as { release?: () => Promise<void> }).release?.();
+    } catch (error) {
+      // A session that refuses to free is a leak, not a reason to leave the
+      // camera running.
+      console.warn('Không giải phóng được session inference.', error);
+    }
+  }
 }
 
 // Long enough that a slow laptop compiling kernels for the first time is not

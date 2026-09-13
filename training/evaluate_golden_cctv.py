@@ -25,6 +25,23 @@ POSTURE_LABELS = {"standing", "sitting"}
 PHONE_LABELS = {"using_phone", "not_using_phone"}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 
+# Whether inference actually produced this record's predictions. An empty
+# `prediction` list is a legitimate true negative only when the model ran and
+# found nothing; if it never ran, or crashed, the same empty list would be scored
+# as a correct rejection and silently improve precision. The two cases are not
+# distinguishable from the data, so they have to be recorded.
+PREDICTION_STATUSES = {"ran", "not_run", "skipped", "failed"}
+
+# Reported statuses, most severe first. Only BENCHMARKED may support a promotion
+# decision; everything else says what is missing and why.
+STATUS_PRECEDENCE = ("UNVERIFIED", "LEAKED", "DATA_GAP", "BENCHMARKED")
+
+# Hamming distance between 64-bit difference hashes below which two images are
+# the same picture re-encoded, resized or re-saved in another format. Exact
+# content hashing catches a rename; it does not catch a JPEG of a PNG, which is
+# all it takes for a training image to be scored as held out.
+NEAR_DUPLICATE_MAX_DISTANCE = 6
+
 # Checked automatically when present, because the failure this guards against
 # is silent: a model scored on its own training images reports near-perfect
 # precision and nothing in the output looks wrong. Requiring a flag would mean
@@ -64,6 +81,10 @@ def validate_record(record: dict, line_number: int = 1) -> None:
         raise ValueError(f"line {line_number}: unsupported behavior {record['behavior']!r}")
     if not _finite_number(record["timestamp_ms"]) or record["timestamp_ms"] < 0:
         raise ValueError(f"line {line_number}: timestamp_ms must be finite and non-negative")
+    if "prediction_status" in record and record["prediction_status"] not in PREDICTION_STATUSES:
+        raise ValueError(
+            f"line {line_number}: prediction_status must be one of {sorted(PREDICTION_STATUSES)}"
+        )
 
     camera = record["camera"]
     if not isinstance(camera, dict):
@@ -140,25 +161,112 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def hash_corpus(roots: Iterable[Path]) -> dict[str, Path]:
-    """Content hash of every image under the given roots.
+def _difference_hash(path: Path) -> str | None:
+    """64-bit difference hash of an image, or None if it cannot be decoded.
+
+    Returning None rather than a placeholder matters: the caller reports
+    "near-duplicate checking unavailable" instead of "no near duplicates found".
+    """
+    try:
+        from PIL import Image
+    except Exception:
+        return None
+    try:
+        with Image.open(path) as image:
+            small = image.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+            # tobytes() on an 8-bit greyscale image is one byte per pixel in row
+            # order, and unlike getdata() it is stable across Pillow versions.
+            pixels = list(small.tobytes())
+    except Exception:
+        return None
+    bits = 0
+    for row in range(8):
+        for column in range(8):
+            left = pixels[row * 9 + column]
+            right = pixels[row * 9 + column + 1]
+            bits = (bits << 1) | (1 if left > right else 0)
+    return f"{bits:016x}"
+
+
+def _hamming(left: str, right: str) -> int:
+    return bin(int(left, 16) ^ int(right, 16)).count("1")
+
+
+def index_corpus(roots: Iterable[Path]) -> dict:
+    """Content hash and perceptual hash of every image under the given roots.
 
     Hashing rather than comparing paths is deliberate: dataset preparation
     renames files (Knife_scenario_1.png became cctv-<hash>.png), so a path
-    comparison finds no overlap on data that is byte-for-byte identical.
+    comparison finds no overlap on data that is byte-for-byte identical. The
+    perceptual hash extends that to copies that are not byte-identical at all —
+    a re-encode, a resize, a format change.
+
+    `missing_roots` is reported rather than skipped: a corpus directory that is
+    not on this machine means the leakage check did not run, which is not the same
+    answer as "the evaluation data is clean".
     """
-    corpus: dict[str, Path] = {}
+    by_sha: dict[str, Path] = {}
+    by_phash: list[tuple[str, Path]] = []
+    missing_roots: list[str] = []
+    undecodable = 0
     for root in roots:
         if not root.exists():
+            missing_roots.append(str(root))
             continue
         for path in sorted(root.rglob("*")):
-            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES:
-                corpus.setdefault(_sha256(path), path)
-    return corpus
+            if not path.is_file() or path.suffix.lower() not in IMAGE_SUFFIXES:
+                continue
+            by_sha.setdefault(_sha256(path), path)
+            phash = _difference_hash(path)
+            if phash is None:
+                undecodable += 1
+            else:
+                by_phash.append((phash, path))
+    # Reproducible identity for the exact corpus this run was checked against, so
+    # a later report cannot be attributed to a corpus that has since changed.
+    manifest = hashlib.sha256()
+    for digest in sorted(by_sha):
+        manifest.update(digest.encode("ascii"))
+    return {
+        "by_sha": by_sha,
+        "by_phash": by_phash,
+        "missing_roots": missing_roots,
+        "undecodable": undecodable,
+        "manifest_sha256": manifest.hexdigest(),
+    }
 
 
-def find_training_overlap(records: Iterable[dict], roots: Iterable[Path]) -> dict:
-    """Evaluation samples whose pixels also appear in the model's training set.
+def hash_corpus(roots: Iterable[Path]) -> dict[str, Path]:
+    """Content-hash view of `index_corpus`, kept for callers that only need it."""
+    return index_corpus(roots)["by_sha"]
+
+
+def load_training_manifest(path: Path | None) -> dict:
+    """Group identities the model was trained on: source videos, recording
+    sessions and near-duplicate groups.
+
+    Frame-level hashing cannot see this kind of leak. Two different frames of the
+    same recording are not independent samples, so a test split that shares a
+    video or a session with training measures memorisation of that scene even
+    though no single image matches.
+    """
+    empty = {"video_ids": set(), "session_ids": set(), "near_duplicate_groups": set()}
+    if path is None:
+        return empty
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        key: {str(value) for value in payload.get(key, [])}
+        for key in empty
+    }
+
+
+def find_training_overlap(
+    records: Iterable[dict],
+    roots: Iterable[Path],
+    training_manifest: dict | None = None,
+) -> dict:
+    """Evaluation samples whose pixels, or whose source recording, also appear in
+    the model's training set.
 
     validate_dataset already stops one video_id spanning two splits, but that
     only keeps the golden set honest against itself. It says nothing about
@@ -167,9 +275,12 @@ def find_training_overlap(records: Iterable[dict], roots: Iterable[Path]) -> dic
     """
     roots = list(roots)
     records = list(records)
-    corpus = hash_corpus(roots)
+    corpus = index_corpus(roots)
+    groups = training_manifest or {"video_ids": set(), "session_ids": set(), "near_duplicate_groups": set()}
     overlap: list[dict] = []
+    near_duplicate: list[dict] = []
     unreadable: list[str] = []
+    undecodable_samples: list[str] = []
     for record in records:
         media = Path(record.get("media_path", ""))
         if not media.is_file():
@@ -178,7 +289,7 @@ def find_training_overlap(records: Iterable[dict], roots: Iterable[Path]) -> dic
             # would defeat the check.
             unreadable.append(record["sample_id"])
             continue
-        match = corpus.get(_sha256(media))
+        match = corpus["by_sha"].get(_sha256(media))
         if match is not None:
             overlap.append({
                 "sample_id": record["sample_id"],
@@ -186,17 +297,56 @@ def find_training_overlap(records: Iterable[dict], roots: Iterable[Path]) -> dic
                 "media_path": str(media),
                 "training_file": str(match),
             })
+            continue
+        phash = _difference_hash(media)
+        if phash is None:
+            undecodable_samples.append(record["sample_id"])
+            continue
+        best = None
+        for candidate_hash, candidate_path in corpus["by_phash"]:
+            distance = _hamming(phash, candidate_hash)
+            if best is None or distance < best[0]:
+                best = (distance, candidate_path)
+        if best is not None and best[0] <= NEAR_DUPLICATE_MAX_DISTANCE:
+            near_duplicate.append({
+                "sample_id": record["sample_id"],
+                "split": record["split"],
+                "media_path": str(media),
+                "training_file": str(best[1]),
+                "hamming_distance": best[0],
+            })
+
+    group_overlap = {
+        "video_id": sorted({r["video_id"] for r in records if str(r.get("video_id")) in groups["video_ids"]}),
+        "session_id": sorted({r["session_id"] for r in records if str(r.get("session_id")) in groups["session_ids"]}),
+        "near_duplicate_group": sorted({
+            r["near_duplicate_group"] for r in records
+            if str(r.get("near_duplicate_group")) in groups["near_duplicate_groups"]
+        }),
+    }
+
     by_split: dict[str, int] = defaultdict(int)
     for item in overlap:
         by_split[item["split"]] += 1
     return {
         "corpus_roots": [str(root) for root in roots],
-        "corpus_size": len(corpus),
+        "corpus_size": len(corpus["by_sha"]),
+        "corpus_manifest_sha256": corpus["manifest_sha256"],
+        "missing_corpus_roots": corpus["missing_roots"],
+        # False means the near-duplicate check did not run. Reported separately
+        # from "found nothing", which is a different claim.
+        "near_duplicate_check_available": bool(corpus["by_phash"]) or not corpus["by_sha"],
+        "corpus_undecodable_files": corpus["undecodable"],
         "checked": len(records),
         "overlap_count": len(overlap),
         "overlap_by_split": dict(sorted(by_split.items())),
         "unreadable_sample_ids": unreadable,
+        "undecodable_sample_ids": undecodable_samples,
         "overlap": overlap,
+        "near_duplicate_count": len(near_duplicate),
+        "near_duplicate": near_duplicate,
+        "group_overlap": group_overlap,
+        "group_overlap_count": sum(len(value) for value in group_overlap.values()),
     }
 
 
@@ -390,12 +540,53 @@ def _knife_at_threshold(records: list[dict], threshold: float, iou_threshold: fl
     return report
 
 
+def describe_coverage(records: list[dict], scorable: list[dict]) -> dict:
+    """How much of the split actually produced a measurable result, and along
+    which conditions. A metric without this is a number with no denominator."""
+    by_status: dict[str, int] = defaultdict(int)
+    for record in records:
+        by_status[record.get("prediction_status", "ran")] += 1
+    buckets = {field: defaultdict(int) for field in BREAKDOWN_FIELDS}
+    by_behavior: dict[str, int] = defaultdict(int)
+    for record in scorable:
+        by_behavior[record["behavior"]] += 1
+        for field in BREAKDOWN_FIELDS:
+            buckets[field][record["camera"][field]] += 1
+    return {
+        "total_in_split": len(records),
+        "scored": len(scorable),
+        "by_prediction_status": dict(sorted(by_status.items())),
+        "by_behavior": dict(sorted(by_behavior.items())),
+        "by_condition": {field: dict(sorted(values.items())) for field, values in buckets.items()},
+        "videos": len({record["video_id"] for record in scorable}),
+        "sessions": len({record["session_id"] for record in scorable}),
+    }
+
+
 def evaluate_golden(records: Iterable[dict], split: str, thresholds: list[float] | None = None, iou_threshold: float = 0.5) -> dict:
     records = list(records)
     validate_dataset(records)
     selected = [record for record in records if record["split"] == split]
     if not selected:
-        return {"status": "DATA_GAP", "split": split, "reason": "no approved records in requested split"}
+        return {
+            "status": "DATA_GAP",
+            "split": split,
+            "reason": "no approved records in requested split",
+            "coverage": describe_coverage([], []),
+        }
+    # Records whose inference never ran, was skipped, or failed are excluded. An
+    # empty prediction from a crashed run would otherwise be scored as a correct
+    # rejection, which makes precision rise when the pipeline breaks.
+    scorable = [record for record in selected if record.get("prediction_status", "ran") == "ran"]
+    coverage = describe_coverage(selected, scorable)
+    if not scorable:
+        return {
+            "status": "DATA_GAP",
+            "split": split,
+            "reason": "no record in this split has a completed inference result",
+            "coverage": coverage,
+        }
+    selected = scorable
     thresholds = thresholds or [0.45]
     if split == "final_test" and len(thresholds) != 1:
         raise ValueError("final_test accepts exactly one locked threshold; sweeps are development/validation only")
@@ -411,7 +602,13 @@ def evaluate_golden(records: Iterable[dict], split: str, thresholds: list[float]
         else:
             reports = {str(value): _knife_at_threshold(items, value, iou_threshold) for value in thresholds}
             behaviors[behavior] = {"iou_threshold": iou_threshold, "thresholds": reports}
-    return {"status": "BENCHMARKED", "split": split, "sample_count": len(selected), "behaviors": behaviors}
+    return {
+        "status": "BENCHMARKED",
+        "split": split,
+        "sample_count": len(selected),
+        "coverage": coverage,
+        "behaviors": behaviors,
+    }
 
 
 def mine_errors(records: Iterable[dict], threshold: float = 0.45, iou_threshold: float = 0.5) -> list[dict]:
@@ -447,6 +644,13 @@ def mine_errors(records: Iterable[dict], threshold: float = 0.45, iou_threshold:
     return sorted(errors, key=lambda item: (item["behavior"], item["sample_id"]))
 
 
+def _worst_status(*statuses: str) -> str:
+    for candidate in STATUS_PRECEDENCE:
+        if candidate in statuses:
+            return candidate
+    return "UNVERIFIED"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
@@ -456,6 +660,13 @@ def main() -> int:
     parser.add_argument("--report", type=Path, default=Path("reports/golden-cctv-evaluation.json"))
     parser.add_argument("--errors", type=Path, default=Path("reports/golden-cctv-errors.jsonl"))
     parser.add_argument(
+        "--model",
+        type=Path,
+        default=None,
+        help="the model artefact these metrics belong to. Hashed into the report; "
+             "without it the run cannot be attributed and is reported UNVERIFIED.",
+    )
+    parser.add_argument(
         "--training-corpus",
         type=Path,
         action="append",
@@ -463,40 +674,142 @@ def main() -> int:
         help="image roots the scored model was trained on; defaults to %s" % ", ".join(str(p) for p in DEFAULT_TRAINING_CORPORA),
     )
     parser.add_argument(
+        "--training-manifest",
+        type=Path,
+        default=None,
+        help="JSON listing video_ids / session_ids / near_duplicate_groups used in training, "
+             "so recording-level leakage is caught even when no single frame matches.",
+    )
+    parser.add_argument(
         "--allow-training-overlap",
         action="store_true",
-        help="score anyway when evaluation images appear in the training corpus. The result is not a generalisation measure; use only to inspect a known-contaminated set.",
+        help="compute metrics anyway when evaluation images appear in the training corpus. "
+             "The status stays LEAKED and the run stays unpromotable; the numbers are diagnostic only.",
     )
     args = parser.parse_args()
-    records = load_jsonl(args.manifest)
-    thresholds = [float(value) for value in args.thresholds.split(",")]
-    result = evaluate_golden(records, args.split, thresholds, args.iou)
 
-    corpora = args.training_corpus if args.training_corpus is not None else list(DEFAULT_TRAINING_CORPORA)
-    leakage = find_training_overlap([r for r in records if r["split"] == args.split], corpora)
-    result["training_leakage"] = leakage
-    if leakage["overlap_count"] and not args.allow_training_overlap:
-        # Downgrade rather than crash. The report is the durable evidence, and
-        # a contaminated run is worth keeping on disk so the next person can
-        # see exactly which samples were compromised.
-        result["status"] = "LEAKED"
-        result["reason"] = (
-            f"{leakage['overlap_count']} of {leakage['checked']} scored samples are byte-identical to images in "
-            f"the training corpus; the metrics below measure recall of memorised data, not generalisation"
+    blockers: list[str] = []
+    statuses: list[str] = []
+
+    try:
+        records = load_jsonl(args.manifest)
+    except ValueError as error:
+        return _write_report(args, {
+            "status": "UNVERIFIED",
+            "split": args.split,
+            "reason": f"manifest rejected: {error}",
+        }, [], leakage=None)
+
+    thresholds = [float(value) for value in args.thresholds.split(",")]
+    in_split = [record for record in records if record["split"] == args.split]
+
+    try:
+        result = evaluate_golden(records, args.split, thresholds, args.iou)
+    except ValueError as error:
+        # A configuration the protocol forbids (a sweep on final_test) is still
+        # worth a durable record saying so.
+        return _write_report(args, {
+            "status": "UNVERIFIED",
+            "split": args.split,
+            "reason": f"evaluation configuration rejected: {error}",
+        }, [], leakage=None)
+    statuses.append(result["status"])
+    if result["status"] != "BENCHMARKED":
+        blockers.append(result.get("reason", "split not measurable"))
+
+    # --- Which artefact do these numbers belong to? --------------------------
+    if args.model is None or not args.model.is_file():
+        statuses.append("UNVERIFIED")
+        blockers.append(
+            "model artefact not identified (--model missing or not a file); metrics cannot be attributed"
         )
+        result["model"] = {"path": str(args.model) if args.model else None, "sha256": None}
+    else:
+        result["model"] = {"path": str(args.model), "sha256": _sha256(args.model)}
+
+    # --- Was inference recorded at all? --------------------------------------
+    unrecorded = [record["sample_id"] for record in in_split if "prediction_status" not in record]
+    if unrecorded:
+        statuses.append("UNVERIFIED")
+        blockers.append(
+            f"{len(unrecorded)} of {len(in_split)} records do not record prediction_status, so an empty "
+            "prediction cannot be told apart from inference that never ran"
+        )
+    result["unrecorded_prediction_status_sample_ids"] = unrecorded
+
+    # --- Leakage -------------------------------------------------------------
+    corpora = args.training_corpus if args.training_corpus is not None else list(DEFAULT_TRAINING_CORPORA)
+    training_groups = load_training_manifest(args.training_manifest)
+    leakage = find_training_overlap(in_split, corpora, training_groups)
+    result["training_leakage"] = leakage
+
+    if leakage["missing_corpus_roots"]:
+        statuses.append("UNVERIFIED")
+        blockers.append(
+            "training corpus root(s) not present on this machine "
+            f"({', '.join(leakage['missing_corpus_roots'])}); leakage was not checked, which is not the same "
+            "as finding none"
+        )
+    if leakage["corpus_size"] and not leakage["near_duplicate_check_available"]:
+        statuses.append("UNVERIFIED")
+        blockers.append("near-duplicate checking unavailable (no corpus image could be decoded)")
+    if leakage["undecodable_sample_ids"]:
+        statuses.append("UNVERIFIED")
+        blockers.append(
+            f"{len(leakage['undecodable_sample_ids'])} scored sample(s) could not be decoded for "
+            "near-duplicate comparison"
+        )
+    if leakage["unreadable_sample_ids"]:
+        statuses.append("DATA_GAP")
+        blockers.append(
+            f"{len(leakage['unreadable_sample_ids'])} of {leakage['checked']} scored sample(s) have no media on "
+            "disk, so they were neither verified clean nor scorable"
+        )
+    contamination = leakage["overlap_count"] + leakage["near_duplicate_count"] + leakage["group_overlap_count"]
+    if contamination:
+        statuses.append("LEAKED")
+        blockers.append(
+            f"{leakage['overlap_count']} byte-identical, {leakage['near_duplicate_count']} near-duplicate and "
+            f"{leakage['group_overlap_count']} recording-level overlap(s) with the training corpus; the metrics "
+            "measure recall of memorised data, not generalisation"
+        )
+
+    status = _worst_status(*statuses)
+    result["status"] = status
+    result["promotable"] = status == "BENCHMARKED"
+    # Anything other than a clean benchmark is diagnostic: useful for finding out
+    # what went wrong, never usable as an accuracy claim.
+    result["metrics_are_diagnostic_only"] = status != "BENCHMARKED"
+    result["allow_training_overlap"] = bool(args.allow_training_overlap)
+    result["blockers"] = blockers
+    if blockers:
+        result["reason"] = "; ".join(blockers)
+
+    mined = mine_errors(
+        [record for record in in_split if record.get("prediction_status", "ran") == "ran"],
+        thresholds[0],
+        args.iou,
+    )
+    return _write_report(args, result, mined, leakage)
+
+
+def _write_report(args, result: dict, mined: list[dict], leakage: dict | None) -> int:
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    mined = mine_errors([record for record in records if record["split"] == args.split], thresholds[0], args.iou)
+    args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=sorted) + "\n", encoding="utf-8")
+    args.errors.parent.mkdir(parents=True, exist_ok=True)
     with args.errors.open("w", encoding="utf-8") as output:
         for item in mined:
             output.write(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n")
     print(json.dumps({
         "status": result["status"],
+        "promotable": result.get("promotable", False),
         "report": str(args.report),
         "errors": str(args.errors),
         "error_count": len(mined),
-        "training_overlap": leakage["overlap_count"],
-    }))
+        "training_overlap": (leakage or {}).get("overlap_count", 0),
+        "near_duplicate": (leakage or {}).get("near_duplicate_count", 0),
+        "reason": result.get("reason", ""),
+    }, ensure_ascii=False))
     return 0 if result["status"] == "BENCHMARKED" else 2
 
 

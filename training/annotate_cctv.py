@@ -218,6 +218,11 @@ def annotate_candidate(candidate: dict, reviewer: str) -> Optional[dict]:
         "behavior": behavior,
         "ground_truth": ground_truth,
         "prediction": prediction,
+        # This tool records ground truth, not model output. Saying so explicitly
+        # keeps the evaluator from scoring the placeholder as a correct negative;
+        # capture_predictions.py / offline_coco_adapter.py overwrite it.
+        "prediction_status": "ran" if prediction else "not_run",
+        "prediction_status_reason": "" if prediction else "annotation only; inference not run yet",
         "camera": camera,
         "near_duplicate_group": candidate["near_duplicate_group"],
         "error_tags": error_tags,

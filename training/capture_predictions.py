@@ -11,8 +11,11 @@ Usage:
         --knife-model public/models/knife/model.onnx \
         --confidence 0.45
 
-For posture/phone: if production inference is not available offline,
-predictions are left as empty arrays.
+Every record gets an explicit `prediction_status`, because an empty
+`prediction` list is only a true negative when inference ran and found nothing.
+Leaving it empty without saying why (what this used to do for posture/phone, and
+for every decode failure) had the evaluator score each one as a correct
+rejection, so a broken capture run raised precision.
 """
 from __future__ import annotations
 
@@ -49,13 +52,13 @@ def _run_knife_model(records: list[dict], model_path: Path, confidence: float) -
     try:
         from ultralytics import YOLO
         import cv2
-    except ImportError as exc:
+    except ImportError:
         print("Warning: ultralytics/cv2 not available; skipping knife predictions")
-        return records
+        return _mark(records, "knife", "not_run", "ultralytics/cv2 not installed")
 
     if not model_path.exists():
         print(f"Warning: knife model not found at {model_path}; skipping knife predictions")
-        return records
+        return _mark(records, "knife", "not_run", f"knife model not found at {model_path}")
 
     model = YOLO(str(model_path))
     for record in records:
@@ -65,6 +68,9 @@ def _run_knife_model(records: list[dict], model_path: Path, confidence: float) -
         media_path = Path(record["media_path"])
         if not media_path.exists():
             print(f"Warning: media not found for {record['sample_id']}")
+            record["prediction"] = []
+            record["prediction_status"] = "not_run"
+            record["prediction_status_reason"] = "media file not found"
             continue
         frame = None
         if media_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp", ".webp"}:
@@ -78,6 +84,9 @@ def _run_knife_model(records: list[dict], model_path: Path, confidence: float) -
             cap.release()
         if frame is None:
             print(f"Warning: cannot decode frame for {record['sample_id']}")
+            record["prediction"] = []
+            record["prediction_status"] = "failed"
+            record["prediction_status_reason"] = "frame could not be decoded"
             continue
         # Run inference
         result = model.predict(frame, imgsz=512, conf=confidence, device="cpu", verbose=False)[0]
@@ -93,15 +102,38 @@ def _run_knife_model(records: list[dict], model_path: Path, confidence: float) -
                         "confidence": conf,
                     })
         record["prediction"] = predictions
+        record["prediction_status"] = "ran"
+    return records
+
+
+def _mark(records: list[dict], behavior: str, status: str, reason: str) -> list[dict]:
+    """Record why a behaviour produced no prediction, instead of leaving an empty
+    list that reads downstream as a confident negative."""
+    for record in records:
+        if record["behavior"] != behavior:
+            continue
+        record.setdefault("prediction", [])
+        record["prediction_status"] = status
+        record["prediction_status_reason"] = reason
     return records
 
 
 def _run_posture_phone_models(records: list[dict]) -> list[dict]:
-    # Production posture/phone inference requires the full Next.js runtime,
-    # person tracker, pose extractor, etc. Not available as a standalone offline script.
-    # Leave predictions empty; they can be captured from live logs or a future
-    # dedicated offline runner if one is built.
-    print("Info: production posture/phone offline inference not available; predictions left empty")
+    """Posture and phone predictions do not come from here.
+
+    The detector part is reproduced by training/offline_coco_adapter.py; tracking,
+    association and temporal confirmation are the production TypeScript modules,
+    driven by lib/replay/replay.ts. Either route is a deliberate choice, so this
+    script marks the records "skipped" with that reason rather than writing an
+    empty prediction list that the evaluator would score as a correct negative.
+    """
+    print("Info: posture/phone predictions are produced by offline_coco_adapter.py + lib/replay; marking skipped")
+    reason = (
+        "posture/phone predictions are produced by training/offline_coco_adapter.py (detector) "
+        "and lib/replay/replay.ts (tracking, association, temporal confirmation)"
+    )
+    _mark(records, "posture", "skipped", reason)
+    _mark(records, "phone_use", "skipped", reason)
     return records
 
 

@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   const sessionId = typeof body.session_id === 'string' ? body.session_id.trim().slice(0, 100) : undefined;
   if (!cameraId || !transcript) return NextResponse.json({ error: 'Thiếu camera_id hoặc transcript.' }, { status: 400, headers });
   if (transcript.length > 500) return NextResponse.json({ error: 'Transcript quá dài.' }, { status: 400, headers });
-  const settings = getVoiceSettings(cameraId);
+  const settings = await getVoiceSettings(cameraId);
   if (!settings.enabled) return NextResponse.json({ error: 'Voice AI chưa được bật cho camera này.' }, { status: 409, headers });
   const activation = evaluateActivation(transcript, { mode: settings.activation_mode, wakePhrases: settings.wake_phrase.split(',') });
   if (!activation.accepted) return NextResponse.json({ ignored: true, reason: 'Không khớp chế độ kích hoạt hoặc wake phrase.' }, { headers });
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     const agentLatency = Math.round((performance.now() - started) * 100) / 100;
     const responseSessionId = response.data && typeof response.data === 'object' && 'session_id' in response.data ? String(response.data.session_id) : sessionId || crypto.randomUUID();
     const isPtz = Boolean(response.camera_action);
-    const interaction = insertVoiceInteraction({ session_id: responseSessionId, camera_id: cameraId, transcript, intent: response.intent,
+    const interaction = await insertVoiceInteraction({ session_id: responseSessionId, camera_id: cameraId, transcript, intent: response.intent,
       spoken_response: response.spoken_response, status: isPtz ? 'pending' : 'completed', stt_latency_ms: null, agent_latency_ms: agentLatency,
       tts_latency_ms: null, total_latency_ms: agentLatency, action_params: response.camera_action ? JSON.stringify(response.camera_action) : null,
       action_result: null });

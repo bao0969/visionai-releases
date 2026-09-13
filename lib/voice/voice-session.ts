@@ -9,11 +9,14 @@ export class VoiceSessionStore {
   private readonly sessions = new Map<string, VoiceConversationSession>();
   private readonly ttlMs: number;
   private readonly now: () => number;
-  private readonly persist: typeof upsertVoiceSession;
+  /** Persistence is best-effort and may be async (the store moved onto the shared
+   * database adapter). The in-memory session must not wait on it: a slow or failed
+   * write cannot be allowed to delay the spoken reply. */
+  private readonly persist: (input: Parameters<typeof upsertVoiceSession>[0]) => void | Promise<void>;
   constructor(
     ttlMs = 5 * 60_000,
     now = () => Date.now(),
-    persist = upsertVoiceSession,
+    persist: (input: Parameters<typeof upsertVoiceSession>[0]) => void | Promise<void> = upsertVoiceSession,
   ) { this.ttlMs = ttlMs; this.now = now; this.persist = persist; }
   get(id: string) {
     const session = this.sessions.get(id);
@@ -33,8 +36,14 @@ export class VoiceSessionStore {
     session.context = { ...session.context, ...context };
     session.lastActivityAt = this.now();
     this.sessions.set(session.id, session);
-    this.persist({ id: session.id, cameraId: session.cameraId, activeCameraId: session.activeCameraId,
-      startedAt: new Date(session.startedAt).toISOString(), lastActivityAt: new Date(session.lastActivityAt).toISOString(), context: session.context });
+    void Promise.resolve(this.persist({
+      id: session.id, cameraId: session.cameraId, activeCameraId: session.activeCameraId,
+      startedAt: new Date(session.startedAt).toISOString(),
+      lastActivityAt: new Date(session.lastActivityAt).toISOString(),
+      context: session.context,
+    })).catch((error: unknown) => {
+      console.warn('[voice] Không lưu được session vào kho.', error);
+    });
     return session;
   }
   resolveFollowUp(session: VoiceConversationSession, transcript: string) {

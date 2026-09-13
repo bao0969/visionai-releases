@@ -14,6 +14,6 @@ export async function POST(request: NextRequest) {
   const duration = Number(body.duration_ms);
   const error = typeof body.error === 'string' ? body.error.slice(0, 500) : undefined;
   if (!id || !Number.isFinite(duration) || duration < 0) return NextResponse.json({ error: 'Dữ liệu audit không hợp lệ.' }, { status: 400, headers });
-  updateVoiceInteractionResult(id, { status: ok ? 'completed' : 'failed', actionResult: JSON.stringify({ ok, ...(error ? { error } : {}) }), totalLatencyMs: duration });
+  await updateVoiceInteractionResult(id, { status: ok ? 'completed' : 'failed', actionResult: JSON.stringify({ ok, ...(error ? { error } : {}) }), totalLatencyMs: duration });
   return NextResponse.json({ ok: true }, { headers });
 }

@@ -1,3 +1,19 @@
+/** Evidence that this profile's numbers came from measuring the camera rather
+ * than from guessing. Without it the profile is inert: a per-camera minimum
+ * person size or a lens-distortion model that nobody calibrated will change
+ * which alerts fire, and "we tuned it by eye on a few frames" is exactly the
+ * failure mode a profile is supposed to prevent. */
+export type CameraCalibration = Readonly<{
+  calibratedAt: string;
+  method: string;
+  /** Resolution the measurements were taken at. A minimum in pixels means
+   * nothing without it. */
+  frameWidth: number;
+  frameHeight: number;
+  /** How many annotated frames the numbers came from. */
+  sampleCount: number;
+}>;
+
 export type CameraProfile = Readonly<{
   version: 1;
   cameraId: string;
@@ -10,6 +26,7 @@ export type CameraProfile = Readonly<{
     preferredSource: 'auto' | 'rtsp' | 'imou' | 'webcam';
   }>;
   zones: Readonly<Record<string, unknown>>;
+  calibration: CameraCalibration | null;
 }>;
 
 export function parseCameraProfile(value: unknown): CameraProfile {
@@ -36,14 +53,60 @@ export function parseCameraProfile(value: unknown): CameraProfile {
   }
   const zones = raw.zones && typeof raw.zones === 'object' && !Array.isArray(raw.zones)
     ? raw.zones as Record<string, unknown> : {};
+  const calibration = parseCalibration(raw.calibration);
   return {
     version: 1,
     cameraId: raw.cameraId,
-    lens: { correctionEnabled: rawLens.correctionEnabled === true, coefficients },
+    // Lens correction needs coefficients that were measured on this camera at a
+    // known resolution; enabling it from a config file alone would warp every
+    // box by an unverified amount.
+    lens: {
+      correctionEnabled: rawLens.correctionEnabled === true && calibration !== null && coefficients !== null,
+      coefficients,
+    },
     recognition: {
       minimumPersonPixels: Number(minimumPersonPixels),
       preferredSource: preferredSource as CameraProfile['recognition']['preferredSource'],
     },
     zones,
+    calibration,
   };
+}
+
+function parseCalibration(value: unknown): CameraCalibration | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const calibratedAt = typeof raw.calibratedAt === 'string' ? raw.calibratedAt : '';
+  const method = typeof raw.method === 'string' ? raw.method.trim() : '';
+  const frameWidth = Number(raw.frameWidth);
+  const frameHeight = Number(raw.frameHeight);
+  const sampleCount = Number(raw.sampleCount);
+  if (!Number.isFinite(Date.parse(calibratedAt)) || !method) return null;
+  if (!Number.isInteger(frameWidth) || frameWidth <= 0) return null;
+  if (!Number.isInteger(frameHeight) || frameHeight <= 0) return null;
+  if (!Number.isInteger(sampleCount) || sampleCount <= 0) return null;
+  return { calibratedAt, method, frameWidth, frameHeight, sampleCount };
+}
+
+/** Minimum person width, as a share of frame width, that this camera's profile
+ * justifies — or null to keep the global default.
+ *
+ * Returns null for an uncalibrated profile on purpose. A per-camera minimum
+ * changes which people are eligible for an alert at all, so it may only come from
+ * a measurement, and the measurement's own resolution is what makes a pixel count
+ * meaningful. */
+export function profileMinimumWidthRatio(profile: CameraProfile): number | null {
+  if (!profile.calibration) return null;
+  return profile.recognition.minimumPersonPixels / profile.calibration.frameWidth;
+}
+
+export function describeCameraProfile(profile: CameraProfile): string {
+  if (!profile.calibration) {
+    return `${profile.cameraId}: chưa calibrate · dùng ngưỡng mặc định toàn hệ thống`;
+  }
+  const { calibration } = profile;
+  return `${profile.cameraId}: calibrate ${calibration.calibratedAt} · ${calibration.method}`
+    + ` · ${calibration.sampleCount} mẫu @ ${calibration.frameWidth}x${calibration.frameHeight}`
+    + ` · người nhỏ nhất ${profile.recognition.minimumPersonPixels}px`
+    + ` · lens correction ${profile.lens.correctionEnabled ? 'bật' : 'tắt'}`;
 }

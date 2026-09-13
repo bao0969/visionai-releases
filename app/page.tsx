@@ -708,6 +708,13 @@ export default function Home() {
         },
       });
       const failure = report.results.find((entry) => !entry.ok && entry.target !== 'notification');
+      // A 401 means the session expired. The 60-second heartbeat would find it
+      // eventually, and in the meantime every confirmed event would be lost with
+      // only a line in the sync column to show it, so react to the first one.
+      if (report.results.some((entry) => entry.status === 401)) {
+        setError('Phiên đăng nhập đã hết hạn nên cảnh báo không được lưu. Đang đăng nhập lại.');
+        window.location.replace('/login?expired=1');
+      }
       historyMutationRef.current += 1;
       setHistory((previous) => previous.map((entry) => entry.id === id
         ? { ...entry, delivery: { synced: report.synced, error: failure?.error ?? null } }

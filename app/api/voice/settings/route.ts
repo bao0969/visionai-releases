@@ -14,7 +14,16 @@ export async function GET(request: NextRequest) {
   if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   const cameraId = request.nextUrl.searchParams.get('camera_id')?.trim();
   if (!cameraId) return NextResponse.json({ error: 'Thiếu camera_id.' }, { status: 400, headers });
-  return NextResponse.json({ feature_enabled: isVoiceAiEnabled(), ptz_feature_enabled: isVoicePtzEnabled(), settings: getVoiceSettings(cameraId), last_interaction: getLastVoiceInteraction(cameraId) }, { headers });
+  const [settings, lastInteraction] = await Promise.all([
+    getVoiceSettings(cameraId),
+    getLastVoiceInteraction(cameraId),
+  ]);
+  return NextResponse.json({
+    feature_enabled: isVoiceAiEnabled(),
+    ptz_feature_enabled: isVoicePtzEnabled(),
+    settings,
+    last_interaction: lastInteraction,
+  }, { headers });
 }
 
 export async function PUT(request: NextRequest) {
@@ -32,5 +41,9 @@ export async function PUT(request: NextRequest) {
     ...(typeof body.wake_phrase === 'string' ? { wake_phrase: body.wake_phrase.trim().slice(0, 80) || 'ai' } : {}),
     ...(typeof body.language === 'string' && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(body.language) ? { language: body.language } : {}),
   };
-  return NextResponse.json({ feature_enabled: true, ptz_feature_enabled: isVoicePtzEnabled(), settings: saveVoiceSettings(cameraId, patch) }, { headers });
+  return NextResponse.json({
+    feature_enabled: true,
+    ptz_feature_enabled: isVoicePtzEnabled(),
+    settings: await saveVoiceSettings(cameraId, patch),
+  }, { headers });
 }

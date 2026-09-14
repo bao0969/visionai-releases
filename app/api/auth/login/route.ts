@@ -2,44 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/password';
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/session';
 import { trustedClientAddress } from '@/app/trusted-client-address';
+// The failed-attempt ledger lives in the shared database, not in this module's
+// scope: on serverless every instance had its own Map, so the five-attempt
+// budget was really five per instance and a cold start forgot an active lockout.
+import {
+  clearLoginFailures,
+  loginLockoutSeconds,
+  recordLoginFailure,
+} from '@/lib/auth/login-throttle-store';
+import { LOCKOUT_MILLISECONDS } from '@/lib/auth/login-throttle';
 
 export const runtime = 'nodejs';
 
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_MILLISECONDS = 5 * 60 * 1000;
-const MAX_TRACKED_ADDRESSES = 2_000;
 const MAX_BODY_BYTES = 1_024;
-const attempts = new Map<string, { failures: number; lockedUntil: number; lastFailureAt: number }>();
 
 const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
-
-function activeLockout(address: string): number {
-  const record = attempts.get(address);
-  const now = Date.now();
-  if (!record) return 0;
-  if (record.lockedUntil > now) {
-    return Math.ceil((record.lockedUntil - now) / 1000);
-  }
-  if (now - record.lastFailureAt >= LOCKOUT_MILLISECONDS) {
-    attempts.delete(address);
-    return 0;
-  }
-  return 0;
-}
-
-function recordFailure(address: string): number {
-  const now = Date.now();
-  const previous = attempts.get(address);
-  const failures = previous && now - previous.lastFailureAt < LOCKOUT_MILLISECONDS ? previous.failures + 1 : 1;
-  const lockedUntil = failures >= MAX_FAILED_ATTEMPTS ? now + LOCKOUT_MILLISECONDS : 0;
-  if (!attempts.has(address) && attempts.size >= MAX_TRACKED_ADDRESSES) {
-    const oldestAddress = attempts.keys().next().value as string | undefined;
-    if (oldestAddress) attempts.delete(oldestAddress);
-  }
-  attempts.delete(address);
-  attempts.set(address, { failures, lockedUntil, lastFailureAt: now });
-  return Math.max(0, MAX_FAILED_ATTEMPTS - failures);
-}
 
 function requestComesFromThisSite(request: NextRequest): boolean {
   const origin = request.headers.get('origin');
@@ -74,7 +51,7 @@ export async function POST(request: NextRequest) {
     );
   }
   const address = client.address;
-  const lockedFor = activeLockout(address);
+  const lockedFor = await loginLockoutSeconds(address);
   if (lockedFor) {
     return NextResponse.json(
       { error: `Đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(lockedFor / 60)} phút.` },
@@ -95,18 +72,23 @@ export async function POST(request: NextRequest) {
   }
 
   if (!(await verifyPassword(password))) {
-    const attemptsLeft = recordFailure(address);
+    const { attemptsLeft, lockedForSeconds } = await recordLoginFailure(address);
     await new Promise((resolve) => setTimeout(resolve, 700));
     const error = attemptsLeft
       ? `Mật khẩu không đúng. Còn ${attemptsLeft} lần thử.`
-      : 'Đã nhập sai quá nhiều lần. Tài khoản tạm khóa 5 phút.';
+      : `Đã nhập sai quá nhiều lần. Tài khoản tạm khóa ${LOCKOUT_MILLISECONDS / 60_000} phút.`;
     return NextResponse.json(
       { error },
-      { status: attemptsLeft ? 401 : 429, headers: attemptsLeft ? noStoreHeaders : { ...noStoreHeaders, 'Retry-After': '300' } },
+      {
+        status: attemptsLeft ? 401 : 429,
+        headers: attemptsLeft
+          ? noStoreHeaders
+          : { ...noStoreHeaders, 'Retry-After': String(lockedForSeconds || LOCKOUT_MILLISECONDS / 1000) },
+      },
     );
   }
 
-  attempts.delete(address);
+  await clearLoginFailures(address);
   const response = NextResponse.json({ ok: true }, { headers: noStoreHeaders });
   response.cookies.set(SESSION_COOKIE, await createSessionToken(), {
     httpOnly: true,

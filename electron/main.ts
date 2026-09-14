@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import ffmpegStatic from 'ffmpeg-static';
 import { redactedErrorMessage } from './stream-sessions';
+import { describeUpdateFailure, shouldCheckForUpdates } from './updater';
 import {
   addCamera,
   deleteCamera,
@@ -234,6 +235,44 @@ function configurePermissions() {
   });
 }
 
+/**
+ * Ask whether a newer build exists, if asking makes sense at all.
+ *
+ * Everything here is wrapped and non-fatal on purpose. An update check runs at
+ * startup of a system whose job is to watch a camera; it is a convenience, and a
+ * convenience must never be the reason the cameras do not come up. The decision
+ * of whether to ask lives in ./updater, which is unit-tested; what is left here
+ * is the plumbing, which is not testable without a signed published release.
+ *
+ * Nothing is installed silently. The download is offered, not applied: an
+ * operator watching a site should choose the moment their monitoring restarts.
+ */
+async function checkForUpdates() {
+  const decision = shouldCheckForUpdates({
+    packaged: app.isPackaged,
+    platform: process.platform,
+    // electron-builder writes app-update.yml into the packaged resources when
+    // the build declared a publish target. No file, nothing to ask.
+    hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml')),
+    disabled: process.env.VISIONAI_DISABLE_UPDATES === '1',
+  });
+  if (!decision.check) {
+    console.log(`[update] ${decision.reason}`);
+    return;
+  }
+  try {
+    const { autoUpdater } = await import('electron-updater');
+    autoUpdater.autoDownload = false;
+    autoUpdater.autoInstallOnAppQuit = false;
+    autoUpdater.on('error', (error) => console.warn(`[update] ${describeUpdateFailure(error)}`));
+    const result = await autoUpdater.checkForUpdates();
+    if (result?.updateInfo?.version) console.log(`[update] có bản ${result.updateInfo.version}.`);
+  } catch (error) {
+    // Reaching a release server is not part of watching a camera.
+    console.warn(`[update] ${describeUpdateFailure(error)}`);
+  }
+}
+
 function runDoctor() {
   const raw = ffmpegStatic as unknown as string | null;
   const ffmpeg = raw?.replace('app.asar', 'app.asar.unpacked') || '';
@@ -244,6 +283,12 @@ function runDoctor() {
     ffmpegBundled: Boolean(ffmpeg && existsSync(ffmpeg)),
     encryptedStorage: process.platform === 'win32',
     cameraCount: listCameras().length,
+    updates: shouldCheckForUpdates({
+      packaged: app.isPackaged,
+      platform: process.platform,
+      hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml')),
+      disabled: process.env.VISIONAI_DISABLE_UPDATES === '1',
+    }),
   };
   console.log(JSON.stringify(report));
   app.exit(report.ok ? 0 : 1);
@@ -284,6 +329,8 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
     void createWindow();
+    // After the window, never before it: the cameras come up first.
+    void checkForUpdates();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) void createWindow();
     });

@@ -11,9 +11,11 @@
     "doctor": "pnpm run compile && electron . --doctor",
     "smoke": "pnpm run compile && electron . --smoke-ui",
     "selftest": "pnpm run compile && electron selftest.cjs",
-    "pack": "pnpm run compile && electron-builder --win nsis"
+    "pack": "pnpm run compile && electron-builder --win nsis --publish never",
+    "release": "pnpm run compile && electron-builder --win nsis --publish always"
   },
   "dependencies": {
+    "electron-updater": "^6.6.2",
     "ffmpeg-static": "^5.2.0",
     "onvif": "^0.8.2"
   },
@@ -27,7 +29,8 @@
     "appId": "app.visionai.desktop",
     "productName": "VisionAI",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "dist/*.js",
@@ -38,20 +41,35 @@
       "node_modules/ffmpeg-static/**"
     ],
     "win": {
-      "target": "nsis",
-      "artifactName": "VisionAI-Setup-${version}.${ext}"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "signtoolOptions": {
+        "publisherName": "VisionAI",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "differentialPackage": true,
+      "deleteAppDataOnUninstall": false
     },
-    "mac": {
-      "target": "dmg"
-    },
-    "linux": {
-      "target": "AppImage"
-    }
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ]
   }
 }

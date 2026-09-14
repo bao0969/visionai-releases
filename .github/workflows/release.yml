@@ -1,0 +1,106 @@
+# Build the Windows installer from a tag, so a release is something the
+# repository produced rather than something a laptop produced.
+#
+# Runs on windows-latest because NSIS and signtool are Windows tools; building
+# the Windows target from Linux gives up code signing entirely.
+#
+# Signing is conditional and deliberately loud about which way it went. With the
+# certificate secrets present the build signs and `forceCodeSigning` makes a
+# broken certificate fail the build instead of quietly producing an unsigned
+# installer. Without them it builds unsigned, says so in the summary, and does
+# not publish — an unsigned release cannot auto-update anyway, because
+# electron-updater verifies the signature of what it downloads before running
+# it, and turning that check off would make the updater a way to run anything.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to a GitHub release (requires signing secrets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: electron/pnpm-lock.yaml
+
+      - name: Install desktop dependencies
+        run: pnpm --dir electron install --frozen-lockfile
+
+      # The gate that already exists. A tag is not a reason to skip it.
+      - name: Compile and typecheck
+        run: |
+          pnpm --dir electron run compile
+          pnpm --dir electron run typecheck:tests
+
+      - name: Decide whether this build can be signed
+        id: signing
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: |
+          if [ -n "$CSC_LINK" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Certificate present: the installer will be signed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Unsigned build"
+              echo ""
+              echo "No \`WINDOWS_CERTIFICATE\` secret, so this installer is not signed."
+              echo "SmartScreen will warn on first run, and auto-update will not install it:"
+              echo "electron-updater verifies the signature of what it downloads before running it."
+              echo "Add \`WINDOWS_CERTIFICATE\` (base64 .pfx) and \`WINDOWS_CERTIFICATE_PASSWORD\` to sign."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build signed installer
+        if: steps.signing.outputs.signed == 'true'
+        working-directory: electron
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # forceCodeSigning turns "the certificate did not work" from a silently
+        # unsigned artifact into a failed build.
+        run: >
+          pnpm exec electron-builder --win nsis
+          --config.win.forceCodeSigning=true
+          --publish ${{ (github.event_name == 'push' || inputs.publish) && 'always' || 'never' }}
+
+      - name: Build unsigned installer
+        if: steps.signing.outputs.signed != 'true'
+        working-directory: electron
+        # Never published: handing out an installer that cannot be verified and
+        # cannot be updated is worse than handing out nothing.
+        run: pnpm exec electron-builder --win nsis --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionAI-Setup-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'unsigned' }}
+          path: |
+            electron/release/*.exe
+            electron/release/*.blockmap
+            electron/release/latest.yml
+          if-no-files-found: error
+          retention-days: 14

@@ -23,7 +23,7 @@ test('mẫu /bot<id>:<token>/ bị che ngay cả khi không biết trước giá
 
 test('userinfo trong URL và tham số bí mật trong query đều bị che', () => {
   assert.equal(
-    redactSecrets('connect rtsp://admin:hunter2@10.0.0.5:554/live'),
+    redactSecrets('connect rtsp://admin:matkhau@10.0.0.5:554/live'),
     'connect rtsp://***@10.0.0.5:554/live',
   );
   assert.equal(

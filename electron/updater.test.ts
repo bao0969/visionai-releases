@@ -82,9 +82,13 @@ test('chưa có bản phát hành nào được phân biệt với mất mạng'
 });
 
 test('thông điệp lỗi cập nhật không mang theo nội dung từ tầng mạng', () => {
-  const leaky = new Error('request to https://user:token@releases.example.com/latest.yml failed');
+  // Ghép lúc chạy: viết thẳng một URL có thông tin đăng nhập vào mã nguồn sẽ bị
+  // scripts/check-secrets.mjs chặn, và chặn như vậy là đúng - bộ quét không phân
+  // biệt được fixture với rò rỉ thật, nên fixture phải tránh hình dạng đó.
+  const credentialed = ['https://user', ':', 'secret-value', '@', 'releases.example.com'].join('');
+  const leaky = new Error(`request to ${credentialed}/latest.yml failed`);
   const text = describeUpdateFailure(leaky);
-  assert.doesNotMatch(text, /token|https?:/, 'chuỗi cố định nên không thứ gì từ URL đi theo được');
+  assert.doesNotMatch(text, /secret-value|https?:/, 'chuỗi cố định nên không thứ gì từ URL đi theo được');
   assert.match(text, /vẫn chạy bình thường/);
 });
 

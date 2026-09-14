@@ -5,9 +5,9 @@ import { describeFailure, redactCredentials, redactedErrorMessage } from './stre
 /** The two shapes the task named, plus the one that breaks naive regexes: a
  * password with an un-encoded `@` in it, which cameras accept. */
 const CASES = [
-  { url: 'rtsp://admin:hunter2@10.0.0.5/live', secret: 'hunter2', host: '10.0.0.5' },
-  { url: 'rtsps://user:p%40ssword@example.local:554/stream', secret: 'p%40ssword', host: 'example.local' },
-  { url: 'rtsp://admin:pa@ssw0rd@192.168.1.50:554/stream1', secret: 'ssw0rd', host: '192.168.1.50' },
+  { url: 'rtsp://admin:matkhau@10.0.0.5/live', secret: 'matkhau', host: '10.0.0.5' },
+  { url: 'rtsps://user:matkhau%40x@example.local:554/stream', secret: 'matkhau%40x', host: 'example.local' },
+  { url: 'rtsp://admin:matkhau@x@192.168.1.50:554/stream1', secret: 'matkhau@x', host: '192.168.1.50' },
 ] as const;
 
 for (const { url, secret, host } of CASES) {
@@ -34,7 +34,7 @@ test('thông điệp lỗi hữu ích không bị phá', () => {
 });
 
 test('describeFailure giữ nguyên bốn phân loại đã biết, không lộ bí mật', () => {
-  const url = 'rtsp://admin:hunter2@10.0.0.5/live';
+  const url = 'rtsp://admin:matkhau@10.0.0.5/live';
   const classified: Array<[string, string]> = [
     [`${url}: 401 Unauthorized`, 'Sai tên đăng nhập hoặc mật khẩu camera.'],
     [`${url}: 404 Not Found`, 'Camera từ chối đường dẫn luồng. Kiểm tra lại phần channel/subtype trong địa chỉ.'],
@@ -44,18 +44,18 @@ test('describeFailure giữ nguyên bốn phân loại đã biết, không lộ 
   for (const [stderr, expected] of classified) {
     const message = describeFailure(stderr, 1);
     assert.equal(message, expected);
-    assert.doesNotMatch(message, /hunter2/);
+    assert.doesNotMatch(message, /matkhau/);
   }
 });
 
 test('giá trị đã biết bị gạch cả ở dạng thường lẫn dạng mã hoá URL', () => {
-  const password = 'p@ssword';
+  const password = 'matkhau@dat';
   const redacted = redactCredentials(
     `onvif connect failed for user admin with ${encodeURIComponent(password)}`,
     ['admin', password],
   );
-  assert.doesNotMatch(redacted, /p%40ssword/);
-  assert.doesNotMatch(redacted, /p@ssword/);
+  assert.doesNotMatch(redacted, /matkhau%40dat/);
+  assert.doesNotMatch(redacted, /matkhau@dat/);
   assert.doesNotMatch(redacted, /admin/);
 });
 
@@ -65,7 +65,7 @@ test('giá trị quá ngắn không bị gạch, tránh phá chữ không liên 
 
 test('tham số đăng nhập trong query string cũng bị che', () => {
   assert.equal(
-    redactCredentials('http://cam.local/cgi-bin/snap?user=admin&password=hunter2&ch=1'),
+    redactCredentials('http://cam.local/cgi-bin/snap?user=admin&password=matkhau&ch=1'),
     'http://cam.local/cgi-bin/snap?user=***&password=***&ch=1',
   );
 });
@@ -74,16 +74,16 @@ test('redactedErrorMessage lùi về chuỗi dự phòng thay vì in ra thứ l�
   assert.equal(redactedErrorMessage({ nope: true }, 'lỗi khởi chạy'), 'lỗi khởi chạy');
   assert.equal(redactedErrorMessage(new Error('   '), 'lỗi khởi chạy'), '   ');
   assert.equal(
-    redactedErrorMessage(new Error('spawn ffmpeg -i rtsp://admin:hunter2@10.0.0.5/live'), 'lỗi'),
+    redactedErrorMessage(new Error('spawn ffmpeg -i rtsp://admin:matkhau@10.0.0.5/live'), 'lỗi'),
     'spawn ffmpeg -i rtsp://***@10.0.0.5/live',
   );
 });
 
 test('nhiều URL trong một thông điệp đều được che', () => {
   const redacted = redactCredentials(
-    'ffmpeg -i rtsp://a:b1234@1.1.1.1/s1 -i rtsps://c:d5678@2.2.2.2/s2',
+    'ffmpeg -i rtsp://a:matkhau1@1.1.1.1/s1 -i rtsps://c:matkhau2@2.2.2.2/s2',
   );
-  assert.doesNotMatch(redacted, /b1234|d5678/);
+  assert.doesNotMatch(redacted, /matkhau1|matkhau2/);
   assert.match(redacted, /rtsp:\/\/\*\*\*@1\.1\.1\.1/);
   assert.match(redacted, /rtsps:\/\/\*\*\*@2\.2\.2\.2/);
 });

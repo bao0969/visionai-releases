@@ -63,7 +63,7 @@ export function startStreamSession(
     stderrTail = `${stderrTail}${new TextDecoder().decode(chunk)}`.slice(-2_000);
   });
 
-  child.on('error', () => {
+  child.on('error', (error: Error) => {
     if (!owns()) return;
     sessions.delete(id);
     // The renderer gets a fixed string: a message assembled from someone else's

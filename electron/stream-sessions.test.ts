@@ -237,42 +237,50 @@ test('describeFailure không để lọt mật khẩu camera trong dòng lỗi c
   // Đúng dạng FFmpeg in ra khi mở luồng thất bại: nó nhắc lại URL đầu vào.
   const stderr = [
     '[rtsp @ 0x55f1] method SETUP failed',
-    'Error opening input file rtsp://admin:hunter2@10.0.0.5:554/live.',
+    'Error opening input file rtsp://admin:matkhau@10.0.0.5:554/live.',
   ].join('\n');
 
   const message = describeFailure(stderr, 1);
-  assert.doesNotMatch(message, /hunter2/, 'mật khẩu camera không được xuất hiện trong thông điệp gửi ra renderer');
-  assert.doesNotMatch(message, /admin:/);
-  assert.match(message, /SETUP failed/, 'vẫn phải giữ được thông tin hữu ích để chẩn đoán');
+  assert.doesNotMatch(message, /matkhau/, 'mật khẩu camera không được xuất hiện trong thông điệp gửi ra renderer');
+  // Không chuyển tiếp chữ nào của FFmpeg, dù đã che hay chưa. Trước đây chỗ này
+  // trả về một dòng stderr đã redact; không phát ra gì cả là mạnh hơn hẳn, vì nó
+  // đúng vô điều kiện thay vì chỉ đúng chừng nào danh sách mẫu còn theo kịp mọi
+  // cách viết một URL.
+  assert.doesNotMatch(message, /admin|10\.0\.0\.5|SETUP/);
+  assert.match(message, /mã 1/, 'vẫn phải nói được mã thoát để tra log');
 });
 
-test('describeFailure che mật khẩu ngay cả khi dòng được chọn chính là dòng chứa URL', () => {
-  // Không có dòng nào khác nêu nguyên nhân, nên dòng chứa URL sẽ được chọn.
-  const stderr = 'Error opening input file rtsp://admin:hunter2@10.0.0.5:554/live.';
-  const message = describeFailure(stderr, 1);
-  assert.doesNotMatch(message, /hunter2/);
-  assert.match(message, /rtsp:\/\/\*\*\*@10\.0\.0\.5/, 'địa chỉ camera vẫn đọc được, chỉ mất phần bí mật');
+test('mọi stderr không phân loại được đều cho cùng một câu, bất kể nội dung', () => {
+  // Không còn nhánh nào chọn ra một dòng để hiển thị, nên cũng không còn chỗ nào
+  // cho một mẫu nhận dạng thiếu sót.
+  const withUrl = describeFailure('Error opening input file rtsp://admin:matkhau@10.0.0.5:554/live.', 1);
+  const withoutUrl = describeFailure('something entirely unremarkable', 1);
+  assert.equal(withUrl, withoutUrl);
+  assert.doesNotMatch(withUrl, /matkhau|rtsp:/);
 });
 
-test('describeFailure che mật khẩu cả ở nhánh dòng cuối cùng', () => {
+test('mã thoát vẫn được giữ để còn tra được log máy chủ', () => {
   const stderr = [
     '[rtsp @ 0x1] something',
-    'rtsp://admin:hunter2@10.0.0.5:554/live: Immediate exit requested',
+    'rtsp://admin:matkhau@10.0.0.5:554/live: Immediate exit requested',
   ].join('\n');
   const message = describeFailure(stderr, 255);
-  assert.doesNotMatch(message, /hunter2/);
+  assert.doesNotMatch(message, /matkhau/);
+  // Chữ của FFmpeg không đi ra ngoài, nhưng mã thoát thì có: đó là thứ nối được
+  // thông điệp người dùng thấy với dòng log phía máy chủ.
+  assert.match(message, /255/);
 });
 
 test('describeFailure vẫn ưu tiên thông điệp cố định đã biết', () => {
-  const stderr = 'rtsp://admin:hunter2@10.0.0.5:554/live: 401 Unauthorized';
+  const stderr = 'rtsp://admin:matkhau@10.0.0.5:554/live: 401 Unauthorized';
   const message = describeFailure(stderr, 1);
   assert.equal(message, 'Sai tên đăng nhập hoặc mật khẩu camera.');
-  assert.doesNotMatch(message, /hunter2/);
+  assert.doesNotMatch(message, /matkhau/);
 });
 
 test('redactCredentials che userinfo và tham số mật khẩu trong query', () => {
   assert.equal(
-    redactCredentials('rtsp://admin:hunter2@10.0.0.5:554/live'),
+    redactCredentials('rtsp://admin:matkhau@10.0.0.5:554/live'),
     'rtsp://***@10.0.0.5:554/live',
   );
   assert.equal(
@@ -295,9 +303,9 @@ test('redactCredentials che userinfo và tham số mật khẩu trong query', ()
 
 test('redactCredentials che được nhiều URL trong cùng một thông điệp', () => {
   const redacted = redactCredentials(
-    'spawn failed: ffmpeg -i rtsp://a:b@1.1.1.1/s1 -i rtsp://c:d@2.2.2.2/s2',
+    'spawn failed: ffmpeg -i rtsp://a:matkhau1@1.1.1.1/s1 -i rtsp://c:matkhau2@2.2.2.2/s2',
   );
-  assert.doesNotMatch(redacted, /:b@|:d@/);
+  assert.doesNotMatch(redacted, /matkhau1|matkhau2/);
   assert.match(redacted, /rtsp:\/\/\*\*\*@1\.1\.1\.1/);
   assert.match(redacted, /rtsp:\/\/\*\*\*@2\.2\.2\.2/);
 });

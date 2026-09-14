@@ -7,6 +7,7 @@
   "scripts": {
     "compile": "tsc -p tsconfig.json",
     "typecheck:tests": "tsc -p tsconfig.test.json",
+    "test:build-config": "node --experimental-strip-types --test build-config.test.ts",
     "dev": "pnpm run compile && electron .",
     "doctor": "pnpm run compile && electron . --doctor",
     "smoke": "pnpm run compile && electron . --smoke-ui",

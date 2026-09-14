@@ -62,7 +62,7 @@ jobs:
         run: pnpm run build:vercel
 
   electron:
-    name: electron (compile · typecheck)
+    name: electron (package config · compile · typecheck)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -79,9 +79,13 @@ jobs:
           cache-dependency-path: electron/pnpm-lock.yaml
 
       # --ignore-scripts skips the ~100 MB Electron binary download. Nothing in
-      # this job launches Electron; both steps are tsc.
+      # this job launches Electron; the packaging test reads electron-builder's
+      # schema and the other steps are tsc-only.
       - name: Install desktop dependencies
         run: pnpm --dir electron install --frozen-lockfile --ignore-scripts
+
+      - name: Validate desktop packaging config
+        run: pnpm --dir electron run test:build-config
 
       - name: Compile main process
         run: pnpm --dir electron run compile

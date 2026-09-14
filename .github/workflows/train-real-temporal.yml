@@ -1,0 +1,191 @@
+name: Train real temporal candidate
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/train-real-temporal.yml'
+      - 'training/prepare_ut_interaction_temporal.py'
+      - 'training/export_temporal_lr_onnx.py'
+      - 'training/prepare_external_cctv.py'
+      - 'training/extract_pose.py'
+      - 'training/build_sequences.py'
+      - 'training/train_temporal_classifier.py'
+      - 'training/eval_temporal_classifier.py'
+      - 'tests/test_prepare_ut_interaction_temporal.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/train-real-temporal.yml'
+      - 'training/prepare_ut_interaction_temporal.py'
+      - 'training/export_temporal_lr_onnx.py'
+      - 'training/prepare_external_cctv.py'
+      - 'training/extract_pose.py'
+      - 'training/build_sequences.py'
+      - 'training/train_temporal_classifier.py'
+      - 'training/eval_temporal_classifier.py'
+      - 'tests/test_prepare_ut_interaction_temporal.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-temporal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  train-ut-interaction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install system video codec
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'numpy==1.26.4' 'mediapipe==0.10.21' 'opencv-python-headless==4.11.0.86' 'onnx==1.17.0' 'onnxruntime==1.20.1'
+
+      - name: Run preparation tests
+        run: python -m unittest discover -s tests -p 'test_prepare_ut_interaction_temporal.py' -v
+
+      - name: Fetch MIT-licensed UT-Interaction clips from SPHAR
+        run: |
+          python training/prepare_external_cctv.py fetch-sphar \
+            --out-root datasets/external/real-cctv \
+            --classes hitting \
+            --limit-per-class 200 | tee fetch-result.json
+
+      - name: Transcode source clips for deterministic decoding
+        shell: bash
+        run: |
+          set -euo pipefail
+          src='datasets/external/real-cctv/sphar-permissive/hitting'
+          dst='datasets/external/real-cctv/utint-h264'
+          mkdir -p "$dst"
+          count=0
+          shopt -s nullglob
+          for f in "$src"/utint_*.mp4; do
+            ffmpeg -hide_banner -loglevel error -y -i "$f" -an -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p "$dst/$(basename "$f")"
+            count=$((count + 1))
+          done
+          test "$count" -ge 20
+          echo "transcoded=$count"
+
+      - name: Build leakage-aware labels and splits
+        run: |
+          python training/prepare_ut_interaction_temporal.py \
+            --input-root datasets/external/real-cctv/utint-h264 \
+            --metadata-out datasets/metadata/utint.temporal.jsonl \
+            --split-root datasets/prepared/utint-real | tee prepare-result.json
+
+      - name: Download MediaPipe Pose Landmarker Lite
+        run: |
+          mkdir -p training/models
+          curl -fL --retry 3 \
+            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task' \
+            -o training/models/pose_landmarker_lite.task
+          test -s training/models/pose_landmarker_lite.task
+
+      - name: Extract real pose tracks
+        run: |
+          python training/extract_pose.py \
+            --input datasets/external/real-cctv/utint-h264 \
+            --model training/models/pose_landmarker_lite.task \
+            --out datasets/extracted/utint-real-pose \
+            --quarantine datasets/quarantine/utint-real | tee pose-result.log
+
+      - name: Build temporal sequences
+        run: |
+          python training/build_sequences.py \
+            --pose-dir datasets/extracted/utint-real-pose \
+            --metadata datasets/metadata/utint.temporal.jsonl \
+            --window 16 \
+            --stride 8 \
+            --min-pose-coverage 0.30 \
+            --out datasets/prepared/utint-real/sequences.jsonl | tee sequence-result.json
+          test -s datasets/prepared/utint-real/sequences.jsonl
+
+      - name: Train candidate classifier
+        run: |
+          python training/train_temporal_classifier.py \
+            --sequences datasets/prepared/utint-real/sequences.jsonl \
+            --split-manifest datasets/prepared/utint-real/split_manifest.json \
+            --out training/checkpoints/utint_punch_lr_v1.json \
+            --epochs 1200 | tee train-result.json
+          test -s training/checkpoints/utint_punch_lr_v1.json
+
+      - name: Evaluate independent held-out groups
+        run: |
+          python training/eval_temporal_classifier.py \
+            --sequences datasets/prepared/utint-real/sequences.jsonl \
+            --split-manifest datasets/prepared/utint-real/split_manifest.json \
+            --checkpoint training/checkpoints/utint_punch_lr_v1.json \
+            --split test \
+            --out-jsonl datasets/prepared/utint-real/test_predictions.jsonl \
+            --report-dir reports/utint-real-v1 | tee eval-result.json
+
+      - name: Export ONNX candidate
+        run: |
+          python training/export_temporal_lr_onnx.py \
+            --checkpoint training/checkpoints/utint_punch_lr_v1.json \
+            --output training/checkpoints/utint_punch_lr_v1.onnx | tee export-result.json
+
+      - name: Verify ONNX matches JSON classifier
+        run: |
+          python - <<'PY'
+          import json
+          import numpy as np
+          import onnxruntime as ort
+          from training.train_temporal_classifier import featurize, predict
+
+          checkpoint = json.load(open('training/checkpoints/utint_punch_lr_v1.json', encoding='utf-8'))
+          seq = json.loads(open('datasets/prepared/utint-real/sequences.jsonl', encoding='utf-8').readline())
+          x = featurize(seq).astype(np.float32).reshape(1, -1)
+          expected = predict(checkpoint, x.astype(np.float64)).astype(np.float32)
+          session = ort.InferenceSession('training/checkpoints/utint_punch_lr_v1.onnx', providers=['CPUExecutionProvider'])
+          actual = session.run(None, {'features': x})[0]
+          diff = float(np.max(np.abs(expected - actual)))
+          print(json.dumps({'max_abs_diff': diff}))
+          if diff > 1e-4:
+              raise SystemExit(f'ONNX mismatch: {diff}')
+          PY
+
+      - name: Assemble candidate artifact
+        run: |
+          mkdir -p artifacts/utint-real-v1/reports
+          cp training/checkpoints/utint_punch_lr_v1.json artifacts/utint-real-v1/
+          cp training/checkpoints/utint_punch_lr_v1.onnx artifacts/utint-real-v1/
+          cp datasets/prepared/utint-real/split_manifest.json artifacts/utint-real-v1/
+          cp datasets/metadata/utint.temporal.jsonl artifacts/utint-real-v1/
+          cp datasets/external/real-cctv/sphar-permissive/source-manifest.json artifacts/utint-real-v1/
+          cp reports/utint-real-v1/* artifacts/utint-real-v1/reports/
+          cp fetch-result.json prepare-result.json sequence-result.json train-result.json eval-result.json export-result.json pose-result.log artifacts/utint-real-v1/
+          cat > artifacts/utint-real-v1/README.txt <<'EOF'
+          CANDIDATE / RESEARCH ONLY.
+          Source: MIT-licensed UT-Interaction clips mirrored/cropped by SPHAR.
+          Labels: filename source labels (punch vs push), not LocateAnything predictions.
+          Split: related UT group token is kept within exactly one train/val/test split.
+          This artifact is NOT target-camera validation and is NOT automatically promoted to production.
+          LocateAnything-3B was not used as ground truth.
+          EOF
+
+      - name: Upload trained candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: utint-real-temporal-v1-${{ github.sha }}
+          path: artifacts/utint-real-v1
+          if-no-files-found: error
+          retention-days: 30

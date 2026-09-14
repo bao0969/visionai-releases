@@ -90,7 +90,7 @@ function harness(overrides: { startResult?: () => Promise<{ ok: boolean; session
   const dataListeners: Array<(message: RtspDataMessage) => void> = [];
   const errorListeners: Array<(message: RtspErrorMessage) => void> = [];
   const sources: FakeMediaSource[] = [];
-  const timers = new Map<number, { run: () => void; at: number }>();
+  const timers = new Map<number, { run: () => void; at: number; ms: number }>();
   const stopCalls: string[] = [];
   const revoked: string[] = [];
   let clock = 1_000;
@@ -126,7 +126,9 @@ function harness(overrides: { startResult?: () => Promise<{ ok: boolean; session
     now: () => clock,
     setTimeout: (callback, ms) => {
       timerId += 1;
-      timers.set(timerId, { run: callback, at: clock + ms });
+      // `ms` is kept so a test can tell a reconnect timer from a startup timer
+      // by the delay it was armed with; nothing else distinguishes them.
+      timers.set(timerId, { run: callback, at: clock + ms, ms });
       return timerId;
     },
     clearTimeout: (handle) => { timers.delete(handle); },
@@ -156,6 +158,7 @@ function harness(overrides: { startResult?: () => Promise<{ ok: boolean; session
     },
     setUnsupported: (needle: string | null) => { unsupported = needle; },
     pendingTimers: () => timers.size,
+    pendingDelays: () => [...timers.values()].map((timer) => timer.ms),
   };
 }
 
@@ -664,4 +667,108 @@ test('lỗi tới sau khi đã hết ngân sách không nhân thêm báo lỗi h
   assert.equal(controller.reconnectAttempts(), attemptsAtFailure, 'không tăng số lần thử sau khi đã bỏ cuộc');
   assert.equal(recorder.runtime.length, reportsAtFailure, 'không báo lại lỗi cho một luồng đã chết');
   assert.equal(bench.stopCalls.length, stopsAtFailure, 'không gọi đóng phiên lặp lại');
+});
+
+// --- hai bất biến vòng đời, khẳng định trực tiếp thay vì suy ra từ chaos ---
+
+const STARTUP_TIMEOUT_MS = 7_777; // khác mọi giá trị trong ngân sách kết nối lại
+
+test('mỗi controller chỉ có tối đa một lần kết nối lại được hẹn', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const budget = [10, 20, 30] as const;
+  const { controller } = playing(bench, video, {
+    reconnectDelaysMs: budget,
+    startupTimeoutMs: STARTUP_TIMEOUT_MS,
+  });
+  await Promise.resolve();
+
+  const liveReconnects = () => bench.pendingDelays().filter((ms) => (budget as readonly number[]).includes(ms)).length;
+
+  // Nhiều lỗi liên tiếp trước khi lần hẹn đầu kịp chạy: đây chính là lúc handle
+  // cũ từng bị ghi đè và bỏ rơi.
+  bench.sendError('s1', 'Mất kết nối lần một.');
+  await Promise.resolve();
+  assert.equal(liveReconnects(), 1);
+
+  bench.sendError('s1', 'Mất kết nối lần hai.');
+  bench.sendError('s1', 'Mất kết nối lần ba.');
+  await Promise.resolve();
+  assert.ok(liveReconnects() <= 1, `có ${liveReconnects()} lần kết nối lại cùng được hẹn`);
+
+  await controller.stop();
+  assert.equal(bench.pendingTimers(), 0, 'không còn hẹn giờ nào sau khi dừng');
+});
+
+test('chaos: không lúc nào có quá một lần kết nối lại được hẹn', async () => {
+  const budget = [10, 20, 30] as const;
+  for (let seed = 1; seed <= 150; seed += 1) {
+    const random = seededRandom(seed);
+    const bench = harness();
+    const video = new FakeVideo();
+    const { controller } = openStream(bench, video, {
+      reconnectDelaysMs: budget,
+      startupTimeoutMs: STARTUP_TIMEOUT_MS,
+    });
+    bench.latest().fireSourceOpen();
+    bench.sendData('s1', AVCC);
+    video.emit('loadeddata');
+    await Promise.resolve();
+
+    for (let step = 0; step < 30; step += 1) {
+      const roll = random();
+      if (roll < 0.4) bench.sendError('s1', 'Mất kết nối.');
+      else if (roll < 0.6) bench.latest()?.fireSourceOpen();
+      else if (roll < 0.8) bench.advance(Math.floor(random() * 25));
+      else bench.sendData('s1', Uint8Array.from({ length: 128 }, () => 3));
+      await Promise.resolve();
+
+      const scheduled = bench.pendingDelays().filter((ms) => (budget as readonly number[]).includes(ms)).length;
+      assert.ok(scheduled <= 1, `seed ${seed} bước ${step}: ${scheduled} lần kết nối lại cùng được hẹn`);
+    }
+    await controller.stop();
+  }
+});
+
+test('startCamera trả lời muộn sau khi đã bỏ cuộc không được đụng vào session đã chết', async () => {
+  // Giữ trong một object: gán bên trong callback nên TypeScript không thấy được
+  // là nó đã được gán, và sẽ thu hẹp biến cục bộ về null.
+  const pending: { resolve?: (value: { ok: boolean; sessionId?: string; error?: string }) => void } = {};
+  const bench = harness({
+    // Lần mở phiên bị treo cho tới khi test tự giải phóng.
+    startResult: () => new Promise((resolve) => { pending.resolve = resolve; }),
+  });
+  const video = new FakeVideo();
+  // Ngân sách rỗng: lỗi đầu tiên sau khi đã phát được là chung kết ngay.
+  const { controller, recorder } = openStream(bench, video, {
+    reconnectDelaysMs: [],
+    startupTimeoutMs: STARTUP_TIMEOUT_MS,
+  });
+  bench.latest().fireSourceOpen();
+  await Promise.resolve();
+  const resolveStart = pending.resolve;
+  assert.ok(resolveStart, 'startCamera phải đang treo');
+
+  bench.sendError('s1', 'Mất kết nối.');
+  await Promise.resolve();
+  const stateAfterGivingUp = controller.state();
+  const statesSeen = recorder.states.length;
+  const errorsSeen = recorder.runtime.length;
+  const startupErrorsSeen = recorder.startupErrors.length;
+
+  // Câu trả lời tới muộn từ attach đã chết.
+  resolveStart({ ok: true, sessionId: 's-late' });
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(controller.state(), stateAfterGivingUp, 'session đã chết bị đổi trạng thái');
+  assert.equal(recorder.states.length, statesSeen, 'phát sinh chuyển trạng thái sau khi đã bỏ cuộc');
+  assert.equal(recorder.runtime.length, errorsSeen, 'báo lại lỗi cho luồng đã bỏ cuộc');
+  assert.equal(recorder.startupErrors.length, startupErrorsSeen);
+  assert.equal(bench.pendingTimers(), 0, 'câu trả lời muộn hẹn thêm giờ cho một luồng đã chết');
+
+  // Và dữ liệu của phiên đến muộn đó cũng không được ghép vào đâu cả.
+  bench.sendData('s-late', AVCC);
+  await Promise.resolve();
+  assert.equal(controller.state(), stateAfterGivingUp);
 });

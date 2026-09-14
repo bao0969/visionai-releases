@@ -61,6 +61,33 @@ function warnUnavailable(error: unknown) {
   });
 }
 
+/**
+ * Add a column unless it is already there, tolerating another process adding it
+ * at the same moment.
+ *
+ * SQLite has no ADD COLUMN IF NOT EXISTS, so this was a read of
+ * PRAGMA table_info followed by an ALTER. Two instances cold-starting together
+ * both read the old shape and both try the ALTER; the loser gets
+ * "duplicate column name" out of a migration that had in fact succeeded. Inside
+ * getDatabase() that is fatal on Vercel, so the loser answers 503 for a schema
+ * change that already happened.
+ *
+ * Re-reading the shape after a failed ALTER is what tells a real error apart
+ * from having lost the race.
+ */
+async function addColumnIfMissing(database: DatabaseAdapter, column: string, type: string) {
+  const hasColumn = async () => {
+    const columns = await database.execute({ sql: 'PRAGMA table_info(video_events)' });
+    return columns.rows.some((row) => String(row.name) === column);
+  };
+  if (await hasColumn()) return;
+  try {
+    await database.execute({ sql: `ALTER TABLE video_events ADD COLUMN ${column} ${type}` });
+  } catch (error) {
+    if (!await hasColumn()) throw error;
+  }
+}
+
 async function getDatabase() {
   if (databasePromise) return databasePromise;
   const attempt = (async () => {
@@ -85,14 +112,17 @@ async function getDatabase() {
         { sql: `CREATE INDEX IF NOT EXISTS idx_video_events_dedup
           ON video_events(camera_id, object_type, occurred_at DESC, zone)` },
       ]);
-      const columns = await database.execute({ sql: 'PRAGMA table_info(video_events)' });
-      const columnNames = new Set(columns.rows.map((column) => String(column.name)));
-      if (!columnNames.has('source')) await database.execute({ sql: 'ALTER TABLE video_events ADD COLUMN source TEXT' });
-      if (!columnNames.has('source_event_id')) {
-        await database.execute({ sql: 'ALTER TABLE video_events ADD COLUMN source_event_id TEXT' });
-      }
+      await addColumnIfMissing(database, 'source', 'TEXT');
+      await addColumnIfMissing(database, 'source_event_id', 'TEXT');
       await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_source_event
         ON video_events(source, source_event_id) WHERE source IS NOT NULL AND source_event_id IS NOT NULL` });
+      // Live events carry no upstream id, so the constraint that keeps two
+      // instances from recording the same sighting twice has to be derived from
+      // the sighting itself. Partial, so rows written before this column existed
+      // (dedup_key NULL) neither conflict with each other nor block the index.
+      await addColumnIfMissing(database, 'dedup_key', 'TEXT');
+      await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_dedup_key
+        ON video_events(dedup_key) WHERE dedup_key IS NOT NULL` });
       return database;
     } catch (error) {
       if (database?.kind === 'turso' || process.env.VERCEL === '1') {
@@ -137,6 +167,60 @@ function mapEvent(row: VideoEventRow): VideoEvent {
   };
 }
 
+/**
+ * A key two servers derive identically for the same sighting.
+ *
+ * Deduplicating live events used to be a read of the last few rows followed by a
+ * write, serialized by a Map of promises keyed on camera id. That holds inside
+ * one process and nowhere else: on Vercel two instances both read, both miss,
+ * and both insert, so one person walking past one camera becomes two events —
+ * and two alerts.
+ *
+ * A track id identifies a sighting exactly; without one, the object type and
+ * zone are the best available identity. Either way the key is bucketed by the
+ * dedup window so it cannot merge sightings hours apart.
+ *
+ * A bucket has edges: two events a second apart can still land either side of
+ * one. `dedupKeysFor` returns the previous bucket as well, and the caller looks
+ * for both, which resolves the boundary whenever the earlier row is already
+ * visible. What the unique index then guarantees is the part that matters — no
+ * two rows for the same key, whatever order the instances arrive in.
+ */
+export function videoEventDedupKey(
+  event: Pick<VideoEvent, 'cameraId' | 'objectType' | 'zone' | 'attributes'>,
+  occurredAtMs: number,
+  windowSeconds = getVideoEventDedupSeconds(),
+): string {
+  const trackId = event.attributes.track_id;
+  const identity = trackId == null || trackId === ''
+    ? `type:${event.objectType.toLowerCase()}|zone:${(event.zone || '').toLowerCase()}`
+    : `track:${String(trackId)}`;
+  const bucket = Math.floor(occurredAtMs / Math.max(1, windowSeconds * 1000));
+  return `v1|${event.cameraId}|${identity}|${bucket}`;
+}
+
+/** True when a stored row is close enough in time to be the same sighting.
+ * Only earlier-or-equal rows qualify, matching the original sliding window. */
+function withinDedupWindow(occurredAtMs: number, storedOccurredAt: string, windowSeconds = getVideoEventDedupSeconds()) {
+  const storedMs = Date.parse(storedOccurredAt);
+  if (!Number.isFinite(storedMs)) return false;
+  const delta = occurredAtMs - storedMs;
+  return delta >= 0 && delta < Math.max(1, windowSeconds * 1000);
+}
+
+/** The sighting's own bucket and the one before it; see videoEventDedupKey. */
+export function dedupKeysFor(
+  event: Pick<VideoEvent, 'cameraId' | 'objectType' | 'zone' | 'attributes'>,
+  occurredAtMs: number,
+  windowSeconds = getVideoEventDedupSeconds(),
+): { current: string; previous: string } {
+  const windowMs = Math.max(1, windowSeconds * 1000);
+  return {
+    current: videoEventDedupKey(event, occurredAtMs, windowSeconds),
+    previous: videoEventDedupKey(event, occurredAtMs - windowMs, windowSeconds),
+  };
+}
+
 async function serializeUnsourcedInsert<T>(cameraId: string, insert: () => Promise<T>): Promise<T> {
   const previous = unsourcedInsertQueues.get(cameraId) || Promise.resolve();
   let release!: () => void;
@@ -166,43 +250,63 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
       })).rows[0] as VideoEventRow | undefined;
       if (sourced) return mapEvent(sourced);
     } else {
-      // This restores local-process atomicity but cannot serialize separate serverless instances.
+      // Still serialized inside the process, which saves a pointless round trip
+      // when one instance handles a burst; correctness across instances comes
+      // from the dedup_key unique index, not from this queue.
       return await serializeUnsourcedInsert(event.cameraId, async () => {
         const occurredAtMs = Date.parse(event.occurredAt);
-        if (Number.isFinite(occurredAtMs)) {
-          const lowerBound = new Date(occurredAtMs - getVideoEventDedupSeconds() * 1000).toISOString();
-          const candidates = (await db.execute({
-            sql: `SELECT * FROM video_events
-              WHERE source IS NULL AND camera_id = ? AND occurred_at >= ? AND occurred_at <= ?
-                AND (object_type = ? COLLATE NOCASE OR json_extract(attributes, '$.track_id') = ?)
-              ORDER BY occurred_at DESC LIMIT 20`,
-            args: [event.cameraId, lowerBound, event.occurredAt, event.objectType,
-              event.attributes.track_id ?? null],
-          })).rows as VideoEventRow[];
-          const trackId = event.attributes.track_id;
-          const duplicate = candidates.find((row) => {
-            const candidate = mapEvent(row);
-            const candidateTrackId = candidate.attributes.track_id;
-            if (trackId != null && candidateTrackId != null) return String(trackId) === String(candidateTrackId);
-            return candidate.objectType.toLowerCase() === event.objectType.toLowerCase()
-              && (!candidate.zone || !event.zone || candidate.zone.toLowerCase() === event.zone.toLowerCase());
-          });
-          if (duplicate) {
-            const existing = mapEvent(duplicate);
-            const betterEvidence = event.confidence > existing.confidence;
-            const results = await db.batch([
-              {
-                sql: 'UPDATE video_events SET occurred_at = ?, confidence = ?, snapshot = ? WHERE id = ?',
-                args: [event.occurredAt, betterEvidence ? event.confidence : existing.confidence,
-                  betterEvidence && event.snapshot ? event.snapshot : existing.snapshot, existing.id],
-              },
-              { sql: 'SELECT * FROM video_events WHERE id = ?', args: [existing.id] },
-            ]);
-            return mapEvent(results[1].rows[0] as VideoEventRow);
-          }
+        if (!Number.isFinite(occurredAtMs)) {
+          await insertEvent(db, event);
+          return event;
         }
-        await insertEvent(db, event);
-        return event;
+        const keys = dedupKeysFor(event, occurredAtMs);
+
+        // Exact match first: whichever instance wrote this sighting, both derive
+        // the same key for it.
+        const keyed = (await db.execute({
+          sql: `SELECT * FROM video_events WHERE dedup_key IN (?, ?)
+            ORDER BY occurred_at DESC LIMIT 1`,
+          args: [keys.current, keys.previous],
+        })).rows[0] as VideoEventRow | undefined;
+        // The previous bucket is searched to cover sightings that straddle a
+        // bucket edge, and it reaches back further than the window does. The
+        // window, not the bucket, decides what counts as the same sighting, so
+        // the distance is checked before merging.
+        if (keyed && withinDedupWindow(occurredAtMs, keyed.occurred_at)) {
+          return mergeEvidence(db, mapEvent(keyed), event);
+        }
+
+        // Rows written before dedup_key existed carry NULL, so the original
+        // sliding-window scan stays as the path that still recognises them.
+        const lowerBound = new Date(occurredAtMs - getVideoEventDedupSeconds() * 1000).toISOString();
+        const candidates = (await db.execute({
+          sql: `SELECT * FROM video_events
+            WHERE source IS NULL AND dedup_key IS NULL AND camera_id = ? AND occurred_at >= ? AND occurred_at <= ?
+              AND (object_type = ? COLLATE NOCASE OR json_extract(attributes, '$.track_id') = ?)
+            ORDER BY occurred_at DESC LIMIT 20`,
+          args: [event.cameraId, lowerBound, event.occurredAt, event.objectType,
+            event.attributes.track_id ?? null],
+        })).rows as VideoEventRow[];
+        const trackId = event.attributes.track_id;
+        const duplicate = candidates.find((row) => {
+          const candidate = mapEvent(row);
+          const candidateTrackId = candidate.attributes.track_id;
+          if (trackId != null && candidateTrackId != null) return String(trackId) === String(candidateTrackId);
+          return candidate.objectType.toLowerCase() === event.objectType.toLowerCase()
+            && (!candidate.zone || !event.zone || candidate.zone.toLowerCase() === event.zone.toLowerCase());
+        });
+        if (duplicate) return mergeEvidence(db, mapEvent(duplicate), event);
+
+        // Nothing found - but another instance may be at this same line right
+        // now. DO NOTHING makes the loser of that race a no-op instead of a
+        // second row, and it then merges into whatever the winner wrote.
+        const inserted = await insertEvent(db, event, keys.current);
+        if (inserted) return event;
+        const winner = (await db.execute({
+          sql: 'SELECT * FROM video_events WHERE dedup_key = ?',
+          args: [keys.current],
+        })).rows[0] as VideoEventRow | undefined;
+        return winner ? mergeEvidence(db, mapEvent(winner), event) : event;
       });
     }
     await insertEvent(db, event);
@@ -225,14 +329,43 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
   }
 }
 
-async function insertEvent(db: DatabaseAdapter, event: VideoEvent) {
-  await db.execute({
+/** Fold a repeat sighting into the row that already represents it: keep the
+ * stronger evidence, advance the time. Conditional on the row still holding the
+ * confidence we read, so the better of two concurrent snapshots wins rather than
+ * whichever instance happened to write last. */
+async function mergeEvidence(
+  db: DatabaseAdapter,
+  existing: VideoEvent,
+  event: VideoEvent,
+): Promise<VideoEvent> {
+  const betterEvidence = event.confidence > existing.confidence;
+  const results = await db.batch([
+    {
+      sql: `UPDATE video_events SET occurred_at = ?, confidence = ?, snapshot = ?
+        WHERE id = ? AND confidence <= ?`,
+      args: [event.occurredAt, betterEvidence ? event.confidence : existing.confidence,
+        betterEvidence && event.snapshot ? event.snapshot : existing.snapshot,
+        existing.id, existing.confidence],
+    },
+    { sql: 'SELECT * FROM video_events WHERE id = ?', args: [existing.id] },
+  ]);
+  const row = results[1].rows[0] as VideoEventRow | undefined;
+  return row ? mapEvent(row) : existing;
+}
+
+/** Returns false when the row was not written because another instance had
+ * already claimed this dedup key. */
+async function insertEvent(db: DatabaseAdapter, event: VideoEvent, dedupKey: string | null = null) {
+  const result = await db.execute({
     sql: `INSERT INTO video_events
-      (id, camera_id, camera_name, object_type, label, attributes, zone, confidence, occurred_at, snapshot, created_at, source, source_event_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, camera_id, camera_name, object_type, label, attributes, zone, confidence, occurred_at, snapshot, created_at, source, source_event_id, dedup_key)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING`,
     args: [event.id, event.cameraId, event.cameraName, event.objectType, event.label, JSON.stringify(event.attributes),
-      event.zone, event.confidence, event.occurredAt, event.snapshot, event.createdAt, event.source, event.sourceEventId],
+      event.zone, event.confidence, event.occurredAt, event.snapshot, event.createdAt, event.source,
+      event.sourceEventId, dedupKey],
   });
+  return result.rowsAffected > 0;
 }
 
 export async function queryVideoEvents(filters: VideoEventFilters = {}): Promise<VideoEvent[]> {

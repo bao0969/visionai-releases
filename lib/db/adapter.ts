@@ -53,6 +53,11 @@ function createLocalAdapter(filename: string): DatabaseAdapter {
   if (filename !== ':memory:') fs.mkdirSync(path.dirname(filename), { recursive: true });
   const database = new Database(filename);
   database.pragma('journal_mode = WAL');
+  // WAL lets one writer and many readers proceed, but a second writer still gets
+  // SQLITE_BUSY immediately unless it is told to wait. The desktop build opens
+  // this same file from more than one process, so give a contended write a few
+  // seconds to get its turn instead of surfacing as a lost event.
+  database.pragma('busy_timeout = 5000');
 
   function run(statement: DatabaseStatement): DatabaseResult {
     const prepared = database.prepare(statement.sql);

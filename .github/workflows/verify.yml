@@ -1,0 +1,113 @@
+# The release gate. Until this existed, "it passes" meant one developer had run
+# some of the commands on one machine, and nothing stopped a red branch from
+# being merged or deployed.
+#
+# The three jobs are the reproduction commands from
+# reports/camera-reliability-handover-20260913.md, split so a failure names the
+# layer that broke rather than one long log. They run independently: a slow
+# Python install never delays the web result.
+#
+# Not covered here, and deliberately not faked green:
+#   - `electron selftest` needs a machine where the Electron binary actually
+#     launches. See HANDOFF.md.
+#   - Accuracy on real CCTV footage. There is none in the repo; every behaviour
+#     without a benchmarked model stays fail-closed.
+name: verify
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+# A new push supersedes an in-flight run on the same ref: the old answer is about
+# code nobody is going to merge.
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: web (test · typecheck · lint · build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm run test:web
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Production build
+        run: pnpm run build:vercel
+
+  electron:
+    name: electron (compile · typecheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: electron/pnpm-lock.yaml
+
+      # --ignore-scripts skips the ~100 MB Electron binary download. Nothing in
+      # this job launches Electron; both steps are tsc.
+      - name: Install desktop dependencies
+        run: pnpm --dir electron install --frozen-lockfile --ignore-scripts
+
+      - name: Compile main process
+        run: pnpm --dir electron run compile
+
+      - name: Typecheck desktop tests
+        run: pnpm --dir electron run typecheck:tests
+
+  python:
+    name: python (training · evaluation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      # CPU wheels only: the default torch build ships a CUDA runtime this suite
+      # never touches and would add gigabytes to every run.
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
+
+      - name: Test suite
+        run: python -m pytest tests -q

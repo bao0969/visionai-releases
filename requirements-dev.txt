@@ -1,0 +1,17 @@
+# Dependencies the Python suite under tests/ needs, pinned so CI and a developer
+# machine grade the same code with the same libraries.
+#
+# Versions match the environment that produced the current baseline
+# (74 passed, 2 subtests passed — see HANDOFF.md "LAST FULL VERIFICATION").
+#
+# Install torch from the CPU index; the default wheel carries a CUDA runtime this
+# suite never uses and would add gigabytes to every CI run:
+#   pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
+numpy==2.4.6
+onnxruntime==1.29.0
+opencv-python==5.0.0.93
+pillow==12.3.0
+pytest==9.1.1
+requests==2.34.2
+torch==2.13.0
+ultralytics==8.4.131

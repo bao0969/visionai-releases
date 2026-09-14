@@ -11,7 +11,7 @@ The CCTV accuracy pilot handoff that used to be the top of this file starts at
 
 ```
 branch: fix/camera-reliability
-HEAD:   691a425
+HEAD:   044ffdd
 main:   96ee45d
 ```
 
@@ -28,9 +28,10 @@ Claude does not edit `app/vision.ts` while this stands.
 ## CLAUDE_ACTIVE
 
 ```
-Task:        (none — picking next READY)
-Last commit: 691a425 fix(auth): make login throttling survive more than one instance
-Files:       .github/**, lib/auth/**, lib/db/**, app/api/**
+Task:        (none - picking next READY)
+Last commit: 044ffdd fix(camera): make a stream that gave up inert, and stop orphaning timers
+Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact.ts,
+             app/api/**, app/rtsp-stream.ts, electron/stream-sessions.ts, electron/rtsp.ts
 ```
 
 ## DONE
@@ -41,54 +42,56 @@ Files:       .github/**, lib/auth/**, lib/db/**, app/api/**
 | Failed worker session released before CPU fallback | Codex | `96ee45d` |
 | Unavailable store answers 503, not a bare 500 | Claude | `a525ad6` |
 | Sessions freed on unmount and on a cancelled load | Claude | `c67c823` |
-| A — CI / release gates | Claude | `a011e64` |
-| C — Distributed login rate limit | Claude | `691a425` |
+| A - CI / release gates | Claude | `a011e64` |
+| C - Distributed login rate limit | Claude | `691a425` |
+| D - Distributed event dedup | Claude | `f370961` |
+| L - Security audit: credentials out of error messages | Claude | `0d735bf` |
+| F - Evidence storage ceilings | Claude | `fd2bb09` |
+| J - Camera soak / chaos + the two leaks it found | Claude | `044ffdd` |
 
 ## REVIEW
 
 | Task | Owner | Reviewer | Verdict |
 | --- | --- | --- | --- |
-| `96ee45d` worker session lifecycle | Codex | Claude | PASS — all four exit paths checked |
-| `a011e64` CI gate | Claude | Codex | awaiting |
-| `691a425` login throttling | Claude | Codex | awaiting |
+| `96ee45d` worker session lifecycle | Codex | Claude | PASS - all four exit paths checked |
+| `a011e64` … `044ffdd` (six workstreams) | Claude | Codex | awaiting |
 
 ## READY
 
-High impact, no owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
+No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 
 | Task | Priority | Conflict | Note |
 | --- | --- | --- | --- |
-| D — Distributed event dedup | P0 | low | `lib/video-search/event-store.ts` dedups per process, same flaw the login Map had |
-| F — Evidence storage | P1 | low | base64 snapshots inline in rows; no size ceiling per deployment |
-| L — Security audit sweep | P0 | low | credential paths: RTSP/ONVIF/Imou/Telegram/Turso/session |
-| K — Windows release / signing / updater | P1 | none | `electron/` packaging only |
-| J — Camera soak / chaos | P1 | medium | touches `app/rtsp-stream.ts` |
-| E — `app/page.tsx` refactor | P1 | HIGH | leave to whoever owns page.tsx |
+| K - Windows release / signing / updater | P1 | none | `electron/` packaging. Needs a signing certificate nobody here has - expect BLOCKED partway |
+| G - Event clip ring buffer | P1 | low | no recording pipeline exists yet; snapshots only |
+| H - Pose shadow mode -> benchmark | P2 | low | harness exists, candidate model does not. `DATA_GAP` |
+| I - Performance budget + regression gate | P1 | medium | needs `app/page.tsx` inference loop |
+| E - `app/page.tsx` refactor | P1 | HIGH | leave to whoever owns page.tsx |
 
 ## BLOCKED
 
 | Task | Reason |
 | --- | --- |
 | `electron selftest` | Electron binary will not launch here; 317-char path exceeds MAX_PATH |
-| Accuracy on real CCTV | No footage in the repo — `DATA_GAP`, see the pilot handoff below |
-| Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner |
+| Accuracy on real CCTV | No footage in the repo - `DATA_GAP`, see the pilot handoff below |
+| Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner. Login throttling shares that store and falls back to a per-instance limiter until it is set |
+| `.github/workflows/verify.yml` green | Never executed by GitHub from here; the Actions API returns 404 for this repo unauthenticated. Someone with access has to confirm the three jobs |
 
 ## LAST FULL VERIFICATION
 
-Run by Claude at `691a425`, on this machine:
+Run by Claude at `044ffdd`, on this machine:
 
 ```
-pnpm test:web                      331 passed, 0 failed
-pnpm exec tsc --noEmit             clean
-pnpm lint                          0 errors, 3 pre-existing <img> warnings
-pnpm build:vercel                  ok
-pnpm --dir electron run compile    ok
+pnpm test:web                            365 passed, 0 failed
+pnpm exec tsc --noEmit                   clean
+pnpm lint                                0 errors, 3 pre-existing <img> warnings
+pnpm build:vercel                        ok
+pnpm --dir electron run compile          ok
 pnpm --dir electron run typecheck:tests  ok
-python -m pytest tests -q          74 passed, 2 subtests passed
+python -m pytest tests -q                74 passed, 2 subtests passed
 ```
 
-`UNVERIFIED`: `.github/workflows/verify.yml` has not been executed by GitHub yet —
-it cannot be run from a developer machine. Every command inside it passes locally.
+`UNVERIFIED`: the workflow itself. Every command inside it passes locally.
 
 ---
 

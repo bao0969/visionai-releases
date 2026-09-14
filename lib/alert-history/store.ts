@@ -47,27 +47,33 @@ function warnUnavailable(error: unknown) {
   });
 }
 
+/** Exported so `scripts/doctor-turso.ts` can run the real migration against a
+ * real Turso database rather than a copy of it that drifts. */
+export async function migrateAlertHistory(database: DatabaseAdapter): Promise<void> {
+  await database.batch([
+    { sql: `CREATE TABLE IF NOT EXISTS alerts (
+      id TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      level TEXT NOT NULL CHECK (level IN ('warning', 'danger')),
+      time TEXT NOT NULL,
+      occurred_at TEXT NOT NULL,
+      camera_id TEXT NOT NULL,
+      image TEXT,
+      feedback_verdict TEXT,
+      feedback_reasons TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL
+    )` },
+    { sql: 'CREATE INDEX IF NOT EXISTS idx_alerts_created_at ON alerts(created_at DESC)' },
+  ]);
+}
+
 async function getDatabase() {
   if (databasePromise) return databasePromise;
   const attempt = (async () => {
     const filename = process.env.VISIONAI_ALERT_HISTORY_DB || path.join(process.cwd(), 'data', 'alert-history.db');
     try {
       database = createDatabaseAdapter({ localFilename: filename });
-      await database.batch([
-        { sql: `CREATE TABLE IF NOT EXISTS alerts (
-          id TEXT PRIMARY KEY,
-          label TEXT NOT NULL,
-          level TEXT NOT NULL CHECK (level IN ('warning', 'danger')),
-          time TEXT NOT NULL,
-          occurred_at TEXT NOT NULL,
-          camera_id TEXT NOT NULL,
-          image TEXT,
-          feedback_verdict TEXT,
-          feedback_reasons TEXT NOT NULL DEFAULT '[]',
-          created_at TEXT NOT NULL
-        )` },
-        { sql: 'CREATE INDEX IF NOT EXISTS idx_alerts_created_at ON alerts(created_at DESC)' },
-      ]);
+      await migrateAlertHistory(database);
       return database;
     } catch (error) {
       if (database?.kind === 'turso' || process.env.VERCEL === '1') {

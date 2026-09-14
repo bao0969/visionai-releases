@@ -116,41 +116,47 @@ function warnUnavailable(error: unknown) {
   });
 }
 
+/** Exported for the same reason as migrateAlertHistory: a deployment check that
+ * runs its own copy of the schema proves nothing about the one production uses. */
+export async function migrateVideoEvents(database: DatabaseAdapter): Promise<void> {
+    await database.batch([
+      { sql: `CREATE TABLE IF NOT EXISTS video_events (
+        id TEXT PRIMARY KEY, camera_id TEXT NOT NULL, camera_name TEXT NOT NULL,
+        object_type TEXT NOT NULL, label TEXT NOT NULL, attributes TEXT NOT NULL,
+        zone TEXT NOT NULL, confidence REAL NOT NULL, occurred_at TEXT NOT NULL,
+        snapshot TEXT, created_at TEXT NOT NULL
+      )` },
+      { sql: `CREATE TABLE IF NOT EXISTS search_history (
+        id TEXT PRIMARY KEY, query TEXT NOT NULL, parsed_query TEXT NOT NULL,
+        result_count INTEGER NOT NULL, created_at TEXT NOT NULL
+      )` },
+      { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_camera_id ON video_events(camera_id)' },
+      { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_occurred_at ON video_events(occurred_at)' },
+      { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_object_type ON video_events(object_type)' },
+      { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_zone ON video_events(zone)' },
+      { sql: `CREATE INDEX IF NOT EXISTS idx_video_events_dedup
+        ON video_events(camera_id, object_type, occurred_at DESC, zone)` },
+    ]);
+    await addColumnIfMissing(database, 'video_events', 'source', 'TEXT');
+    await addColumnIfMissing(database, 'video_events', 'source_event_id', 'TEXT');
+    await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_source_event
+      ON video_events(source, source_event_id) WHERE source IS NOT NULL AND source_event_id IS NOT NULL` });
+    // Live events carry no upstream id, so the constraint that keeps two
+    // instances from recording the same sighting twice has to be derived from
+    // the sighting itself. Partial, so rows written before this column existed
+    // (dedup_key NULL) neither conflict with each other nor block the index.
+    await addColumnIfMissing(database, 'video_events', 'dedup_key', 'TEXT');
+    await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_dedup_key
+      ON video_events(dedup_key) WHERE dedup_key IS NOT NULL` });
+}
+
 async function getDatabase() {
   if (databasePromise) return databasePromise;
   const attempt = (async () => {
     const filename = process.env.VISIONAI_VIDEO_EVENTS_DB || path.join(process.cwd(), 'data', 'video-events.db');
     try {
       database = createDatabaseAdapter({ localFilename: filename });
-      await database.batch([
-        { sql: `CREATE TABLE IF NOT EXISTS video_events (
-          id TEXT PRIMARY KEY, camera_id TEXT NOT NULL, camera_name TEXT NOT NULL,
-          object_type TEXT NOT NULL, label TEXT NOT NULL, attributes TEXT NOT NULL,
-          zone TEXT NOT NULL, confidence REAL NOT NULL, occurred_at TEXT NOT NULL,
-          snapshot TEXT, created_at TEXT NOT NULL
-        )` },
-        { sql: `CREATE TABLE IF NOT EXISTS search_history (
-          id TEXT PRIMARY KEY, query TEXT NOT NULL, parsed_query TEXT NOT NULL,
-          result_count INTEGER NOT NULL, created_at TEXT NOT NULL
-        )` },
-        { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_camera_id ON video_events(camera_id)' },
-        { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_occurred_at ON video_events(occurred_at)' },
-        { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_object_type ON video_events(object_type)' },
-        { sql: 'CREATE INDEX IF NOT EXISTS idx_video_events_zone ON video_events(zone)' },
-        { sql: `CREATE INDEX IF NOT EXISTS idx_video_events_dedup
-          ON video_events(camera_id, object_type, occurred_at DESC, zone)` },
-      ]);
-      await addColumnIfMissing(database, 'video_events', 'source', 'TEXT');
-      await addColumnIfMissing(database, 'video_events', 'source_event_id', 'TEXT');
-      await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_source_event
-        ON video_events(source, source_event_id) WHERE source IS NOT NULL AND source_event_id IS NOT NULL` });
-      // Live events carry no upstream id, so the constraint that keeps two
-      // instances from recording the same sighting twice has to be derived from
-      // the sighting itself. Partial, so rows written before this column existed
-      // (dedup_key NULL) neither conflict with each other nor block the index.
-      await addColumnIfMissing(database, 'video_events', 'dedup_key', 'TEXT');
-      await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_dedup_key
-        ON video_events(dedup_key) WHERE dedup_key IS NOT NULL` });
+      await migrateVideoEvents(database);
       return database;
     } catch (error) {
       if (database?.kind === 'turso' || process.env.VERCEL === '1') {

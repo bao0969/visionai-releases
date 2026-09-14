@@ -11,7 +11,7 @@ The CCTV accuracy pilot handoff that used to be the top of this file starts at
 
 ```
 branch: fix/camera-reliability
-HEAD:   7391dcf
+HEAD:   1b7e8b0
 main:   24f303c
 ```
 
@@ -29,7 +29,7 @@ Claude does not edit `app/vision.ts` while this stands.
 
 ```
 Task:        (none - picking next READY)
-Last commit: 7391dcf feat(perf): a budget the loop is measured against, and a gate that can fail
+Last commit: 1b7e8b0 feat(release): Windows packaging, signing hooks and an update check
 Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact.ts,
              app/api/**, app/rtsp-stream.ts, electron/stream-sessions.ts, electron/rtsp.ts
 ```
@@ -57,6 +57,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | G - stream capture + clip indexing in the alert path | Claude | `43a564d` |
 | G - dashboard records, attaches and saves clips | Claude | `db3e6f0` |
 | I - performance budget + regression gate | Claude | `7391dcf` |
+| K - Windows packaging, signing hooks, update check | Claude | `1b7e8b0` |
 
 ## REVIEW
 
@@ -67,6 +68,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | `a634d46` … `0e4b6f6` (cross-audit remediation) | Claude | Codex | awaiting |
 | `c7bb9fc`, `43a564d`, `db3e6f0` (event clip buffer, end to end) | Claude | Codex | awaiting |
 | `7391dcf` (perf budget + gate) | Claude | Codex | awaiting |
+| `1b7e8b0` (Windows release) | Claude | Codex | awaiting |
 
 ## READY
 
@@ -74,7 +76,6 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 
 | Task | Priority | Conflict | Note |
 | --- | --- | --- | --- |
-| K - Windows release / signing / updater | P1 | none | `electron/` packaging. Needs a signing certificate nobody here has - expect BLOCKED partway |
 | H - Pose shadow mode -> benchmark | P2 | low | harness exists, candidate model does not. `DATA_GAP` |
 | E - `app/page.tsx` refactor | P1 | HIGH | leave to whoever owns page.tsx |
 
@@ -86,16 +87,20 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 | Accuracy on real CCTV | No footage in the repo - `DATA_GAP`, see the pilot handoff below |
 | Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner. Login throttling shares that store and falls back to a per-instance limiter until it is set |
 | `.github/workflows/verify.yml` green | Never executed by GitHub from here; the Actions API returns 404 for this repo unauthenticated. Someone with access has to confirm the three jobs |
+| A Windows installer actually produced | The packaging config is schema-checked but no .exe was built. Needs Windows with NSIS and the Electron binary, which would not download here. Run the `release` workflow, or `pnpm --dir electron run pack` on a Windows machine |
+| Code signing | No certificate exists. Until `WINDOWS_CERTIFICATE` + `WINDOWS_CERTIFICATE_PASSWORD` are set, releases are unsigned: SmartScreen warns, and auto-update cannot install them because electron-updater verifies signatures |
+| Update download / install path | Never run. Needs a signed, published release to check against |
+| Application icon | None configured, so the installer would carry the default Electron icon. Needs a 256x256 .ico in `electron/build/` |
 | Perf budget ceilings checked against a real run | The p95 ceilings are set from typical CPU-backend timings, not from a measured session on this hardware. One real run with a camera would confirm or move them |
 | Clip playback verified on a real camera | The clip path is unit-tested end to end but no real RTSP camera has been streamed through it here. Needs one run against a real camera, saving a clip and opening the file |
 | `electron selftest` (retried at `0e4b6f6`) | Still UNVERIFIED. The Electron binary is not installed here and downloading it did not finish inside the timeout |
 
 ## LAST FULL VERIFICATION
 
-Run by Claude at `7391dcf`, on this machine:
+Run by Claude at `1b7e8b0`, on this machine:
 
 ```
-pnpm test:web                            423 passed, 0 failed
+pnpm test:web                            453 passed, 0 failed
 pnpm exec tsc --noEmit                   clean
 pnpm lint                                0 errors, 3 pre-existing <img> warnings
 pnpm build:vercel                        ok

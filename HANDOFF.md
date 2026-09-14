@@ -11,7 +11,7 @@ The CCTV accuracy pilot handoff that used to be the top of this file starts at
 
 ```
 branch: fix/camera-reliability
-HEAD:   044ffdd
+HEAD:   0e4b6f6
 main:   96ee45d
 ```
 
@@ -28,8 +28,8 @@ Claude does not edit `app/vision.ts` while this stands.
 ## CLAUDE_ACTIVE
 
 ```
-Task:        (none - picking next READY)
-Last commit: 044ffdd fix(camera): make a stream that gave up inert, and stop orphaning timers
+Task:        Cross-audit remediation - DONE, moving to next READY
+Last commit: 0e4b6f6 fix(auth): production may not quietly fall back to per-process throttling
 Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact.ts,
              app/api/**, app/rtsp-stream.ts, electron/stream-sessions.ts, electron/rtsp.ts
 ```
@@ -48,6 +48,11 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | L - Security audit: credentials out of error messages | Claude | `0d735bf` |
 | F - Evidence storage ceilings | Claude | `fd2bb09` |
 | J - Camera soak / chaos + the two leaks it found | Claude | `044ffdd` |
+| Cross-audit T1 - credentials redacted at every boundary (ONVIF, audio, IPC) | Claude | `a634d46` |
+| Cross-audit T2 - Telegram failures classified, token never forwarded | Claude | `f08aec9` |
+| Cross-audit T3 - one race-safe migration helper; voice-store stopped swallowing | Claude | `9fe6655` |
+| Cross-audit T4 - lifecycle invariants asserted directly | Claude | `e5c3b48` |
+| Throttling - production may not silently downgrade to per-process | Claude | `0e4b6f6` |
 
 ## REVIEW
 
@@ -55,6 +60,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | --- | --- | --- | --- |
 | `96ee45d` worker session lifecycle | Codex | Claude | PASS - all four exit paths checked |
 | `a011e64` … `044ffdd` (six workstreams) | Claude | Codex | awaiting |
+| `a634d46` … `0e4b6f6` (cross-audit remediation) | Claude | Codex | awaiting |
 
 ## READY
 
@@ -76,13 +82,14 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 | Accuracy on real CCTV | No footage in the repo - `DATA_GAP`, see the pilot handoff below |
 | Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner. Login throttling shares that store and falls back to a per-instance limiter until it is set |
 | `.github/workflows/verify.yml` green | Never executed by GitHub from here; the Actions API returns 404 for this repo unauthenticated. Someone with access has to confirm the three jobs |
+| `electron selftest` (retried at `0e4b6f6`) | Still UNVERIFIED. The Electron binary is not installed here and downloading it did not finish inside the timeout |
 
 ## LAST FULL VERIFICATION
 
-Run by Claude at `044ffdd`, on this machine:
+Run by Claude at `0e4b6f6`, on this machine:
 
 ```
-pnpm test:web                            365 passed, 0 failed
+pnpm test:web                            382 passed, 0 failed
 pnpm exec tsc --noEmit                   clean
 pnpm lint                                0 errors, 3 pre-existing <img> warnings
 pnpm build:vercel                        ok

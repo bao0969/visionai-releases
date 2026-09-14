@@ -89,3 +89,6 @@ training/*.pt
 training/*.onnx
 datasets/DOWNLOAD_STATE.json
 
+# Teacher-model proposals are generated artifacts, not independently reviewed
+# ground truth. Keep them local and out of git to avoid evaluation leakage.
+datasets/teacher-proposals/

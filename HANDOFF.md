@@ -1,3 +1,97 @@
+# VisionAI — Production Hardening coordination board
+
+Current state of two agents working in parallel. Not a chat log: each side edits
+only its own section plus the status of tasks it owns, and a conflict is resolved
+by keeping both sides, never by deleting the other's section.
+
+The CCTV accuracy pilot handoff that used to be the top of this file starts at
+"VisionAI CCTV Accuracy Pilot" below and is unchanged.
+
+## CURRENT BASELINE
+
+```
+branch: fix/camera-reliability
+HEAD:   691a425
+main:   96ee45d
+```
+
+## CODEX_ACTIVE
+
+```
+Task:        (Codex to fill in)
+Last commit: 96ee45d fix(models): release failed worker session before fallback
+Files:       app/vision.ts  (createModelSession, sessionAnswers)
+```
+
+Claude does not edit `app/vision.ts` while this stands.
+
+## CLAUDE_ACTIVE
+
+```
+Task:        (none — picking next READY)
+Last commit: 691a425 fix(auth): make login throttling survive more than one instance
+Files:       .github/**, lib/auth/**, lib/db/**, app/api/**
+```
+
+## DONE
+
+| Task | Owner | Commit |
+| --- | --- | --- |
+| ONNX session released when probe fails | Claude | `d6c67b6` |
+| Failed worker session released before CPU fallback | Codex | `96ee45d` |
+| Unavailable store answers 503, not a bare 500 | Claude | `a525ad6` |
+| Sessions freed on unmount and on a cancelled load | Claude | `c67c823` |
+| A — CI / release gates | Claude | `a011e64` |
+| C — Distributed login rate limit | Claude | `691a425` |
+
+## REVIEW
+
+| Task | Owner | Reviewer | Verdict |
+| --- | --- | --- | --- |
+| `96ee45d` worker session lifecycle | Codex | Claude | PASS — all four exit paths checked |
+| `a011e64` CI gate | Claude | Codex | awaiting |
+| `691a425` login throttling | Claude | Codex | awaiting |
+
+## READY
+
+High impact, no owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
+
+| Task | Priority | Conflict | Note |
+| --- | --- | --- | --- |
+| D — Distributed event dedup | P0 | low | `lib/video-search/event-store.ts` dedups per process, same flaw the login Map had |
+| F — Evidence storage | P1 | low | base64 snapshots inline in rows; no size ceiling per deployment |
+| L — Security audit sweep | P0 | low | credential paths: RTSP/ONVIF/Imou/Telegram/Turso/session |
+| K — Windows release / signing / updater | P1 | none | `electron/` packaging only |
+| J — Camera soak / chaos | P1 | medium | touches `app/rtsp-stream.ts` |
+| E — `app/page.tsx` refactor | P1 | HIGH | leave to whoever owns page.tsx |
+
+## BLOCKED
+
+| Task | Reason |
+| --- | --- |
+| `electron selftest` | Electron binary will not launch here; 317-char path exceeds MAX_PATH |
+| Accuracy on real CCTV | No footage in the repo — `DATA_GAP`, see the pilot handoff below |
+| Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner |
+
+## LAST FULL VERIFICATION
+
+Run by Claude at `691a425`, on this machine:
+
+```
+pnpm test:web                      331 passed, 0 failed
+pnpm exec tsc --noEmit             clean
+pnpm lint                          0 errors, 3 pre-existing <img> warnings
+pnpm build:vercel                  ok
+pnpm --dir electron run compile    ok
+pnpm --dir electron run typecheck:tests  ok
+python -m pytest tests -q          74 passed, 2 subtests passed
+```
+
+`UNVERIFIED`: `.github/workflows/verify.yml` has not been executed by GitHub yet —
+it cannot be run from a developer machine. Every command inside it passes locally.
+
+---
+
 # VisionAI CCTV Accuracy Pilot — HANDOFF
 
 Crash-recovery state for the autonomous CCTV accuracy pilot milestone. For

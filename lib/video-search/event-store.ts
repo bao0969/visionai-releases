@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { createDatabaseAdapter, type DatabaseAdapter, type DatabaseValue } from '../db/adapter.ts';
+import { addColumnIfMissing } from '../db/migrate.ts';
 
 export type VideoEventAttributes = Record<string, string | number | boolean | null>;
 export type VideoEvent = {
@@ -115,33 +116,6 @@ function warnUnavailable(error: unknown) {
   });
 }
 
-/**
- * Add a column unless it is already there, tolerating another process adding it
- * at the same moment.
- *
- * SQLite has no ADD COLUMN IF NOT EXISTS, so this was a read of
- * PRAGMA table_info followed by an ALTER. Two instances cold-starting together
- * both read the old shape and both try the ALTER; the loser gets
- * "duplicate column name" out of a migration that had in fact succeeded. Inside
- * getDatabase() that is fatal on Vercel, so the loser answers 503 for a schema
- * change that already happened.
- *
- * Re-reading the shape after a failed ALTER is what tells a real error apart
- * from having lost the race.
- */
-async function addColumnIfMissing(database: DatabaseAdapter, column: string, type: string) {
-  const hasColumn = async () => {
-    const columns = await database.execute({ sql: 'PRAGMA table_info(video_events)' });
-    return columns.rows.some((row) => String(row.name) === column);
-  };
-  if (await hasColumn()) return;
-  try {
-    await database.execute({ sql: `ALTER TABLE video_events ADD COLUMN ${column} ${type}` });
-  } catch (error) {
-    if (!await hasColumn()) throw error;
-  }
-}
-
 async function getDatabase() {
   if (databasePromise) return databasePromise;
   const attempt = (async () => {
@@ -166,15 +140,15 @@ async function getDatabase() {
         { sql: `CREATE INDEX IF NOT EXISTS idx_video_events_dedup
           ON video_events(camera_id, object_type, occurred_at DESC, zone)` },
       ]);
-      await addColumnIfMissing(database, 'source', 'TEXT');
-      await addColumnIfMissing(database, 'source_event_id', 'TEXT');
+      await addColumnIfMissing(database, 'video_events', 'source', 'TEXT');
+      await addColumnIfMissing(database, 'video_events', 'source_event_id', 'TEXT');
       await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_source_event
         ON video_events(source, source_event_id) WHERE source IS NOT NULL AND source_event_id IS NOT NULL` });
       // Live events carry no upstream id, so the constraint that keeps two
       // instances from recording the same sighting twice has to be derived from
       // the sighting itself. Partial, so rows written before this column existed
       // (dedup_key NULL) neither conflict with each other nor block the index.
-      await addColumnIfMissing(database, 'dedup_key', 'TEXT');
+      await addColumnIfMissing(database, 'video_events', 'dedup_key', 'TEXT');
       await database.execute({ sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_video_events_dedup_key
         ON video_events(dedup_key) WHERE dedup_key IS NOT NULL` });
       return database;

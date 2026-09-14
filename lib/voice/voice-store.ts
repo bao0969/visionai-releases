@@ -19,6 +19,7 @@
  */
 import path from 'node:path';
 import { createDatabaseAdapter, type DatabaseAdapter, type DatabaseRow } from '../db/adapter.ts';
+import { addColumnIfMissing } from '../db/migrate.ts';
 
 export type VoiceSettings = {
   camera_id: string; enabled: boolean; activation_mode: 'disabled' | 'wake_phrase' | 'push_to_talk';
@@ -113,13 +114,12 @@ function warnUnavailable(error: unknown) {
 export async function migrateVoiceStore(adapter: DatabaseAdapter): Promise<void> {
   await adapter.batch(SCHEMA.map((sql) => ({ sql })));
   for (const { table, column, definition } of REQUIRED_COLUMNS) {
-    try {
-      await adapter.execute({ sql: `ALTER TABLE ${table} ADD COLUMN ${column} ${definition}` });
-    } catch {
-      // Already present. Both SQLite and Turso reject a duplicate column and
-      // neither supports IF NOT EXISTS on ALTER TABLE ADD COLUMN, so attempting
-      // it and ignoring that one failure is the portable form.
-    }
+    // This used to be an ALTER inside `try { } catch { }`. Race-proof, and
+    // blind: a missing table, a permission error and a lost connection all read
+    // as "already present", after which the store queries a column it never
+    // got. addColumnIfMissing() re-reads the schema to tell a peer that won the
+    // race from an error that is real.
+    await addColumnIfMissing(adapter, table, column, definition);
   }
 }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server.js';
 import { clearAlerts, insertAlert, listAlerts } from '../../../lib/alert-history/store.ts';
 import { verifySessionToken, SESSION_COOKIE } from '../../../lib/session.ts';
+import { respondWithStore, STORE_UNAVAILABLE_REASON } from '../../../lib/db/store-response.ts';
 
 export const runtime = 'nodejs';
 
@@ -19,7 +20,9 @@ export async function GET(request: NextRequest) {
   if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   const requestedLimit = Number(request.nextUrl.searchParams.get('limit') || '50');
   const limit = Number.isSafeInteger(requestedLimit) ? requestedLimit : 50;
-  return NextResponse.json({ alerts: await listAlerts(limit) }, { headers: noStoreHeaders });
+  return respondWithStore('alerts', noStoreHeaders, async () => (
+    NextResponse.json({ alerts: await listAlerts(limit) }, { headers: noStoreHeaders })
+  ));
 }
 
 export async function POST(request: NextRequest) {
@@ -43,20 +46,30 @@ export async function POST(request: NextRequest) {
   }
   const imageText = typeof body.image === 'string' && body.image.length <= MAX_BODY_BYTES ? body.image : '';
   const image = /^data:image\/(?:jpeg|png|webp);base64,/i.test(imageText) ? imageText : undefined;
-  const alert = await insertAlert({
-    id,
-    label,
-    level,
-    time,
-    occurredAt: new Date(occurredAtText).toISOString(),
-    cameraId: text(body.camera_id, 200) || 'default',
-    image,
+  return respondWithStore('alerts', noStoreHeaders, async () => {
+    const alert = await insertAlert({
+      id,
+      label,
+      level,
+      time,
+      occurredAt: new Date(occurredAtText).toISOString(),
+      cameraId: text(body.camera_id, 200) || 'default',
+      image,
+    });
+    return NextResponse.json(
+      alert ? { stored: true, alert } : { stored: false, reason: STORE_UNAVAILABLE_REASON },
+      { headers: noStoreHeaders },
+    );
   });
-  return NextResponse.json(alert ? { stored: true, alert } : { stored: false, reason: 'store-unavailable' }, { headers: noStoreHeaders });
 }
 
 export async function DELETE(request: NextRequest) {
   if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
-  const cleared = await clearAlerts();
-  return NextResponse.json(cleared ? { cleared: true } : { cleared: false, reason: 'store-unavailable' }, { headers: noStoreHeaders });
+  return respondWithStore('alerts', noStoreHeaders, async () => {
+    const cleared = await clearAlerts();
+    return NextResponse.json(
+      cleared ? { cleared: true } : { cleared: false, reason: STORE_UNAVAILABLE_REASON },
+      { headers: noStoreHeaders },
+    );
+  });
 }

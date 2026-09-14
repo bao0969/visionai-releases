@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { importLegacyAlerts } from '@/lib/video-search/legacy-import';
+import { respondWithStore } from '@/lib/db/store-response';
 
 export const runtime = 'nodejs';
 
@@ -18,5 +19,7 @@ export async function POST(request: NextRequest) {
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ imported: 0, skipped_duplicate: 0, skipped_invalid: 1, total: 1 }, { headers: noStoreHeaders }); }
-  return NextResponse.json(await importLegacyAlerts(body), { headers: noStoreHeaders });
+  return respondWithStore('video-events', noStoreHeaders, async () => (
+    NextResponse.json(await importLegacyAlerts(body), { headers: noStoreHeaders })
+  ));
 }

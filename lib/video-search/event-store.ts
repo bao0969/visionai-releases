@@ -63,7 +63,7 @@ function warnUnavailable(error: unknown) {
 
 async function getDatabase() {
   if (databasePromise) return databasePromise;
-  databasePromise = (async () => {
+  const attempt = (async () => {
     const filename = process.env.VISIONAI_VIDEO_EVENTS_DB || path.join(process.cwd(), 'data', 'video-events.db');
     try {
       database = createDatabaseAdapter({ localFilename: filename });
@@ -106,6 +106,14 @@ async function getDatabase() {
       return null;
     }
   })();
+  // A rejected attempt must not stay cached. The store only rethrows when there
+  // is no safe fallback (Turso, or any deployment on Vercel), and a serverless
+  // instance that cached the rejection would answer every later request from one
+  // transient outage until the platform recycled it.
+  databasePromise = attempt.catch((error) => {
+    databasePromise = undefined;
+    throw error;
+  });
   return databasePromise;
 }
 

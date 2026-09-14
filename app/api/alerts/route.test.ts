@@ -91,3 +91,86 @@ test('alert routes insert, list, update feedback, and clear persisted alerts', a
     }
   }
 });
+
+test('kho dữ liệu không cấu hình được trên Vercel trả 503 có lý do, không phải 500 trống', async () => {
+  const original = {
+    sessionSecret: process.env.VISIONAI_SESSION_SECRET,
+    filename: process.env.VISIONAI_ALERT_HISTORY_DB,
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
+  process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
+  process.env.VISIONAI_ALERT_HISTORY_DB = ':memory:';
+  // Đúng cấu hình đang chạy trên visionai-vn.vercel.app khi console báo 500:
+  // là bản deploy Vercel nhưng không có thông tin Turso.
+  process.env.VERCEL = '1';
+  delete process.env.TURSO_DATABASE_URL;
+  delete process.env.TURSO_AUTH_TOKEN;
+  closeAlertHistoryStoreForTests();
+  try {
+    const token = await createSessionToken();
+
+    const listed = await GET(request('/api/alerts?limit=50', {}, token));
+    assert.equal(listed.status, 503);
+    const payload = await listed.json() as { error?: string; reason?: string };
+    assert.equal(payload.reason, 'store-unavailable');
+    assert.match(payload.error ?? '', /TURSO_DATABASE_URL/);
+    assert.ok(listed.headers.get('cache-control')?.includes('no-store'));
+
+    const cleared = await DELETE(request('/api/alerts', { method: 'DELETE' }, token));
+    assert.equal(cleared.status, 503);
+
+    const stored = await POST(request('/api/alerts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        id: 'alert-503',
+        label: 'Người vào vùng giám sát',
+        level: 'danger',
+        time: '14/09/2026 09:17:00',
+        occurred_at: '2026-09-14T02:17:00.000Z',
+      }),
+    }, token));
+    assert.equal(stored.status, 503);
+  } finally {
+    closeAlertHistoryStoreForTests();
+    process.env.VISIONAI_SESSION_SECRET = original.sessionSecret;
+    process.env.VISIONAI_ALERT_HISTORY_DB = original.filename;
+    if (original.vercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = original.vercel;
+    if (original.url === undefined) delete process.env.TURSO_DATABASE_URL;
+    else process.env.TURSO_DATABASE_URL = original.url;
+    if (original.token === undefined) delete process.env.TURSO_AUTH_TOKEN;
+    else process.env.TURSO_AUTH_TOKEN = original.token;
+  }
+});
+
+test('kho dữ liệu hỏng tạm thời không khoá vĩnh viễn tiến trình', async () => {
+  const original = {
+    sessionSecret: process.env.VISIONAI_SESSION_SECRET,
+    filename: process.env.VISIONAI_ALERT_HISTORY_DB,
+    vercel: process.env.VERCEL,
+  };
+  process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
+  process.env.VISIONAI_ALERT_HISTORY_DB = ':memory:';
+  process.env.VERCEL = '1';
+  closeAlertHistoryStoreForTests();
+  try {
+    const token = await createSessionToken();
+    // Lần đầu hỏng vì thiếu cấu hình.
+    assert.equal((await GET(request('/api/alerts', {}, token))).status, 503);
+    // Cấu hình được sửa (trên Vercel là redeploy; ở đây là đặt lại biến môi
+    // trường). Nếu promise khởi tạo hỏng bị cache, lần gọi sau vẫn 503 mãi.
+    delete process.env.VERCEL;
+    const recovered = await GET(request('/api/alerts', {}, token));
+    assert.equal(recovered.status, 200);
+    assert.deepEqual((await recovered.json() as { alerts: unknown[] }).alerts, []);
+  } finally {
+    closeAlertHistoryStoreForTests();
+    process.env.VISIONAI_SESSION_SECRET = original.sessionSecret;
+    process.env.VISIONAI_ALERT_HISTORY_DB = original.filename;
+    if (original.vercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = original.vercel;
+  }
+});

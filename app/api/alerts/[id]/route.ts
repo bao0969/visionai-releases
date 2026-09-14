@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { FEEDBACK_REASONS, type FeedbackReason, type FeedbackVerdict } from '../../../../lib/ai-review/types.ts';
 import { updateAlertFeedback } from '../../../../lib/alert-history/store.ts';
 import { verifySessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
+import { respondWithStore } from '../../../../lib/db/store-response.ts';
 
 export const runtime = 'nodejs';
 
@@ -32,7 +33,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   const { id } = await params;
-  const alert = await updateAlertFeedback(id.slice(0, 200), verdict, reasons);
-  if (!alert) return NextResponse.json({ error: 'Không tìm thấy cảnh báo hoặc kho dữ liệu chưa sẵn sàng.' }, { status: 404, headers: noStoreHeaders });
-  return NextResponse.json({ updated: true, alert }, { headers: noStoreHeaders });
+  return respondWithStore('alerts', noStoreHeaders, async () => {
+    const alert = await updateAlertFeedback(id.slice(0, 200), verdict, reasons);
+    if (!alert) return NextResponse.json({ error: 'Không tìm thấy cảnh báo hoặc kho dữ liệu chưa sẵn sàng.' }, { status: 404, headers: noStoreHeaders });
+    return NextResponse.json({ updated: true, alert }, { headers: noStoreHeaders });
+  });
 }

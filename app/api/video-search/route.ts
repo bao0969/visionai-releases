@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { searchVideoEvents } from '@/lib/video-search/search-service';
+import { respondWithStore } from '@/lib/db/store-response';
 
 export const runtime = 'nodejs';
 
@@ -27,27 +28,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Nội dung tìm kiếm quá dài.' }, { status: 400, headers: noStoreHeaders });
   }
 
-  const search = await searchVideoEvents(query);
-  const results = search.results.map((event) => ({
-    camera_id: event.cameraId,
-    timestamp: event.occurredAt,
-    object_id: event.id,
-    object_type: event.objectType,
-    label: event.label,
-    attributes: event.attributes,
-    camera_name: event.cameraName,
-    zone: event.zone,
-    confidence: event.confidence,
-    snapshot_url: event.snapshot,
-    clip_url: null,
-    start_time: event.occurredAt,
-    end_time: event.occurredAt,
-    note: 'Chưa có hệ thống ghi hình nên hiện chỉ có ảnh chụp bằng chứng; tạo clip chưa khả dụng.',
-  }));
-  return NextResponse.json({
-    query,
-    parsed_query: search.parsedQuery,
-    total_results: search.totalResults,
-    results,
-  }, { headers: noStoreHeaders });
+  return respondWithStore('video-search', noStoreHeaders, async () => {
+    const search = await searchVideoEvents(query);
+    const results = search.results.map((event) => ({
+      camera_id: event.cameraId,
+      timestamp: event.occurredAt,
+      object_id: event.id,
+      object_type: event.objectType,
+      label: event.label,
+      attributes: event.attributes,
+      camera_name: event.cameraName,
+      zone: event.zone,
+      confidence: event.confidence,
+      snapshot_url: event.snapshot,
+      clip_url: null,
+      start_time: event.occurredAt,
+      end_time: event.occurredAt,
+      note: 'Chưa có hệ thống ghi hình nên hiện chỉ có ảnh chụp bằng chứng; tạo clip chưa khả dụng.',
+    }));
+    return NextResponse.json({
+      query,
+      parsed_query: search.parsedQuery,
+      total_results: search.totalResults,
+      results,
+    }, { headers: noStoreHeaders });
+  });
 }

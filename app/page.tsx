@@ -339,6 +339,10 @@ export default function Home() {
   const [level, setLevel] = useState<'idle' | 'safe' | 'warning' | 'danger'>('idle');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<AlertRecord[]>([]);
+  // Empty because nothing happened, or empty because the server could not read
+  // the store? Those look identical in the list, and showing "chưa có cảnh báo"
+  // over a broken backend tells the operator the opposite of the truth.
+  const [historyNotice, setHistoryNotice] = useState('');
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
@@ -379,14 +383,27 @@ export default function Home() {
     const restoreTimer = window.setTimeout(() => {
       const restoreRevision = historyMutationRef.current;
       void fetch('/api/alerts?limit=50', { cache: 'no-store', credentials: 'same-origin' })
-        .then(async (response) => response.ok ? response.json() as Promise<{ alerts?: AlertRecord[] }> : null)
-        .then((payload) => {
-          if (historyMutationRef.current === restoreRevision) {
-            setHistory(Array.isArray(payload?.alerts) ? payload.alerts : []);
-          }
+        .then(async (response) => ({
+          ok: response.ok,
+          status: response.status,
+          payload: response.ok ? await response.json() as { alerts?: AlertRecord[] } : null,
+        }))
+        .then(({ ok, status, payload }) => {
+          if (historyMutationRef.current !== restoreRevision) return;
+          setHistory(Array.isArray(payload?.alerts) ? payload.alerts : []);
+          if (ok) return setHistoryNotice('');
+          setHistoryNotice(
+            status === 503
+              ? 'Kho dữ liệu trên máy chủ chưa sẵn sàng nên chưa đọc được lịch sử cảnh báo.'
+              : status === 401
+                ? 'Phiên đăng nhập đã hết hạn nên chưa đọc được lịch sử cảnh báo.'
+                : `Máy chủ trả lỗi ${status} khi đọc lịch sử cảnh báo.`,
+          );
         })
         .catch(() => {
-          if (historyMutationRef.current === restoreRevision) setHistory([]);
+          if (historyMutationRef.current !== restoreRevision) return;
+          setHistory([]);
+          setHistoryNotice('Không kết nối được máy chủ nên chưa đọc được lịch sử cảnh báo.');
         });
       const storedCollection = localStorage.getItem(EVIDENCE_COLLECTION_KEY) === '1';
       collectFullFramesRef.current = storedCollection;
@@ -2040,7 +2057,11 @@ export default function Home() {
               </article>
             ))}
           </div>
-        ) : <div className="empty-history">Chưa có cảnh báo nào trên trình duyệt này.</div>}
+        ) : (
+          <div className="empty-history">
+            {historyNotice || 'Chưa có cảnh báo nào trên trình duyệt này.'}
+          </div>
+        )}
       </section>
 
       <VideoSearchPanel />

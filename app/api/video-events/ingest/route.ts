@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { insertVideoEvent, type VideoEventAttributes } from '@/lib/video-search/event-store';
+import { respondWithStore, STORE_UNAVAILABLE_REASON } from '@/lib/db/store-response';
 
 export const runtime = 'nodejs';
 
@@ -38,16 +39,21 @@ export async function POST(request: NextRequest) {
   const snapshot = /^data:image\/(?:jpeg|png|webp);base64,/i.test(snapshotText) ? snapshotText : null;
   const confidenceNumber = Number(body.confidence);
 
-  const event = await insertVideoEvent({
-    cameraId: text(body.camera_id, 200) || 'default',
-    cameraName: text(body.camera_name, 200) || 'Camera mặc định',
-    objectType: text(body.object_type, 80) || 'event',
-    label,
-    attributes,
-    zone: text(body.zone, 200),
-    confidence: Number.isFinite(confidenceNumber) ? Math.min(Math.max(confidenceNumber, 0), 1) : 0,
-    occurredAt,
-    snapshot,
+  return respondWithStore('video-events', noStoreHeaders, async () => {
+    const event = await insertVideoEvent({
+      cameraId: text(body.camera_id, 200) || 'default',
+      cameraName: text(body.camera_name, 200) || 'Camera mặc định',
+      objectType: text(body.object_type, 80) || 'event',
+      label,
+      attributes,
+      zone: text(body.zone, 200),
+      confidence: Number.isFinite(confidenceNumber) ? Math.min(Math.max(confidenceNumber, 0), 1) : 0,
+      occurredAt,
+      snapshot,
+    });
+    return NextResponse.json(
+      event ? { ingested: true, id: event.id } : { ingested: false, reason: STORE_UNAVAILABLE_REASON },
+      { headers: noStoreHeaders },
+    );
   });
-  return NextResponse.json(event ? { ingested: true, id: event.id } : { ingested: false, reason: 'store-unavailable' }, { headers: noStoreHeaders });
 }

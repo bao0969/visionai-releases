@@ -15,6 +15,22 @@ export type DatabaseAdapter = {
   close(): void;
 };
 
+/** A persistence failure the API must report as "temporarily unavailable" rather
+ * than let escape as an unhandled 500.
+ *
+ * The message stays free of third-party text on purpose: a client error can
+ * quote the database URL or the token back at us, and this string is allowed to
+ * reach a response body. The detail rides on `cause` instead, so a caller can log
+ * it server-side — previously it was dropped entirely, which left the platform
+ * log as useless as the browser console for telling "not configured" apart from
+ * "token rejected" and "cannot reach the database". */
+export class DatabaseUnavailableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'DatabaseUnavailableError';
+  }
+}
+
 type RuntimeEnvironment = {
   VERCEL?: string;
   TURSO_DATABASE_URL?: string;
@@ -67,8 +83,8 @@ function createTursoAdapter(url: string, authToken: string): DatabaseAdapter {
       try {
         const result = await client.execute({ sql: statement.sql, args: [...(statement.args || [])] });
         return { rows: result.rows as unknown as DatabaseRow[], rowsAffected: result.rowsAffected };
-      } catch {
-        throw new Error('[database] Remote Turso query failed.');
+      } catch (error) {
+        throw new DatabaseUnavailableError('[database] Remote Turso query failed.', { cause: error });
       }
     },
     async batch(statements) {
@@ -81,8 +97,8 @@ function createTursoAdapter(url: string, authToken: string): DatabaseAdapter {
           rows: result.rows as DatabaseRow[],
           rowsAffected: result.rowsAffected,
         }));
-      } catch {
-        throw new Error('[database] Remote Turso transaction failed.');
+      } catch (error) {
+        throw new DatabaseUnavailableError('[database] Remote Turso transaction failed.', { cause: error });
       }
     },
     close() {
@@ -102,16 +118,28 @@ export function createDatabaseAdapter(options: {
 
   if (isVercel && (!url || !authToken)) {
     const missing = [!url && 'TURSO_DATABASE_URL', !authToken && 'TURSO_AUTH_TOKEN'].filter(Boolean).join(' and ');
-    throw new Error(`[database] Vercel deployment requires ${missing}. Local SQLite fallback is disabled.`);
+    // Deliberately fatal rather than falling back: a serverless filesystem is
+    // per-invocation and read-only, so a local SQLite file would accept writes
+    // that vanish, which is worse than refusing to store anything.
+    throw new DatabaseUnavailableError(
+      `[database] Vercel deployment requires ${missing}. `
+      + 'Set it in Vercel > Settings > Environment Variables, then redeploy. '
+      + 'Local SQLite fallback is disabled on serverless.',
+    );
   }
   if (url || authToken) {
     if (!url || !authToken) {
-      throw new Error('[database] TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured together.');
+      throw new DatabaseUnavailableError(
+        '[database] TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured together.',
+      );
     }
     try {
       return createTursoAdapter(url, authToken);
-    } catch {
-      throw new Error('[database] Remote Turso client initialization failed.');
+    } catch (error) {
+      throw new DatabaseUnavailableError(
+        '[database] Remote Turso client initialization failed.',
+        { cause: error },
+      );
     }
   }
   return createLocalAdapter(options.localFilename);

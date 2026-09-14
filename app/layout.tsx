@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://visionai-vn.vercel.app'),
   title: 'VisionAI · Nhận diện hành vi trên web',
   description: 'Nhận diện tư thế, điện thoại và hành vi nguy hiểm trực tiếp trong trình duyệt.',
+  // public/favicon.svg already ships and proxy.ts exempts it from the auth
+  // redirect. Without this declaration the browser falls back to probing
+  // /favicon.ico, which no build produces — a guaranteed 404 on every page load.
+  icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/favicon.svg' },
   robots: {
     index: false,
     follow: false,

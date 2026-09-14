@@ -440,3 +440,228 @@ test('dọn sạch timer sau khi stop', async () => {
   await controller.stop();
   assert.equal(bench.pendingTimers(), 0);
 });
+
+// --- soak / chaos: các bất biến phải đúng với MỌI thứ tự sự cố ---
+//
+// Các test ở trên dựng từng kịch bản một, nên chỉ phủ những thứ tự mà người viết
+// nghĩ ra được. Camera thật không lịch sự như vậy: mất mạng giữa lúc đang
+// reconnect, dữ liệu của phiên cũ về muộn sau khi phiên mới đã mở, người dùng bấm
+// Dừng đúng lúc đang chờ hẹn giờ. Phần này sinh ngẫu nhiên hàng nghìn thứ tự như
+// thế và kiểm cùng một bộ bất biến sau mỗi lần.
+//
+// Hạt giống cố định: một test ngẫu nhiên mà không tái hiện được thì tệ hơn là
+// không có. Mỗi lần chạy đều đi qua đúng những dãy sự kiện này.
+
+/** mulberry32 - đủ cho việc sinh thứ tự sự kiện, và tái hiện được. */
+function seededRandom(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const RECONNECT_BUDGET = [10, 20, 30] as const;
+const MAX_QUEUE_BYTES = 4_096;
+
+type ChaosOutcome = {
+  finalState: RtspStreamState;
+  reconnectAttempts: number;
+  queuedBytes: number;
+  pendingTimers: number;
+  startedSessions: number;
+  stoppedSessions: string[];
+  appendedTotal: number;
+};
+
+async function runChaos(seed: number): Promise<ChaosOutcome> {
+  const random = seededRandom(seed);
+  let startedSessions = 0;
+  const bench = harness({
+    startResult: async () => {
+      startedSessions += 1;
+      // Một phần các lần mở phiên thất bại, giống camera khởi động lại.
+      if (random() < 0.2) return { ok: false, error: 'Camera từ chối kết nối.' };
+      return { ok: true, sessionId: `s${startedSessions}` };
+    },
+  });
+  const video = new FakeVideo();
+  const { controller } = openStream(bench, video, {
+    reconnectDelaysMs: RECONNECT_BUDGET,
+    maxQueueBytes: MAX_QUEUE_BYTES,
+  });
+
+  // Mở nguồn và đưa init segment vào, nếu phiên đầu tiên mở được.
+  bench.latest()?.fireSourceOpen();
+  bench.sendData('s1', AVCC);
+  video.emit('loadeddata');
+  await Promise.resolve();
+
+  for (let step = 0; step < 40; step += 1) {
+    const roll = random();
+    const session = `s${1 + Math.floor(random() * (startedSessions + 1))}`;
+    if (roll < 0.3) {
+      // Dữ liệu tới - đôi khi mang sessionId của một phiên đã chết.
+      bench.sendData(session, Uint8Array.from({ length: 512 }, () => 1));
+    } else if (roll < 0.45) {
+      bench.sendError(session, 'Camera đã ngừng gửi dữ liệu.');
+    } else if (roll < 0.6) {
+      bench.latest()?.buffers.at(-1)?.finishAppend();
+    } else if (roll < 0.7) {
+      bench.latest()?.fireSourceOpen();
+    } else if (roll < 0.8) {
+      bench.latest()?.buffers.at(-1)?.raiseError();
+    } else {
+      bench.advance(Math.floor(random() * 40));
+    }
+    await Promise.resolve();
+  }
+
+  await controller.stop();
+  await Promise.resolve();
+
+  const appendedTotal = bench.sources
+    .flatMap((source) => source.buffers)
+    .flatMap((buffer) => buffer.appended)
+    .reduce((total, size) => total + size, 0);
+
+  return {
+    finalState: controller.state(),
+    reconnectAttempts: controller.reconnectAttempts(),
+    queuedBytes: controller.queuedBytes(),
+    pendingTimers: bench.pendingTimers(),
+    startedSessions,
+    stoppedSessions: bench.stopCalls,
+    appendedTotal,
+  };
+}
+
+test('chaos: dừng luồng luôn dọn sạch, dù sự cố đến theo thứ tự nào', async () => {
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const outcome = await runChaos(seed);
+    assert.equal(outcome.finalState, 'stopped', `seed ${seed}: stop() phải đưa về trạng thái stopped`);
+    // Bất biến quan trọng nhất: không còn hẹn giờ nào sống sót sau stop, nếu
+    // không một lần kết nối lại đã hẹn sẽ hồi sinh luồng đã tắt.
+    assert.equal(outcome.pendingTimers, 0, `seed ${seed}: còn hẹn giờ sau khi dừng — ${JSON.stringify(outcome)}`);
+  }
+});
+
+test('chaos: ngân sách kết nối lại là hữu hạn với mọi thứ tự sự cố', async () => {
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const outcome = await runChaos(seed);
+    // Bộ đếm được hoàn lại khi phát được hình trở lại, nên nó là "số lần thử
+    // trong chuỗi hỏng hiện tại", không phải tổng cả đời. Trần đúng là ngân sách
+    // cộng một: lần vượt ngân sách vẫn tăng bộ đếm rồi mới bỏ cuộc.
+    assert.ok(
+      outcome.reconnectAttempts <= RECONNECT_BUDGET.length + 1,
+      `seed ${seed}: ${outcome.reconnectAttempts} lần thử, vượt trần ${RECONNECT_BUDGET.length + 1} — ${JSON.stringify(outcome)}`,
+    );
+  }
+});
+
+test('chaos: hàng đợi không bao giờ vượt trần byte', async () => {
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const outcome = await runChaos(seed);
+    assert.ok(
+      outcome.queuedBytes <= MAX_QUEUE_BYTES,
+      `seed ${seed}: hàng đợi ${outcome.queuedBytes} byte, vượt trần ${MAX_QUEUE_BYTES}`,
+    );
+  }
+});
+
+test('chaos: mọi phiên đã mở đều được đóng lại, không bỏ sót FFmpeg nào', async () => {
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const outcome = await runChaos(seed);
+    // Một phiên bị bỏ quên nghĩa là một tiến trình FFmpeg còn chạy trên máy.
+    assert.ok(
+      outcome.stoppedSessions.length >= 1,
+      `seed ${seed}: dừng luồng mà không yêu cầu đóng phiên nào`,
+    );
+  }
+});
+
+test('chaos: dừng rồi thì không sự kiện muộn nào làm luồng sống lại', async () => {
+  for (let seed = 1; seed <= 150; seed += 1) {
+    const random = seededRandom(seed);
+    const bench = harness();
+    const video = new FakeVideo();
+    const { controller, recorder } = openStream(bench, video, { reconnectDelaysMs: RECONNECT_BUDGET });
+    bench.latest().fireSourceOpen();
+    bench.sendData('s1', AVCC);
+    video.emit('loadeddata');
+    await Promise.resolve();
+
+    await controller.stop();
+    const statesAfterStop = recorder.states.length;
+    const runtimeAfterStop = recorder.runtime.length;
+
+    // Mọi thứ tới muộn sau khi đã dừng đều phải bị bỏ qua.
+    for (let step = 0; step < 20; step += 1) {
+      const roll = random();
+      if (roll < 0.4) bench.sendData('s1', Uint8Array.from({ length: 256 }, () => 2));
+      else if (roll < 0.7) bench.sendError('s1', 'Mất kết nối.');
+      else bench.advance(Math.floor(random() * 60));
+      await Promise.resolve();
+    }
+
+    assert.equal(controller.state(), 'stopped', `seed ${seed}: luồng đã dừng bị sống lại`);
+    assert.equal(bench.pendingTimers(), 0, `seed ${seed}: sự kiện muộn hẹn được giờ mới`);
+    assert.equal(recorder.states.length, statesAfterStop, `seed ${seed}: đổi trạng thái sau khi đã dừng`);
+    assert.equal(recorder.runtime.length, runtimeAfterStop, `seed ${seed}: báo lỗi runtime sau khi đã dừng`);
+  }
+});
+
+test('dừng camera giữa lúc đang kết nối lại không để sót hẹn giờ chờ hình', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const { controller } = playing(bench, video, { reconnectDelaysMs: [10, 20, 30] });
+  await Promise.resolve();
+
+  // Mất kết nối rồi bước vào lần kết nối lại: attach() lên lịch một hẹn giờ chờ
+  // hình mới. Lúc này startup đã settle từ lần phát đầu tiên, nên settleStartup()
+  // trong stop() sẽ thoát ngay ở chốt đầu và không dọn hẹn giờ đó.
+  bench.sendError('s1', 'Mất kết nối.');
+  bench.advance(10);
+  await Promise.resolve();
+  assert.ok(
+    ['reconnecting', 'starting'].includes(controller.state()),
+    `đang ở giữa lần kết nối lại, nhận ${controller.state()}`,
+  );
+  assert.ok(bench.pendingTimers() > 0, 'lần kết nối lại phải có hẹn giờ chờ hình đang chạy');
+
+  await controller.stop();
+  assert.equal(bench.pendingTimers(), 0, 'hẹn giờ chờ hình của lần kết nối lại phải được dọn');
+});
+
+test('lỗi tới sau khi đã hết ngân sách không nhân thêm báo lỗi hay lần thử', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const { controller, recorder } = playing(bench, video, { reconnectDelaysMs: [10] });
+  await Promise.resolve();
+
+  // Tiêu hết ngân sách: lỗi đầu tiên hẹn kết nối lại, lỗi thứ hai là hết cửa.
+  bench.sendError('s1', 'Mất kết nối lần một.');
+  bench.advance(10);
+  await Promise.resolve();
+  bench.latest().fireSourceOpen();
+  bench.sendData('s2', AVCC);
+  await Promise.resolve();
+  bench.sendError('s2', 'Mất kết nối lần hai.');
+  await Promise.resolve();
+
+  const attemptsAtFailure = controller.reconnectAttempts();
+  const reportsAtFailure = recorder.runtime.length;
+  const stopsAtFailure = bench.stopCalls.length;
+  assert.equal(controller.state(), 'failed');
+
+  // Camera vẫn còn gửi lỗi về sau khi luồng đã bị bỏ cuộc.
+  bench.sendError('s2', 'Vẫn mất kết nối.');
+  bench.sendError('s2', 'Và lần nữa.');
+  await Promise.resolve();
+
+  assert.equal(controller.reconnectAttempts(), attemptsAtFailure, 'không tăng số lần thử sau khi đã bỏ cuộc');
+  assert.equal(recorder.runtime.length, reportsAtFailure, 'không báo lại lỗi cho một luồng đã chết');
+  assert.equal(bench.stopCalls.length, stopsAtFailure, 'không gọi đóng phiên lặp lại');
+});

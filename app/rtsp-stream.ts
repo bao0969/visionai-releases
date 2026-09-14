@@ -172,6 +172,13 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
   const detach = () => {
     clearTimer(startupTimer);
     startupTimer = null;
+    // A pending reconnect belongs to the attach that scheduled it. Without this,
+    // a second failure arriving before the first reconnect fires overwrites the
+    // handle and orphans the old timer: it survives stop() — which can only
+    // clear the handle the variable still holds — and keeps the stream closure
+    // alive until it fires.
+    clearTimer(reconnectTimer);
+    reconnectTimer = null;
     for (const off of unsubscribers) off();
     unsubscribers = [];
     revokeUrl?.();
@@ -204,6 +211,12 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
       // promise; one rejection is the whole answer and retrying behind its back
       // would leave a resolved-looking caller with no stream.
       setState('failed');
+      // Giving up is as final as stopping, so mark it the same way: an in-flight
+      // startCamera() from this attach can still resolve afterwards, and without
+      // a new generation its callback reads as current and drives another
+      // failure cycle - a second error shown for a stream already given up on,
+      // and another stopCamera() for a session already closed.
+      attachGeneration += 1;
       void env.bridge.stopCamera(cameraId).catch(() => {});
       settleStartup(message);
       return;
@@ -214,6 +227,9 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     onRuntimeError({ message, willReconnect, attempt });
     if (!willReconnect) {
       setState('failed');
+      // Same reason as the startup branch above: the budget is spent, so nothing
+      // from this attach may speak again.
+      attachGeneration += 1;
       void env.bridge.stopCamera(cameraId).catch(() => {});
       return;
     }
@@ -399,6 +415,13 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
       attachGeneration += 1;
       clearTimer(reconnectTimer);
       reconnectTimer = null;
+      // Cleared here rather than left to settleStartup(), which returns at its
+      // first guard once startup has settled. A reconnect arms a fresh
+      // startup timer, so stopping mid-reconnect used to leave that timer
+      // pending: harmless, because its generation check makes it a no-op, but
+      // it holds the whole stream closure alive until it fires.
+      clearTimer(startupTimer);
+      startupTimer = null;
       detach();
       setState('stopped');
       // Startup callers must not be left waiting on a promise that can no

@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } 
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import ffmpegStatic from 'ffmpeg-static';
+import { redactedErrorMessage } from './stream-sessions';
 import {
   addCamera,
   deleteCamera,
@@ -82,40 +83,63 @@ async function addCheckedCamera(input: CameraInput) {
   return addCamera({ ...input, transcode: Boolean(input.transcode || test.needsTranscode) });
 }
 
+/**
+ * Every renderer-facing handler, with one guarantee added: a thrown error never
+ * carries a camera credential across the boundary.
+ *
+ * ipcMain.handle serializes a rejection'''s message to the renderer verbatim.
+ * Several handlers build that message from text written elsewhere - the ONVIF
+ * library, FFmpeg, a Node spawn failure - and all of those quote the URL they
+ * were working on, which for a camera is the password. Redacting at the
+ * registration point means the next handler added does not have to remember.
+ */
+function redactedHandle(
+  channel: string,
+  handler: (event: Parameters<Parameters<typeof ipcMain.handle>[1]>[0], ...args: never[]) => unknown,
+) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    try {
+      return await handler(event, ...(args as never[]));
+    } catch (error) {
+      throw new Error(redactedErrorMessage(error, `Thao tác ${channel} thất bại.`));
+    }
+  });
+}
+
 function registerHandlers() {
-  ipcMain.handle('cameras:list', (event) => {
+  redactedHandle('cameras:list', (event) => {
     requireTrusted(event);
     return listCameras();
   });
-  ipcMain.handle('cameras:add', async (event, input: CameraInput) => {
+  redactedHandle('cameras:add', async (event, input: CameraInput) => {
     requireTrusted(event);
     if (!input || typeof input.url !== 'string') throw new Error('Thông tin camera không hợp lệ.');
     return addCheckedCamera(input);
   });
-  ipcMain.handle('cameras:delete', (event, id: string) => {
+  redactedHandle('cameras:delete', (event, id: string) => {
     requireTrusted(event);
     if (typeof id !== 'string' || !id) throw new Error('Mã camera không hợp lệ.');
     stopStream(id);
     void ptzService.stopPtz(id).catch(() => {});
     return deleteCamera(id);
   });
-  ipcMain.handle('onvif:discover', async (event) => {
+  redactedHandle('onvif:discover', async (event) => {
     requireTrusted(event);
     return discoverOnvif();
   });
-  ipcMain.handle('onvif:add', async (event, input: OnvifCameraInput) => {
+  redactedHandle('onvif:add', async (event, input: OnvifCameraInput) => {
     requireTrusted(event);
     if (!input || typeof input.discoveryId !== 'string') throw new Error('Camera ONVIF không hợp lệ.');
     const resolved = await resolveOnvifStream(input);
     return addCheckedCamera({ ...resolved, source: 'onvif' });
   });
-  ipcMain.handle('camera:test', async (event, id: string) => {
+  redactedHandle('camera:test', async (event, id: string) => {
     requireTrusted(event);
     const camera = readCameras().find((item) => item.id === id);
     if (!camera) throw new Error('Không tìm thấy camera đã chọn.');
     return testStream(camera.url);
   });
-  ipcMain.handle('camera:probe-audio', async (event, id: string) => {
+  redactedHandle('camera:probe-audio', async (event, id: string) => {
     requireTrusted(event);
     const camera = readCameras().find((item) => item.id === id);
     if (!camera) {
@@ -126,7 +150,7 @@ function registerHandlers() {
     }
     return probeRtspAudio(camera.id, camera.url);
   });
-  ipcMain.handle('camera:start', (event, id: string) => {
+  redactedHandle('camera:start', (event, id: string) => {
     requireTrusted(event);
     const camera = readCameras().find((item) => item.id === id);
     if (!camera) return { ok: false, error: 'Không tìm thấy camera đã chọn.' };
@@ -136,41 +160,43 @@ function registerHandlers() {
       const handle = startStream(camera.id, camera.url, camera.transcode, event.sender);
       return { ok: true, sessionId: handle.sessionId };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : 'Không mở được camera.' };
+      // Not a rejection, so the wrapper above does not see it: this handler
+      // reports startup failure in its return value.
+      return { ok: false, error: redactedErrorMessage(error, 'Không mở được camera.', [camera.url]) };
     }
   });
-  ipcMain.handle('camera:stop', (event, id: string) => {
+  redactedHandle('camera:stop', (event, id: string) => {
     requireTrusted(event);
     stopStream(id);
   });
-  ipcMain.handle('camera:ptz-capabilities', (event, id: string) => {
+  redactedHandle('camera:ptz-capabilities', (event, id: string) => {
     requireTrusted(event);
     return ptzService.getPtzCapabilities(validCameraId(id));
   });
-  ipcMain.handle('camera:ptz-pan', (event, input: unknown) => {
+  redactedHandle('camera:ptz-pan', (event, input: unknown) => {
     requireTrusted(event);
     const command = validMove(input, ['left', 'right']);
     return command.direction === 'left' ? ptzService.panLeft(command.cameraId, command.amount) : ptzService.panRight(command.cameraId, command.amount);
   });
-  ipcMain.handle('camera:ptz-tilt', (event, input: unknown) => {
+  redactedHandle('camera:ptz-tilt', (event, input: unknown) => {
     requireTrusted(event);
     const command = validMove(input, ['up', 'down']);
     return command.direction === 'up' ? ptzService.tiltUp(command.cameraId, command.amount) : ptzService.tiltDown(command.cameraId, command.amount);
   });
-  ipcMain.handle('camera:ptz-stop', (event, id: string) => {
+  redactedHandle('camera:ptz-stop', (event, id: string) => {
     requireTrusted(event);
     return ptzService.stopPtz(validCameraId(id));
   });
-  ipcMain.handle('camera:ptz-zoom', (event, input: unknown) => {
+  redactedHandle('camera:ptz-zoom', (event, input: unknown) => {
     requireTrusted(event);
     const command = validMove(input, ['in', 'out']);
     return command.direction === 'in' ? ptzService.zoomIn(command.cameraId, command.amount) : ptzService.zoomOut(command.cameraId, command.amount);
   });
-  ipcMain.handle('camera:ptz-preset-list', (event, id: string) => {
+  redactedHandle('camera:ptz-preset-list', (event, id: string) => {
     requireTrusted(event);
     return ptzService.getPresets(validCameraId(id));
   });
-  ipcMain.handle('camera:ptz-preset-goto', (event, input: unknown) => {
+  redactedHandle('camera:ptz-preset-goto', (event, input: unknown) => {
     requireTrusted(event);
     if (!input || typeof input !== 'object') throw new Error('Preset PTZ không hợp lệ.');
     const value = input as Record<string, unknown>;
@@ -178,7 +204,7 @@ function registerHandlers() {
     if (!presetId) throw new Error('Preset PTZ không hợp lệ.');
     return ptzService.gotoPreset(validCameraId(value.cameraId), presetId);
   });
-  ipcMain.handle('camera:ptz-home', (event, id: string) => {
+  redactedHandle('camera:ptz-home', (event, id: string) => {
     requireTrusted(event);
     return ptzService.gotoHome(validCameraId(id));
   });

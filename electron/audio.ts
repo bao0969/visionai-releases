@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import ffmpegStatic from 'ffmpeg-static';
+import { redactedErrorMessage } from './stream-sessions';
 
 export type CameraAudioProbeResult = {
   camera_id: string; reachable: boolean; authenticated: boolean; audio_input_supported: boolean;
@@ -36,7 +37,13 @@ export function probeRtspAudio(cameraId: string, url: string, timeoutMs = 12_000
         speaker_test: 'unsupported', probed_at: new Date().toISOString(), probe_note: note, ...partial });
     };
     child.stderr?.on('data', (chunk: Uint8Array) => { stderr = `${stderr}${new TextDecoder().decode(chunk)}`.slice(-20_000); });
-    child.on('error', (error) => finish({}, `Không chạy được FFmpeg: ${error.message}`));
+    // probe_note is returned to the renderer, and a spawn error quotes the
+    // command line, which holds the RTSP URL.
+    child.on('error', (error) => finish({}, `Không chạy được FFmpeg: ${redactedErrorMessage(
+      error,
+      'lỗi khởi chạy',
+      [url],
+    )}`));
     child.on('close', () => {
       const unauthorized = /401|unauthorized/i.test(stderr);
       const reachable = !/timed out|no route|connection refused|error number -138/i.test(stderr);

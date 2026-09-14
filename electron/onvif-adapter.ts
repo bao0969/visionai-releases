@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Discovery, type OnvifCam } from 'onvif';
+import { redactedErrorMessage } from './stream-sessions';
 
 export type DiscoveredCamera = {
   id: string;
@@ -35,7 +36,9 @@ export function discoverOnvif(timeout = 5_000): Promise<DiscoveredCamera[]> {
       // the usable cameras and only fail when discovery found nothing at all.
       if (error && cameras.length === 0) {
         const first = Array.isArray(error) ? error[0] : error;
-        reject(first || new Error('Không quét được camera ONVIF.'));
+        // Discovery runs before any credential is supplied, but the library's
+        // error is still third-party text on its way to the renderer.
+        reject(new Error(redactedErrorMessage(first, 'Không quét được camera ONVIF.')));
         return;
       }
       discovered.clear();
@@ -73,12 +76,23 @@ export function resolveOnvifStream(input: OnvifCameraInput): Promise<{
   return new Promise((resolve, reject) => {
     camera.connect((connectError) => {
       if (connectError) {
-        reject(new Error(`Không đăng nhập được camera ONVIF: ${connectError.message}`));
+        // The library quotes the device URL it failed against, and by this point
+        // that URL has been given the username and password. This rejection is
+        // serialized straight to the renderer by ipcMain.handle.
+        reject(new Error(`Không đăng nhập được camera ONVIF: ${redactedErrorMessage(
+          connectError,
+          'camera từ chối thông tin đăng nhập.',
+          [camera.username, camera.password],
+        )}`));
         return;
       }
       camera.getStreamUri({ protocol: 'RTSP' }, (streamError, result) => {
         if (streamError || !result?.uri) {
-          reject(new Error(`Camera không trả địa chỉ RTSP: ${streamError?.message || 'không có luồng'}`));
+          reject(new Error(`Camera không trả địa chỉ RTSP: ${redactedErrorMessage(
+            streamError,
+            'không có luồng',
+            [camera.username, camera.password],
+          )}`));
           return;
         }
         try {

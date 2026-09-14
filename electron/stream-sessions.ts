@@ -112,24 +112,64 @@ export function activeSessionId(id: string) {
 }
 
 /**
- * Strip camera credentials out of text that is about to leave the main process.
+ * Remove camera credentials from text before it crosses out of the main process.
  *
- * FFmpeg echoes the input URL in its diagnostics, and an RTSP URL carries the
- * camera password in its userinfo: `rtsp://admin:hunter2@10.0.0.5:554/live`.
- * Node's spawn errors quote the command line for the same reason. Anything built
- * from either and handed to the renderer puts that password on screen, into
- * screenshots and into whatever the operator pastes into a bug report.
+ * Everything the renderer, a log line or a report ever sees about a failure is
+ * text someone else wrote: FFmpeg echoes its input URL, Node's spawn errors
+ * quote the command line, and the ONVIF library quotes the device it could not
+ * authenticate against. An RTSP URL carries the camera password in its userinfo,
+ * so all three routinely contain a working credential.
  *
- * Applied at the boundary rather than at each call site, because the leak is in
- * the text itself and every future message built from FFmpeg output would have
- * to remember.
+ * Redacting the one password a test happened to use is not a fix. This works on
+ * the shape of the secret, not its value, and takes known values as an extra
+ * layer where the caller happens to have them.
+ *
+ * It lives in this module, rather than one of its own, because this is the only
+ * non-test file `node --test` loads directly (see the note in
+ * electron/tsconfig.json): it has to stay resolvable without a `.ts` specifier
+ * under the CommonJS build and with one under the test config, which means no
+ * relative imports of its own.
  */
-export function redactCredentials(text: string): string {
-  return text
-    // scheme://user:pass@host and scheme://user@host
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s:@]+(?::[^/\s@]*)?@/gi, '$1***@')
-    // ?password=… &token=… and the usual spellings
-    .replace(/((?:[?&])(?:password|passwd|pwd|pass|token|auth|secret|key)=)[^&\s]*/gi, '$1***');
+
+/** Below this length, striking a value out corrupts unrelated text: a username
+ * like "ad" would blank out every occurrence of those letters. */
+const MIN_REDACTABLE_LENGTH = 4;
+
+/**
+ * `[^/\s]*@` deliberately runs to the LAST `@` before the path, so a password
+ * containing an un-encoded `@` — invalid, but cameras accept it — does not leave
+ * its tail behind. Percent-encoded passwords (`p%40ssword`) contain no literal
+ * `@` and are covered by the same expression.
+ */
+const URL_USERINFO = /([a-z][a-z0-9+.-]*:\/\/)[^/\s]*@/gi;
+const SECRET_QUERY_PARAM =
+  /((?:[?&])(?:password|passwd|pwd|pass|token|auth|secret|key|apikey|api_key|access_token|user|username|login)=)[^&\s]*/gi;
+
+export function redactCredentials(
+  text: string,
+  knownSecrets: ReadonlyArray<string | undefined | null> = [],
+): string {
+  let redacted = text;
+  for (const secret of knownSecrets) {
+    if (typeof secret === 'string' && secret.length >= MIN_REDACTABLE_LENGTH) {
+      redacted = redacted.split(secret).join('***');
+      // Cameras are reached over URLs, so the value may arrive percent-encoded.
+      const encoded = encodeURIComponent(secret);
+      if (encoded !== secret) redacted = redacted.split(encoded).join('***');
+    }
+  }
+  return redacted.replace(URL_USERINFO, '$1***@').replace(SECRET_QUERY_PARAM, '$1***');
+}
+
+/** The message of an unknown thrown value, with credentials removed. Falls back
+ * to `fallback` rather than stringifying something never meant to be read. */
+export function redactedErrorMessage(
+  error: unknown,
+  fallback: string,
+  knownSecrets: ReadonlyArray<string | undefined | null> = [],
+): string {
+  if (!(error instanceof Error) || !error.message) return fallback;
+  return redactCredentials(error.message, knownSecrets) || fallback;
 }
 
 /**

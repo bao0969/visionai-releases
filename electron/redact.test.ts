@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { describeFailure, redactCredentials, redactedErrorMessage } from './stream-sessions.ts';
+
+/** The two shapes the task named, plus the one that breaks naive regexes: a
+ * password with an un-encoded `@` in it, which cameras accept. */
+const CASES = [
+  { url: 'rtsp://admin:hunter2@10.0.0.5/live', secret: 'hunter2', host: '10.0.0.5' },
+  { url: 'rtsps://user:p%40ssword@example.local:554/stream', secret: 'p%40ssword', host: 'example.local' },
+  { url: 'rtsp://admin:pa@ssw0rd@192.168.1.50:554/stream1', secret: 'ssw0rd', host: '192.168.1.50' },
+] as const;
+
+for (const { url, secret, host } of CASES) {
+  test(`không còn bí mật nào của ${host} sau khi redact`, () => {
+    const redacted = redactCredentials(`Error opening input file ${url}.`);
+    assert.doesNotMatch(redacted, new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.doesNotMatch(redacted, /admin|user(?!info)/);
+    // Chẩn đoán vẫn dùng được: còn host, còn đường dẫn.
+    assert.ok(redacted.includes(host), `mất host trong: ${redacted}`);
+  });
+}
+
+test('thông điệp lỗi hữu ích không bị phá', () => {
+  // Bốn thông điệp mà người vận hành thật sự cần đọc được.
+  const untouched = [
+    '401 Unauthorized',
+    'Server returned 404 Not Found',
+    'Connection refused',
+    'Connection to tcp://10.0.0.5:554 failed: timed out',
+  ];
+  for (const message of untouched) {
+    assert.equal(redactCredentials(message), message, `đã sửa nhầm: ${message}`);
+  }
+});
+
+test('describeFailure giữ nguyên bốn phân loại đã biết, không lộ bí mật', () => {
+  const url = 'rtsp://admin:hunter2@10.0.0.5/live';
+  const classified: Array<[string, string]> = [
+    [`${url}: 401 Unauthorized`, 'Sai tên đăng nhập hoặc mật khẩu camera.'],
+    [`${url}: 404 Not Found`, 'Camera từ chối đường dẫn luồng. Kiểm tra lại phần channel/subtype trong địa chỉ.'],
+    [`${url}: Connection refused`, 'Camera từ chối kết nối. Nhiều khả năng RTSP đang tắt hoặc sai cổng.'],
+    [`${url}: Connection to tcp://10.0.0.5:554 timed out`, 'Không liên lạc được với camera. Kiểm tra địa chỉ IP, dây mạng và xem camera đã bật chưa.'],
+  ];
+  for (const [stderr, expected] of classified) {
+    const message = describeFailure(stderr, 1);
+    assert.equal(message, expected);
+    assert.doesNotMatch(message, /hunter2/);
+  }
+});
+
+test('giá trị đã biết bị gạch cả ở dạng thường lẫn dạng mã hoá URL', () => {
+  const password = 'p@ssword';
+  const redacted = redactCredentials(
+    `onvif connect failed for user admin with ${encodeURIComponent(password)}`,
+    ['admin', password],
+  );
+  assert.doesNotMatch(redacted, /p%40ssword/);
+  assert.doesNotMatch(redacted, /p@ssword/);
+  assert.doesNotMatch(redacted, /admin/);
+});
+
+test('giá trị quá ngắn không bị gạch, tránh phá chữ không liên quan', () => {
+  assert.equal(redactCredentials('cổng 554 mở', ['554']), 'cổng 554 mở');
+});
+
+test('tham số đăng nhập trong query string cũng bị che', () => {
+  assert.equal(
+    redactCredentials('http://cam.local/cgi-bin/snap?user=admin&password=hunter2&ch=1'),
+    'http://cam.local/cgi-bin/snap?user=***&password=***&ch=1',
+  );
+});
+
+test('redactedErrorMessage lùi về chuỗi dự phòng thay vì in ra thứ lạ', () => {
+  assert.equal(redactedErrorMessage({ nope: true }, 'lỗi khởi chạy'), 'lỗi khởi chạy');
+  assert.equal(redactedErrorMessage(new Error('   '), 'lỗi khởi chạy'), '   ');
+  assert.equal(
+    redactedErrorMessage(new Error('spawn ffmpeg -i rtsp://admin:hunter2@10.0.0.5/live'), 'lỗi'),
+    'spawn ffmpeg -i rtsp://***@10.0.0.5/live',
+  );
+});
+
+test('nhiều URL trong một thông điệp đều được che', () => {
+  const redacted = redactCredentials(
+    'ffmpeg -i rtsp://a:b1234@1.1.1.1/s1 -i rtsps://c:d5678@2.2.2.2/s2',
+  );
+  assert.doesNotMatch(redacted, /b1234|d5678/);
+  assert.match(redacted, /rtsp:\/\/\*\*\*@1\.1\.1\.1/);
+  assert.match(redacted, /rtsps:\/\/\*\*\*@2\.2\.2\.2/);
+});

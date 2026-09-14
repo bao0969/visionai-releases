@@ -279,9 +279,11 @@ test('redactCredentials che userinfo và tham số mật khẩu trong query', ()
     redactCredentials('rtsps://user@cam.local/stream'),
     'rtsps://***@cam.local/stream',
   );
+  // Tên đăng nhập cũng là thông tin đăng nhập: từ 0d735bf tới nay yêu cầu đã
+  // siết lại, không chỉ che mật khẩu.
   assert.equal(
     redactCredentials('http://cam.local/api?user=admin&password=hunter2&channel=1'),
-    'http://cam.local/api?user=admin&password=***&channel=1',
+    'http://cam.local/api?user=***&password=***&channel=1',
   );
   assert.equal(
     redactCredentials('http://cam.local/api?token=abc123'),

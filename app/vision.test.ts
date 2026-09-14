@@ -14,10 +14,13 @@ import {
   objectEvidenceKey,
   personsHoldingKnife,
   postureOf,
+  probeSessionShape,
+  releaseSessions,
   sameDangerEvidence,
   selectClosePhoneFallback,
   type Detection,
   type ModelKey,
+  type OrtSession,
 } from './vision.ts';
 
 function detection(
@@ -251,4 +254,77 @@ test('hành động và che mặt phải gắn với một người, không nh�
     filterDangerousDetections([punch, faceCover, posterPunch, posterMask], [], [person]),
     [punch, faceCover],
   );
+});
+
+// --- vòng đời session ONNX khi bước chạy thử thất bại ---
+
+const fakeOrt = {
+  Tensor: class {
+    type: string;
+    data: Float32Array;
+    dims: readonly number[];
+    constructor(type: string, data: Float32Array, dims: readonly number[]) {
+      this.type = type;
+      this.data = data;
+      this.dims = dims;
+    }
+  },
+} as unknown as Parameters<typeof probeSessionShape>[0];
+
+function sessionStub(overrides: Record<string, unknown>) {
+  return {
+    inputNames: ['images'],
+    outputNames: ['output0'],
+    run: async () => ({ output0: { dims: [1, 5, 8400] } }),
+    ...overrides,
+  } as unknown as OrtSession;
+}
+
+test('probeSessionShape trả hình dạng thật khi session chạy được', async () => {
+  const probe = await probeSessionShape(fakeOrt, sessionStub({}), 512);
+  assert.deepEqual(probe.inputShape, [1, 3, 512, 512]);
+  assert.deepEqual(probe.outputDims, [1, 5, 8400]);
+});
+
+test('probeSessionShape ném lỗi kèm cause thay vì nuốt lỗi của session.run', async () => {
+  const cause = new Error('ORT run failed: invalid graph');
+  const session = sessionStub({ run: async () => { throw cause; } });
+  await assert.rejects(
+    probeSessionShape(fakeOrt, session, 512),
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.name, 'SessionProbeError');
+      assert.match(error.message, /invalid graph/);
+      assert.equal(error.cause, cause);
+      return true;
+    },
+  );
+});
+
+test('probeSessionShape ném lỗi khi kết quả chạy thử không có tensor output', async () => {
+  const session = sessionStub({ run: async () => ({}) });
+  await assert.rejects(probeSessionShape(fakeOrt, session, 512), /output0/);
+});
+
+test('probeSessionShape ném lỗi khi session không khai báo input hoặc output', async () => {
+  await assert.rejects(probeSessionShape(fakeOrt, sessionStub({ inputNames: [] }), 512), /input/);
+  await assert.rejects(probeSessionShape(fakeOrt, sessionStub({ outputNames: [] }), 512), /output/);
+});
+
+test('session dùng chung cho phone và posture chỉ được giải phóng một lần khi dừng', async () => {
+  let releases = 0;
+  const shared = sessionStub({ release: async () => { releases += 1; } });
+  const knife = sessionStub({ release: async () => { releases += 1; } });
+  // sessionsRef giữ cùng một object dưới hai khoá vì ensureModel tái sử dụng
+  // session khi hai model trỏ về cùng một URL.
+  await releaseSessions([shared, shared, knife, undefined]);
+  assert.equal(releases, 2);
+});
+
+test('một session từ chối giải phóng không chặn việc giải phóng các session còn lại', async () => {
+  let released = 0;
+  const stubborn = sessionStub({ release: async () => { throw new Error('WebGPU device lost'); } });
+  const healthy = sessionStub({ release: async () => { released += 1; } });
+  await releaseSessions([stubborn, healthy]);
+  assert.equal(released, 1);
 });

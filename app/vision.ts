@@ -224,30 +224,58 @@ export async function createModelSession(
   return { session, backend: 'CPU' };
 }
 
+/** Thrown when a freshly created session cannot be shown to run and answer with a
+ * usable output tensor. Always carries `cause`, because the caller has to release
+ * the session and say why — swallowing the reason used to leave the operator with
+ * a model that loaded "fine" and scored every frame through a dead session. */
+export class SessionProbeError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'SessionProbeError';
+  }
+}
+
 /** Run one zero-filled frame to learn the output shape, and prove the session
  * answers at all, before the detection loop depends on it.
  *
  * The decode in this file derives its class count from `spec.classes.length`, so a
  * model whose output has a different number of channels is not rejected — it is
  * reinterpreted, producing boxes in the wrong places at plausible confidences.
- * This is the only point where that can be caught cheaply. */
+ * This is the only point where that can be caught cheaply.
+ *
+ * Failure throws rather than returning null: a null was indistinguishable from
+ * "nothing to check" at the call site, and validateSessionContract() skips every
+ * shape rule when it has no probe, so a session that never answered could pass
+ * validation on its input/output *names* alone. */
 export async function probeSessionShape(
   ort: OrtModule,
   session: OrtSession,
   size: number,
-): Promise<{ inputShape: number[]; outputDims: number[] } | null> {
+): Promise<{ inputShape: number[]; outputDims: number[] }> {
+  const inputName = session.inputNames[0];
+  const outputName = session.outputNames[0];
+  if (!inputName) throw new SessionProbeError('session không khai báo input nào để chạy thử.');
+  if (!outputName) throw new SessionProbeError('session không khai báo output nào để chạy thử.');
+
   const inputShape = [1, 3, size, size];
+  let result: Awaited<ReturnType<OrtSession['run']>>;
   try {
     const feeds = {
-      [session.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * size * size), inputShape),
+      [inputName]: new ort.Tensor('float32', new Float32Array(3 * size * size), inputShape),
     };
-    const result = await session.run(feeds);
-    const tensor = result[session.outputNames[0]];
-    return { inputShape, outputDims: tensor.dims.map(Number) };
+    result = await session.run(feeds);
   } catch (error) {
-    console.warn('Không chạy thử được model để kiểm tra hợp đồng input/output.', error);
-    return null;
+    throw new SessionProbeError(
+      `không chạy thử được model (${error instanceof Error ? error.message : String(error)}).`,
+      { cause: error },
+    );
   }
+
+  const dims = result?.[outputName]?.dims;
+  if (!dims?.length) {
+    throw new SessionProbeError(`model không trả tensor output "${outputName}" khi chạy thử.`);
+  }
+  return { inputShape, outputDims: [...dims].map(Number) };
 }
 
 /** Release a set of sessions, each underlying session only once.

@@ -56,6 +56,7 @@ import {
   validateSessionContract,
   type ModelRegistry,
 } from '../lib/ai/model-registry.ts';
+import { commitProbedSession } from '../lib/ai/model-session.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -818,24 +819,24 @@ export default function Home() {
     const fetched = verifiable ? await fetchModelBytes(spec.url, availability.sha256) : null;
     const loaded = await createModelSession(ort, spec, preferWebGpu, fetched?.bytes ?? spec.url);
 
-    const probe = await probeSessionShape(ort, loaded.session, spec.inputSize);
-    const violations = validateSessionContract(availability, loaded.session, probe ?? undefined);
-    if (violations.length) {
-      await releaseSessions([loaded.session]);
-      throw new Error(
-        `Model ${label} không đúng hợp đồng input/output: `
-        + violations.map((item) => `${item.field} mong đợi ${item.expected}, nhận ${item.actual}`).join('; '),
-      );
-    }
-
-    sessionsRef.current[key] = loaded.session;
-    modelHashRef.current[key] = fetched?.sha256 ?? null;
-    const resolvedBackend = backendRef.current === 'CPU' || loaded.backend === 'CPU'
-      ? 'CPU'
-      : loaded.backend;
-    backendRef.current = resolvedBackend;
-    setBackend(resolvedBackend);
-    setLoadedModels(Object.keys(sessionsRef.current).length);
+    // Probe, validate, then register — or release. A session that cannot prove it
+    // runs must never reach sessionsRef: nothing frees it until the operator stops
+    // the camera, and the detection loop would keep scoring frames through it.
+    await commitProbedSession(label, {
+      probe: () => probeSessionShape(ort, loaded.session, spec.inputSize),
+      validate: (probe) => validateSessionContract(availability, loaded.session, probe),
+      release: () => releaseSessions([loaded.session]),
+      register: () => {
+        sessionsRef.current[key] = loaded.session;
+        modelHashRef.current[key] = fetched?.sha256 ?? null;
+        const resolvedBackend = backendRef.current === 'CPU' || loaded.backend === 'CPU'
+          ? 'CPU'
+          : loaded.backend;
+        backendRef.current = resolvedBackend;
+        setBackend(resolvedBackend);
+        setLoadedModels(Object.keys(sessionsRef.current).length);
+      },
+    });
   }
 
   async function loadOptionalModels(preferWebGpu: boolean) {

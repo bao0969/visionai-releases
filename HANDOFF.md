@@ -11,7 +11,7 @@ The CCTV accuracy pilot handoff that used to be the top of this file starts at
 
 ```
 branch: fix/camera-reliability
-HEAD:   43a564d
+HEAD:   db3e6f0
 main:   24f303c
 ```
 
@@ -28,8 +28,8 @@ Claude does not edit `app/vision.ts` while this stands.
 ## CLAUDE_ACTIVE
 
 ```
-Task:        G - event clip ring buffer (capture + indexing done; UI hand-off open)
-Last commit: 43a564d feat(clips): record the stream into the clip buffer and index what it holds
+Task:        (none - picking next READY)
+Last commit: db3e6f0 feat(clips): let the dashboard record, attach and save event clips
 Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact.ts,
              app/api/**, app/rtsp-stream.ts, electron/stream-sessions.ts, electron/rtsp.ts
 ```
@@ -55,6 +55,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | Throttling - production may not silently downgrade to per-process | Claude | `0e4b6f6` |
 | G - clip buffer core | Claude | `c7bb9fc` |
 | G - stream capture + clip indexing in the alert path | Claude | `43a564d` |
+| G - dashboard records, attaches and saves clips | Claude | `db3e6f0` |
 
 ## REVIEW
 
@@ -63,7 +64,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | `96ee45d` worker session lifecycle | Codex | Claude | PASS - all four exit paths checked |
 | `a011e64` … `044ffdd` (six workstreams) | Claude | Codex | awaiting |
 | `a634d46` … `0e4b6f6` (cross-audit remediation) | Claude | Codex | awaiting |
-| `c7bb9fc`, `43a564d` (clip buffer) | Claude | Codex | awaiting |
+| `c7bb9fc`, `43a564d`, `db3e6f0` (event clip buffer, end to end) | Claude | Codex | awaiting |
 
 ## READY
 
@@ -72,7 +73,6 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 | Task | Priority | Conflict | Note |
 | --- | --- | --- | --- |
 | K - Windows release / signing / updater | P1 | none | `electron/` packaging. Needs a signing certificate nobody here has - expect BLOCKED partway |
-| G - clip UI hand-off | P1 | HIGH | build the buffer, pass the cut clip to deliverAlert, offer the download. All in `app/page.tsx`, so it belongs to whoever owns that file |
 | H - Pose shadow mode -> benchmark | P2 | low | harness exists, candidate model does not. `DATA_GAP` |
 | I - Performance budget + regression gate | P1 | medium | needs `app/page.tsx` inference loop |
 | E - `app/page.tsx` refactor | P1 | HIGH | leave to whoever owns page.tsx |
@@ -85,14 +85,15 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 | Accuracy on real CCTV | No footage in the repo - `DATA_GAP`, see the pilot handoff below |
 | Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner. Login throttling shares that store and falls back to a per-instance limiter until it is set |
 | `.github/workflows/verify.yml` green | Never executed by GitHub from here; the Actions API returns 404 for this repo unauthenticated. Someone with access has to confirm the three jobs |
+| Clip playback verified on a real camera | The clip path is unit-tested end to end but no real RTSP camera has been streamed through it here. Needs one run against a real camera, saving a clip and opening the file |
 | `electron selftest` (retried at `0e4b6f6`) | Still UNVERIFIED. The Electron binary is not installed here and downloading it did not finish inside the timeout |
 
 ## LAST FULL VERIFICATION
 
-Run by Claude at `43a564d`, on this machine:
+Run by Claude at `db3e6f0`, on this machine:
 
 ```
-pnpm test:web                            405 passed, 0 failed
+pnpm test:web                            408 passed, 0 failed
 pnpm exec tsc --noEmit                   clean
 pnpm lint                                0 errors, 3 pre-existing <img> warnings
 pnpm build:vercel                        ok

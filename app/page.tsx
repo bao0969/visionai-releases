@@ -58,6 +58,7 @@ import {
 } from '../lib/ai/model-registry.ts';
 import { commitProbedSession, ModelLoadCancelledError } from '../lib/ai/model-session.ts';
 import { boundClipStore, createClipBuffer, type StoredClip } from '../lib/video-search/clip-buffer.ts';
+import { createPerfWindow, describeBudget } from '../lib/perf/budget.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -324,6 +325,9 @@ export default function Home() {
   const stageTimingRef = useRef({ capture: 0, quality: 0, inference: 0, decode: 0, decide: 0, draw: 0 });
   const frameCountersRef = useRef({ decoded: 0, scored: 0, repeated: 0, stale: 0, unusable: 0 });
   const perfReportedAtRef = useRef(0);
+  /** Recent cycles, so the panel can report percentiles instead of whatever the
+   * last cycle happened to cost. Two minutes at ten cycles a second. */
+  const perfWindowRef = useRef(createPerfWindow(120));
 
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -1120,6 +1124,11 @@ export default function Home() {
     // they are done with it. Clips already cut stay - they belong to alerts the
     // operator has not reviewed yet.
     clipBufferRef.current.clear();
+    // A new run is measured on its own. Carrying the previous run's cycles over
+    // would let a camera that has been fixed keep reading as over budget.
+    perfWindowRef.current.reset();
+    perfReportedAtRef.current = 0;
+    setPerfState('Chưa đo');
     const sessions = Object.values(sessionsRef.current);
     sessionsRef.current = {};
     modelHashRef.current = {};
@@ -1398,23 +1407,36 @@ export default function Home() {
     setLevel(decision.level);
   }
 
-  /** Per-stage timings and frame accounting, refreshed about once a second.
+  /** Per-stage timings and frame accounting.
    *
    * End-to-end FPS alone cannot tell a slow model from a slow canvas read, and it
    * says nothing about how many of those cycles scored a *new* frame. Reporting
    * decoded vs scored vs repeated vs stale separately is what makes "the detector
-   * is keeping up" a checkable claim rather than an impression. */
+   * is keeping up" a checkable claim rather than an impression.
+   *
+   * Every cycle is recorded; only the text is refreshed about once a second.
+   * Sampling the recording as well is what the previous version did, and it left
+   * anything that happened between samples — which is where the stalls are —
+   * unmeasured. */
   function publishPerformance(cycleStartedAt: number) {
     const now = monotonicNow();
+    const stages = stageTimingRef.current;
+    perfWindowRef.current.push({
+      cycle: now - cycleStartedAt,
+      capture: stages.capture,
+      quality: stages.quality,
+      inference: stages.inference,
+      decode: stages.decode,
+      decide: stages.decide,
+      draw: stages.draw,
+    });
     if (now - perfReportedAtRef.current < 1_000) return;
     perfReportedAtRef.current = now;
-    const stages = stageTimingRef.current;
     const counters = frameCountersRef.current;
-    const ms = (value: number) => `${value.toFixed(0)}ms`;
-    const frameAge = now - cycleStartedAt;
+    // The verdict leads, because it is the part that needs acting on; the frame
+    // accounting follows, because it is the part that explains it.
     setPerfState(
-      `chu kỳ ${ms(frameAge)} · suy luận ${ms(stages.inference)} · decode ${ms(stages.decode)}`
-      + ` · quyết định ${ms(stages.decide)} · vẽ ${ms(stages.draw)}`
+      `${describeBudget(perfWindowRef.current.evaluate())}`
       + ` · khung mới ${counters.decoded}/chấm ${counters.scored}`
       + ` · lặp ${counters.repeated} · đứng hình ${counters.stale} · không dùng được ${counters.unusable}`,
     );

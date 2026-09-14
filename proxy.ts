@@ -32,5 +32,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.svg|og.png|login|api/auth/login|api/auth/session).*)'],
+  // Health must stay public so an external uptime monitor can detect a broken
+  // app/database even when no browser session exists. The route itself exposes
+  // only coarse readiness state and a short commit SHA.
+  matcher: ['/((?!_next/static|_next/image|favicon.svg|og.png|login|api/auth/login|api/auth/session|api/health).*)'],
 };

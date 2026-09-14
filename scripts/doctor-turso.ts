@@ -48,11 +48,17 @@ const MIGRATIONS: readonly Migration[] = [
  * paste into issues.
  */
 function explain(error: unknown, token: string | undefined): string {
-  if (!(error instanceof Error)) return String(error);
-  const cause = error.cause;
-  const detail = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
-  const full = detail ? `${error.message} (${detail})` : error.message;
-  return redactSecrets(full, [token]);
+  let full: string;
+  if (error instanceof Error) {
+    const cause = error.cause;
+    const detail = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
+    full = detail ? `${error.message} (${detail})` : error.message;
+  } else if (typeof error === 'string') {
+    full = error;
+  } else {
+    full = 'Lỗi Turso không xác định.';
+  }
+  return redactSecrets(full, [token, process.env.TURSO_DATABASE_URL]);
 }
 
 function fail(message: string): never {
@@ -133,5 +139,5 @@ async function main() {
 }
 
 void main().catch((error: unknown) => {
-  fail(error instanceof Error ? error.message : String(error));
+  fail(explain(error, process.env.TURSO_AUTH_TOKEN?.trim()));
 });

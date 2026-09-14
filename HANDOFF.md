@@ -11,16 +11,16 @@ The CCTV accuracy pilot handoff that used to be the top of this file starts at
 
 ```
 branch: fix/camera-reliability
-HEAD:   0e4b6f6
-main:   96ee45d
+HEAD:   43a564d
+main:   24f303c
 ```
 
 ## CODEX_ACTIVE
 
 ```
 Task:        (Codex to fill in)
-Last commit: 96ee45d fix(models): release failed worker session before fallback
-Files:       app/vision.ts  (createModelSession, sessionAnswers)
+Last commit: 24f303c feat(ai): offline teacher pipeline + GTX 1650 adaptive inference (on main)
+Files:       app/vision.ts, Offline Electron, app/page.tsx refactor, model-session follow-up
 ```
 
 Claude does not edit `app/vision.ts` while this stands.
@@ -28,8 +28,8 @@ Claude does not edit `app/vision.ts` while this stands.
 ## CLAUDE_ACTIVE
 
 ```
-Task:        Cross-audit remediation - DONE, moving to next READY
-Last commit: 0e4b6f6 fix(auth): production may not quietly fall back to per-process throttling
+Task:        G - event clip ring buffer (capture + indexing done; UI hand-off open)
+Last commit: 43a564d feat(clips): record the stream into the clip buffer and index what it holds
 Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact.ts,
              app/api/**, app/rtsp-stream.ts, electron/stream-sessions.ts, electron/rtsp.ts
 ```
@@ -53,6 +53,8 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | Cross-audit T3 - one race-safe migration helper; voice-store stopped swallowing | Claude | `9fe6655` |
 | Cross-audit T4 - lifecycle invariants asserted directly | Claude | `e5c3b48` |
 | Throttling - production may not silently downgrade to per-process | Claude | `0e4b6f6` |
+| G - clip buffer core | Claude | `c7bb9fc` |
+| G - stream capture + clip indexing in the alert path | Claude | `43a564d` |
 
 ## REVIEW
 
@@ -61,6 +63,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | `96ee45d` worker session lifecycle | Codex | Claude | PASS - all four exit paths checked |
 | `a011e64` … `044ffdd` (six workstreams) | Claude | Codex | awaiting |
 | `a634d46` … `0e4b6f6` (cross-audit remediation) | Claude | Codex | awaiting |
+| `c7bb9fc`, `43a564d` (clip buffer) | Claude | Codex | awaiting |
 
 ## READY
 
@@ -69,7 +72,7 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 | Task | Priority | Conflict | Note |
 | --- | --- | --- | --- |
 | K - Windows release / signing / updater | P1 | none | `electron/` packaging. Needs a signing certificate nobody here has - expect BLOCKED partway |
-| G - Event clip ring buffer | P1 | low | no recording pipeline exists yet; snapshots only |
+| G - clip UI hand-off | P1 | HIGH | build the buffer, pass the cut clip to deliverAlert, offer the download. All in `app/page.tsx`, so it belongs to whoever owns that file |
 | H - Pose shadow mode -> benchmark | P2 | low | harness exists, candidate model does not. `DATA_GAP` |
 | I - Performance budget + regression gate | P1 | medium | needs `app/page.tsx` inference loop |
 | E - `app/page.tsx` refactor | P1 | HIGH | leave to whoever owns page.tsx |
@@ -86,10 +89,10 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 
 ## LAST FULL VERIFICATION
 
-Run by Claude at `0e4b6f6`, on this machine:
+Run by Claude at `43a564d`, on this machine:
 
 ```
-pnpm test:web                            382 passed, 0 failed
+pnpm test:web                            405 passed, 0 failed
 pnpm exec tsc --noEmit                   clean
 pnpm lint                                0 errors, 3 pre-existing <img> warnings
 pnpm build:vercel                        ok

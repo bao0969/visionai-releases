@@ -32,24 +32,26 @@ const securityHeaders = [
   { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet, noimageindex' },
 ];
 
+const privateNoStoreHeaders = [
+  { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+  { key: 'CDN-Cache-Control', value: 'no-store' },
+  { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
+  { key: 'Pragma', value: 'no-cache' },
+  { key: 'Vary', value: 'Cookie' },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Client JavaScript can never be truly hidden because a browser must execute
+  // it, but production source maps unnecessarily expose original source layout,
+  // comments and names. Keep them disabled explicitly.
+  productionBrowserSourceMaps: false,
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
       {
         source: '/',
-        headers: [
-          // Vinext currently does not reliably merge the catch-all header rule
-          // into the root page response. Repeat the security policy here so the
-          // protected dashboard gets the same defenses on both build targets.
-          ...securityHeaders,
-          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
-          { key: 'CDN-Cache-Control', value: 'no-store' },
-          { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
-          { key: 'Pragma', value: 'no-cache' },
-          { key: 'Vary', value: 'Cookie' },
-        ],
+        headers: privateNoStoreHeaders,
       },
       {
         source: '/login',
@@ -61,19 +63,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/api/auth/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, max-age=0' },
-          { key: 'CDN-Cache-Control', value: 'no-store' },
-          { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
-          { key: 'Pragma', value: 'no-cache' },
-        ],
+        // Defense in depth for every API route, including future routes whose
+        // implementation forgets to set its own cache headers.
+        source: '/api/:path*',
+        headers: privateNoStoreHeaders,
       },
       {
         source: '/models/:path*',
         // Authentication runs before static delivery. Force private revalidation so
         // an unauthenticated 307 can never be cached as a model response or shared
-        // by a proxy. ETag still avoids downloading unchanged ~93 MB bodies again.
+        // by a proxy. ETag still avoids downloading unchanged large bodies again.
         headers: [
           { key: 'Cache-Control', value: 'private, max-age=0, must-revalidate' },
           { key: 'CDN-Cache-Control', value: 'no-store' },
@@ -81,16 +80,9 @@ const nextConfig: NextConfig = {
           { key: 'Vary', value: 'Cookie' },
         ],
       },
-      // This more-specific rule must come after /models/:path* so it wins.
       {
         source: '/models/manifest.json',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, max-age=0' },
-          { key: 'CDN-Cache-Control', value: 'no-store' },
-          { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
-          { key: 'Pragma', value: 'no-cache' },
-          { key: 'Vary', value: 'Cookie' },
-        ],
+        headers: privateNoStoreHeaders,
       },
     ];
   },

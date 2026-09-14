@@ -3,6 +3,8 @@ node_modules/
 dist/
 .wrangler/
 .vinext/
+.vercel/
+.turbo/
 .env
 .env.*
 !.env.example
@@ -15,9 +17,29 @@ __pycache__/
 .pnpm-store/
 electron/dist/
 electron/release/
+
+# Never commit private credentials, certificates containing private keys, or
+# local secret stores. Public certificates can be explicitly force-added if a
+# future feature genuinely needs one in source control.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+secrets/
+credentials/
+credentials.json
+service-account*.json
+
+# Local databases/runtime state may contain alert metadata, camera identifiers,
+# user content or tokens and must never become repository artifacts.
 data/*.db
 data/*.db-shm
 data/*.db-wal
+*.sqlite
+*.sqlite3
 
 # Dataset binaries: never commit real media/checkpoints. Only downloader
 # code, metadata JSON/JSONL, manifests, reports, and checksums are tracked.

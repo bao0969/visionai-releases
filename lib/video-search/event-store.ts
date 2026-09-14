@@ -53,6 +53,60 @@ export function getVideoEventDedupSeconds() {
 
 export const VIDEO_EVENT_DEDUP_SECONDS = DEFAULT_VIDEO_EVENT_DEDUP_SECONDS;
 
+/**
+ * What the store is allowed to keep.
+ *
+ * Nothing bounded this table. Every event and every base64 snapshot stayed for
+ * good, and a snapshot is an inline JPEG measured in hundreds of kilobytes — one
+ * camera producing an event every dedup window writes thousands of rows a day.
+ * The alert history has had these ceilings since it was written; the event store
+ * never got them, which on a hosted database is a bill and then an outage.
+ *
+ * Newest wins. Snapshots are dropped from older rows before the rows themselves
+ * go, because the evidence is what costs and the record of what happened is what
+ * matters.
+ */
+const DEFAULT_VIDEO_EVENT_LIMIT = 5_000;
+const DEFAULT_VIDEO_EVENT_SNAPSHOT_LIMIT = 200;
+const DEFAULT_SEARCH_HISTORY_LIMIT = 200;
+/** Base64 of a 720p JPEG runs 100-150 KB, so this is generous. Past it, the row
+ * itself becomes the risk: hosted databases cap row size, and one oversized
+ * snapshot can fail an insert that should have recorded an event. */
+const DEFAULT_SNAPSHOT_MAX_BYTES = 512 * 1024;
+
+function positiveEnvironmentNumber(name: string, fallback: number) {
+  const configured = process.env[name];
+  if (!configured || !/^\d+$/.test(configured)) return fallback;
+  const value = Number(configured);
+  return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+}
+
+export function getVideoEventLimit() {
+  return positiveEnvironmentNumber('VIDEO_EVENT_LIMIT', DEFAULT_VIDEO_EVENT_LIMIT);
+}
+
+export function getVideoEventSnapshotLimit() {
+  return Math.min(
+    positiveEnvironmentNumber('VIDEO_EVENT_SNAPSHOT_LIMIT', DEFAULT_VIDEO_EVENT_SNAPSHOT_LIMIT),
+    getVideoEventLimit(),
+  );
+}
+
+export function getSearchHistoryLimit() {
+  return positiveEnvironmentNumber('SEARCH_HISTORY_LIMIT', DEFAULT_SEARCH_HISTORY_LIMIT);
+}
+
+export function getSnapshotMaxBytes() {
+  return positiveEnvironmentNumber('VIDEO_EVENT_SNAPSHOT_MAX_BYTES', DEFAULT_SNAPSHOT_MAX_BYTES);
+}
+
+/** An oversized snapshot is dropped, not the event: the time, camera, label and
+ * confidence are the record; the image is evidence the store cannot afford. */
+export function snapshotWithinLimit(snapshot: string | null, maxBytes = getSnapshotMaxBytes()) {
+  if (!snapshot) return null;
+  return Buffer.byteLength(snapshot, 'utf8') <= maxBytes ? snapshot : null;
+}
+
 function warnUnavailable(error: unknown) {
   if (warned) return;
   warned = true;
@@ -235,12 +289,33 @@ async function serializeUnsourcedInsert<T>(cameraId: string, insert: () => Promi
   }
 }
 
+/** Trim the table back to its ceilings. Runs only after a row is actually added,
+ * which is the only time the table grows; a merge rewrites a row in place. */
+async function pruneVideoEvents(db: DatabaseAdapter) {
+  await db.batch([
+    {
+      sql: `UPDATE video_events SET snapshot = NULL WHERE id IN (
+        SELECT id FROM video_events WHERE snapshot IS NOT NULL
+        ORDER BY occurred_at DESC, rowid DESC LIMIT -1 OFFSET ?
+      )`,
+      args: [getVideoEventSnapshotLimit()],
+    },
+    {
+      sql: `DELETE FROM video_events WHERE id IN (
+        SELECT id FROM video_events ORDER BY occurred_at DESC, rowid DESC LIMIT -1 OFFSET ?
+      )`,
+      args: [getVideoEventLimit()],
+    },
+  ]);
+}
+
 export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEvent | null> {
   const db = await getDatabase();
   if (!db) return null;
   const event: VideoEvent = {
     ...input, id: input.id || crypto.randomUUID(), createdAt: input.createdAt || new Date().toISOString(),
     source: input.source || null, sourceEventId: input.sourceEventId || null,
+    snapshot: snapshotWithinLimit(input.snapshot),
   };
   try {
     if (event.source && event.sourceEventId) {
@@ -257,6 +332,7 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
         const occurredAtMs = Date.parse(event.occurredAt);
         if (!Number.isFinite(occurredAtMs)) {
           await insertEvent(db, event);
+          await pruneVideoEvents(db);
           return event;
         }
         const keys = dedupKeysFor(event, occurredAtMs);
@@ -301,7 +377,10 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
         // now. DO NOTHING makes the loser of that race a no-op instead of a
         // second row, and it then merges into whatever the winner wrote.
         const inserted = await insertEvent(db, event, keys.current);
-        if (inserted) return event;
+        if (inserted) {
+          await pruneVideoEvents(db);
+          return event;
+        }
         const winner = (await db.execute({
           sql: 'SELECT * FROM video_events WHERE dedup_key = ?',
           args: [keys.current],
@@ -310,6 +389,7 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
       });
     }
     await insertEvent(db, event);
+    await pruneVideoEvents(db);
     return event;
   } catch (error) {
     if (event.source && event.sourceEventId) {
@@ -405,10 +485,19 @@ export async function insertSearchHistory(query: string, parsedQuery: unknown, r
   if (!db) return null;
   const record = { id: crypto.randomUUID(), query, parsedQuery, resultCount, createdAt: new Date().toISOString() };
   try {
-    await db.execute({
-      sql: 'INSERT INTO search_history (id, query, parsed_query, result_count, created_at) VALUES (?, ?, ?, ?, ?)',
-      args: [record.id, record.query, JSON.stringify(record.parsedQuery), record.resultCount, record.createdAt],
-    });
+    await db.batch([
+      {
+        sql: 'INSERT INTO search_history (id, query, parsed_query, result_count, created_at) VALUES (?, ?, ?, ?, ?)',
+        args: [record.id, record.query, JSON.stringify(record.parsedQuery), record.resultCount, record.createdAt],
+      },
+      {
+        // Unbounded too: every query anyone ever typed was kept.
+        sql: `DELETE FROM search_history WHERE id IN (
+          SELECT id FROM search_history ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?
+        )`,
+        args: [getSearchHistoryLimit()],
+      },
+    ]);
     return record;
   } catch (error) {
     if (db.kind === 'turso') throw error;
@@ -422,7 +511,10 @@ export async function listSearchHistory(limit = 20): Promise<SearchHistoryRecord
   if (!db) return [];
   try {
     const rows = (await db.execute({
-      sql: 'SELECT * FROM search_history ORDER BY created_at DESC LIMIT ?',
+      // Same tiebreaker as the statement that prunes this table: without it the
+      // rows kept and the rows shown can disagree when timestamps collide, which
+      // they do whenever two searches land in the same millisecond.
+      sql: 'SELECT * FROM search_history ORDER BY created_at DESC, rowid DESC LIMIT ?',
       args: [Math.min(Math.max(limit, 1), 100)],
     })).rows as SearchHistoryRow[];
     return rows.map((row) => ({ id: row.id, query: row.query, parsedQuery: JSON.parse(row.parsed_query), resultCount: row.result_count, createdAt: row.created_at }));

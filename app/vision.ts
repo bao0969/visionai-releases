@@ -204,10 +204,13 @@ export async function createModelSession(
 
   const wasmOptions = { ...baseOptions, executionProviders: ['wasm' as const] };
   const proxied = ort.env.wasm.proxy;
+  let provisionalSession: OrtSession | null = null;
   try {
     wasmSessionCreated = true;
-    const session = await ort.InferenceSession.create(source as string, wasmOptions);
-    if (!proxied || await sessionAnswers(ort, session, spec.inputSize)) {
+    provisionalSession = await ort.InferenceSession.create(source as string, wasmOptions);
+    if (!proxied || await sessionAnswers(ort, provisionalSession, spec.inputSize)) {
+      const session = provisionalSession;
+      provisionalSession = null;
       return { session, backend: 'CPU' };
     }
   } catch (error) {
@@ -217,6 +220,11 @@ export async function createModelSession(
     // the model at all costs the whole feature, so keep going without it.
     if (!proxied) throw error;
     console.warn('Không khởi tạo được worker inference.', error);
+  } finally {
+    // A proxied session whose first run failed is no longer usable. Release it
+    // before creating the main-thread fallback; otherwise every failed warm-up
+    // leaves one WASM heap and its model weights alive for the rest of the page.
+    if (provisionalSession) await releaseSessions([provisionalSession]);
   }
 
   ort.env.wasm.proxy = false;
@@ -311,12 +319,15 @@ async function sessionAnswers(ort: OrtModule, session: OrtSession, size: number)
   const feeds = {
     [session.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * size * size), [1, 3, size, size]),
   };
-  let timer = 0;
+  let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
   try {
     await Promise.race([
       session.run(feeds),
       new Promise<never>((_resolve, reject) => {
-        timer = window.setTimeout(() => reject(new Error('Worker inference không phản hồi.')), WARMUP_TIMEOUT_MS);
+        timer = globalThis.setTimeout(
+          () => reject(new Error('Worker inference không phản hồi.')),
+          WARMUP_TIMEOUT_MS,
+        );
       }),
     ]);
     return true;
@@ -324,7 +335,7 @@ async function sessionAnswers(ort: OrtModule, session: OrtSession, size: number)
     console.warn('Worker inference không vượt qua bước chạy thử, chuyển về luồng chính.', error);
     return false;
   } finally {
-    window.clearTimeout(timer);
+    if (timer !== undefined) globalThis.clearTimeout(timer);
   }
 }
 

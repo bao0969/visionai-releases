@@ -5,6 +5,7 @@ import {
   associatePhonesToPeople,
   classifyPhoneUse,
   confirmSpatialDetections,
+  createModelSession,
   dangerEvidenceKey,
   decodeDetections,
   deduplicatePeople,
@@ -327,4 +328,39 @@ test('một session từ chối giải phóng không chặn việc giải phóng
   const healthy = sessionStub({ release: async () => { released += 1; } });
   await releaseSessions([stubborn, healthy]);
   assert.equal(released, 1);
+});
+
+test('worker session chạy thử thất bại được giải phóng trước khi tạo fallback CPU', async () => {
+  let createCalls = 0;
+  let failedSessionReleases = 0;
+  let fallbackSessionReleases = 0;
+  const failedSession = sessionStub({
+    run: async () => { throw new Error('worker crashed'); },
+    release: async () => { failedSessionReleases += 1; },
+  });
+  const fallbackSession = sessionStub({
+    release: async () => { fallbackSessionReleases += 1; },
+  });
+  const runtime = {
+    env: { wasm: { proxy: true } },
+    Tensor: fakeOrt.Tensor,
+    InferenceSession: {
+      create: async () => (++createCalls === 1 ? failedSession : fallbackSession),
+    },
+  } as unknown as Parameters<typeof createModelSession>[0];
+  const spec = {
+    url: '/models/test/model.onnx',
+    externalData: [],
+    classes: ['test'],
+    threshold: 0.5,
+    inputSize: 32,
+  };
+
+  const loaded = await createModelSession(runtime, spec, false);
+
+  assert.equal(loaded.session, fallbackSession);
+  assert.equal(loaded.backend, 'CPU');
+  assert.equal(createCalls, 2);
+  assert.equal(failedSessionReleases, 1);
+  assert.equal(fallbackSessionReleases, 0);
 });

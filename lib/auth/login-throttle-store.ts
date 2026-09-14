@@ -1,10 +1,17 @@
 /**
- * Picks which failed-login ledger answers a request: the shared table when the
- * database is reachable, the per-process map when it is not.
+ * Picks which failed-login ledger answers a request, and refuses to downgrade
+ * quietly.
  *
- * The distinction is reported, not hidden. A degraded limiter that looks
- * identical to a working one is how a deployment ends up believing it enforces
- * five attempts while actually enforcing five per instance.
+ * The shared table is the only ledger that enforces the attempt budget when more
+ * than one server is running. The per-process map does not: it enforces the
+ * budget per instance, which against a warm pool is no budget at all.
+ *
+ * So the fallback is a development convenience, not a production degradation
+ * path. In production an unreachable ledger is a failure the login route reports
+ * as such — the same call the database adapter already makes, for the same
+ * reason: a control that silently stops controlling is worse than one that
+ * visibly stops working, and this deployment cannot serve anything useful
+ * without its database anyway.
  */
 
 import path from 'node:path';
@@ -21,6 +28,34 @@ import {
 export type ThrottleScope = 'shared' | 'in-process';
 export type ThrottleAnswer = FailureOutcome & { scope: ThrottleScope };
 
+export type ThrottleEnvironment = Readonly<{
+  NODE_ENV?: string;
+  VERCEL?: string;
+}>;
+
+/** Thrown when the shared ledger cannot be reached and this deployment is not
+ * allowed to count attempts per process. The login route answers 503: refusing
+ * every attempt is the safe direction when the thing that limits attempts is
+ * the thing that is broken. */
+export class LoginThrottleUnavailableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'LoginThrottleUnavailableError';
+  }
+}
+
+/**
+ * Per-process counting is allowed only away from production.
+ *
+ * A developer running one server gets exactly the protection the shared table
+ * would have given, and gets it without standing up a database. A deployment
+ * gets no such assumption: VERCEL is set, or NODE_ENV says production, and the
+ * answer is no.
+ */
+export function inProcessThrottleAllowed(environment: ThrottleEnvironment = process.env): boolean {
+  return environment.VERCEL !== '1' && environment.NODE_ENV !== 'production';
+}
+
 const fallback = createInProcessThrottle();
 let databasePromise: Promise<DatabaseAdapter> | undefined;
 let warned = false;
@@ -30,10 +65,27 @@ function warnDegraded(error: unknown) {
   warned = true;
   // Once per process: a login route that logs on every attempt hands an attacker
   // a way to fill the platform log.
-  console.error(
-    '[auth] Không dùng được kho chặn đăng nhập dùng chung; tạm chuyển sang bộ đếm trong tiến trình. '
-    + 'Trên nhiều instance, ngân sách thử sai sẽ tính riêng cho từng instance.',
+  console.warn(
+    '[auth] Không dùng được kho chặn đăng nhập dùng chung; đang đếm trong tiến trình. '
+    + 'Chỉ chấp nhận được khi chạy một tiến trình duy nhất lúc phát triển.',
     { error: error instanceof Error ? error.message : String(error) },
+  );
+}
+
+/** One place decides what an unreachable ledger means, so the three entry points
+ * cannot drift apart on the question that matters. */
+function refuseOrDegrade(error: unknown, environment: ThrottleEnvironment = process.env) {
+  if (inProcessThrottleAllowed(environment)) {
+    warnDegraded(error);
+    return;
+  }
+  console.error('[auth] Kho chặn đăng nhập dùng chung không sẵn sàng; từ chối đăng nhập.', {
+    error: error instanceof Error ? error.message : String(error),
+  });
+  throw new LoginThrottleUnavailableError(
+    'Không kiểm tra được số lần đăng nhập sai vì kho dữ liệu dùng chung chưa sẵn sàng. '
+    + 'Kiểm tra cấu hình TURSO_DATABASE_URL và TURSO_AUTH_TOKEN của bản triển khai.',
+    { cause: error },
   );
 }
 
@@ -60,7 +112,7 @@ export async function loginLockoutSeconds(address: string, now = Date.now()) {
   try {
     return await lockedForSeconds(await sharedDatabase(), address, now);
   } catch (error) {
-    warnDegraded(error);
+    refuseOrDegrade(error);
     return fallback.lockedForSeconds(address, now);
   }
 }
@@ -70,7 +122,10 @@ export async function recordLoginFailure(address: string, now = Date.now()): Pro
     const outcome = await recordFailure(await sharedDatabase(), address, now);
     return { ...outcome, scope: 'shared' };
   } catch (error) {
-    warnDegraded(error);
+    // A failure that cannot be counted must not be answered with "wrong
+    // password, four tries left": that sentence is a promise the server can no
+    // longer keep, and repeating it is unlimited guessing.
+    refuseOrDegrade(error);
     // Counted in both ledgers is not a risk: the fallback only ever answers while
     // the shared one is unreachable, and over-counting locks an attacker sooner,
     // never a legitimate user later.
@@ -83,7 +138,10 @@ export async function clearLoginFailures(address: string, now = Date.now()) {
   try {
     await clearFailures(await sharedDatabase(), address, now);
   } catch (error) {
-    // A successful login must not fail because the ledger could not be tidied.
+    // Best-effort on purpose, and not a downgrade: clearing is not a control.
+    // The password was correct, so refusing the session here would lock out the
+    // one person who proved they should be let in, and the only cost of leaving
+    // the rows behind is that they expire on their own.
     warnDegraded(error);
   }
 }

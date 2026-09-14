@@ -7,6 +7,7 @@ import { trustedClientAddress } from '@/app/trusted-client-address';
 // budget was really five per instance and a cold start forgot an active lockout.
 import {
   clearLoginFailures,
+  LoginThrottleUnavailableError,
   loginLockoutSeconds,
   recordLoginFailure,
 } from '@/lib/auth/login-throttle-store';
@@ -27,6 +28,20 @@ function requestComesFromThisSite(request: NextRequest): boolean {
   } catch {
     return false;
   }
+}
+
+/** The attempt ledger is unreachable and this deployment may not count per
+ * process. Refusing every attempt is the safe direction when the thing that
+ * limits attempts is the thing that is broken. */
+function throttleUnavailable(error: unknown) {
+  return NextResponse.json(
+    {
+      error: error instanceof LoginThrottleUnavailableError
+        ? error.message
+        : 'Không kiểm tra được số lần đăng nhập sai. Thử lại sau.',
+    },
+    { status: 503, headers: { ...noStoreHeaders, 'Retry-After': '30' } },
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -51,7 +66,12 @@ export async function POST(request: NextRequest) {
     );
   }
   const address = client.address;
-  const lockedFor = await loginLockoutSeconds(address);
+  let lockedFor: number;
+  try {
+    lockedFor = await loginLockoutSeconds(address);
+  } catch (error) {
+    return throttleUnavailable(error);
+  }
   if (lockedFor) {
     return NextResponse.json(
       { error: `Đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(lockedFor / 60)} phút.` },
@@ -72,7 +92,15 @@ export async function POST(request: NextRequest) {
   }
 
   if (!(await verifyPassword(password))) {
-    const { attemptsLeft, lockedForSeconds } = await recordLoginFailure(address);
+    let attemptsLeft: number;
+    let lockedForSeconds: number;
+    try {
+      ({ attemptsLeft, lockedForSeconds } = await recordLoginFailure(address));
+    } catch (error) {
+      // Deliberately indistinguishable from the check above: this answer must
+      // not become an oracle for whether the password was right.
+      return throttleUnavailable(error);
+    }
     await new Promise((resolve) => setTimeout(resolve, 700));
     const error = attemptsLeft
       ? `Mật khẩu không đúng. Còn ${attemptsLeft} lần thử.`

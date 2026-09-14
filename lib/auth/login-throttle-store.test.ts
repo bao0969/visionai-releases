@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   clearLoginFailures,
   closeLoginThrottleStoreForTests,
+  inProcessThrottleAllowed,
+  LoginThrottleUnavailableError,
   loginLockoutSeconds,
   recordLoginFailure,
 } from './login-throttle-store.ts';
@@ -47,22 +49,52 @@ test('kho dùng chung sẵn sàng thì đếm ở đó và nói rõ là dùng ch
   );
 });
 
-test('kho dùng chung hỏng thì vẫn chặn, nhưng khai báo là bộ đếm trong tiến trình', async () => {
+test('production KHÔNG được âm thầm hạ cấp xuống bộ đếm trong tiến trình', async () => {
   await withEnvironment(
-    // Đúng cấu hình đang lỗi trên Vercel: là bản deploy serverless nhưng không có
-    // thông tin Turso, nên createDatabaseAdapter() ném lỗi.
+    // Đúng cấu hình đang chạy: bản deploy Vercel nhưng chưa có thông tin Turso.
     { VERCEL: '1', TURSO_DATABASE_URL: undefined, TURSO_AUTH_TOKEN: undefined, VISIONAI_AUTH_DB: ':memory:' },
     async () => {
       const address = '203.0.113.22';
-      let last = await recordLoginFailure(address);
-      assert.equal(last.scope, 'in-process', 'phải nói thật là đang chạy ở chế độ suy giảm');
-      assert.equal(last.attemptsLeft, MAX_FAILED_ATTEMPTS - 1);
+      // Bộ đếm theo từng instance không ép được ngân sách khi có nhiều instance,
+      // nên im lặng dùng nó là bỏ hẳn giới hạn mà vẫn trông như còn giới hạn.
+      await assert.rejects(loginLockoutSeconds(address), (error: unknown) => {
+        assert.ok(error instanceof LoginThrottleUnavailableError);
+        assert.match(error.message, /TURSO_DATABASE_URL/);
+        return true;
+      });
+      await assert.rejects(recordLoginFailure(address), LoginThrottleUnavailableError);
+    },
+  );
+});
 
+test('production đặt bằng NODE_ENV cũng không được hạ cấp', async () => {
+  await withEnvironment(
+    { NODE_ENV: 'production', VERCEL: undefined, TURSO_DATABASE_URL: 'https://x.invalid', TURSO_AUTH_TOKEN: undefined },
+    async () => {
+      await assert.rejects(recordLoginFailure('203.0.113.44'), LoginThrottleUnavailableError);
+    },
+  );
+});
+
+test('chỉ môi trường phát triển mới được phép đếm trong tiến trình', () => {
+  assert.equal(inProcessThrottleAllowed({}), true);
+  assert.equal(inProcessThrottleAllowed({ NODE_ENV: 'development' }), true);
+  assert.equal(inProcessThrottleAllowed({ NODE_ENV: 'test' }), true);
+  assert.equal(inProcessThrottleAllowed({ NODE_ENV: 'production' }), false);
+  assert.equal(inProcessThrottleAllowed({ VERCEL: '1' }), false);
+});
+
+test('máy phát triển vẫn chặn được bằng bộ đếm trong tiến trình, và nói rõ', async () => {
+  await withEnvironment(
+    // Không phải production: kho dùng chung hỏng vì nửa cấu hình Turso.
+    { NODE_ENV: undefined, VERCEL: undefined, TURSO_DATABASE_URL: 'https://x.invalid', TURSO_AUTH_TOKEN: undefined },
+    async () => {
+      const address = '203.0.113.55';
+      let last = await recordLoginFailure(address);
+      assert.equal(last.scope, 'in-process', 'phải khai báo rõ là phạm vi tiến trình');
       for (let attempt = 1; attempt < MAX_FAILED_ATTEMPTS; attempt += 1) {
         last = await recordLoginFailure(address);
       }
-      // Suy giảm phạm vi, không phải tắt bảo vệ: mất kho dùng chung mà bỏ luôn
-      // giới hạn thì còn tệ hơn giới hạn tính theo từng instance.
       assert.equal(last.attemptsLeft, 0);
       assert.ok(last.lockedForSeconds > 0);
       assert.ok(await loginLockoutSeconds(address) > 0);
@@ -70,14 +102,14 @@ test('kho dùng chung hỏng thì vẫn chặn, nhưng khai báo là bộ đếm
   );
 });
 
-test('đăng nhập thành công lúc kho hỏng vẫn không ném lỗi ra ngoài', async () => {
+test('đăng nhập đúng vẫn được vào kể cả khi kho dùng chung hỏng', async () => {
   await withEnvironment(
     { VERCEL: '1', TURSO_DATABASE_URL: undefined, TURSO_AUTH_TOKEN: undefined, VISIONAI_AUTH_DB: ':memory:' },
     async () => {
-      const address = '203.0.113.33';
-      await recordLoginFailure(address);
-      await clearLoginFailures(address);
-      assert.equal(await loginLockoutSeconds(address), 0);
+      // Xoá lịch sử sai không phải là một biện pháp kiểm soát. Người dùng đã
+      // chứng minh được mật khẩu đúng, nên chặn họ lại ở bước dọn dẹp là khoá
+      // nhầm đúng người đáng được vào; bản ghi còn lại tự hết hạn.
+      await assert.doesNotReject(clearLoginFailures('203.0.113.33'));
     },
   );
 });

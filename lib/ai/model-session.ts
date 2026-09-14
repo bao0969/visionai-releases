@@ -47,6 +47,19 @@ export class ModelSessionError extends Error {
   }
 }
 
+/** Raised by a `register` callback that finds the load is no longer wanted —
+ * the operator stopped the camera while an optional model was still downloading.
+ *
+ * It travels out of commitProbedSession() unchanged, and because registration did
+ * not happen the session is released on the way. The caller tells it apart from a
+ * real failure so a deliberate stop is not reported as "chưa tải được". */
+export class ModelLoadCancelledError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ModelLoadCancelledError';
+  }
+}
+
 export function describeViolations(violations: readonly ContractViolation[]): string {
   return violations
     .map((item) => `${item.field} mong đợi ${item.expected}, nhận ${item.actual}`)

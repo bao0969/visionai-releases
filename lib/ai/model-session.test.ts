@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { commitProbedSession, ModelSessionError } from './model-session.ts';
+import { commitProbedSession, ModelLoadCancelledError, ModelSessionError } from './model-session.ts';
 import { resolveModelRegistry, validateSessionContract } from './model-registry.ts';
 import { probeSessionShape, releaseSessions } from '../../app/vision.ts';
 import type { ModelAvailability } from './model-registry.ts';
@@ -182,4 +182,33 @@ test('release thất bại không che mất nguyên nhân thật của lỗi t�
   });
 
   await assert.rejects(promise, /ORT run failed/);
+});
+
+test('model tải xong sau khi đã dừng camera thì được trả lại, không đăng ký', async () => {
+  const session = fakeSession(goodOutput);
+  const registered: FakeSession[] = [];
+  // Đúng cảnh loadOptionalModels gặp phải: người dùng bấm Dừng trong lúc model
+  // dao còn đang tải. stopCamera() đã dọn sessionsRef rồi, nên nếu session này
+  // vẫn được ghi vào đó thì không còn ai giải phóng nó nữa.
+  let stopped = false;
+  const promise = commitProbedSession('model dao', {
+    probe: () => probeSessionShape(ort, session, 512),
+    validate: () => [],
+    release: () => releaseSessions([session]),
+    register: () => {
+      if (stopped) throw new ModelLoadCancelledError('Đã dừng camera trước khi model dao tải xong.');
+      registered.push(session);
+    },
+  });
+  stopped = true;
+
+  await assert.rejects(promise, (error: unknown) => {
+    // Phân biệt được với lỗi tải thật, để không báo nhầm "chưa tải được".
+    assert.ok(error instanceof ModelLoadCancelledError);
+    assert.ok(!(error instanceof ModelSessionError));
+    assert.match(error.message, /model dao/);
+    return true;
+  });
+  assert.equal(session.releaseCalls, 1);
+  assert.deepEqual(registered, []);
 });

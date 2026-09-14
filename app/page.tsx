@@ -56,7 +56,7 @@ import {
   validateSessionContract,
   type ModelRegistry,
 } from '../lib/ai/model-registry.ts';
-import { commitProbedSession } from '../lib/ai/model-session.ts';
+import { commitProbedSession, ModelLoadCancelledError } from '../lib/ai/model-session.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -428,6 +428,13 @@ export default function Home() {
       resumeCleanupRef.current?.();
       hlsRef.current?.destroy();
       void rtspSessionRef.current?.stop();
+      // Only stopCamera() used to free the inference sessions, and unmounting is
+      // not stopping: logging out or navigating away with models loaded left
+      // every WASM/WebGPU heap and its weights alive for the rest of the tab.
+      const sessions = Object.values(sessionsRef.current);
+      sessionsRef.current = {};
+      modelHashRef.current = {};
+      void releaseSessions(sessions);
     };
   }, []);
 
@@ -808,7 +815,16 @@ export default function Home() {
     return { ort: ortRef.current, manifest: manifestRef.current, registry: registryRef.current };
   }
 
-  async function ensureModel(key: ModelKey, label: string, preferWebGpu: boolean) {
+  /** `isCurrent` is checked at the one moment that matters: just before the
+   * session is published to the refs. A model that finished downloading after the
+   * operator stopped the camera must not be registered — stopCamera() has already
+   * emptied sessionsRef, so nothing would ever free it. */
+  async function ensureModel(
+    key: ModelKey,
+    label: string,
+    preferWebGpu: boolean,
+    isCurrent: () => boolean = () => true,
+  ) {
     if (sessionsRef.current[key]) return;
     const { ort, manifest, registry } = await ensureRuntime();
     const availability = registry.models[key];
@@ -844,6 +860,11 @@ export default function Home() {
       validate: (probe) => validateSessionContract(availability, loaded.session, probe),
       release: () => releaseSessions([loaded.session]),
       register: () => {
+        // Throwing here is the cancellation path: commitProbedSession() releases
+        // the session because registration did not happen.
+        if (!isCurrent()) {
+          throw new ModelLoadCancelledError(`Đã dừng camera trước khi ${label} tải xong.`);
+        }
         sessionsRef.current[key] = loaded.session;
         modelHashRef.current[key] = fetched?.sha256 ?? null;
         const resolvedBackend = backendRef.current === 'CPU' || loaded.backend === 'CPU'
@@ -856,7 +877,11 @@ export default function Home() {
     });
   }
 
-  async function loadOptionalModels(preferWebGpu: boolean) {
+  /** Runs detached from startCamera(), so it can still be downloading long after
+   * the operator pressed Dừng. `generation` is what tells it to stop and to hand
+   * back any session that finished too late. */
+  async function loadOptionalModels(preferWebGpu: boolean, generation: number) {
+    const isCurrent = () => generation === runGenerationRef.current;
     const failed: string[] = [];
     const unavailable: string[] = [];
     // The legacy nine-class weapon model and the close-up phone fallback are both
@@ -868,15 +893,20 @@ export default function Home() {
       ['phoneFallback', 'model điện thoại cận cảnh'],
       ['knife', 'model dao'],
     ] as const) {
+      if (!isCurrent()) return;
       if (!registry.models[key]?.loadable) {
         unavailable.push(label);
         modelLoadFailedRef.current[key] = false;
         continue;
       }
       try {
-        await ensureModel(key, label, preferWebGpu);
+        await ensureModel(key, label, preferWebGpu, isCurrent);
         modelLoadFailedRef.current[key] = false;
       } catch (reason) {
+        // A deliberate stop is not a load failure, and saying "chưa tải được"
+        // about it would send the operator looking for a problem that is not
+        // there. The session was already released on the way out.
+        if (reason instanceof ModelLoadCancelledError) return;
         console.error(reason);
         failed.push(label);
         modelLoadFailedRef.current[key] = true;
@@ -1241,7 +1271,7 @@ export default function Home() {
         ? 'Luồng đi qua Imou Cloud; AI nhận diện chạy trên thiết bị này.'
         : 'Luồng camera và AI nhận diện đều chạy cục bộ trên thiết bị này.');
       setLevel('safe');
-      void loadOptionalModels(preferWebGpu);
+      void loadOptionalModels(preferWebGpu, generation);
       void inferenceLoop(video, generation);
     } catch (reason) {
       if (generation !== runGenerationRef.current) {

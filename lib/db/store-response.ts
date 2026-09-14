@@ -15,8 +15,22 @@
 
 import { NextResponse } from 'next/server.js';
 import { DatabaseUnavailableError } from './adapter.ts';
+import { redactSecrets } from '../redact.ts';
 
 export const STORE_UNAVAILABLE_REASON = 'store-unavailable';
+
+/** Third-party database errors may quote the request URL or auth token. Keep the
+ * useful failure detail in server logs, but never let the credential itself be
+ * what reaches Vercel logging. */
+function safeStoreCause(error: DatabaseUnavailableError) {
+  const cause = error.cause;
+  const detail = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
+  if (!detail) return undefined;
+  return redactSecrets(detail, [
+    process.env.TURSO_AUTH_TOKEN,
+    process.env.TURSO_DATABASE_URL,
+  ]);
+}
 
 export async function respondWithStore(
   scope: string,
@@ -28,12 +42,12 @@ export async function respondWithStore(
   } catch (error) {
     if (!(error instanceof DatabaseUnavailableError)) throw error;
     // Server-side only. The adapter keeps third-party text out of the error
-    // message because that message may reach a response body; the cause can
-    // quote the database URL or token, so it goes to the platform log and
-    // nowhere near the client.
+    // message because that message may reach a response body. The detail on
+    // `cause` is useful diagnostically, but it must be redacted before it is
+    // written to platform logs because client libraries can echo their config.
     console.error(`[${scope}] kho dữ liệu không sẵn sàng.`, {
       error: error.message,
-      cause: error.cause instanceof Error ? error.cause.message : error.cause,
+      cause: safeStoreCause(error),
     });
     return NextResponse.json(
       {

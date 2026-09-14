@@ -1,3 +1,14 @@
+# VisionAI project rules
+
+Before doing repository work, read `CURRENT_STATUS.md`. It is the current operational source of truth; `HANDOFF.md` and `HANDOFF_TRAINING.md` are historical context and may contain stale branches, SHAs, blockers, and deployment state.
+
+- Work on `main` only unless the user explicitly requests another branch. Do not create temporary or agent-named branches.
+- Production URL is `https://visionai-vn.vercel.app`.
+- Never print, commit, expose, or move server secrets into browser code. This includes Turso, session, Imou, Telegram, and camera credentials.
+- Do not weaken production database fail-closed behavior, auth/rate-limit controls, secret redaction, or Electron credential protection to make a test pass.
+- Data/training/model-accuracy work is paused until the user explicitly resumes it after obtaining suitable VPS capacity.
+- Before declaring work complete, run the relevant tests/typecheck/lint/build and check current GitHub Actions state.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

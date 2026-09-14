@@ -95,8 +95,8 @@ export type RtspRuntimeFailure = Readonly<{
  * lib/video-search/clip-buffer.ts satisfies it.
  */
 export type ClipRecorder = {
-  setInitSegment(bytes: Uint8Array): void;
-  push(fragment: { bytes: Uint8Array; timestampMs: number; keyframe: boolean }): void;
+  setInitSegment(bytes: Uint8Array<ArrayBuffer>): void;
+  push(fragment: { bytes: Uint8Array<ArrayBuffer>; timestampMs: number; keyframe: boolean }): void;
   clear(): void;
 };
 
@@ -106,7 +106,7 @@ export type ClipRecorder = {
  * of that same fragment. Without this the socket's arbitrary chunk boundaries
  * would be recorded as if they were fragment boundaries, and a clip cut at one
  * would start mid-GOP. */
-export function startsFragment(bytes: Uint8Array) {
+export function startsFragment(bytes: Uint8Array<ArrayBuffer>) {
   return bytes.length >= 8
     && bytes[4] === 0x6d && bytes[5] === 0x6f && bytes[6] === 0x6f && bytes[7] === 0x66;
 }
@@ -154,7 +154,7 @@ const DEFAULT_MAX_QUEUE_AGE_MS = 4_000;
 // by then needs an operator, and an unbounded retry loop hides that.
 const DEFAULT_RECONNECT_DELAYS_MS = [500, 1_500, 4_000, 9_000] as const;
 
-type Queued = { bytes: Uint8Array; queuedAt: number };
+type Queued = { bytes: Uint8Array<ArrayBuffer>; queuedAt: number };
 
 export function openRtspStream(options: RtspStreamOptions): RtspStreamController {
   const {
@@ -182,12 +182,12 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
   let revokeUrl: (() => void) | null = null;
   let sourceBuffer: SourceBufferLike | null = null;
   let mediaSource: MediaSourceLike | null = null;
-  let header: Uint8Array[] = [];
+  let header: Uint8Array<ArrayBuffer>[] = [];
   let pending: Queued[] = [];
   let pendingBytes = 0;
   // Chunks of the fragment currently being received. A fragment can arrive split
   // across several socket reads, and only the first of them carries the `moof`.
-  let clipChunks: Uint8Array[] = [];
+  let clipChunks: Uint8Array<ArrayBuffer>[] = [];
   let clipFragmentStartedMs = 0;
   let startupTimer: number | null = null;
   let reconnectTimer: number | null = null;
@@ -343,7 +343,7 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     clipRecorder.push({ bytes, timestampMs: clipFragmentStartedMs, keyframe: startsFragment(bytes) });
   };
 
-  const recordForClip = (bytes: Uint8Array) => {
+  const recordForClip = (bytes: Uint8Array<ArrayBuffer>) => {
     if (!clipRecorder) return;
     if (startsFragment(bytes)) {
       flushClipFragment();
@@ -352,7 +352,7 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     clipChunks.push(bytes);
   };
 
-  const enqueue = (bytes: Uint8Array) => {
+  const enqueue = (bytes: Uint8Array<ArrayBuffer>) => {
     recordForClip(bytes);
     pending.push({ bytes, queuedAt: env.now() });
     pendingBytes += bytes.byteLength;
@@ -506,7 +506,7 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
   };
 }
 
-export function concat(parts: readonly Uint8Array[]) {
+export function concat(parts: readonly Uint8Array<ArrayBuffer>[]) {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const merged = new Uint8Array(total);
   let offset = 0;

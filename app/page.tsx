@@ -57,6 +57,7 @@ import {
   type ModelRegistry,
 } from '../lib/ai/model-registry.ts';
 import { commitProbedSession, ModelLoadCancelledError } from '../lib/ai/model-session.ts';
+import { boundClipStore, createClipBuffer, type StoredClip } from '../lib/video-search/clip-buffer.ts';
 import {
   desktopBridge,
   playRtspCamera,
@@ -110,6 +111,9 @@ type AlertRecord = {
   /** Whether the record is known to have reached the server. `undefined` means
    * restored from the server (so, by definition, stored). */
   delivery?: { synced: boolean; error: string | null };
+  /** Present when the seconds before this alert were captured. The bytes stay in
+   * this tab; the server is told only that a clip exists and how long it is. */
+  clip?: { startMs: number; endMs: number; byteLength: number };
 };
 
 /** Everything needed to re-examine a decision, captured from the frame that
@@ -613,6 +617,20 @@ export default function Home() {
   // footprint rather than accumulating for the life of the session.
   const EVIDENCE_FULL_FRAME_LIMIT = 20;
   const fullFrameStoreRef = useRef<Array<{ id: string; dataUrl: string }>>([]);
+  /** How far back a clip reaches, and how much video is held to make that
+   * possible. Both bound memory in a tab that runs for a whole shift. */
+  const CLIP_WINDOW_MS = 8_000;
+  const CLIP_BUFFER_BYTES = 24 * 1024 * 1024;
+  /** Clips already cut, kept for the operator to save. Bounded by count and by
+   * bytes, because one clip is measured in megabytes and a busy hour produces
+   * many; the oldest go first, exactly like the evidence images above. */
+  const CLIP_STORE_LIMIT = 5;
+  const CLIP_STORE_BYTES = 48 * 1024 * 1024;
+  const clipBufferRef = useRef(createClipBuffer({
+    maxBytes: CLIP_BUFFER_BYTES,
+    maxDurationMs: CLIP_WINDOW_MS + 4_000,
+  }));
+  const clipStoreRef = useRef<StoredClip[]>([]);
 
   /** Render one frozen frame plus the boxes from that same frame.
    *
@@ -655,6 +673,22 @@ export default function Home() {
       cameraId: activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default'),
       cameraName: activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định'),
     };
+  }
+
+  /** Hand the clip to the operator as a file. The object URL is created for this
+   * click and revoked straight after: holding one open would pin the whole clip
+   * in memory for as long as the tab lives. */
+  function saveClip(item: AlertRecord) {
+    const stored = clipStoreRef.current.find((entry) => entry.id === item.id);
+    if (!stored) return;
+    // Copied into a mutable array because Blob's signature wants one; the parts
+    // themselves are not copied.
+    const url = URL.createObjectURL(new Blob([...stored.clip.parts], { type: 'video/mp4' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `visionai-${item.id}.mp4`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   /** Persist one confirmed behaviour event together with the frame that caused
@@ -701,6 +735,18 @@ export default function Home() {
         day: '2-digit', month: '2-digit', year: 'numeric',
       }).format(new Date()),
     };
+    // Cut from what the player already received, around the media time this
+    // event was decided on - the same clock the stream stamps fragments with.
+    const clip = videoSource === 'rtsp'
+      ? clipBufferRef.current.clipAround(Math.round(event.mediaTime * 1000), CLIP_WINDOW_MS)
+      : null;
+    if (clip) {
+      item.clip = { startMs: clip.startMs, endMs: clip.endMs, byteLength: clip.byteLength };
+      clipStoreRef.current = boundClipStore(
+        [{ id, clip }, ...clipStoreRef.current],
+        { maxEntries: CLIP_STORE_LIMIT, maxBytes: CLIP_STORE_BYTES },
+      );
+    }
     if (result.fullFrame) {
       const store = [{ id, dataUrl: result.fullFrame }, ...fullFrameStoreRef.current]
         .slice(0, EVIDENCE_FULL_FRAME_LIMIT);
@@ -720,6 +766,7 @@ export default function Home() {
         cameraId,
         cameraName,
         image: result.thumbnail,
+        clip: item.clip,
         evidence: {
           behavior: event.behavior,
           trackId: event.trackId,
@@ -1069,6 +1116,10 @@ export default function Home() {
       videoRef.current.removeAttribute('src');
       videoRef.current.load();
     }
+    // The buffer holds live video; stopping the camera is the operator saying
+    // they are done with it. Clips already cut stay - they belong to alerts the
+    // operator has not reviewed yet.
+    clipBufferRef.current.clear();
     const sessions = Object.values(sessionsRef.current);
     sessionsRef.current = {};
     modelHashRef.current = {};
@@ -1126,6 +1177,9 @@ export default function Home() {
         // No proxy, no segments, no playlist: FFmpeg in the main process reads
         // the camera and the fragments land straight in the media buffer.
         rtspSessionRef.current = await playRtspCamera(video, selectedRtspId, {
+          // Only this source produces fragments; a webcam gives frames the
+          // browser already owns and there is nothing to record.
+          clipRecorder: clipBufferRef.current,
           // Failures after playback started used to be discarded entirely: the
           // promise had resolved, and the same `settled` flag gated the error
           // path. The operator watched a frozen frame behind a green badge.
@@ -2083,7 +2137,21 @@ export default function Home() {
                 ) : (
                   <span className="history-symbol">{item.level === 'danger' ? '!' : '△'}</span>
                 )}
-                <div><strong>{item.label}</strong><time>{item.time}</time></div>
+                <div>
+                  <strong>{item.label}</strong>
+                  <time>{item.time}</time>
+                  {item.clip && (
+                    <button
+                      type="button"
+                      className="clip-save"
+                      // The card itself opens the evidence image; this button is
+                      // inside it and must not do both.
+                      onClick={(clickEvent) => { clickEvent.stopPropagation(); saveClip(item); }}
+                    >
+                      Tải {Math.round((item.clip.endMs - item.clip.startMs) / 1000)} giây video
+                    </button>
+                  )}
+                </div>
               </article>
             ))}
           </div>

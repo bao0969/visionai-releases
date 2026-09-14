@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createClipBuffer, type ClipFragment } from './clip-buffer.ts';
+import { boundClipStore, createClipBuffer, type ClipFragment } from './clip-buffer.ts';
 
 const INIT = Uint8Array.from([0xff, 0x00, 0xff, 0x00]);
 const OTHER_INIT = Uint8Array.from([0x01, 0x02, 0x03, 0x04]);
@@ -160,4 +160,41 @@ test('chạy dài không làm bộ đệm phình ra', () => {
   assert.ok(buffer.byteLength() <= 64 * 1024, `phình lên ${buffer.byteLength()} byte`);
   assert.ok(buffer.durationMs() <= 10_000, `phình lên ${buffer.durationMs()}ms`);
   assert.ok(buffer.clip(), 'vẫn phải dựng được clip sau khi chạy dài');
+});
+
+// --- giới hạn kho clip giữ lại cho người vận hành xem ---
+
+function stored(id: string, byteLength: number): { id: string; clip: ReturnType<typeof clipOf> } {
+  return { id, clip: clipOf(byteLength) };
+}
+
+function clipOf(byteLength: number) {
+  return { parts: [new Uint8Array(1)], startMs: 0, endMs: 1_000, byteLength };
+}
+
+test('kho clip bị chặn theo cả số lượng lẫn dung lượng', () => {
+  const entries = [stored('a', 10), stored('b', 10), stored('c', 10), stored('d', 10)];
+  assert.deepEqual(
+    boundClipStore(entries, { maxEntries: 2, maxBytes: 1_000 }).map((entry) => entry.id),
+    ['a', 'b'],
+  );
+  // Đếm số lượng thôi thì không chặn được gì: mỗi clip một kích cỡ khác nhau.
+  assert.deepEqual(
+    boundClipStore(entries, { maxEntries: 10, maxBytes: 25 }).map((entry) => entry.id),
+    ['a', 'b'],
+  );
+});
+
+test('clip mới nhất luôn được giữ, kể cả khi một mình nó đã vượt trần', () => {
+  const entries = [stored('mới', 5_000), stored('cũ', 10)];
+  // Cảnh báo người vận hành đang nhìn chính là cái vừa cắt; không được vứt nó đi
+  // để lấy chỗ cho cái cũ hơn.
+  assert.deepEqual(
+    boundClipStore(entries, { maxEntries: 5, maxBytes: 100 }).map((entry) => entry.id),
+    ['mới'],
+  );
+});
+
+test('kho rỗng vẫn trả về rỗng', () => {
+  assert.deepEqual(boundClipStore([], { maxEntries: 5, maxBytes: 100 }), []);
 });

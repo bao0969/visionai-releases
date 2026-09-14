@@ -22,7 +22,10 @@
  */
 
 export type ClipFragment = Readonly<{
-  bytes: Uint8Array;
+  /** Narrower than plain Uint8Array on purpose: a Blob will not accept a view
+   * that might sit on a SharedArrayBuffer, and every producer here allocates a
+   * plain one anyway. */
+  bytes: Uint8Array<ArrayBuffer>;
   /** Media time this fragment starts at, in milliseconds. */
   timestampMs: number;
   /** Whether this fragment can start a clip on its own. */
@@ -38,7 +41,7 @@ export type ClipBufferOptions = Readonly<{
 
 export type Clip = Readonly<{
   /** Init segment first, then the fragments, ready to concatenate. */
-  parts: readonly Uint8Array[];
+  parts: readonly Uint8Array<ArrayBuffer>[];
   startMs: number;
   endMs: number;
   byteLength: number;
@@ -47,7 +50,7 @@ export type Clip = Readonly<{
 export type ClipBuffer = {
   /** Record the init segment. Replacing it clears the fragments, which belong to
    * the stream it described. */
-  setInitSegment(bytes: Uint8Array): void;
+  setInitSegment(bytes: Uint8Array<ArrayBuffer>): void;
   push(fragment: ClipFragment): void;
   /** Everything retained, or null when nothing playable is held. */
   clip(): Clip | null;
@@ -66,7 +69,7 @@ export function createClipBuffer(options: ClipBufferOptions = {}): ClipBuffer {
   const maxBytes = Math.max(1, options.maxBytes ?? DEFAULT_MAX_BYTES);
   const maxDurationMs = Math.max(1, options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS);
 
-  let initSegment: Uint8Array | null = null;
+  let initSegment: Uint8Array<ArrayBuffer> | null = null;
   let fragments: ClipFragment[] = [];
   let bytes = 0;
 
@@ -148,7 +151,34 @@ export function createClipBuffer(options: ClipBufferOptions = {}): ClipBuffer {
   };
 }
 
-function sameBytes(left: Uint8Array, right: Uint8Array) {
+function sameBytes(left: Uint8Array<ArrayBuffer>, right: Uint8Array<ArrayBuffer>) {
   if (left.byteLength !== right.byteLength) return false;
   return left.every((value, index) => value === right[index]);
+}
+
+export type StoredClip = Readonly<{ id: string; clip: Clip }>;
+
+export type ClipStoreLimits = Readonly<{ maxEntries: number; maxBytes: number }>;
+
+/**
+ * Trim the clips kept for review, newest first.
+ *
+ * Counting entries alone bounds nothing here: one clip can be several megabytes
+ * and another a few hundred kilobytes, so a fixed count is a fixed number of
+ * unknowns. Both limits apply, and the newest entry is always kept — a clip cut
+ * for the alert the operator is looking at right now must not be the one thrown
+ * away to make room.
+ */
+export function boundClipStore(
+  entries: readonly StoredClip[],
+  limits: ClipStoreLimits,
+): StoredClip[] {
+  const kept: StoredClip[] = [];
+  let bytes = 0;
+  for (const entry of entries.slice(0, Math.max(1, limits.maxEntries))) {
+    if (kept.length && bytes + entry.clip.byteLength > limits.maxBytes) break;
+    kept.push(entry);
+    bytes += entry.clip.byteLength;
+  }
+  return kept;
 }

@@ -1,5 +1,6 @@
 import {
   openRtspStream,
+  type ClipRecorder,
   type MediaElementLike,
   type RtspDataMessage,
   type RtspEnvironment,
@@ -99,6 +100,9 @@ export type RtspSession = {
 };
 
 export type PlayRtspOptions = {
+  /** Optional. Handed the fragments as they play, so an alert raised later can
+   * carry the seconds before it without a second connection to the camera. */
+  clipRecorder?: ClipRecorder;
   timeoutMs?: number;
   /** Called for every failure after the stream has started playing. The startup
    * promise has already resolved by then, so this is the only channel that can
@@ -152,6 +156,7 @@ export function playRtspCamera(
       video: video as unknown as MediaElementLike,
       readCodec: readAvcCodec,
       startupTimeoutMs: options.timeoutMs,
+      clipRecorder: options.clipRecorder,
       onReady: () => resolve({ stop: controller.stop, state: controller.state }),
       onStartupError: (message) => reject(new Error(message)),
       onRuntimeError: (failure) => options.onRuntimeError?.(failure),

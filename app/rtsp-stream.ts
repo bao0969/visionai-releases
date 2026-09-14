@@ -86,6 +86,31 @@ export type RtspRuntimeFailure = Readonly<{
   attempt: number;
 }>;
 
+/**
+ * Somewhere to keep the fragments that have already been played, so an alert can
+ * carry a clip of the seconds before it.
+ *
+ * Declared structurally rather than imported: this module is the stream, and it
+ * stays free of anything it does not need to run. `createClipBuffer()` in
+ * lib/video-search/clip-buffer.ts satisfies it.
+ */
+export type ClipRecorder = {
+  setInitSegment(bytes: Uint8Array): void;
+  push(fragment: { bytes: Uint8Array; timestampMs: number; keyframe: boolean }): void;
+  clear(): void;
+};
+
+/** FFmpeg is asked for `+frag_keyframe`, so every fragment it emits opens at a
+ * keyframe. A chunk that starts a `moof` box is therefore the start of a
+ * fragment *and* a point a clip may begin at; the chunks after it are the rest
+ * of that same fragment. Without this the socket's arbitrary chunk boundaries
+ * would be recorded as if they were fragment boundaries, and a clip cut at one
+ * would start mid-GOP. */
+export function startsFragment(bytes: Uint8Array) {
+  return bytes.length >= 8
+    && bytes[4] === 0x6d && bytes[5] === 0x6f && bytes[6] === 0x6f && bytes[7] === 0x66;
+}
+
 export type RtspStreamOptions = {
   env: RtspEnvironment;
   cameraId: string;
@@ -105,6 +130,10 @@ export type RtspStreamOptions = {
   maxQueueAgeMs?: number;
   /** Delay before each reconnect attempt. Its length is the attempt budget. */
   reconnectDelaysMs?: readonly number[];
+  /** Optional. Given one, the stream hands it every fragment it plays, stamped
+   * with the media time the alert path uses, so a clip can be cut later without
+   * a second connection to the camera. */
+  clipRecorder?: ClipRecorder;
 };
 
 export type RtspStreamController = {
@@ -135,6 +164,7 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     maxQueueBytes = DEFAULT_MAX_QUEUE_BYTES,
     maxQueueAgeMs = DEFAULT_MAX_QUEUE_AGE_MS,
     reconnectDelaysMs = DEFAULT_RECONNECT_DELAYS_MS,
+    clipRecorder,
   } = options;
 
   let state: RtspStreamState = 'starting';
@@ -155,6 +185,10 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
   let header: Uint8Array[] = [];
   let pending: Queued[] = [];
   let pendingBytes = 0;
+  // Chunks of the fragment currently being received. A fragment can arrive split
+  // across several socket reads, and only the first of them carries the `moof`.
+  let clipChunks: Uint8Array[] = [];
+  let clipFragmentStartedMs = 0;
   let startupTimer: number | null = null;
   let reconnectTimer: number | null = null;
 
@@ -179,6 +213,11 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     // alive until it fires.
     clearTimer(reconnectTimer);
     reconnectTimer = null;
+    // Half a fragment is not a fragment. Retained fragments survive a reconnect
+    // on purpose — a blip should not erase the seconds before it — but the one
+    // still arriving when the stream dropped is incomplete and would corrupt any
+    // clip it landed in.
+    clipChunks = [];
     for (const off of unsubscribers) off();
     unsubscribers = [];
     revokeUrl?.();
@@ -289,7 +328,32 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     return null;
   };
 
+  /** Hand the completed fragment to the recorder, stamped with the media time it
+   * STARTED at — the same clock the alert path reports as `mediaTime`, so a clip
+   * can be cut around an event using the number that event already carries.
+   *
+   * A fragment is only known to be complete when the next one begins, so the
+   * recorder lags reality by at most one fragment — one keyframe interval,
+   * around a second. That is the right way round for evidence: a clip is asked
+   * for the seconds BEFORE an alert, and those are all already in. */
+  const flushClipFragment = () => {
+    if (!clipRecorder || !clipChunks.length) return;
+    const bytes = clipChunks.length === 1 ? clipChunks[0] : concat(clipChunks);
+    clipChunks = [];
+    clipRecorder.push({ bytes, timestampMs: clipFragmentStartedMs, keyframe: startsFragment(bytes) });
+  };
+
+  const recordForClip = (bytes: Uint8Array) => {
+    if (!clipRecorder) return;
+    if (startsFragment(bytes)) {
+      flushClipFragment();
+      clipFragmentStartedMs = Math.round(video.currentTime * 1000);
+    }
+    clipChunks.push(bytes);
+  };
+
   const enqueue = (bytes: Uint8Array) => {
+    recordForClip(bytes);
     pending.push({ bytes, queuedAt: env.now() });
     pendingBytes += bytes.byteLength;
     drain();
@@ -327,6 +391,10 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     // Everything buffered while waiting for the codec goes in first, in order.
     const carried = header;
     header = [];
+    // The same bytes are the clip's init segment. A clip without it is a file
+    // nobody can open, and the recorder drops its fragments if this ever
+    // describes a different stream.
+    clipRecorder?.setInitSegment(carried.length === 1 ? carried[0] : concat(carried));
     pending = [...carried.map((bytes) => ({ bytes, queuedAt: env.now() })), ...pending];
     pendingBytes = pending.reduce((total, item) => total + item.bytes.byteLength, 0);
     drain();
@@ -423,6 +491,9 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
       clearTimer(startupTimer);
       startupTimer = null;
       detach();
+      // Stopping the camera is the operator saying they are done watching it;
+      // holding its last seconds in memory afterwards serves nobody.
+      clipRecorder?.clear();
       setState('stopped');
       // Startup callers must not be left waiting on a promise that can no
       // longer settle any other way.

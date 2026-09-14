@@ -9,6 +9,30 @@ const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cac
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_QUERY_LENGTH = 500;
 
+type ClipAttributes = Record<string, unknown>;
+
+function positiveNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** What this event can say about footage, in its own terms. */
+function describeClip(attributes: ClipAttributes) {
+  const durationMs = positiveNumber(attributes.clip_duration_ms);
+  if (attributes.clip_available !== true || durationMs === null) {
+    return {
+      clip_available: false,
+      clip_duration_ms: null,
+      note: 'Sự kiện này chỉ có ảnh chụp bằng chứng, không có đoạn video kèm theo.',
+    };
+  }
+  return {
+    clip_available: true,
+    clip_duration_ms: durationMs,
+    note: `Có sẵn ${Math.round(durationMs / 1000)} giây video trước thời điểm cảnh báo, `
+      + 'giữ trên thiết bị đã ghi nhận sự kiện.',
+  };
+}
+
 export async function POST(request: NextRequest) {
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
@@ -44,7 +68,12 @@ export async function POST(request: NextRequest) {
       clip_url: null,
       start_time: event.occurredAt,
       end_time: event.occurredAt,
-      note: 'Chưa có hệ thống ghi hình nên hiện chỉ có ảnh chụp bằng chứng; tạo clip chưa khả dụng.',
+      // The blanket note was written when nothing recorded video at all. Events
+      // raised since the clip buffer went in say what they actually hold, and
+      // clip_url stays null because the bytes live in the browser that saw them,
+      // not on a server: saying "there is footage, here is how long" is true,
+      // and "here is a link" would not be.
+      ...describeClip(event.attributes),
     }));
     return NextResponse.json({
       query,

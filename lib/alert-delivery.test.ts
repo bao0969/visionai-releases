@@ -180,3 +180,68 @@ test('mọi lần gửi của một sự kiện dùng chung một khóa idempote
   assert.deepEqual([...keys], ['evt_abc_def']);
   assert.equal(JSON.parse(calls[0].body).id, 'evt_abc_def', 'id bản ghi chính là khóa, nên lưu lại là ghi đè');
 });
+
+// --- clip đi kèm cảnh báo: ghi nhận là CÓ, nhưng byte không lên máy chủ ---
+
+function indexedAttributes(calls: Array<{ url: string; body: string }>) {
+  const indexed = calls.find((call) => call.url === '/api/video-events/ingest');
+  assert.ok(indexed, 'không thấy lần gửi nào vào chỉ mục sự kiện');
+  return (JSON.parse(indexed.body) as { attributes: Record<string, unknown> }).attributes;
+}
+
+test('cảnh báo có clip ghi lại khoảng thời gian clip bao phủ', async () => {
+  const { environment, calls } = env([ok()]);
+  await deliverAlert(environment, payload({
+    clip: { startMs: 85_000, endMs: 91_200, byteLength: 2_400_000 },
+  }));
+
+  const attributes = indexedAttributes(calls);
+  assert.equal(attributes.clip_available, true);
+  assert.equal(attributes.clip_start_ms, 85_000);
+  assert.equal(attributes.clip_end_ms, 91_200);
+  assert.equal(attributes.clip_duration_ms, 6_200);
+  assert.equal(attributes.clip_bytes, 2_400_000);
+});
+
+test('byte của clip không bao giờ được gửi lên máy chủ', async () => {
+  const { environment, calls } = env([ok()]);
+  await deliverAlert(environment, payload({
+    clip: { startMs: 85_000, endMs: 91_200, byteLength: 2_400_000 },
+  }));
+
+  // Ảnh bằng chứng đã bị chặn ở 512KB vì cơ sở dữ liệu không phải kho video;
+  // một clip vài megabyte lại càng không được đi vào đó.
+  for (const call of calls) {
+    assert.ok(call.body.length < 100_000, `thân yêu cầu ${call.url} phình lên ${call.body.length} byte`);
+    assert.doesNotMatch(call.body, /"clip_bytes":\s*"/, 'clip không được nhúng dưới dạng chuỗi');
+  }
+  const attributes = indexedAttributes(calls);
+  assert.equal(typeof attributes.clip_bytes, 'number', 'chỉ ghi kích thước, không ghi nội dung');
+});
+
+test('không có clip thì không khai gì cả, không khai là "không có"', async () => {
+  const { environment, calls } = env([ok()]);
+  await deliverAlert(environment, payload());
+
+  const attributes = indexedAttributes(calls);
+  // Ghi clip_available: false sẽ là khẳng định "đã hỏi camera và không có", khác
+  // hẳn với "chưa từng hỏi".
+  assert.equal('clip_available' in attributes, false);
+  assert.equal('clip_duration_ms' in attributes, false);
+});
+
+test('clip không làm thay đổi việc gửi lịch sử hay push', async () => {
+  const { environment, calls } = env([ok()]);
+  const report = await deliverAlert(environment, payload({
+    level: 'danger',
+    clip: { startMs: 0, endMs: 1_000, byteLength: 10 },
+  }));
+
+  assert.equal(report.synced, true);
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ['/api/alerts', '/api/video-events/ingest', '/api/alerts/notify'],
+  );
+  const history = JSON.parse(calls[0].body) as Record<string, unknown>;
+  assert.equal('clip' in history, false, 'lịch sử cảnh báo không nhận thêm trường nào');
+});

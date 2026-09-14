@@ -772,3 +772,131 @@ test('startCamera trả lời muộn sau khi đã bỏ cuộc không được đ
   await Promise.resolve();
   assert.equal(controller.state(), stateAfterGivingUp);
 });
+
+// --- nối bộ đệm clip vào luồng ---
+
+/** fMP4: 4 byte kích thước rồi tới tên box. `moof` mở đầu một fragment. */
+function moofChunk(size = 64) {
+  const bytes = new Uint8Array(size);
+  bytes.set([0, 0, 0, 0, 0x6d, 0x6f, 0x6f, 0x66]);
+  return bytes;
+}
+
+function continuationChunk(size = 32) {
+  const bytes = new Uint8Array(size).fill(7);
+  bytes.set([0, 0, 0, 0, 0x6d, 0x64, 0x61, 0x74]); // mdat
+  return bytes;
+}
+
+function fakeRecorder() {
+  const pushed: Array<{ bytes: Uint8Array; timestampMs: number; keyframe: boolean }> = [];
+  const initSegments: Uint8Array[] = [];
+  let clears = 0;
+  return {
+    pushed,
+    initSegments,
+    clears: () => clears,
+    recorder: {
+      setInitSegment: (bytes: Uint8Array) => { initSegments.push(bytes); },
+      push: (fragment: { bytes: Uint8Array; timestampMs: number; keyframe: boolean }) => { pushed.push(fragment); },
+      clear: () => { clears += 1; },
+    },
+  };
+}
+
+test('init segment của luồng cũng là init segment của clip', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const capture = fakeRecorder();
+  playing(bench, video, { clipRecorder: capture.recorder });
+  await Promise.resolve();
+
+  assert.equal(capture.initSegments.length, 1, 'thiếu init segment thì clip không mở được');
+  assert.deepEqual(capture.initSegments[0], AVCC);
+});
+
+test('nhiều chunk của cùng một fragment được ghép lại làm một', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const capture = fakeRecorder();
+  playing(bench, video, { clipRecorder: capture.recorder });
+  await Promise.resolve();
+
+  // Một fragment đến làm ba lần đọc socket, chỉ lần đầu mang `moof`.
+  bench.sendData('s1', moofChunk(64));
+  bench.sendData('s1', continuationChunk(32));
+  bench.sendData('s1', continuationChunk(16));
+  assert.equal(capture.pushed.length, 0, 'chưa biết fragment đã hết thì chưa đẩy đi');
+
+  // Fragment kế tiếp bắt đầu, nên fragment trước đã trọn vẹn.
+  bench.sendData('s1', moofChunk(64));
+  assert.equal(capture.pushed.length, 1);
+  assert.equal(capture.pushed[0].bytes.byteLength, 64 + 32 + 16, 'ranh giới socket bị ghi nhầm thành ranh giới fragment');
+  assert.equal(capture.pushed[0].keyframe, true, 'FFmpeg chạy +frag_keyframe nên mỗi fragment mở bằng keyframe');
+});
+
+test('fragment được đóng dấu thời điểm nó BẮT ĐẦU, theo đúng đồng hồ của cảnh báo', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const capture = fakeRecorder();
+  playing(bench, video, { clipRecorder: capture.recorder });
+  await Promise.resolve();
+
+  video.currentTime = 4.25;
+  bench.sendData('s1', moofChunk());
+  // Thời gian trôi trong lúc fragment còn đang về.
+  video.currentTime = 5.5;
+  bench.sendData('s1', continuationChunk());
+  video.currentTime = 6;
+  bench.sendData('s1', moofChunk());
+
+  assert.equal(capture.pushed.length, 1);
+  // mediaTime trong evidence của cảnh báo cũng là video.currentTime, nên hai bên
+  // dùng chung một đồng hồ và clipAround() cắt được bằng chính con số đó.
+  assert.equal(capture.pushed[0].timestampMs, 4_250);
+});
+
+test('fragment dở dang lúc mất kết nối không được ghi nhận', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const capture = fakeRecorder();
+  playing(bench, video, { clipRecorder: capture.recorder, reconnectDelaysMs: [10] });
+  await Promise.resolve();
+
+  bench.sendData('s1', moofChunk());
+  bench.sendData('s1', continuationChunk());
+  // Rớt giữa chừng: nửa fragment không phải là fragment.
+  bench.sendError('s1', 'Mất kết nối.');
+  await Promise.resolve();
+  bench.advance(10);
+  await Promise.resolve();
+
+  assert.equal(capture.pushed.length, 0, 'mảnh dở dang bị đẩy vào clip sẽ làm hỏng file');
+});
+
+test('dừng camera thì bộ đệm clip được dọn', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const capture = fakeRecorder();
+  const { controller } = playing(bench, video, { clipRecorder: capture.recorder });
+  await Promise.resolve();
+
+  bench.sendData('s1', moofChunk());
+  bench.sendData('s1', moofChunk());
+  assert.equal(capture.pushed.length, 1);
+
+  await controller.stop();
+  assert.equal(capture.clears(), 1, 'người vận hành đã tắt camera thì không giữ lại hình của nó');
+});
+
+test('không truyền recorder thì luồng chạy y như cũ', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const { controller, recorder } = playing(bench, video);
+  await Promise.resolve();
+
+  bench.sendData('s1', moofChunk());
+  bench.sendData('s1', continuationChunk());
+  assert.equal(recorder.runtime.length, 0);
+  assert.equal(controller.state(), 'playing');
+});

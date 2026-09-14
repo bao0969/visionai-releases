@@ -151,6 +151,21 @@ export type AlertDeliveryPayload = Readonly<{
   cameraId: string;
   cameraName: string;
   image?: string;
+  /**
+   * The seconds before the alert, cut from what the player already received.
+   *
+   * The bytes do not go to the server. Evidence images are capped at half a
+   * megabyte for a reason — a hosted database is not video storage — and a clip
+   * is measured in megabytes. What is recorded is that a clip existed and what
+   * it covers, so a reviewer searching the index learns there is footage to ask
+   * for rather than being told, as the search endpoint used to tell everyone,
+   * that clips are simply unavailable.
+   */
+  clip?: Readonly<{
+    startMs: number;
+    endMs: number;
+    byteLength: number;
+  }>;
   /** Event metadata carried into the search index so a reviewer can find the
    * exact frame a decision was made on. */
   evidence: Readonly<{
@@ -180,6 +195,20 @@ export type AlertDeliveryReport = Readonly<{
  * readable failure rather than three. None of them may throw: a storage problem
  * must not stop on-device detection, which is why the result is reported instead.
  */
+/** Absent rather than false when there is no clip: a recorded `false` would
+ * claim the camera was asked and had nothing, which is a different statement
+ * from never having been asked. */
+function clipAttributes(clip: AlertDeliveryPayload['clip']) {
+  if (!clip) return {};
+  return {
+    clip_available: true,
+    clip_start_ms: clip.startMs,
+    clip_end_ms: clip.endMs,
+    clip_duration_ms: Math.max(0, clip.endMs - clip.startMs),
+    clip_bytes: clip.byteLength,
+  };
+}
+
 export async function deliverAlert(
   env: DeliveryEnvironment,
   payload: AlertDeliveryPayload,
@@ -212,6 +241,7 @@ export async function deliverAlert(
       reason: payload.evidence.reason,
       model_version: payload.evidence.modelVersion,
       config_version: payload.evidence.configVersion,
+      ...clipAttributes(payload.clip),
     },
     zone: payload.evidence.behavior === 'intrusion' ? 'Vùng giám sát' : '',
     // Null rather than 0 when the behaviour has no model score: a hardcoded 0

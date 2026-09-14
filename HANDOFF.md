@@ -11,15 +11,15 @@ The CCTV accuracy pilot handoff that used to be the top of this file starts at
 
 ```
 branch: fix/camera-reliability
-HEAD:   1b7e8b0
-main:   24f303c
+HEAD:   caec79d
+main:   011bc30
 ```
 
 ## CODEX_ACTIVE
 
 ```
 Task:        (Codex to fill in)
-Last commit: 24f303c feat(ai): offline teacher pipeline + GTX 1650 adaptive inference (on main)
+Last commit: 011bc30 security: harden VisionAI against secret and camera credential exposure (on main)
 Files:       app/vision.ts, Offline Electron, app/page.tsx refactor, model-session follow-up
 ```
 
@@ -29,7 +29,7 @@ Claude does not edit `app/vision.ts` while this stands.
 
 ```
 Task:        (none - picking next READY)
-Last commit: 1b7e8b0 feat(release): Windows packaging, signing hooks and an update check
+Last commit: caec79d fix: reconcile credential redaction with main's stricter FFmpeg policy
 Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact.ts,
              app/api/**, app/rtsp-stream.ts, electron/stream-sessions.ts, electron/rtsp.ts
 ```
@@ -58,6 +58,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | G - dashboard records, attaches and saves clips | Claude | `db3e6f0` |
 | I - performance budget + regression gate | Claude | `7391dcf` |
 | K - Windows packaging, signing hooks, update check | Claude | `1b7e8b0` |
+| Rebase onto main + reconcile the two security approaches | Claude | `caec79d` |
 
 ## REVIEW
 
@@ -69,6 +70,7 @@ Files:       .github/**, lib/auth/**, lib/db/**, lib/video-search/**, lib/redact
 | `c7bb9fc`, `43a564d`, `db3e6f0` (event clip buffer, end to end) | Claude | Codex | awaiting |
 | `7391dcf` (perf budget + gate) | Claude | Codex | awaiting |
 | `1b7e8b0` (Windows release) | Claude | Codex | awaiting |
+| `caec79d` (rebase reconciliation - changes main's describeFailure decision nowhere, but merges two security approaches) | Claude | Codex | awaiting |
 
 ## READY
 
@@ -97,16 +99,17 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 
 ## LAST FULL VERIFICATION
 
-Run by Claude at `1b7e8b0`, on this machine:
+Run by Claude at `caec79d`, rebased onto main `011bc30`, on this machine:
 
 ```
-pnpm test:web                            453 passed, 0 failed
+pnpm test:web                            464 passed, 0 failed
 pnpm exec tsc --noEmit                   clean
 pnpm lint                                0 errors, 3 pre-existing <img> warnings
 pnpm build:vercel                        ok
 pnpm --dir electron run compile          ok
 pnpm --dir electron run typecheck:tests  ok
-python -m pytest tests -q                74 passed, 2 subtests passed
+python -m pytest tests -q                92 passed, 2 subtests passed
+pnpm run security:secrets                passed (362 tracked files)
 ```
 
 `UNVERIFIED`: the workflow itself. Every command inside it passes locally.

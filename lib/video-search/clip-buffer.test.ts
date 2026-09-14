@@ -128,17 +128,42 @@ test('clipAround cắt đúng cửa sổ quanh thời điểm cảnh báo', () =
 
   const clip = buffer.clipAround(8_000, 4_000);
   assert.ok(clip);
-  assert.equal(clip.startMs, 4_000, 'lùi về keyframe mở đầu GOP chứa cửa sổ');
+  assert.equal(clip.startMs, 4_000, 'đúng keyframe ở đầu cửa sổ thì bắt đầu tại đó');
   assert.equal(clip.endMs, 8_000, 'không lấy phần sau thời điểm cảnh báo');
 });
 
-test('clipAround trả null khi trong cửa sổ không có keyframe nào', () => {
+test('clipAround lùi về keyframe ngay trước cửa sổ thay vì lọc mất nó', () => {
   const buffer = primed({ maxDurationMs: 60_000 });
   buffer.push(fragment(0, true));
+  buffer.push(fragment(1_000));
+  buffer.push(fragment(3_000, true));
+  buffer.push(fragment(4_000));
+  buffer.push(fragment(5_000));
+  buffer.push(fragment(6_000, true));
+
+  // Cửa sổ yêu cầu bắt đầu ở 4s, nhưng GOP chứa 4s thực tế mở ở keyframe 3s.
+  const clip = buffer.clipAround(6_000, 2_000);
+  assert.ok(clip);
+  assert.equal(clip.startMs, 3_000);
+  assert.equal(clip.endMs, 6_000);
+});
+
+test('clipAround dùng keyframe đầu tiên sau cửa sổ nếu đầu buffer đã mất GOP trước', () => {
+  const buffer = primed({ maxDurationMs: 60_000 });
   buffer.push(fragment(5_000));
   buffer.push(fragment(6_000));
-  // Cửa sổ 5000-6000 không chứa keyframe nào: thà không có clip còn hơn một clip
-  // giải mã ra toàn khối xám.
+  buffer.push(fragment(7_000, true));
+  buffer.push(fragment(8_000));
+
+  const clip = buffer.clipAround(8_000, 3_000);
+  assert.ok(clip);
+  assert.equal(clip.startMs, 7_000, 'không được bắt đầu bằng fragment không tự giải mã được');
+});
+
+test('clipAround trả null khi không giữ được keyframe nào trước cảnh báo', () => {
+  const buffer = primed({ maxDurationMs: 60_000 });
+  buffer.push(fragment(5_000));
+  buffer.push(fragment(6_000));
   assert.equal(buffer.clipAround(6_000, 1_000), null);
 });
 

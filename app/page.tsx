@@ -58,6 +58,12 @@ import {
 } from '../lib/ai/model-registry.ts';
 import { commitProbedSession, ModelLoadCancelledError } from '../lib/ai/model-session.ts';
 import { boundClipStore, createClipBuffer, type StoredClip } from '../lib/video-search/clip-buffer.ts';
+import {
+  clearLocalClips,
+  localClipBlob,
+  localClipMetadata,
+  persistLocalClip,
+} from '../lib/video-search/local-clip-store.ts';
 import { createPerfWindow, describeBudget } from '../lib/perf/budget.ts';
 import {
   desktopBridge,
@@ -326,8 +332,9 @@ export default function Home() {
   const frameCountersRef = useRef({ decoded: 0, scored: 0, repeated: 0, stale: 0, unusable: 0 });
   const perfReportedAtRef = useRef(0);
   /** Recent cycles, so the panel can report percentiles instead of whatever the
-   * last cycle happened to cost. Two minutes at ten cycles a second. */
-  const perfWindowRef = useRef(createPerfWindow(120));
+   * last cycle happened to cost. Up to two minutes at the 10 Hz target; a slower
+   * backend naturally covers a longer wall-clock period with the same 1,200 samples. */
+  const perfWindowRef = useRef(createPerfWindow(1_200));
 
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -396,9 +403,27 @@ export default function Home() {
           status: response.status,
           payload: response.ok ? await response.json() as { alerts?: AlertRecord[] } : null,
         }))
-        .then(({ ok, status, payload }) => {
+        .then(async ({ ok, status, payload }) => {
           if (historyMutationRef.current !== restoreRevision) return;
-          setHistory(Array.isArray(payload?.alerts) ? payload.alerts : []);
+          const alerts = Array.isArray(payload?.alerts) ? payload.alerts : [];
+          let restored = alerts;
+          if (alerts.length) {
+            try {
+              const clips = await localClipMetadata(alerts.map((item) => item.id));
+              if (historyMutationRef.current !== restoreRevision) return;
+              const byId = new Map(clips.map((clip) => [clip.id, clip]));
+              restored = alerts.map((item) => {
+                const clip = byId.get(item.id);
+                return clip
+                  ? { ...item, clip: { startMs: clip.startMs, endMs: clip.endMs, byteLength: clip.byteLength } }
+                  : item;
+              });
+            } catch {
+              // IndexedDB can be unavailable in private/restricted browser modes.
+              // Server history is still valid; only local clip recovery is lost.
+            }
+          }
+          setHistory(restored);
           if (ok) return setHistoryNotice('');
           setHistoryNotice(
             status === 503
@@ -682,12 +707,18 @@ export default function Home() {
   /** Hand the clip to the operator as a file. The object URL is created for this
    * click and revoked straight after: holding one open would pin the whole clip
    * in memory for as long as the tab lives. */
-  function saveClip(item: AlertRecord) {
+  async function saveClip(item: AlertRecord) {
     const stored = clipStoreRef.current.find((entry) => entry.id === item.id);
-    if (!stored) return;
-    // Copied into a mutable array because Blob's signature wants one; the parts
-    // themselves are not copied.
-    const url = URL.createObjectURL(new Blob([...stored.clip.parts], { type: 'video/mp4' }));
+    // The hot path stays in memory; after a refresh recover the same bounded clip
+    // from IndexedDB on this device. Bytes never go to the hosted database.
+    const blob = stored
+      ? new Blob([...stored.clip.parts], { type: 'video/mp4' })
+      : await localClipBlob(item.id).catch(() => null);
+    if (!blob) {
+      setHistoryNotice('Đoạn video cục bộ này không còn trên thiết bị. Metadata cảnh báo vẫn được giữ trên máy chủ.');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = `visionai-${item.id}.mp4`;
@@ -750,6 +781,13 @@ export default function Home() {
         [{ id, clip }, ...clipStoreRef.current],
         { maxEntries: CLIP_STORE_LIMIT, maxBytes: CLIP_STORE_BYTES },
       );
+      void persistLocalClip(id, clip, {
+        maxEntries: CLIP_STORE_LIMIT,
+        maxBytes: CLIP_STORE_BYTES,
+      }).catch(() => {
+        // Private/restricted browser modes may refuse IndexedDB. The in-memory
+        // clip remains available for this session and alert delivery must proceed.
+      });
     }
     if (result.fullFrame) {
       const store = [{ id, dataUrl: result.fullFrame }, ...fullFrameStoreRef.current]
@@ -1782,6 +1820,8 @@ export default function Home() {
   function clearHistory() {
     historyMutationRef.current += 1;
     setHistory([]);
+    clipStoreRef.current = [];
+    void clearLocalClips().catch(() => {});
     persistHistory(() => fetch('/api/alerts', { method: 'DELETE', credentials: 'same-origin' }));
   }
 
@@ -2168,7 +2208,7 @@ export default function Home() {
                       className="clip-save"
                       // The card itself opens the evidence image; this button is
                       // inside it and must not do both.
-                      onClick={(clickEvent) => { clickEvent.stopPropagation(); saveClip(item); }}
+                      onClick={(clickEvent) => { clickEvent.stopPropagation(); void saveClip(item); }}
                     >
                       Tải {Math.round((item.clip.endMs - item.clip.startMs) / 1000)} giây video
                     </button>

@@ -1,9 +1,14 @@
-import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import ffmpegStatic from 'ffmpeg-static';
 import { redactedErrorMessage } from './stream-sessions';
-import { describeUpdateFailure, shouldCheckForUpdates } from './updater';
+import {
+  describeUpdateFailure,
+  shouldCheckForUpdates,
+  UPDATE_CHECK_INTERVAL_MS,
+  updateCheckDue,
+} from './updater';
 import {
   addCamera,
   deleteCamera,
@@ -23,6 +28,9 @@ const APP_URL = isDev ? DEV_SERVER : PROD_SERVER;
 const APP_ORIGIN = new URL(APP_URL).origin;
 
 let mainWindow: BrowserWindow | null = null;
+let lastUpdateCheckAt = 0;
+let updateCheckTimer: ReturnType<typeof setInterval> | null = null;
+let checkingForUpdates = false;
 
 function trustedUrl(raw: string | undefined) {
   try {
@@ -235,42 +243,103 @@ function configurePermissions() {
   });
 }
 
-/**
- * Ask whether a newer build exists, if asking makes sense at all.
- *
- * Everything here is wrapped and non-fatal on purpose. An update check runs at
- * startup of a system whose job is to watch a camera; it is a convenience, and a
- * convenience must never be the reason the cameras do not come up. The decision
- * of whether to ask lives in ./updater, which is unit-tested; what is left here
- * is the plumbing, which is not testable without a signed published release.
- *
- * Nothing is installed silently. The download is offered, not applied: an
- * operator watching a site should choose the moment their monitoring restarts.
- */
-async function checkForUpdates() {
-  const decision = shouldCheckForUpdates({
+function updateEnvironment() {
+  return {
     packaged: app.isPackaged,
     platform: process.platform,
     // electron-builder writes app-update.yml into the packaged resources when
     // the build declared a publish target. No file, nothing to ask.
     hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml')),
     disabled: process.env.VISIONAI_DISABLE_UPDATES === '1',
-  });
+  };
+}
+
+/**
+ * Ask whether a newer build exists, if asking makes sense at all.
+ *
+ * This stays non-fatal: reaching GitHub Releases must never be why cameras do
+ * not come up. Unlike the previous implementation, a found update is visible to
+ * the operator and can actually be downloaded and installed. Neither download
+ * nor restart is automatic; both require an explicit button press.
+ */
+async function checkForUpdates() {
+  const decision = shouldCheckForUpdates(updateEnvironment());
   if (!decision.check) {
     console.log(`[update] ${decision.reason}`);
     return;
   }
+  const now = Date.now();
+  if (!updateCheckDue(lastUpdateCheckAt, now) || checkingForUpdates) return;
+  lastUpdateCheckAt = now;
+  checkingForUpdates = true;
+
+  let updaterErrorCleanup: (() => void) | null = null;
   try {
     const { autoUpdater } = await import('electron-updater');
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
-    autoUpdater.on('error', (error) => console.warn(`[update] ${describeUpdateFailure(error)}`));
+    const onUpdaterError = (error: Error) => console.warn(`[update] ${describeUpdateFailure(error)}`);
+    autoUpdater.on('error', onUpdaterError);
+    updaterErrorCleanup = () => autoUpdater.removeListener('error', onUpdaterError);
     const result = await autoUpdater.checkForUpdates();
-    if (result?.updateInfo?.version) console.log(`[update] có bản ${result.updateInfo.version}.`);
+    const version = result?.updateInfo?.version;
+    if (!version || version === app.getVersion()) return;
+
+    const window = mainWindow;
+    if (!window || window.isDestroyed()) {
+      console.log(`[update] có bản ${version}, sẽ hỏi lại khi ứng dụng có cửa sổ.`);
+      lastUpdateCheckAt = 0;
+      return;
+    }
+
+    const offer = await dialog.showMessageBox(window, {
+      type: 'info',
+      title: 'Có bản VisionAI mới',
+      message: `Đã có VisionAI ${version}.`,
+      detail: 'Bạn có muốn tải bản cập nhật bây giờ không? Camera vẫn tiếp tục chạy cho đến khi bạn chọn cài và khởi động lại.',
+      buttons: ['Tải bản cập nhật', 'Để sau'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (offer.response !== 0) return;
+
+    await autoUpdater.downloadUpdate();
+    const install = await dialog.showMessageBox(window, {
+      type: 'info',
+      title: 'Bản cập nhật đã tải xong',
+      message: `VisionAI ${version} đã sẵn sàng.`,
+      detail: 'Cài đặt sẽ đóng ứng dụng và khởi động lại. Chọn “Để sau” nếu bạn đang cần tiếp tục giám sát.',
+      buttons: ['Cài và khởi động lại', 'Để sau'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (install.response === 0) autoUpdater.quitAndInstall(false, true);
   } catch (error) {
     // Reaching a release server is not part of watching a camera.
     console.warn(`[update] ${describeUpdateFailure(error)}`);
+  } finally {
+    updaterErrorCleanup?.();
+    checkingForUpdates = false;
   }
+}
+
+function startUpdateChecks() {
+  const decision = shouldCheckForUpdates(updateEnvironment());
+  if (!decision.check) {
+    console.log(`[update] ${decision.reason}`);
+    return;
+  }
+  void checkForUpdates();
+  if (updateCheckTimer) clearInterval(updateCheckTimer);
+  updateCheckTimer = setInterval(() => void checkForUpdates(), UPDATE_CHECK_INTERVAL_MS);
+}
+
+function stopUpdateChecks() {
+  if (!updateCheckTimer) return;
+  clearInterval(updateCheckTimer);
+  updateCheckTimer = null;
 }
 
 function runDoctor() {
@@ -283,12 +352,7 @@ function runDoctor() {
     ffmpegBundled: Boolean(ffmpeg && existsSync(ffmpeg)),
     encryptedStorage: process.platform === 'win32',
     cameraCount: listCameras().length,
-    updates: shouldCheckForUpdates({
-      packaged: app.isPackaged,
-      platform: process.platform,
-      hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml')),
-      disabled: process.env.VISIONAI_DISABLE_UPDATES === '1',
-    }),
+    updates: shouldCheckForUpdates(updateEnvironment()),
   };
   console.log(JSON.stringify(report));
   app.exit(report.ok ? 0 : 1);
@@ -328,9 +392,9 @@ if (!app.requestSingleInstanceLock()) {
       await runUiSmoke();
       return;
     }
-    void createWindow();
-    // After the window, never before it: the cameras come up first.
-    void checkForUpdates();
+    await createWindow();
+    // After the window, never before it: the cameras/UI come up first.
+    startUpdateChecks();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) void createWindow();
     });
@@ -341,5 +405,9 @@ if (!app.requestSingleInstanceLock()) {
     ptzService.stopAll();
     if (process.platform !== 'darwin') app.quit();
   });
-  app.on('before-quit', () => { stopAllStreams(); ptzService.stopAll(); });
+  app.on('before-quit', () => {
+    stopUpdateChecks();
+    stopAllStreams();
+    ptzService.stopAll();
+  });
 }

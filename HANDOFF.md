@@ -1,5 +1,12 @@
 # VisionAI — Production Hardening coordination board
 
+> **STATUS NOTE — 2026-09-14:** this coordination board is historical. `main` advanced
+> beyond the hashes below; both `VisionAI CI` and `verify` were green on `36733b5`
+> after the CI dependency fix. Production login throttling now fails closed with
+> HTTP 503 when the shared Turso ledger is unavailable; it does **not** silently
+> fall back to a per-instance limiter on Vercel. Use current Git/Actions state as
+> the source of truth for HEAD and CI, not the frozen hashes in this board.
+
 Current state of two agents working in parallel. Not a chat log: each side edits
 only its own section plus the status of tasks it owns, and a conflict is resolved
 by keeping both sides, never by deleting the other's section.
@@ -87,11 +94,10 @@ No owner. Conflict risk is against `app/vision.ts` / `app/page.tsx`.
 | --- | --- |
 | `electron selftest` | Electron binary will not launch here; 317-char path exceeds MAX_PATH |
 | Accuracy on real CCTV | No footage in the repo - `DATA_GAP`, see the pilot handoff below |
-| Vercel `/api/alerts` 500 in production | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner. Login throttling shares that store and falls back to a per-instance limiter until it is set |
-| `.github/workflows/verify.yml` green | Never executed by GitHub from here; the Actions API returns 404 for this repo unauthenticated. Someone with access has to confirm the three jobs |
+| Vercel persistence/auth unavailable | Needs `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set in Vercel by the account owner. Alerts/video events and production login throttling fail closed with HTTP 503 until the shared store is configured |
 | A Windows installer actually produced | The packaging config is schema-checked but no .exe was built. Needs Windows with NSIS and the Electron binary, which would not download here. Run the `release` workflow, or `pnpm --dir electron run pack` on a Windows machine |
 | Code signing | No certificate exists. Until `WINDOWS_CERTIFICATE` + `WINDOWS_CERTIFICATE_PASSWORD` are set, releases are unsigned: SmartScreen warns, and auto-update cannot install them because electron-updater verifies signatures |
-| Update download / install path | Never run. Needs a signed, published release to check against |
+| Update download / install path | Operator download/install prompts and six-hour checks are wired; end-to-end runtime validation still needs a signed, published release |
 | Application icon | None configured, so the installer would carry the default Electron icon. Needs a 256x256 .ico in `electron/build/` |
 | Perf budget ceilings checked against a real run | The p95 ceilings are set from typical CPU-backend timings, not from a measured session on this hardware. One real run with a camera would confirm or move them |
 | Clip playback verified on a real camera | The clip path is unit-tested end to end but no real RTSP camera has been streamed through it here. Needs one run against a real camera, saving a clip and opening the file |
@@ -112,7 +118,7 @@ python -m pytest tests -q                92 passed, 2 subtests passed
 pnpm run security:secrets                passed (362 tracked files)
 ```
 
-`UNVERIFIED`: the workflow itself. Every command inside it passes locally.
+Historical note: that workflow was later executed successfully on GitHub Actions; see current Actions runs for the latest result.
 
 ---
 

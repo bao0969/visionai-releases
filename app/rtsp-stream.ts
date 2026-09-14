@@ -1,3 +1,5 @@
+import { createFmp4FragmentAssembler } from './fmp4-fragments.ts';
+
 /**
  * Lifecycle for one RTSP camera playing into a media element via MSE.
  *
@@ -100,17 +102,6 @@ export type ClipRecorder = {
   clear(): void;
 };
 
-/** FFmpeg is asked for `+frag_keyframe`, so every fragment it emits opens at a
- * keyframe. A chunk that starts a `moof` box is therefore the start of a
- * fragment *and* a point a clip may begin at; the chunks after it are the rest
- * of that same fragment. Without this the socket's arbitrary chunk boundaries
- * would be recorded as if they were fragment boundaries, and a clip cut at one
- * would start mid-GOP. */
-export function startsFragment(bytes: Uint8Array<ArrayBuffer>) {
-  return bytes.length >= 8
-    && bytes[4] === 0x6d && bytes[5] === 0x6f && bytes[6] === 0x6f && bytes[7] === 0x66;
-}
-
 export type RtspStreamOptions = {
   env: RtspEnvironment;
   cameraId: string;
@@ -166,6 +157,7 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     reconnectDelaysMs = DEFAULT_RECONNECT_DELAYS_MS,
     clipRecorder,
   } = options;
+  const clipAssembler = clipRecorder ? createFmp4FragmentAssembler() : null;
 
   let state: RtspStreamState = 'starting';
   /** Set once the startup promise has been settled, either way. Deliberately
@@ -185,10 +177,6 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
   let header: Uint8Array<ArrayBuffer>[] = [];
   let pending: Queued[] = [];
   let pendingBytes = 0;
-  // Chunks of the fragment currently being received. A fragment can arrive split
-  // across several socket reads, and only the first of them carries the `moof`.
-  let clipChunks: Uint8Array<ArrayBuffer>[] = [];
-  let clipFragmentStartedMs = 0;
   let startupTimer: number | null = null;
   let reconnectTimer: number | null = null;
 
@@ -216,8 +204,9 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     // Half a fragment is not a fragment. Retained fragments survive a reconnect
     // on purpose — a blip should not erase the seconds before it — but the one
     // still arriving when the stream dropped is incomplete and would corrupt any
-    // clip it landed in.
-    clipChunks = [];
+    // clip it landed in. The next attach also needs to collect a fresh init
+    // segment before it can prove fragment boundaries again.
+    clipAssembler?.reset();
     for (const off of unsubscribers) off();
     unsubscribers = [];
     revokeUrl?.();
@@ -328,28 +317,17 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     return null;
   };
 
-  /** Hand the completed fragment to the recorder, stamped with the media time it
-   * STARTED at — the same clock the alert path reports as `mediaTime`, so a clip
-   * can be cut around an event using the number that event already carries.
-   *
-   * A fragment is only known to be complete when the next one begins, so the
-   * recorder lags reality by at most one fragment — one keyframe interval,
-   * around a second. That is the right way round for evidence: a clip is asked
-   * for the seconds BEFORE an alert, and those are all already in. */
-  const flushClipFragment = () => {
-    if (!clipRecorder || !clipChunks.length) return;
-    const bytes = clipChunks.length === 1 ? clipChunks[0] : concat(clipChunks);
-    clipChunks = [];
-    clipRecorder.push({ bytes, timestampMs: clipFragmentStartedMs, keyframe: startsFragment(bytes) });
-  };
-
+  /** Feed arbitrary IPC bytes to the incremental fMP4 parser. Unlike the old
+   * `bytes[4..7] === moof` check, this survives a moof header split across reads
+   * and a read containing the end of one fragment plus the start of the next.
+   * It also waits until the first moof before freezing the init segment, so an
+   * avcC found before the moov box has fully arrived cannot create a truncated
+   * clip header. */
   const recordForClip = (bytes: Uint8Array<ArrayBuffer>) => {
-    if (!clipRecorder) return;
-    if (startsFragment(bytes)) {
-      flushClipFragment();
-      clipFragmentStartedMs = Math.round(video.currentTime * 1000);
-    }
-    clipChunks.push(bytes);
+    if (!clipRecorder || !clipAssembler) return;
+    const assembled = clipAssembler.push(bytes, Math.round(video.currentTime * 1000));
+    if (assembled.initSegment?.byteLength) clipRecorder.setInitSegment(assembled.initSegment);
+    for (const fragment of assembled.fragments) clipRecorder.push(fragment);
   };
 
   const enqueue = (bytes: Uint8Array<ArrayBuffer>) => {
@@ -391,10 +369,11 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     // Everything buffered while waiting for the codec goes in first, in order.
     const carried = header;
     header = [];
-    // The same bytes are the clip's init segment. A clip without it is a file
-    // nobody can open, and the recorder drops its fragments if this ever
-    // describes a different stream.
-    clipRecorder?.setInitSegment(carried.length === 1 ? carried[0] : concat(carried));
+    // The codec can be discovered before the moov box has completely arrived.
+    // Hand all carried bytes to the incremental recorder and let it decide where
+    // the init segment really ends instead of declaring the current chunk an init
+    // segment by fiat.
+    if (carried.length) recordForClip(carried.length === 1 ? carried[0] : concat(carried));
     pending = [...carried.map((bytes) => ({ bytes, queuedAt: env.now() })), ...pending];
     pendingBytes = pending.reduce((total, item) => total + item.bytes.byteLength, 0);
     drain();

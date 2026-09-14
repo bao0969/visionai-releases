@@ -17,6 +17,14 @@ import {
  * it does in production instead of a hand-rolled shortcut. */
 const AVCC = Uint8Array.from(Buffer.from('0000002f617663430142c01effe100186742c01e', 'hex'));
 
+/** Valid top-level fMP4 init boxes for clip-recorder tests. The AVCC window above
+ * deliberately starts inside moov and is only for codec scanning; a fragment
+ * recorder must receive a real file prefix so top-level boundaries are provable. */
+const CLIP_INIT = Uint8Array.from([
+  0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0,
+  0, 0, 0, 12, 0x6d, 0x6f, 0x6f, 0x76, 0, 0, 0, 0,
+]);
+
 class FakeSourceBuffer implements SourceBufferLike {
   mode = '';
   updating = false;
@@ -190,7 +198,7 @@ function openStream(bench: Harness, video: FakeVideo, options: Partial<Parameter
 function playing(bench: Harness, video: FakeVideo, options: Partial<Parameters<typeof openRtspStream>[0]> = {}) {
   const opened = openStream(bench, video, options);
   bench.latest().fireSourceOpen();
-  bench.sendData('s1', AVCC);
+  bench.sendData('s1', options.clipRecorder ? CLIP_INIT : AVCC);
   video.emit('loadeddata');
   return opened;
 }
@@ -776,16 +784,22 @@ test('startCamera trả lời muộn sau khi đã bỏ cuộc không được đ
 // --- nối bộ đệm clip vào luồng ---
 
 /** fMP4: 4 byte kích thước rồi tới tên box. `moof` mở đầu một fragment. */
-function moofChunk(size = 64) {
-  const bytes = new Uint8Array(size);
-  bytes.set([0, 0, 0, 0, 0x6d, 0x6f, 0x6f, 0x66]);
+function topLevelBox(type: 'moof' | 'mdat', size: number, fill = 0) {
+  const bytes = new Uint8Array(size).fill(fill);
+  bytes[0] = (size >>> 24) & 0xff;
+  bytes[1] = (size >>> 16) & 0xff;
+  bytes[2] = (size >>> 8) & 0xff;
+  bytes[3] = size & 0xff;
+  bytes.set([...type].map((character) => character.charCodeAt(0)), 4);
   return bytes;
 }
 
+function moofChunk(size = 64) {
+  return topLevelBox('moof', size);
+}
+
 function continuationChunk(size = 32) {
-  const bytes = new Uint8Array(size).fill(7);
-  bytes.set([0, 0, 0, 0, 0x6d, 0x64, 0x61, 0x74]); // mdat
-  return bytes;
+  return topLevelBox('mdat', size, 7);
 }
 
 function fakeRecorder() {
@@ -811,8 +825,10 @@ test('init segment của luồng cũng là init segment của clip', async () =>
   playing(bench, video, { clipRecorder: capture.recorder });
   await Promise.resolve();
 
-  assert.equal(capture.initSegments.length, 1, 'thiếu init segment thì clip không mở được');
-  assert.deepEqual(capture.initSegments[0], AVCC);
+  assert.equal(capture.initSegments.length, 0, 'chưa thấy moof thì chưa biết init segment kết thúc ở đâu');
+  bench.sendData('s1', moofChunk());
+  assert.equal(capture.initSegments.length, 1, 'thấy moof đầu tiên thì phải chốt được init segment');
+  assert.deepEqual(capture.initSegments[0], CLIP_INIT);
 });
 
 test('nhiều chunk của cùng một fragment được ghép lại làm một', async () => {

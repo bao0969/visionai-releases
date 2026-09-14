@@ -54,8 +54,9 @@ export type ClipBuffer = {
   push(fragment: ClipFragment): void;
   /** Everything retained, or null when nothing playable is held. */
   clip(): Clip | null;
-  /** The clip covering up to `windowMs` before `atMs`, trimmed to start at a
-   * keyframe. Null when no keyframe is retained in range. */
+  /** The clip covering up to `windowMs` before `atMs`, backed up to the retained
+   * keyframe that opens the GOP containing the requested window. Null when no
+   * keyframe is retained before the alert. */
   clipAround(atMs: number, windowMs: number): Clip | null;
   byteLength(): number;
   durationMs(): number;
@@ -127,15 +128,30 @@ export function createClipBuffer(options: ClipBufferOptions = {}): ClipBuffer {
     },
     clipAround(atMs, windowMs) {
       const earliest = atMs - Math.max(0, windowMs);
-      const inRange = fragments.filter(
-        (fragment) => fragment.timestampMs >= earliest && fragment.timestampMs <= atMs,
-      );
-      // Back up to the keyframe that opens the GOP the window lands in, even if
-      // it sits slightly before the window: a clip that starts mid-GOP decodes
-      // to grey blocks, which reads as a broken camera.
-      const from = inRange.findIndex((fragment) => fragment.keyframe);
-      if (from === -1) return null;
-      return build(inRange.slice(from));
+      const throughAlert = fragments.filter((fragment) => fragment.timestampMs <= atMs);
+      if (!throughAlert.length) return null;
+
+      // Find where the requested window begins, then walk backwards to the most
+      // recent retained keyframe. The old implementation filtered out every
+      // fragment before `earliest` first, making the promised backtrack
+      // impossible and returning null for perfectly playable footage.
+      let windowIndex = throughAlert.findIndex((fragment) => fragment.timestampMs >= earliest);
+      if (windowIndex === -1) windowIndex = throughAlert.length - 1;
+
+      let from = -1;
+      for (let index = windowIndex; index >= 0; index -= 1) {
+        if (throughAlert[index].keyframe) {
+          from = index;
+          break;
+        }
+      }
+      // If the retained buffer starts in the middle of a GOP, use the first
+      // keyframe after the requested boundary rather than manufacture a broken
+      // clip from non-decodable leading fragments.
+      if (from === -1) {
+        from = throughAlert.findIndex((fragment, index) => index >= windowIndex && fragment.keyframe);
+      }
+      return from === -1 ? null : build(throughAlert.slice(from));
     },
     byteLength: () => bytes,
     durationMs: () => {

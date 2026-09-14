@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { redactedErrorMessage } from './redact.ts';
 
 type ImouResult<T> = {
   result?: { code?: string; msg?: string; data?: T };
@@ -80,7 +81,12 @@ async function callImou<T>(method: string, params: Record<string, unknown>, requ
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError';
     if (timedOut) throw new Error(`Imou Cloud không phản hồi sau ${IMOU_API_TIMEOUT_MS / 1000}s (${method}).`);
-    throw new Error(`Không gọi được Imou Cloud (${method}): ${error instanceof Error ? error.message : 'lỗi mạng'}.`);
+    // A fetch rejection can quote the request, and a signed Imou request carries
+    // the app id and signature.
+    throw new Error(
+      `Không gọi được Imou Cloud (${method}): `
+      + `${redactedErrorMessage(error, 'lỗi mạng', [process.env.IMOU_APP_SECRET, process.env.IMOU_APP_ID])}.`,
+    );
   }
   if (!response.ok) throw new Error(`Imou Cloud không phản hồi (${response.status}).`);
   const payload = await response.json() as ImouResult<T>;

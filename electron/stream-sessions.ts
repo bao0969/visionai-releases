@@ -66,6 +66,11 @@ export function startStreamSession(
   child.on('error', () => {
     if (!owns()) return;
     sessions.delete(id);
+    // The renderer gets a fixed string: a message assembled from someone else's
+    // text cannot leak if it is never assembled. The detail is still worth
+    // having, so it goes to the process log with the credentials struck out —
+    // a spawn failure quotes the command line, and the command holds the URL.
+    console.warn('[camera] không khởi động được FFmpeg.', redactCredentials(error.message));
     send('camera:error', { message: 'Không khởi động được bộ xử lý luồng camera.' });
   });
 
@@ -107,6 +112,27 @@ export function activeSessionId(id: string) {
 }
 
 /**
+ * Strip camera credentials out of text that is about to leave the main process.
+ *
+ * FFmpeg echoes the input URL in its diagnostics, and an RTSP URL carries the
+ * camera password in its userinfo: `rtsp://admin:hunter2@10.0.0.5:554/live`.
+ * Node's spawn errors quote the command line for the same reason. Anything built
+ * from either and handed to the renderer puts that password on screen, into
+ * screenshots and into whatever the operator pastes into a bug report.
+ *
+ * Applied at the boundary rather than at each call site, because the leak is in
+ * the text itself and every future message built from FFmpeg output would have
+ * to remember.
+ */
+export function redactCredentials(text: string): string {
+  return text
+    // scheme://user:pass@host and scheme://user@host
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s:@]+(?::[^/\s@]*)?@/gi, '$1***@')
+    // ?password=… &token=… and the usual spellings
+    .replace(/((?:[?&])(?:password|passwd|pwd|pass|token|auth|secret|key)=)[^&\s]*/gi, '$1***');
+}
+
+/**
  * Turn FFmpeg output into a fixed operator-facing error. FFmpeg often repeats
  * the entire input URI in stderr. Returning a raw fallback line would therefore
  * leak camera credentials into renderer DevTools and error reports.
@@ -127,5 +153,9 @@ export function describeFailure(stderr: string, code: number | null) {
   if (/Protocol not found|Invalid data found/i.test(stderr)) {
     return 'Địa chỉ không phải luồng RTSP hợp lệ.';
   }
+  // No fallback to FFmpeg's own words. Redacting them was the previous approach
+  // here and it is strictly weaker: it stays correct only while the pattern list
+  // keeps up with every way a URL can be written. The classifications above are
+  // what an operator can act on; anything else is a code and a log line.
   return `Luồng camera gặp lỗi FFmpeg (mã ${code ?? 'không xác định'}).`;
 }

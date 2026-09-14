@@ -5,6 +5,7 @@ import {
   activeSessionId,
   activeStreamIds,
   describeFailure,
+  redactCredentials,
   startStreamSession,
   stopAllStreamSessions,
   stopStreamSession,
@@ -19,6 +20,7 @@ export {
   activeSessionId,
   activeStreamIds,
   describeFailure,
+  redactCredentials,
   stopAllStreamSessions as stopAllStreams,
   stopStreamSession as stopStream,
 };
@@ -117,7 +119,11 @@ export function testStream(url: string, timeoutMs = 12_000): Promise<CameraTestR
     child.stderr?.on('data', (chunk: Uint8Array) => {
       stderr = `${stderr}${new TextDecoder().decode(chunk)}`.slice(-8_000);
     });
-    child.on('error', (error) => finish({ ok: false, error: `Không chạy được FFmpeg: ${error.message}` }));
+    // The message quotes the command line, which holds the camera password.
+    child.on('error', (error) => finish({
+      ok: false,
+      error: `Không chạy được FFmpeg: ${redactCredentials(error.message)}`,
+    }));
     child.on('close', (code) => {
       if (settled) return;
       const h265 = /Video:\s*(hevc|h265)/i.test(stderr);

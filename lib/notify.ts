@@ -1,3 +1,5 @@
+import { redactedErrorMessage } from './redact.ts';
+
 export type TelegramAlertPayload = {
   label: string;
   level: 'warning' | 'danger';
@@ -70,9 +72,14 @@ export async function sendTelegramAlert(payload: TelegramAlertPayload): Promise<
     return { sent: true };
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError';
+    // `reason` is returned to the browser by app/api/alerts/notify. The bot token
+    // is a path segment of the URL this fetch just failed on, so the raw message
+    // cannot be passed through.
     return {
       sent: false,
-      reason: timedOut ? 'Telegram không phản hồi kịp thời.' : error instanceof Error ? error.message : 'lỗi mạng',
+      reason: timedOut
+        ? 'Telegram không phản hồi kịp thời.'
+        : redactedErrorMessage(error, 'lỗi mạng', [token]),
     };
   }
 }

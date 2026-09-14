@@ -5,6 +5,8 @@ import { afterEach, test } from 'node:test';
 import {
   activeSessionId,
   activeStreamIds,
+  describeFailure,
+  redactCredentials,
   startStreamSession,
   stopAllStreamSessions,
   stopStreamSession,
@@ -227,4 +229,73 @@ test('tiến trình con thật của node:child_process dùng được làm Stre
   const stopped = await waitFor(() => sent.length >= 0 && activeStreamIds().length === 0);
   assert.ok(stopped);
   assert.deepEqual(sent.filter((item) => item.channel === 'camera:error'), []);
+});
+
+// --- rò rỉ thông tin đăng nhập camera qua thông điệp lỗi ---
+
+test('describeFailure không để lọt mật khẩu camera trong dòng lỗi của FFmpeg', () => {
+  // Đúng dạng FFmpeg in ra khi mở luồng thất bại: nó nhắc lại URL đầu vào.
+  const stderr = [
+    '[rtsp @ 0x55f1] method SETUP failed',
+    'Error opening input file rtsp://admin:hunter2@10.0.0.5:554/live.',
+  ].join('\n');
+
+  const message = describeFailure(stderr, 1);
+  assert.doesNotMatch(message, /hunter2/, 'mật khẩu camera không được xuất hiện trong thông điệp gửi ra renderer');
+  assert.doesNotMatch(message, /admin:/);
+  assert.match(message, /SETUP failed/, 'vẫn phải giữ được thông tin hữu ích để chẩn đoán');
+});
+
+test('describeFailure che mật khẩu ngay cả khi dòng được chọn chính là dòng chứa URL', () => {
+  // Không có dòng nào khác nêu nguyên nhân, nên dòng chứa URL sẽ được chọn.
+  const stderr = 'Error opening input file rtsp://admin:hunter2@10.0.0.5:554/live.';
+  const message = describeFailure(stderr, 1);
+  assert.doesNotMatch(message, /hunter2/);
+  assert.match(message, /rtsp:\/\/\*\*\*@10\.0\.0\.5/, 'địa chỉ camera vẫn đọc được, chỉ mất phần bí mật');
+});
+
+test('describeFailure che mật khẩu cả ở nhánh dòng cuối cùng', () => {
+  const stderr = [
+    '[rtsp @ 0x1] something',
+    'rtsp://admin:hunter2@10.0.0.5:554/live: Immediate exit requested',
+  ].join('\n');
+  const message = describeFailure(stderr, 255);
+  assert.doesNotMatch(message, /hunter2/);
+});
+
+test('describeFailure vẫn ưu tiên thông điệp cố định đã biết', () => {
+  const stderr = 'rtsp://admin:hunter2@10.0.0.5:554/live: 401 Unauthorized';
+  const message = describeFailure(stderr, 1);
+  assert.equal(message, 'Sai tên đăng nhập hoặc mật khẩu camera.');
+  assert.doesNotMatch(message, /hunter2/);
+});
+
+test('redactCredentials che userinfo và tham số mật khẩu trong query', () => {
+  assert.equal(
+    redactCredentials('rtsp://admin:hunter2@10.0.0.5:554/live'),
+    'rtsp://***@10.0.0.5:554/live',
+  );
+  assert.equal(
+    redactCredentials('rtsps://user@cam.local/stream'),
+    'rtsps://***@cam.local/stream',
+  );
+  assert.equal(
+    redactCredentials('http://cam.local/api?user=admin&password=hunter2&channel=1'),
+    'http://cam.local/api?user=admin&password=***&channel=1',
+  );
+  assert.equal(
+    redactCredentials('http://cam.local/api?token=abc123'),
+    'http://cam.local/api?token=***',
+  );
+  // Không có gì nhạy cảm thì không đụng vào.
+  assert.equal(redactCredentials('Connection refused'), 'Connection refused');
+});
+
+test('redactCredentials che được nhiều URL trong cùng một thông điệp', () => {
+  const redacted = redactCredentials(
+    'spawn failed: ffmpeg -i rtsp://a:b@1.1.1.1/s1 -i rtsp://c:d@2.2.2.2/s2',
+  );
+  assert.doesNotMatch(redacted, /:b@|:d@/);
+  assert.match(redacted, /rtsp:\/\/\*\*\*@1\.1\.1\.1/);
+  assert.match(redacted, /rtsp:\/\/\*\*\*@2\.2\.2\.2/);
 });

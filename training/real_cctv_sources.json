@@ -1,0 +1,135 @@
+{
+  "schema_version": "1.0",
+  "policy": {
+    "default_mode": "commercial-compatible",
+    "teacher_rule": "LocateAnything proposals are review aids, never source ground truth.",
+    "media_rule": "Downloaded media stays under datasets/external and must not be committed."
+  },
+  "sources": [
+    {
+      "id": "fpi-det",
+      "name": "FPI-Det",
+      "github_repo": "KvCgRv/FPI-Det",
+      "domain": "surveillance-perspective mobile-phone use",
+      "media_kind": "images",
+      "labels": ["phone", "face", "phone_use"],
+      "annotation_status": "official",
+      "license": "MIT (dataset README)",
+      "commercial_use": "allowed",
+      "default_enabled": true,
+      "size_note": "22,879 images; 39,534 annotations",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://github.com/KvCgRv/FPI-Det",
+        "urls": [
+          "https://drive.google.com/file/d/1nObrvOSJfj2dzRcW9cGdV6yu6iurWcVo/view?usp=sharing"
+        ]
+      },
+      "recommended_use": ["phone detection", "phone-use training", "hard-negative mining"]
+    },
+    {
+      "id": "cap",
+      "name": "Consented Activities of People (CAP)",
+      "github_repo": "visym/cap",
+      "domain": "security-like elevated perspective, fine-grained human activities",
+      "media_kind": "video",
+      "labels": ["person", "uses_cell_phone", "fine_grained_activity"],
+      "annotation_status": "official",
+      "license": "CC BY 4.0",
+      "commercial_use": "allowed-with-attribution",
+      "default_enabled": true,
+      "size_note": "Large; prefer activity-specific subsets instead of full 288/386 GB archives",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://github.com/visym/cap",
+        "urls": [
+          "https://dl.dropboxusercontent.com/s/db11zv0gcycu384/cap_detection_handheld_val.tar.gz.72f58e69582c17dd366d3c7e85cf0da8"
+        ]
+      },
+      "recommended_use": ["phone-use activity", "person activity", "security-perspective pretraining"]
+    },
+    {
+      "id": "otw",
+      "name": "Out the Window (OTW)",
+      "github_repo": "stresearch/otw",
+      "domain": "security-video upper-story-window perspective",
+      "media_kind": "video",
+      "labels": ["person", "talking_on_phone", "texting_on_phone"],
+      "annotation_status": "official",
+      "license": "CC BY 4.0",
+      "commercial_use": "allowed-with-attribution",
+      "default_enabled": true,
+      "size_note": "48 GB full archive; 5,668 activity instances",
+      "checksum": "md5:9096bad6ff78056b505fafb4cded1734",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://github.com/stresearch/otw",
+        "urls": ["http://bit.ly/out_the_window_dataset"]
+      },
+      "recommended_use": ["talking on phone", "texting on phone", "person tracking"]
+    },
+    {
+      "id": "sphar-permissive",
+      "name": "SPHAR permissive-source subset",
+      "github_repo": "AlexanderMelde/SPHAR-Dataset",
+      "domain": "real surveillance-perspective human actions",
+      "media_kind": "video",
+      "labels": ["hitting", "sitting", "walking", "running", "neutral"],
+      "annotation_status": "source-class labels",
+      "license": "mixed; downloader only accepts explicitly compatible upstream prefixes",
+      "commercial_use": "filtered",
+      "default_enabled": true,
+      "size_note": "SPHAR total: 7,759 videos / 6.2 GB; fetcher downloads a filtered subset",
+      "acquisition": {
+        "mode": "github-filtered",
+        "page": "https://github.com/AlexanderMelde/SPHAR-Dataset",
+        "branch": "master",
+        "allowed_prefixes": {
+          "utint_": "UT-Interaction / MIT",
+          "meva_": "MEVA / CC BY 4.0",
+          "virat_": "VIRAT Ground / research & commercial"
+        },
+        "excluded_examples": ["uccrime_", "bitint_", "ucarg_", "okutama_", "livevid_", "casia_", "caviar_"]
+      },
+      "recommended_use": ["punch/hitting development", "posture", "normal activity", "domain adaptation"]
+    },
+    {
+      "id": "od-weapon-detection",
+      "name": "Weapon Detection Open Data",
+      "github_repo": "ari-dasci/OD-WeaponDetection",
+      "domain": "weapon detection for security/video surveillance",
+      "media_kind": "images",
+      "labels": ["knife", "pistol", "handled_objects"],
+      "annotation_status": "official",
+      "license": "CC BY-SA 4.0",
+      "commercial_use": "allowed-with-attribution-sharealike",
+      "default_enabled": false,
+      "size_note": "Supplemental weapon source; verify derived-model distribution obligations before production release",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://github.com/ari-dasci/OD-WeaponDetection",
+        "urls": ["https://drive.google.com/file/d/1Szc920DAh5kU8Qk38Doq0znEVR1QmTZS/view?usp=sharing"]
+      },
+      "recommended_use": ["knife supplemental training", "hard negatives for handled objects"]
+    },
+    {
+      "id": "us-cctv-weapons-research",
+      "name": "University of Seville real CCTV gun dataset",
+      "github_repo": "Deepknowledge-US/US-Real-time-gun-detection-in-CCTV-An-open-problem-dataset",
+      "domain": "real CCTV weapons",
+      "media_kind": "images",
+      "labels": ["gun", "weapon"],
+      "annotation_status": "official",
+      "license": "CC BY-NC / academic research only per upstream",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "Never include in a production-training corpus by default",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://github.com/Deepknowledge-US/US-Real-time-gun-detection-in-CCTV-An-open-problem-dataset",
+        "urls": []
+      },
+      "recommended_use": ["research-only benchmark", "teacher experiments"]
+    }
+  ]
+}

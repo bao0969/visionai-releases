@@ -2,3 +2,7 @@ releases/*.exe filter=lfs diff=lfs merge=lfs -text
 *.pt filter=lfs diff=lfs merge=lfs -text
 *.pth filter=lfs diff=lfs merge=lfs -text
 *.onnx filter=lfs diff=lfs merge=lfs -text
+
+# Existing production ONNX files remain normal Git blobs
+public/models/coco/model.onnx -filter -diff -merge -text
+public/models/knife/model.onnx -filter -diff -merge -text

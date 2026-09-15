@@ -1,0 +1,8 @@
+path: /home/ezycloudx-admin/visionai-work/du-an/datasets/processed/weapon_yolo_v1
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: knife
+  1: gun

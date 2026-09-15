@@ -1,13 +1,21 @@
 # VisionAI VPS checkpoint
 
-Time: 2026-09-15_15-10-14
+Time: 2026-09-15_16-05-19
 Branch: main
-Commit before checkpoint: 0e6802d54a6a83410056e34242523bf2fa5e626d
+Commit before checkpoint: db67adcb81b536eee1d20c179b0ea231d9f3fc68
 
 ## GPU
 NVIDIA GeForce RTX 3090 Ti, 580.159.03, 23028 MiB
 
 ## Training artifacts
+runs/visionai/fall_r3d18_v1/args.yaml
+runs/visionai/fall_r3d18_v1/weights/last.pt
+runs/visionai/fall_r3d18_v1/weights/best.pt
+runs/visionai/fall_r3d18_v1/results.csv
+runs/visionai/fall_r3d18_v2/args.yaml
+runs/visionai/fall_r3d18_v2/weights/last.pt
+runs/visionai/fall_r3d18_v2/weights/best.pt
+runs/visionai/fall_r3d18_v2/results.csv
 runs/visionai/weapon_smoke/args.yaml
 runs/visionai/weapon_smoke/weights/last.pt
 runs/visionai/weapon_smoke/weights/best.pt

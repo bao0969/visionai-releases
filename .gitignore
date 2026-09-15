@@ -121,3 +121,8 @@ datasets/teacher-proposals/
 
 # Downloaded training datasets - backed up separately
 datasets/external/vps-pack/
+
+# Downloaded pretrained base models
+yolo11m.pt
+datasets/processed/weapon_yolo_v1/
+weights/

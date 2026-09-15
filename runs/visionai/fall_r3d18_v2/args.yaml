@@ -1,0 +1,12 @@
+model: r3d_18
+pretrained: Kinetics400
+task: fall_temporal_classification
+classes:
+  0: adl
+  1: fall
+frames: 32
+image_size: 112
+batch: 4
+epochs: 20
+split_policy: subject
+seed: 42

@@ -1,0 +1,8 @@
+requests>=2.32,<3
+tqdm>=4.66,<5
+gdown>=5.2,<6
+opencv-python-headless>=4.10,<5
+Pillow>=10,<12
+PyYAML>=6,<7
+huggingface_hub>=0.24
+kaggle>=1.6

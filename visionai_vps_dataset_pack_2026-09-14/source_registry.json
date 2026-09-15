@@ -1,0 +1,512 @@
+{
+  "schema_version": "1.0",
+  "generated": "2026-09-14",
+  "project": "bao0969/du-an VisionAI",
+  "deployment_target": "Windows + NVIDIA GTX 1650",
+  "training_target": "Ubuntu + RTX 3090 24GB rented VPS",
+  "policy": {
+    "default_preset": "core",
+    "raw_media_not_in_this_zip": true,
+    "reason": "Datasets are multi-GB and several licenses prohibit redistribution. This pack downloads from upstream on the VPS.",
+    "teacher_output_is_ground_truth": false,
+    "split_rule": "Split by original video/session/subject/source group, never random adjacent frames."
+  },
+  "sources": [
+    {
+      "id": "fpi-det",
+      "name": "FPI-Det",
+      "tier": "core",
+      "github": "https://github.com/KvCgRv/FPI-Det",
+      "domain": "surveillance-perspective mobile-phone-use detection",
+      "media": "images",
+      "labels": [
+        "head",
+        "phone",
+        "phone_use"
+      ],
+      "recommended_tasks": [
+        "phone",
+        "phone_use",
+        "hard_negative_phone"
+      ],
+      "size_note": "22,879 images; 39,534 annotations",
+      "license": "MIT",
+      "commercial_policy": "compatible",
+      "download": {
+        "type": "gdown",
+        "url": "https://drive.google.com/file/d/1nObrvOSJfj2dzRcW9cGdV6yu6iurWcVo/view?usp=sharing"
+      },
+      "notes": "Highest-priority domain-specific phone dataset."
+    },
+    {
+      "id": "cap-val",
+      "name": "Consented Activities of People (CAP) - handheld validation subset",
+      "tier": "core",
+      "github": "https://github.com/visym/cap",
+      "domain": "security-like elevated perspective; fine-grained atomic human activities",
+      "media": "video",
+      "labels": [
+        "person",
+        "uses_cell_phone",
+        "fine_grained_activity"
+      ],
+      "recommended_tasks": [
+        "phone_use",
+        "activity",
+        "person_tracking"
+      ],
+      "size_note": "0.9 GB validation archive",
+      "license": "CC BY 4.0",
+      "commercial_policy": "compatible-with-attribution",
+      "download": {
+        "type": "direct",
+        "url": "https://dl.dropboxusercontent.com/s/db11zv0gcycu384/cap_detection_handheld_val.tar.gz.72f58e69582c17dd366d3c7e85cf0da8",
+        "filename": "cap_detection_handheld_val.tar.gz",
+        "md5": "72f58e69582c17dd366d3c7e85cf0da8"
+      },
+      "notes": "Use this small subset in a 10-hour VPS session; full CAP archives are hundreds of GB."
+    },
+    {
+      "id": "cap-full",
+      "name": "Consented Activities of People (CAP) - full clip set",
+      "tier": "huge",
+      "github": "https://github.com/visym/cap",
+      "domain": "security-like elevated perspective; fine-grained human activities",
+      "media": "video",
+      "labels": [
+        "fine_grained_activity"
+      ],
+      "recommended_tasks": [
+        "activity_pretraining",
+        "phone_use"
+      ],
+      "size_note": "288 GB classification clips (386 GB padded variant also exists)",
+      "license": "CC BY 4.0",
+      "commercial_policy": "compatible-with-attribution",
+      "download": {
+        "type": "direct",
+        "url": "https://consented-activities-of-people.s3.us-west-2.amazonaws.com/train/cap_classification_clip.tar.gz",
+        "filename": "cap_classification_clip.tar.gz",
+        "md5": "54315e2ce204f0dbbe298490a63b5b3b"
+      },
+      "notes": "Do not download during a short paid-GPU session unless pre-staged."
+    },
+    {
+      "id": "sphar-permissive",
+      "name": "SPHAR license-filtered subset",
+      "tier": "core",
+      "github": "https://github.com/AlexanderMelde/SPHAR-Dataset",
+      "domain": "surveillance-perspective human actions",
+      "media": "video",
+      "labels": [
+        "hitting",
+        "kicking",
+        "sitting",
+        "walking",
+        "running",
+        "neutral",
+        "luggage",
+        "stealing"
+      ],
+      "recommended_tasks": [
+        "fight_or_hit",
+        "kick",
+        "posture",
+        "running",
+        "walking",
+        "normal_activity"
+      ],
+      "size_note": "Filtered subset from a 7,759-video / 6.2 GB mixed-license dataset",
+      "license": "mixed; downloader accepts UT-Interaction/MIT, MEVA/CC BY 4.0, VIRAT Ground/research&commercial only",
+      "commercial_policy": "filtered-compatible",
+      "download": {
+        "type": "project_sphar",
+        "default_classes": [
+          "hitting",
+          "kicking",
+          "sitting",
+          "walking",
+          "running",
+          "neutral",
+          "luggage",
+          "stealing"
+        ],
+        "default_limit_per_class": 150
+      },
+      "notes": "Never use the full SPHAR archive blindly because source licenses differ per filename."
+    },
+    {
+      "id": "od-weapon-detection",
+      "name": "Weapon Detection Open Data",
+      "tier": "core_optional",
+      "github": "https://github.com/ari-dasci/OD-WeaponDetection",
+      "domain": "weapon detection for security/video surveillance",
+      "media": "images",
+      "labels": [
+        "knife",
+        "pistol",
+        "handled_objects"
+      ],
+      "recommended_tasks": [
+        "knife",
+        "gun",
+        "weapon_hard_negatives"
+      ],
+      "size_note": "Full archive size varies by mirror",
+      "license": "CC BY-SA 4.0",
+      "commercial_policy": "compatible-with-attribution-sharealike; review downstream obligations",
+      "download": {
+        "type": "gdown",
+        "url": "https://drive.google.com/file/d/1Szc920DAh5kU8Qk38Doq0znEVR1QmTZS/view?usp=sharing"
+      },
+      "notes": "Good knife/pistol data and confusing handled-object negatives."
+    },
+    {
+      "id": "dfire",
+      "name": "D-Fire",
+      "tier": "core",
+      "github": "https://github.com/gaia-solutions-on-demand/DFireDataset",
+      "domain": "fire and smoke object detection",
+      "media": "images",
+      "labels": [
+        "fire",
+        "smoke"
+      ],
+      "recommended_tasks": [
+        "fire",
+        "smoke"
+      ],
+      "size_note": "21k+ images; YOLO annotations",
+      "license": "CC0 1.0 for the collection; upstream README also links surveillance videos",
+      "commercial_policy": "compatible",
+      "download": {
+        "type": "kaggle",
+        "dataset": "sayedgamal99/smoke-fire-detection-yolo",
+        "official_page": "https://github.com/gaia-solutions-on-demand/DFireDataset"
+      },
+      "notes": "Adds a valuable new safety class pair. Kaggle credentials are required for the scripted mirror."
+    },
+    {
+      "id": "gmdcsa24-fall",
+      "name": "GMDCSA24 fall dataset v2.0",
+      "tier": "core",
+      "github": "https://github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos",
+      "domain": "human fall detection in video",
+      "media": "video",
+      "labels": [
+        "fall",
+        "non_fall"
+      ],
+      "recommended_tasks": [
+        "falling",
+        "fallen"
+      ],
+      "size_note": "Zenodo v2.0 archive about 1.1 GB",
+      "license": "dataset record/repo terms must be rechecked before commercial redistribution",
+      "commercial_policy": "verify-record-before-production",
+      "download": {
+        "type": "zenodo",
+        "record_id": "12921216"
+      },
+      "notes": "Strong candidate for a temporal fall model; keep train/test splits grouped by original video."
+    },
+    {
+      "id": "human-activity-v3",
+      "name": "Human Activity v3 (Roboflow source referenced by AdnanSattar/human_activity_detection)",
+      "tier": "extended",
+      "github": "https://github.com/AdnanSattar/human_activity_detection",
+      "domain": "CCTV-like human activity object labels",
+      "media": "images",
+      "labels": [
+        "Cleaning",
+        "Loitering",
+        "Mopping",
+        "checking_bag",
+        "eating",
+        "holding_walkie_talkiee",
+        "operating_comp",
+        "sitting",
+        "sleeping",
+        "standing",
+        "talking",
+        "using_phone",
+        "walking",
+        "working"
+      ],
+      "recommended_tasks": [
+        "loitering",
+        "cleaning",
+        "mopping",
+        "working",
+        "sleeping",
+        "using_phone",
+        "walking",
+        "standing",
+        "sitting"
+      ],
+      "size_note": "2,291 images; 23 classes; severe class imbalance reported by wrapper repo",
+      "license": "CC BY 4.0 stated by the GitHub wrapper for the Roboflow dataset",
+      "commercial_policy": "compatible-with-attribution; recheck source page at download time",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://universe.roboflow.com/cctv-rfavb/human-activity-kynyq"
+        ]
+      },
+      "notes": "Useful as supplemental data, not as the sole action source due class imbalance."
+    },
+    {
+      "id": "otw",
+      "name": "Out the Window (OTW)",
+      "tier": "large",
+      "github": "https://github.com/stresearch/otw",
+      "domain": "security-video, upper-story window perspective",
+      "media": "video",
+      "labels": [
+        "carrying",
+        "closing_door",
+        "conversation",
+        "entering",
+        "exiting",
+        "opening_door",
+        "pushing_cart",
+        "riding_bike",
+        "talking_on_phone",
+        "texting_on_phone",
+        "loading_vehicle",
+        "unloading_vehicle"
+      ],
+      "recommended_tasks": [
+        "talking_on_phone",
+        "texting_on_phone",
+        "entering",
+        "exiting",
+        "carrying",
+        "tracking"
+      ],
+      "size_note": "48 GB; 5,668 activity instances",
+      "license": "CC BY 4.0",
+      "commercial_policy": "compatible-with-attribution",
+      "download": {
+        "type": "direct",
+        "url": "http://bit.ly/out_the_window_dataset",
+        "filename": "otw.tar.gz",
+        "md5": "9096bad6ff78056b505fafb4cded1734"
+      },
+      "notes": "Excellent domain match but too large for the default 10-hour paid-GPU bootstrap."
+    },
+    {
+      "id": "tsetfall",
+      "name": "TsetFall",
+      "tier": "manual",
+      "github": "https://github.com/ppgia-unifor/TsetFall_dataset",
+      "domain": "fine-grained fall / confounding actions, multiple cameras and dark scenes",
+      "media": "video_and_images",
+      "labels": [
+        "Not_Fallen",
+        "Fallen",
+        "Falling",
+        "Confounding"
+      ],
+      "recommended_tasks": [
+        "falling",
+        "fallen",
+        "hard_negative_fall",
+        "posture"
+      ],
+      "size_note": "Requires form/decoding key",
+      "license": "GPLv3 repository terms; dataset-use implications should be reviewed before model distribution",
+      "commercial_policy": "manual-review",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://forms.gle/fxcDziZSrp4zL9Uc6",
+          "https://mega.nz/folder/u9dynToD"
+        ]
+      },
+      "notes": "Very useful for fall false-positive hard negatives, but access is manual."
+    },
+    {
+      "id": "retails",
+      "name": "RetailS",
+      "tier": "research_manual",
+      "github": "https://github.com/TeCSAR-UNCC/RetailS",
+      "domain": "real-world multi-camera retail security / shoplifting",
+      "media": "pose_sequences",
+      "labels": [
+        "normal",
+        "shoplifting"
+      ],
+      "recommended_tasks": [
+        "shoplifting",
+        "concealment",
+        "pose_anomaly"
+      ],
+      "size_note": "Nearly 20M normal frames plus staged/authentic shoplifting; pose-only",
+      "license": "No LICENSE file found in the GitHub repo during review",
+      "commercial_policy": "blocked-until-terms-confirmed",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://drive.google.com/file/d/1uBCvDm7QdYjxwS9HT63lYaucATrecNuH/view?usp=drive_link"
+        ]
+      },
+      "notes": "Excellent future temporal/pose source, but do not mix into production training until terms are confirmed."
+    },
+    {
+      "id": "us-real-cctv-weapons",
+      "name": "University of Seville real CCTV gun dataset",
+      "tier": "research",
+      "github": "https://github.com/Deepknowledge-US/US-Real-time-gun-detection-in-CCTV-An-open-problem-dataset",
+      "domain": "real university CCTV mock attack",
+      "media": "images",
+      "labels": [
+        "weapon",
+        "gun"
+      ],
+      "recommended_tasks": [
+        "gun_research",
+        "weapon_benchmark"
+      ],
+      "size_note": "Real CCTV mock-attack set: 3 cameras, 5,149 frames annotated at 2 FPS",
+      "license": "CC BY-NC 4.0",
+      "commercial_policy": "noncommercial-research-only",
+      "download": {
+        "type": "direct",
+        "url": "https://huggingface.co/datasets/jsalazar/US-Real-time-gun-detection-in-CCTV-An-open-problem-dataset/resolve/main/weapons_images_2fps.zip",
+        "filename": "us_cctv_weapons_images_2fps.zip"
+      },
+      "notes": "Highly relevant domain benchmark; blocked from default commercial-compatible training."
+    },
+    {
+      "id": "rwf2000",
+      "name": "RWF-2000",
+      "tier": "research_unavailable",
+      "github": "https://github.com/mchengny/RWF2000-Video-Database-for-Violence-Detection",
+      "domain": "real-world surveillance violence",
+      "media": "video",
+      "labels": [
+        "violent",
+        "non_violent"
+      ],
+      "recommended_tasks": [
+        "violence",
+        "fight"
+      ],
+      "size_note": "2,000 clips / 300k frames described by authors; raw videos currently unavailable from official repo",
+      "license": "No modification/redistribution/commercial use without SMIIP Lab approval",
+      "commercial_policy": "research-only-and-restricted",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://github.com/mchengny/RWF2000-Video-Database-for-Violence-Detection"
+        ]
+      },
+      "notes": "Use as research reference/benchmark only unless you obtain explicit permission and data access."
+    },
+    {
+      "id": "xd-violence",
+      "name": "XD-Violence / XDVioDet",
+      "tier": "research_manual",
+      "github": "https://github.com/Roc-Ng/XDVioDet",
+      "domain": "multimodal weakly-supervised violence detection",
+      "media": "video_features",
+      "labels": [
+        "violence",
+        "normal"
+      ],
+      "recommended_tasks": [
+        "violence",
+        "anomaly"
+      ],
+      "size_note": "Official repo distributes code/features via project site",
+      "license": "No clear dataset license found in reviewed README",
+      "commercial_policy": "blocked-until-terms-confirmed",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://roc-ng.github.io/XD-Violence/"
+        ]
+      },
+      "notes": "Research reference for temporal modeling; not default production data."
+    },
+    {
+      "id": "cctv-smoking",
+      "name": "CCTV Smoking Detection dataset described by irtiza1999",
+      "tier": "manual",
+      "github": "https://github.com/irtiza1999/CCTV_Smoking-Detection",
+      "domain": "real CCTV fire-exit smoking scenarios",
+      "media": "images",
+      "labels": [
+        "Smoking",
+        "Not_Smoking"
+      ],
+      "recommended_tasks": [
+        "smoking"
+      ],
+      "size_note": "README reports 2,708 raw CCTV images / 8,124 after augmentation",
+      "license": "No LICENSE or dataset download found in reviewed repo",
+      "commercial_policy": "blocked-until-terms-confirmed",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://github.com/irtiza1999/CCTV_Smoking-Detection"
+        ]
+      },
+      "notes": "Good new behavior idea, but cannot safely auto-download/use without source terms."
+    },
+    {
+      "id": "simuletic-knife-synthetic",
+      "name": "Simuletic CCTV Knife sample",
+      "tier": "synthetic_supplement",
+      "github": "https://github.com/Simuletic/cctv-knife-detection-dataset",
+      "domain": "synthetic CCTV-style knife/person scenes",
+      "media": "images",
+      "labels": [
+        "person",
+        "knife"
+      ],
+      "recommended_tasks": [
+        "knife_supplement"
+      ],
+      "size_note": "114 annotated sample images",
+      "license": "CC BY 4.0",
+      "commercial_policy": "compatible-with-attribution",
+      "download": {
+        "type": "git_clone",
+        "repo": "https://github.com/Simuletic/cctv-knife-detection-dataset.git"
+      },
+      "notes": "Supplement only. Do not count it as real CCTV ground truth."
+    },
+    {
+      "id": "project-sentinel-index",
+      "name": "Project Sentinel weapon source index",
+      "tier": "source_index",
+      "github": "https://github.com/Apex-05/Project_Sentinel",
+      "domain": "multi-source weapon detection build recipe",
+      "media": "index_only",
+      "labels": [
+        "pistol",
+        "rifle",
+        "knife",
+        "grenade",
+        "heavy_gun",
+        "person"
+      ],
+      "recommended_tasks": [
+        "weapon_source_discovery",
+        "dataset_cleaning_reference"
+      ],
+      "size_note": "Project reports 13,384 train / 2,987 val / 3,639 held-out test",
+      "license": "Mixed per upstream; project itself does not redistribute images",
+      "commercial_policy": "verify-each-upstream",
+      "download": {
+        "type": "manual",
+        "urls": [
+          "https://github.com/Apex-05/Project_Sentinel/blob/main/docs/03_dataset.md"
+        ]
+      },
+      "notes": "Use as a blueprint for expanding weapon data and cleaning/remapping."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "sources": [
+    "cap-val",
+    "dfire",
+    "fpi-det",
+    "gmdcsa24-fall",
+    "od-weapon-detection",
+    "sphar-permissive"
+  ]
+}

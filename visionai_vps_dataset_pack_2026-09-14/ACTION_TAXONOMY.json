@@ -1,0 +1,72 @@
+{
+  "model_groups": {
+    "object_safety_detector": {
+      "production_priority": 1,
+      "classes": [
+        "knife",
+        "gun",
+        "fire",
+        "smoke"
+      ],
+      "notes": "Small YOLO-family student model; export ONNX. Keep person/phone COCO path until benchmark proves replacement is better."
+    },
+    "phone_behavior": {
+      "production_priority": 1,
+      "classes": [
+        "phone",
+        "using_phone",
+        "talking_on_phone",
+        "texting_on_phone"
+      ],
+      "notes": "Phone object + per-person temporal confirmation. FPI-Det/CAP/OTW are primary sources."
+    },
+    "posture_fall": {
+      "production_priority": 2,
+      "classes": [
+        "standing",
+        "sitting",
+        "falling",
+        "fallen"
+      ],
+      "notes": "Prefer pose/person-crop + temporal confirmation; do not treat a single grounded image as true fall behavior."
+    },
+    "violence_temporal": {
+      "production_priority": 2,
+      "classes": [
+        "hitting",
+        "kicking",
+        "fight"
+      ],
+      "notes": "Temporal model over tracked-person clips. SPHAR filtered sources are safer defaults; RWF/XD are research-only unless terms permit."
+    },
+    "office_activity_optional": {
+      "production_priority": 3,
+      "classes": [
+        "loitering",
+        "cleaning",
+        "mopping",
+        "working",
+        "sleeping",
+        "walking",
+        "running",
+        "entering",
+        "exiting",
+        "carrying"
+      ],
+      "notes": "Add only when enough balanced data exists and the behavior has a clear product use."
+    },
+    "shoplifting_research": {
+      "production_priority": 4,
+      "classes": [
+        "shoplifting",
+        "concealment"
+      ],
+      "notes": "RetailS is promising but its repo had no clear LICENSE during this review; keep outside production until terms are confirmed."
+    }
+  },
+  "do_not_train_as_model_class": {
+    "intrusion": "Keep as zone/rule logic on person tracks.",
+    "crowd": "Keep as person-count + temporal/zone logic.",
+    "camera_quality": "Keep as signal/quality heuristics."
+  }
+}

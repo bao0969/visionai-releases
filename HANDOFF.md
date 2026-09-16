@@ -1,8 +1,8 @@
 # VisionAI VPS checkpoint
 
-Time: 2026-09-15_16-05-19
+Time: 2026-09-16_09-04-23
 Branch: main
-Commit before checkpoint: db67adcb81b536eee1d20c179b0ea231d9f3fc68
+Commit before checkpoint: cba3de0c19d28ce44d59f1cd4ad32cec46faa8f7
 
 ## GPU
 NVIDIA GeForce RTX 3090 Ti, 580.159.03, 23028 MiB
@@ -32,3 +32,10 @@ runs/detect/runs/visionai/phone_fpi_smoke/args.yaml
 runs/detect/runs/visionai/phone_fpi_smoke/weights/last.pt
 runs/detect/runs/visionai/phone_fpi_smoke/weights/best.pt
 runs/detect/runs/visionai/phone_fpi_smoke/results.csv
+
+## fall_r3d18_v2 final provenance checkpoint
+- Training complete; best/last checkpoints and final metrics are committed via Git/Git LFS.
+- Training data source provenance: `reports/fall-r3d18-v2-data-source.md`.
+- Exact split manifest: `reports/vps-2026-09-15/fall-r3d18-v2-split.json`.
+- Upstream GMDCSA24 README/license snapshot preserved under `reports/dataset-sources/gmdcsa24/`.
+- Raw VPS dataset is intentionally not committed; source DOI is preserved for later re-download.

@@ -1,5 +1,5 @@
 from pathlib import Path
-import csv, json, random, re
+import csv, json, random, re, os
 import cv2
 import numpy as np
 import torch
@@ -153,30 +153,41 @@ def load_clip(path, position=0.5):
     start_frame = max(0, min(total - span, center - span // 2))
     end_frame = min(total - 1, start_frame + span - 1)
 
+    # Seek once, then decode sequentially. Repeated cap.set() for every sampled
+    # frame is extremely slow on H.264 MP4 and was starving the GPU.
     indices = np.linspace(start_frame, end_frame, FRAMES).astype(int)
-    frames = []
+    wanted = set(int(i) for i in indices)
+    frames_by_idx = {}
 
-    for idx in indices:
-        cap.set(cv2.CAP_PROP_POS_FRAMES, int(idx))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(start_frame))
+    idx = int(start_frame)
+    last_frame = None
+    while idx <= end_frame:
         ok, frame = cap.read()
-
         if not ok:
-            if frames:
-                frame = frames[-1].copy()
-            else:
-                continue
-
-        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        frame = cv2.resize(frame, (SIZE, SIZE), interpolation=cv2.INTER_AREA)
-        frames.append(frame)
+            break
+        if idx in wanted:
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            frame = cv2.resize(frame, (SIZE, SIZE), interpolation=cv2.INTER_AREA)
+            frames_by_idx[idx] = frame
+            last_frame = frame
+        idx += 1
 
     cap.release()
 
-    if not frames:
+    if not frames_by_idx:
         raise RuntimeError(f"Decode failed {path}")
 
-    while len(frames) < FRAMES:
-        frames.append(frames[-1].copy())
+    frames = []
+    fallback = last_frame
+    for target in indices:
+        frame = frames_by_idx.get(int(target))
+        if frame is None:
+            if frames:
+                frame = frames[-1]
+            else:
+                frame = fallback
+        frames.append(frame.copy())
 
     arr = np.stack(frames[:FRAMES]).astype(np.float32) / 255.0
     x = torch.from_numpy(arr).permute(3,0,1,2)
@@ -222,18 +233,24 @@ train_ds = FallDataset(train_items, True)
 val_ds = FallDataset(val_items, False)
 test_ds = FallDataset(test_items, False)
 
+LOADER_WORKERS = min(4, max(1, (os.cpu_count() or 2) // 4))
+
 train_loader = DataLoader(
     train_ds, batch_size=BATCH, shuffle=True,
-    num_workers=0, pin_memory=True
+    num_workers=LOADER_WORKERS, pin_memory=True,
+    persistent_workers=True, prefetch_factor=2
 )
 val_loader = DataLoader(
     val_ds, batch_size=BATCH, shuffle=False,
-    num_workers=0, pin_memory=True
+    num_workers=LOADER_WORKERS, pin_memory=True,
+    persistent_workers=True, prefetch_factor=2
 )
 test_loader = DataLoader(
     test_ds, batch_size=BATCH, shuffle=False,
-    num_workers=0, pin_memory=True
+    num_workers=LOADER_WORKERS, pin_memory=True,
+    persistent_workers=True, prefetch_factor=2
 )
+print("DataLoader workers:", LOADER_WORKERS)
 
 print("Loading pretrained R3D-18...")
 model = r3d_18(weights=R3D_18_Weights.DEFAULT)
@@ -263,7 +280,7 @@ scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
     optimizer, T_max=EPOCHS
 )
 
-scaler = torch.cuda.amp.GradScaler(enabled=True)
+scaler = torch.amp.GradScaler('cuda', enabled=True)
 
 LAST = WEIGHTS / "last.pt"
 BEST = WEIGHTS / "best.pt"
@@ -276,6 +293,13 @@ if LAST.exists():
     ckpt = torch.load(LAST, map_location=device)
     model.load_state_dict(ckpt["model"])
     optimizer.load_state_dict(ckpt["optimizer"])
+    if "scheduler" in ckpt:
+        scheduler.load_state_dict(ckpt["scheduler"])
+    else:
+        scheduler.last_epoch = int(ckpt["epoch"])
+        scheduler._last_lr = [g["lr"] for g in optimizer.param_groups]
+    if "scaler" in ckpt:
+        scaler.load_state_dict(ckpt["scaler"])
     start_epoch = int(ckpt["epoch"]) + 1
     best_f1 = float(ckpt.get("best_f1", -1.0))
     print("Resume from epoch", start_epoch)
@@ -290,7 +314,7 @@ def evaluate(loader):
             x = x.to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
 
-            with torch.cuda.amp.autocast(enabled=True):
+            with torch.amp.autocast('cuda', enabled=True):
                 logits = model(x)
                 loss = criterion(logits, y)
 
@@ -342,7 +366,7 @@ for epoch in range(start_epoch, EPOCHS + 1):
 
         optimizer.zero_grad(set_to_none=True)
 
-        with torch.cuda.amp.autocast(enabled=True):
+        with torch.amp.autocast('cuda', enabled=True):
             logits = model(x)
             loss = criterion(logits, y)
 
@@ -372,10 +396,16 @@ for epoch in range(start_epoch, EPOCHS + 1):
     with RESULTS.open("a", newline="") as f:
         csv.writer(f).writerow(row)
 
+    improved = vm["f1_fall"] > best_f1
+    if improved:
+        best_f1 = vm["f1_fall"]
+
     checkpoint = {
         "epoch": epoch,
         "model": model.state_dict(),
         "optimizer": optimizer.state_dict(),
+        "scheduler": scheduler.state_dict(),
+        "scaler": scaler.state_dict(),
         "best_f1": best_f1,
         "classes": ["adl","fall"],
         "frames": FRAMES,
@@ -383,11 +413,7 @@ for epoch in range(start_epoch, EPOCHS + 1):
     }
     torch.save(checkpoint, LAST)
 
-    improved = vm["f1_fall"] > best_f1
-
     if improved:
-        best_f1 = vm["f1_fall"]
-        checkpoint["best_f1"] = best_f1
         torch.save(checkpoint, BEST)
         bad_epochs = 0
     else:

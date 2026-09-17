@@ -100,51 +100,9 @@ import {
   type IntrusionZoneConfig,
   type NormalizedPoint,
 } from './spatial-events';
-
-type AlertLevel = 'warning' | 'danger';
-type AlertRecord = {
-  id: string;
-  label: string;
-  time: string;
-  level: AlertLevel;
-  image?: string;
-  occurredAt?: string;
-  cameraId?: string;
-  feedback?: { verdict: FeedbackVerdict; reasons: FeedbackReason[] };
-  /** Why the system decided this, recorded at decision time rather than
-   * reconstructed later. Absent on records restored from the server, which only
-   * stores the operator-facing fields. */
-  evidence?: EventEvidence;
-  /** Whether the record is known to have reached the server. `undefined` means
-   * restored from the server (so, by definition, stored). */
-  delivery?: { synced: boolean; error: string | null };
-  /** Present when the seconds before this alert were captured. The bytes stay in
-   * this tab; the server is told only that a clip exists and how long it is. */
-  clip?: { startMs: number; endMs: number; byteLength: number };
-};
-
-/** Everything needed to re-examine a decision, captured from the frame that
- * caused it.
- *
- * The previous code read `overlayDetectionsRef.current` inside
- * `captureEvidenceImage()`, but that ref was only assigned *after* every
- * `saveAlert()` call in the cycle — so the saved thumbnail always carried the
- * boxes from the previous frame, and the one frame a reviewer would want to check
- * was the one frame never drawn. Evidence is now built once, before any event is
- * emitted, and passed by value. */
-type EventEvidence = Readonly<{
-  frameId: number;
-  mediaTime: number;
-  captureTime: number;
-  behavior: string;
-  trackId: number | null;
-  confidence: number | null;
-  confidenceBasis: string;
-  reason: string;
-  modelVersion: string;
-  configVersion: string;
-  thresholds: Readonly<Record<string, number>>;
-}>;
+import AlertHistoryPanel from './alert-history-panel';
+import EvidenceLightbox from './evidence-lightbox';
+import type { AlertRecord, EventEvidence } from './alert-record';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -2174,89 +2132,24 @@ export default function Home() {
         </aside>
       </section>
 
-      <section className="history-card">
-        <div className="history-heading">
-          <div><p className="eyebrow">LƯU TRÊN TRÌNH DUYỆT NÀY</p><h2>Lịch sử cảnh báo</h2></div>
-          <div className="history-heading-actions">
-            {history.some((item) => item.feedback && item.feedback.verdict !== 'unsure') && (
-              <button type="button" onClick={exportReviewedDataset}>Xuất dữ liệu đã duyệt</button>
-            )}
-            {history.length > 0 && <button type="button" onClick={clearHistory}>Xóa lịch sử</button>}
-          </div>
-        </div>
-        {history.length ? (
-          <div className="history-list">
-            {history.slice(0, 8).map((item) => (
-              <article
-                key={item.id}
-                className={`${item.level}${item.image ? ' has-evidence' : ''}`}
-                onClick={item.image ? () => setEvidencePreview(item) : undefined}
-                role={item.image ? 'button' : undefined}
-                tabIndex={item.image ? 0 : undefined}
-              >
-                {item.image ? (
-                  <img className="history-thumb" src={item.image} alt={`Bằng chứng: ${item.label}`} />
-                ) : (
-                  <span className="history-symbol">{item.level === 'danger' ? '!' : '△'}</span>
-                )}
-                <div>
-                  <strong>{item.label}</strong>
-                  <time>{item.time}</time>
-                  {item.clip && (
-                    <button
-                      type="button"
-                      className="clip-save"
-                      // The card itself opens the evidence image; this button is
-                      // inside it and must not do both.
-                      onClick={(clickEvent) => { clickEvent.stopPropagation(); void saveClip(item); }}
-                    >
-                      Tải {Math.round((item.clip.endMs - item.clip.startMs) / 1000)} giây video
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="empty-history">
-            {historyNotice || 'Chưa có cảnh báo nào trên trình duyệt này.'}
-          </div>
-        )}
-      </section>
+      <AlertHistoryPanel
+        history={history}
+        historyNotice={historyNotice}
+        onPreview={setEvidencePreview}
+        onSaveClip={(item) => { void saveClip(item); }}
+        onClearHistory={clearHistory}
+        onExportReviewed={exportReviewedDataset}
+      />
 
       <VideoSearchPanel />
       <VoiceAiPanel />
 
       {evidencePreview && (
-        <div className="evidence-lightbox" role="dialog" aria-modal="true" onClick={() => setEvidencePreview(null)}>
-          <div className="evidence-lightbox-body" onClick={(event) => event.stopPropagation()}>
-            <img src={evidencePreview.image} alt={`Bằng chứng: ${evidencePreview.label}`} />
-            <div className="evidence-lightbox-caption">
-              <strong>{evidencePreview.label}</strong>
-              <time>{evidencePreview.time}</time>
-            </div>
-            <div className="evidence-feedback" aria-label="Đánh giá kết quả nhận diện">
-              <p>Kết quả này có đúng không? Mẫu chưa duyệt hoặc “Không chắc” sẽ không được xuất vào dữ liệu training.</p>
-              <div className="feedback-verdicts">
-                <button type="button" className={evidencePreview.feedback?.verdict === 'correct' ? 'selected' : ''} onClick={() => reviewAlert(evidencePreview, 'correct')}>✓ Đúng</button>
-                <button type="button" className={evidencePreview.feedback?.verdict === 'unsure' ? 'selected' : ''} onClick={() => reviewAlert(evidencePreview, 'unsure')}>? Không chắc</button>
-              </div>
-              <strong>Nếu sai, chọn lý do:</strong>
-              <div className="feedback-reasons">
-                {([
-                  ['wrong_class', 'Sai lớp'], ['false_positive', 'Báo động giả'],
-                  ['missed_person_association', 'Ghép sai người'], ['posture_wrong', 'Sai tư thế'],
-                  ['phone_wrong', 'Sai điện thoại'], ['weapon_wrong', 'Sai vũ khí'],
-                  ['behavior_wrong', 'Sai hành vi'], ['occlusion', 'Bị che khuất'],
-                  ['bad_image', 'Ảnh xấu'], ['other', 'Khác'],
-                ] as const).map(([reason, label]) => (
-                  <button key={reason} type="button" className={evidencePreview.feedback?.reasons.includes(reason) ? 'selected' : ''} onClick={() => reviewAlert(evidencePreview, 'wrong', [reason])}>{label}</button>
-                ))}
-              </div>
-            </div>
-            <button type="button" onClick={() => setEvidencePreview(null)}>Đóng</button>
-          </div>
-        </div>
+        <EvidenceLightbox
+          alert={evidencePreview}
+          onClose={() => setEvidencePreview(null)}
+          onReview={reviewAlert}
+        />
       )}
     </main>
   );

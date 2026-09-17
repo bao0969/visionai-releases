@@ -10,11 +10,11 @@ not be verified, it says so instead of guessing.
 
 ```
 Last verified:   2026-09-17
-Main HEAD:       f516a02a517e23422b39168fd0fac3ab17d46908
-Production SHA:  f516a02a517e                              (GET /api/health)
+Main HEAD:       e5e8fbcf32559918a14983cfee91e99aaf2514c4
+Production SHA:  e5e8fbcf3255                              (GET /api/health)
 Production URL:  https://visionai-vn.vercel.app
 Deployment:      IN SYNC — production matches origin/main
-CI:              green on f516a02 — VisionAI CI ✅ · verify ✅
+CI:              green on e5e8fbc — VisionAI CI ✅ · verify ✅
 ```
 
 The audit commits were fast-forwarded onto `main` (no force push, no rebase; `origin/main` was a
@@ -29,11 +29,11 @@ push, and the two new gates were confirmed to have actually executed:
 
 | Claim | Method |
 |---|---|
-| Production SHA | `GET /api/health` → `commit: "f516a02a517e"` |
+| Production SHA | `GET /api/health` → `commit: "e5e8fbcf3255"` |
 | Deploy smoke | `/` → 307 `/login`; `/login` → 200; CSP/HSTS/COOP/COEP/CORP/XFO all present |
 | Protected APIs fail closed | unauthenticated `GET`+`POST` on alerts, video-events/ingest, video-search, voice/settings → **307 `/login`**; `/api/auth/session` → 401 |
 | Database live | same response → `database: "ok"`, `backend: "turso"` |
-| CI green | GitHub Actions API, runs for `654f6a15` |
+| CI green | GitHub Actions API, runs for `e5e8fbc`; the new gate steps confirmed to have run, not just the workflow conclusion |
 | Auth fails closed | `GET /api/auth/session` unauthenticated → `401`; all other API paths → `307 /login` |
 | Model assets | SHA-256 of every published manifest entry recomputed from disk |
 | Fall V2 metrics | `reports/vps-2026-09-15/fall-r3d18-v2-test.json` read directly |
@@ -41,6 +41,7 @@ push, and the two new gates were confirmed to have actually executed:
 | No signing cert | GitHub API: repository has **0** Actions secrets |
 | No release ever | GitHub API: repository has **0** releases |
 | Branch protection | GitHub API → `403 Upgrade to GitHub Pro` (plan, not permission) |
+| Diagnostics fails closed | unauthenticated `/api/diagnostics` → **307 `/login`**, no body leaked |
 
 ## Production features
 
@@ -55,6 +56,9 @@ Working and verified in production:
 - Person, phone and posture detection in the browser, served by one shared COCO detector.
 - Standalone knife detection.
 - Telegram alert delivery.
+- `/api/diagnostics` — authenticated operator diagnostics (database reachability and latency,
+  row counts, model inventory with hashes, retention ceilings, Telegram configured yes/no).
+  Reports shape and state, never values; metrics the server cannot observe are named as such.
 - Strong response headers: CSP, HSTS preload, COOP/COEP/CORP, `frame-ancestors 'none'`,
   `no-store` on every authenticated response.
 
@@ -151,8 +155,13 @@ Fixed this cycle: CSRF defence-in-depth on nine mutating routes; a widened secre
 manifest/asset CI gate. See `## Active work`.
 
 Known and accepted: there is **no server-side session revocation**. Logout clears the cookie, but a
-token already stolen stays valid until it expires (≤ 30 min). Fixing this needs a revocation list
-in the shared database.
+token already copied out of the browser stays valid until it expires (≤ 30 min). Evaluated in
+`docs/adr/0001-session-revocation.md`, which recommends staying stateless and explains why: the
+database adapter cannot run in middleware, and a revocation check that fails closed — as the
+project rules require — turns a Turso blip into an authentication outage on a live monitoring
+dashboard. **Break-glass revocation today is rotating `VISIONAI_SESSION_SECRET`; rotating
+`VISIONAI_PASSWORD_HASH` alone does not end live sessions.** The ADR carries the session-epoch
+design for when that trade is accepted.
 
 ## Camera reliability
 
@@ -208,6 +217,10 @@ Until one of those happens, `main` can be force-pushed or deleted by anyone with
 | `f6b576a` | Secret scanner widened to JWT/Turso, database URLs, Supabase, Slack, Google, Stripe, camera credentials |
 | `72e2148` | Same-origin check on nine mutating API routes |
 | `f516a02` | This document and `FEATURE_MATRIX.md` |
+| `61c2cbd` | Recorded the first verified deployment |
+| `f34ffe4` | `/api/diagnostics` (authenticated) and ADR 0001 on session revocation |
+| `e0c9db4` | First `app/page.tsx` extraction — alert history and evidence lightbox |
+| `e5e8fbc` | Diagnostics test fixture no longer trips the secret scanner |
 
 ### What production verification could and could not prove
 
@@ -227,9 +240,11 @@ login credentials — see blockers.
 
 ## Deferred work
 
-- `app/page.tsx` is 2,263 lines and still holds camera, detection, alert, search, voice and
-  settings concerns. Incremental extraction, one concern per commit, behaviour unchanged.
-- `/api/diagnostics` does not exist. `/api/health` is deliberately coarse and public.
+- `app/page.tsx` is **2,156 lines**, down from 2,263. The alert history and evidence lightbox are
+  extracted (`e0c9db4`); camera controls, camera status, detection overlay, voice and settings are
+  still inline. Continue one concern per commit, behaviour unchanged, starting with camera controls.
+- Server-side telemetry ingest, so `/api/diagnostics` can report camera state, inference latency,
+  dropped frames and RTSP reconnect counts. Today it names each as unobservable and says why.
 - Fall V3, temporal punch/fight/slap models, general weapon model — all blocked on data.
 
 ## Exact next tasks

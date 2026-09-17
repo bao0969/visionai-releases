@@ -119,17 +119,57 @@ export async function loadOrt(preferWebGpu = hasWebGpu()) {
   return ort;
 }
 
+/** The model that actually answers for people and phones.
+ *
+ * The custom phone/posture exports named in the manifest were never shipped, so
+ * both sessions are served by one verified COCO detector. The manifest still
+ * carries the old `url`/`classes`/`threshold` for those two keys; they are
+ * vestigial and `normalizeManifest` replaces them. */
+export const SHARED_COCO_MODEL_URL = '/models/coco/model.onnx';
+
+/** The 80 COCO classes, in the order the detector emits them.
+ *
+ * Written out rather than read from `manifest.phoneFallback.classes`, which is
+ * where this list used to come from. That entry is `published: false` and its
+ * 117 external-data files have never existed, so the class list of the two
+ * primary detectors was load-bearing on a dead manifest entry: deleting the
+ * obvious dead weight would have silently left phone and posture decoding
+ * against `undefined`. Class ids 0 (person) and 67 (cell phone) are read by
+ * name in the detection loop, so the order here is a contract, not a label. */
+export const COCO_CLASSES: readonly string[] = [
+  'person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck', 'boat',
+  'traffic light', 'fire hydrant', 'stop sign', 'parking meter', 'bench', 'bird', 'cat', 'dog',
+  'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'backpack', 'umbrella',
+  'handbag', 'tie', 'suitcase', 'frisbee', 'skis', 'snowboard', 'sports ball', 'kite',
+  'baseball bat', 'baseball glove', 'skateboard', 'surfboard', 'tennis racket', 'bottle',
+  'wine glass', 'cup', 'fork', 'knife', 'spoon', 'bowl', 'banana', 'apple', 'sandwich',
+  'orange', 'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake', 'chair', 'couch',
+  'potted plant', 'bed', 'dining table', 'toilet', 'tv', 'laptop', 'mouse', 'remote',
+  'keyboard', 'cell phone', 'microwave', 'oven', 'toaster', 'sink', 'refrigerator', 'book',
+  'clock', 'vase', 'scissors', 'teddy bear', 'hair drier', 'toothbrush',
+];
+
+/** Rewrite the manifest into what the runtime actually loads.
+ *
+ * Exported and kept free of `fetch` so the CI manifest gate can check the same
+ * result the browser will use, rather than the raw file: the two disagree for
+ * `phone` and `posture`, and a gate that read the file alone would be checking a
+ * model nothing loads.
+ *
+ * Idempotent, so applying it to an already-normalized manifest is a no-op. */
+export function normalizeManifest(manifest: ModelManifest): ModelManifest {
+  const cocoClasses = [...COCO_CLASSES];
+  return {
+    ...manifest,
+    phone: { ...manifest.phone, url: SHARED_COCO_MODEL_URL, externalData: [], classes: cocoClasses, threshold: 0.22 },
+    posture: { ...manifest.posture, url: SHARED_COCO_MODEL_URL, externalData: [], classes: [...cocoClasses], threshold: 0.30 },
+  };
+}
+
 export async function loadManifest(): Promise<ModelManifest> {
   const response = await fetch('/models/manifest.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Không tải được danh sách model.');
-  const manifest = await response.json() as ModelManifest;
-  // The original custom phone/posture exports are no longer available. Use one
-  // verified COCO detector for both required sessions so the demo can still
-  // detect people and cell phones without depending on a specific camera.
-  const sharedCocoModel = '/models/coco/model.onnx';
-  const cocoClasses = manifest.phoneFallback.classes;
-  manifest.phone = { ...manifest.phone, url: sharedCocoModel, externalData: [], classes: cocoClasses, threshold: 0.22 };
-  manifest.posture = { ...manifest.posture, url: sharedCocoModel, externalData: [], classes: cocoClasses, threshold: 0.30 };
+  const manifest = normalizeManifest(await response.json() as ModelManifest);
   const versionedUrl = (url: string) => `${url}${url.includes('?') ? '&' : '?'}v=${MODEL_ASSET_VERSION}`;
   return Object.fromEntries(
     Object.entries(manifest).map(([key, spec]) => [key, {

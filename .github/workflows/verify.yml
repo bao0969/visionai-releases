@@ -49,6 +49,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Before the tests, because this one answers a question they cannot: the
+      # suite runs against fixtures, so a manifest promising weights that are not
+      # in the checkout stays green all the way to a browser that cannot load
+      # them. Fails on a missing asset, a hash that no longer matches, or a Git
+      # LFS pointer left unfetched.
+      - name: Model manifest matches shipped assets
+        run: pnpm run models:verify
+
       - name: Unit tests
         run: pnpm run test:web
 

@@ -51,6 +51,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The unit tests use manifest fixtures, so only this step can tell that the
+      # weights the manifest publishes are actually in the checkout and still
+      # hash to what it declares.
+      - name: Model manifest matches shipped assets
+        run: pnpm run models:verify
+
       - name: Run web tests
         run: pnpm run test:web
 

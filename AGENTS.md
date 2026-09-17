@@ -1,6 +1,6 @@
 # VisionAI project rules
 
-Before doing repository work, read `CURRENT_STATUS.md`. It is the current operational source of truth; `HANDOFF.md` and `HANDOFF_TRAINING.md` are historical context and may contain stale branches, SHAs, blockers, and deployment state.
+Before doing repository work, read `PROJECT_STATUS.md`. It is the source of truth, and `FEATURE_MATRIX.md` records what each feature actually has behind it. `CURRENT_STATUS.md`, `HANDOFF.md`, `HANDOFF_TRAINING.md` and everything under `reports/` are historical context and may contain stale branches, SHAs, blockers, and deployment state.
 
 - Work on `main` only unless the user explicitly requests another branch. Do not create temporary or agent-named branches.
 - Production URL is `https://visionai-vn.vercel.app`.

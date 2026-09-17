@@ -1,5 +1,9 @@
 # VisionAI knife-detector training handoff
 
+> **SUPERSEDED.** `PROJECT_STATUS.md` is the source of truth, verified 2026-09-17.
+> This file is kept as history. Do not trust its branches, SHAs, blockers or deployment
+> state without checking Git, GitHub Actions and production first.
+
 ## LATEST LIVE STATUS — 2026-08-28 15:43 Asia/Bangkok (Hermes takeover from Codex — TRAINING COMPLETE, VERIFIED not just trusted)
 
 This section supersedes older planning text below where values differ.

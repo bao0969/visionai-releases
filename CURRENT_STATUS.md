@@ -1,5 +1,9 @@
 # VisionAI — Current Status
 
+> **SUPERSEDED.** `PROJECT_STATUS.md` is the source of truth, verified 2026-09-17.
+> This file is kept as history. Do not trust its branches, SHAs, blockers or deployment
+> state without checking Git, GitHub Actions and production first.
+
 This file is the current operational source of truth for agents working on the repository. `HANDOFF.md` and `HANDOFF_TRAINING.md` contain historical context; do not treat old branch names, old SHAs, or old blockers in those files as current without checking Git and Actions first.
 
 ## Current production baseline

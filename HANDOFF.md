@@ -1,5 +1,9 @@
 # VisionAI VPS checkpoint
 
+> **SUPERSEDED.** `PROJECT_STATUS.md` is the source of truth, verified 2026-09-17.
+> This file is kept as history. Do not trust its branches, SHAs, blockers or deployment
+> state without checking Git, GitHub Actions and production first.
+
 Time: 2026-09-16_09-04-23
 Branch: main
 Commit before checkpoint: cba3de0c19d28ce44d59f1cd4ad32cec46faa8f7

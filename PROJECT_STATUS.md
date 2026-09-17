@@ -10,18 +10,28 @@ not be verified, it says so instead of guessing.
 
 ```
 Last verified:   2026-09-17
-Main HEAD:       654f6a158638111da402d12e35f34ab2e943169a  (origin/main, before this audit's commits)
-Production SHA:  654f6a158638                              (GET /api/health)
+Main HEAD:       f516a02a517e23422b39168fd0fac3ab17d46908
+Production SHA:  f516a02a517e                              (GET /api/health)
 Production URL:  https://visionai-vn.vercel.app
 Deployment:      IN SYNC — production matches origin/main
-CI:              green on 654f6a15 (VisionAI CI · verify)
+CI:              green on f516a02 — VisionAI CI ✅ · verify ✅
 ```
+
+The audit commits were fast-forwarded onto `main` (no force push, no rebase; `origin/main` was a
+strict ancestor). Both workflows were watched to completion rather than assumed from a successful
+push, and the two new gates were confirmed to have actually executed:
+
+- `verify → web → Model manifest matches shipped assets` — success
+- `VisionAI CI → web → Model manifest matches shipped assets` — success
+- `VisionAI CI → security → Reject committed secrets and credentialed URLs` — success
 
 ## How this was verified
 
 | Claim | Method |
 |---|---|
-| Production SHA | `GET /api/health` → `commit: "654f6a158638"` |
+| Production SHA | `GET /api/health` → `commit: "f516a02a517e"` |
+| Deploy smoke | `/` → 307 `/login`; `/login` → 200; CSP/HSTS/COOP/COEP/CORP/XFO all present |
+| Protected APIs fail closed | unauthenticated `GET`+`POST` on alerts, video-events/ingest, video-search, voice/settings → **307 `/login`**; `/api/auth/session` → 401 |
 | Database live | same response → `database: "ok"`, `backend: "turso"` |
 | CI green | GitHub Actions API, runs for `654f6a15` |
 | Auth fails closed | `GET /api/auth/session` unauthenticated → `401`; all other API paths → `307 /login` |
@@ -166,6 +176,12 @@ array and no shell, so there is no command-injection path.
    end to end.
 5. **Branch protection is plan-blocked**, not permission-blocked. See below.
 6. **GPU / VPS capacity** — training work is paused by the user until capacity exists.
+7. **AUTHENTICATED PRODUCTION SMOKE TEST: BLOCKED — credentials required.** There is no production
+   login password available to this workstream. The logged-in paths — alerts read/write, video
+   event ingest, search returning a just-written event, voice settings, and the CSRF guard's 403 —
+   are therefore unverified against production. They pass in CI against the same code.
+   The password must not be changed, auth must not be disabled, and no test backdoor may be added
+   to work around this.
 
 ### Branch protection — MANUAL GITHUB ADMIN ACTION REQUIRED
 
@@ -191,6 +207,23 @@ Until one of those happens, `main` can be force-pushed or deleted by anyone with
 | `62ffbf1` | Model manifest gated against shipped assets in CI; COCO class list made explicit |
 | `f6b576a` | Secret scanner widened to JWT/Turso, database URLs, Supabase, Slack, Google, Stripe, camera credentials |
 | `72e2148` | Same-origin check on nine mutating API routes |
+| `f516a02` | This document and `FEATURE_MATRIX.md` |
+
+### What production verification could and could not prove
+
+The unauthenticated smoke test passed in full. The **CSRF guard could not be verified from
+outside**, and this is a property of the architecture rather than a gap in the testing: the auth
+middleware redirects an unauthenticated request to `/login` before any route handler runs, so a
+cross-origin `DELETE /api/alerts` returns 307 exactly like a same-origin one. The 403 only appears
+to a caller holding a valid session.
+
+Measured against production, all four returning 307: `Origin: https://attacker.example`,
+`Origin: https://visionai-vn.vercel.app.attacker.example`, `Origin: not-a-url`, and no Origin at
+all. That is correct fail-closed behaviour and is *not* evidence the origin check fired.
+
+The guard is verified by `lib/http/same-origin.test.ts` and the two route-level tests in
+`app/api/alerts/route.test.ts`, which run in CI. Confirming it end to end in production needs
+login credentials — see blockers.
 
 ## Deferred work
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { sendTelegramAlert, telegramConfigured } from '@/lib/notify';
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +31,14 @@ function withinRateLimit(): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
+  // the second barrier, so the cookie policy is not the only one.
+  if (!isSameOriginRequest(request.headers)) {
+    return NextResponse.json(CROSS_ORIGIN_REJECTION.body, {
+      status: CROSS_ORIGIN_REJECTION.status,
+      headers: CROSS_ORIGIN_REJECTION.headers,
+    });
+  }
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
 

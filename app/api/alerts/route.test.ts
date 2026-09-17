@@ -13,6 +13,13 @@ type TestRequestInit = { method?: string; headers?: HeadersInit; body?: BodyInit
 function request(path: string, init: TestRequestInit = {}, token?: string) {
   const headers = new Headers(init.headers);
   if (token) headers.set('cookie', `${SESSION_COOKIE}=${token}`);
+  // A real request carries both: the platform sets Host, and browsers send
+  // Origin on every request whose method is not GET or HEAD, including
+  // same-origin ones. NextRequest synthesizes neither from the URL, so they are
+  // defaulted here and each test states only the thing it is actually about.
+  // The cross-origin cases set their own.
+  if (!headers.has('host')) headers.set('host', 'localhost');
+  if (!headers.has('origin')) headers.set('origin', 'http://localhost');
   return new NextRequest(`http://localhost${path}`, { ...init, headers });
 }
 
@@ -172,5 +179,54 @@ test('kho dữ liệu hỏng tạm thời không khoá vĩnh viễn tiến trìn
     process.env.VISIONAI_ALERT_HISTORY_DB = original.filename;
     if (original.vercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = original.vercel;
+  }
+});
+
+test('a cross-site caller is refused before the session is even read', async () => {
+  const previous = process.env.VISIONAI_SESSION_SECRET;
+  process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
+  try {
+    // A valid session is attached on purpose: the point is that holding one is
+    // not enough when the request did not come from this site.
+    const token = await createSessionToken();
+    const crossSite = { origin: 'https://attacker.example' };
+
+    const refused = await Promise.all([
+      POST(request('/api/alerts', {
+        method: 'POST', headers: { ...crossSite, 'content-type': 'application/json' }, body: '{}',
+      }, token)),
+      DELETE(request('/api/alerts', { method: 'DELETE', headers: crossSite }, token)),
+      PATCH(
+        request('/api/alerts/alert-1', {
+          method: 'PATCH', headers: { ...crossSite, 'content-type': 'application/json' }, body: '{}',
+        }, token),
+        { params: Promise.resolve({ id: 'alert-1' }) },
+      ),
+    ]);
+
+    assert.deepEqual(refused.map((response) => response.status), [403, 403, 403]);
+  } finally {
+    if (previous === undefined) delete process.env.VISIONAI_SESSION_SECRET;
+    else process.env.VISIONAI_SESSION_SECRET = previous;
+  }
+});
+
+test('a mutation arriving with no Origin at all is refused', async () => {
+  const previous = process.env.VISIONAI_SESSION_SECRET;
+  process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
+  try {
+    // The shape of a cross-site form post: the browser sends the cookie policy's
+    // business, not ours, and no Origin at all.
+    const token = await createSessionToken();
+    const headers = new Headers({
+      'content-type': 'application/json',
+      host: 'localhost',
+      cookie: `${SESSION_COOKIE}=${token}`,
+    });
+    const response = await DELETE(new NextRequest('http://localhost/api/alerts', { method: 'DELETE', headers }));
+    assert.equal(response.status, 403);
+  } finally {
+    if (previous === undefined) delete process.env.VISIONAI_SESSION_SECRET;
+    else process.env.VISIONAI_SESSION_SECRET = previous;
   }
 });

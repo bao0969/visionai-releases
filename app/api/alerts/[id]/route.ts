@@ -3,6 +3,7 @@ import { FEEDBACK_REASONS, type FeedbackReason, type FeedbackVerdict } from '../
 import { updateAlertFeedback } from '../../../../lib/alert-history/store.ts';
 import { verifySessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
 import { respondWithStore } from '../../../../lib/db/store-response.ts';
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,14 @@ const MAX_BODY_BYTES = 8 * 1024;
 const FEEDBACK_VERDICTS: readonly FeedbackVerdict[] = ['correct', 'wrong', 'unsure'];
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
+  // the second barrier, so the cookie policy is not the only one.
+  if (!isSameOriginRequest(request.headers)) {
+    return NextResponse.json(CROSS_ORIGIN_REJECTION.body, {
+      status: CROSS_ORIGIN_REJECTION.status,
+      headers: CROSS_ORIGIN_REJECTION.headers,
+    });
+  }
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) {
     return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   }

@@ -4,11 +4,20 @@ import { evaluateActivation } from '@/lib/voice/activation';
 import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
 import { VoiceAgentService } from '@/lib/voice/voice-agent';
 import { getVoiceSettings, insertVoiceInteraction } from '@/lib/voice/voice-store';
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
 
 export const runtime = 'nodejs';
 const headers = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
 
 export async function POST(request: NextRequest) {
+  // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
+  // the second barrier, so the cookie policy is not the only one.
+  if (!isSameOriginRequest(request.headers)) {
+    return NextResponse.json(CROSS_ORIGIN_REJECTION.body, {
+      status: CROSS_ORIGIN_REJECTION.status,
+      headers: CROSS_ORIGIN_REJECTION.headers,
+    });
+  }
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
   let body: { camera_id?: unknown; transcript?: unknown; session_id?: unknown };

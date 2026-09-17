@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { clearAlerts, insertAlert, listAlerts } from '../../../lib/alert-history/store.ts';
 import { verifySessionToken, SESSION_COOKIE } from '../../../lib/session.ts';
 import { respondWithStore, STORE_UNAVAILABLE_REASON } from '../../../lib/db/store-response.ts';
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../lib/http/same-origin.ts';
 
 export const runtime = 'nodejs';
 
@@ -26,6 +27,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
+  // the second barrier, so the cookie policy is not the only one.
+  if (!isSameOriginRequest(request.headers)) {
+    return NextResponse.json(CROSS_ORIGIN_REJECTION.body, {
+      status: CROSS_ORIGIN_REJECTION.status,
+      headers: CROSS_ORIGIN_REJECTION.headers,
+    });
+  }
   if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   const contentLength = Number(request.headers.get('content-length') || '0');
   if (!Number.isFinite(contentLength) || contentLength > MAX_BODY_BYTES) {
@@ -64,6 +73,14 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
+  // the second barrier, so the cookie policy is not the only one.
+  if (!isSameOriginRequest(request.headers)) {
+    return NextResponse.json(CROSS_ORIGIN_REJECTION.body, {
+      status: CROSS_ORIGIN_REJECTION.status,
+      headers: CROSS_ORIGIN_REJECTION.headers,
+    });
+  }
   if (!await authorized(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   return respondWithStore('alerts', noStoreHeaders, async () => {
     const cleared = await clearAlerts();

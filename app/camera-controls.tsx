@@ -1,0 +1,114 @@
+'use client';
+
+/**
+ * The camera control strip: what to watch, which device, and the live readouts.
+ *
+ * Lifted out of app/page.tsx with its markup, class names and disabled rules
+ * unchanged. Three of those rules are easy to lose in a rewrite and are the
+ * reason this is a verbatim move rather than a tidy-up:
+ *
+ *   - the source-type and device pickers are disabled while the camera is
+ *     running or loading, because switching either mid-stream would swap the
+ *     track under a detection loop that is mid-frame;
+ *   - the device picker is additionally disabled for `imou`, whose stream comes
+ *     from the vendor cloud and has no local device to choose;
+ *   - the RTSP option only exists on desktop, because it needs a local FFmpeg
+ *     process.
+ *
+ * Presentational: no hooks, no state, no fetching.
+ */
+
+import type { DesktopCamera } from './desktop-camera';
+import type { VideoSource } from './camera-source';
+
+export type CameraControlsProps = Readonly<{
+  videoSource: VideoSource;
+  onVideoSourceChange: (source: VideoSource) => void;
+  /** Desktop build only; gates the RTSP option and everything behind it. */
+  isDesktop: boolean;
+  running: boolean;
+  loading: boolean;
+  cameras: readonly MediaDeviceInfo[];
+  selectedCameraId: string;
+  onSelectedCameraIdChange: (deviceId: string) => void;
+  rtspCameras: readonly DesktopCamera[];
+  selectedRtspId: string;
+  onSelectedRtspIdChange: (id: string) => void;
+  /** Rendered as "n/5"; 5 is the number of entries in the model manifest. */
+  loadedModels: number;
+  backend: string;
+  fps: number;
+  onStopCamera: () => void;
+}>;
+
+export default function CameraControls({
+  videoSource,
+  onVideoSourceChange,
+  isDesktop,
+  running,
+  loading,
+  cameras,
+  selectedCameraId,
+  onSelectedCameraIdChange,
+  rtspCameras,
+  selectedRtspId,
+  onSelectedRtspIdChange,
+  loadedModels,
+  backend,
+  fps,
+  onStopCamera,
+}: CameraControlsProps) {
+  const busy = running || loading;
+
+  return (
+    <div className="camera-actions">
+      <label className="camera-picker">
+        <span className="mini-label">LOẠI NGUỒN</span>
+        <select
+          value={videoSource}
+          disabled={busy}
+          onChange={(event) => onVideoSourceChange(event.target.value as VideoSource)}
+          aria-label="Chọn loại nguồn video"
+        >
+          <option value="webcam">Webcam / OBS Virtual Camera</option>
+          <option value="imou">Imou Cloud</option>
+          {isDesktop && <option value="rtsp">Camera RTSP · mọi hãng</option>}
+        </select>
+      </label>
+      <label className="camera-picker">
+        <span className="mini-label">NGUỒN CAMERA</span>
+        {videoSource === 'rtsp' ? (
+          <select
+            value={selectedRtspId}
+            disabled={busy}
+            onChange={(event) => onSelectedRtspIdChange(event.target.value)}
+            aria-label="Chọn camera RTSP"
+          >
+            {!rtspCameras.length && <option value="">Chưa thêm camera nào</option>}
+            {rtspCameras.map((camera) => (
+              <option key={camera.id} value={camera.id}>{camera.name}</option>
+            ))}
+          </select>
+        ) : (
+          <select
+            value={selectedCameraId}
+            disabled={busy || videoSource === 'imou'}
+            onChange={(event) => onSelectedCameraIdChange(event.target.value)}
+            aria-label="Chọn camera"
+          >
+            {!cameras.length && <option value="">Camera mặc định</option>}
+            {cameras.map((camera, index) => (
+              <option key={camera.deviceId || `camera-${index}`} value={camera.deviceId}>
+                {camera.label || `Camera ${index + 1}`}
+              </option>
+            ))}
+          </select>
+        )}
+      </label>
+      <div><span className="mini-label">MODEL</span><strong>{loadedModels}/5 đã tải</strong></div>
+      <div><span className="mini-label">XỬ LÝ</span><strong>{backend}</strong></div>
+      <div><span className="mini-label">TỐC ĐỘ</span><strong>{fps || '—'} FPS</strong></div>
+      {running && <button className="stop-button" type="button" onClick={onStopCamera}>Dừng camera</button>}
+    </div>
+  );
+}

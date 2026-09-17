@@ -221,6 +221,8 @@ Until one of those happens, `main` can be force-pushed or deleted by anyone with
 | `f34ffe4` | `/api/diagnostics` (authenticated) and ADR 0001 on session revocation |
 | `e0c9db4` | First `app/page.tsx` extraction — alert history and evidence lightbox |
 | `e5e8fbc` | Diagnostics test fixture no longer trips the secret scanner |
+| `921e9e4` | Recorded diagnostics, ADR 0001 and refactor progress |
+| `77d045c` | Second `app/page.tsx` extraction — camera controls and RTSP camera panel |
 
 ### What production verification could and could not prove
 
@@ -240,9 +242,11 @@ login credentials — see blockers.
 
 ## Deferred work
 
-- `app/page.tsx` is **2,156 lines**, down from 2,263. The alert history and evidence lightbox are
-  extracted (`e0c9db4`); camera controls, camera status, detection overlay, voice and settings are
-  still inline. Continue one concern per commit, behaviour unchanged, starting with camera controls.
+- `app/page.tsx` is **2,077 lines**, down from 2,263. Extracted so far: alert history and evidence
+  lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`). Still inline: camera
+  status / system-state side panel, the detection overlay and canvas, voice, settings, and the
+  model/inference status readouts. Continue one concern per commit, behaviour unchanged; the next
+  natural seam is the system-state side panel (`side-column`).
 - Server-side telemetry ingest, so `/api/diagnostics` can report camera state, inference latency,
   dropped frames and RTSP reconnect counts. Today it names each as unobservable and says why.
 - Fall V3, temporal punch/fight/slap models, general weapon model — all blocked on data.

@@ -119,7 +119,11 @@ test('nothing in the payload is a secret value', async () => {
   await withEnv({
     TURSO_DATABASE_URL: 'libsql://payload-secret-host.turso.io',
     TURSO_AUTH_TOKEN: 'payload-secret-token-9KmQ2pR7ZxW4nTbVfL8Hs',
-    TELEGRAM_BOT_TOKEN: '123456789:payload-secret-telegram-token-value',
+    // Deliberately not shaped like a real bot token: telegramConfigured()
+    // only checks presence, and a <digits>:<35+ chars> fixture would trip the
+    // repository's own secret scanner. What this asserts is that the value
+    // never reaches the payload, which does not depend on its format.
+    TELEGRAM_BOT_TOKEN: 'payload-secret-telegram-value',
     VISIONAI_SESSION_SECRET: 'payload-secret-session-secret-value-long-enough',
     VISIONAI_PASSWORD_HASH: 'payload-secret-password-hash',
   }, async () => {
@@ -128,7 +132,7 @@ test('nothing in the payload is a secret value', async () => {
     for (const secret of [
       'payload-secret-host',
       'payload-secret-token-9KmQ2pR7ZxW4nTbVfL8Hs',
-      'payload-secret-telegram-token-value',
+      'payload-secret-telegram-value',
       'payload-secret-session-secret-value-long-enough',
       'payload-secret-password-hash',
     ]) {
@@ -139,11 +143,11 @@ test('nothing in the payload is a secret value', async () => {
 
 test('telegram is reported as configured or not, never by its token', async () => {
   await withEnv({
-    TELEGRAM_BOT_TOKEN: '123456789:configured-telegram-token-abcdefghijklmnop',
+    TELEGRAM_BOT_TOKEN: 'configured-telegram-value',
     TELEGRAM_CHAT_ID: '4242',
   }, async () => {
     const diagnostics = await collectDiagnostics(manifest as never);
     assert.equal(typeof diagnostics.alerting.telegramConfigured, 'boolean');
-    assert.ok(!JSON.stringify(diagnostics.alerting).includes('configured-telegram-token'));
+    assert.ok(!JSON.stringify(diagnostics.alerting).includes('configured-telegram-value'));
   });
 });

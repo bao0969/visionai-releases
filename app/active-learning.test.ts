@@ -60,20 +60,95 @@ test('the area ratio is the box against the frame', () => {
   assert.ok(Math.abs((described.objectAreaRatio ?? 0) - 0.01) < 1e-9);
 });
 
-test('occlusion and disagreement are measured from the other boxes in frame', () => {
+test('occlusion and disagreement are measured from the other object boxes', () => {
   const knife = box({ group: 'knife', label: 'knife' });
   // A phone box covering the same pixels: two models claiming one object.
   const phone = box({ group: 'phone', label: 'phone', x1: 95, y1: 95, x2: 205, y2: 205 });
   const [described] = describeObjectPredictions({
     detections: [knife, phone],
-    groups: ['knife'],
-    thresholds: { knife: 0.45 },
+    // Both groups, as app/page.tsx passes them: a peer has to be a candidate
+    // group to count as a rival claim.
+    groups: ['knife', 'phone'],
+    thresholds: { knife: 0.45, phone: 0.22 },
     frameWidth: 1280,
     frameHeight: 720,
     frameQuality: 'ok',
   });
   assert.equal(described.occlusionRatio, 1);
   assert.deepEqual([...(described.modelLabels ?? [])], ['knife', 'phone']);
+});
+
+test('a person holding an object is not disagreement and not occlusion', () => {
+  // Regression. A person's box contains the knife they are holding, so
+  // intersection/knifeArea is 1.0. Comparing against every detection made every
+  // held knife both `model_disagreement` ("person" read as a rival claim) and
+  // `occluded_object` (containment read as occlusion) — on the exact samples
+  // this collector is pointed at.
+  const person = box({ group: 'posture', label: 'person', x1: 300, y1: 100, x2: 500, y2: 600 });
+  // Large enough not to be a small object in its own right, so this test is
+  // about containment and nothing else.
+  const knife = box({ group: 'knife', label: 'knife', x1: 340, y1: 250, x2: 480, y2: 390, score: 0.9 });
+  const [described] = describeObjectPredictions({
+    detections: [person, knife],
+    groups: ['knife', 'phone'],
+    thresholds: { knife: 0.45 },
+    frameWidth: 1280,
+    frameHeight: 720,
+    frameQuality: 'ok',
+  });
+  assert.equal(described.occlusionRatio, 0);
+  assert.equal(described.modelLabels, undefined);
+
+  // End to end: a confident, ordinary held knife is not worth collecting.
+  const result = collectFromFrame(createActiveLearningState(), frame({ predictions: [described] }));
+  assert.deepEqual(result.requests, []);
+});
+
+test('a small held object is still collected, for the reason that is actually true', () => {
+  // The companion to the test above: fixing the false reasons must not suppress
+  // the real one. The knife benchmark contains zero small instances, so a small
+  // box is the case no measurement covers — held or not.
+  const person = box({ group: 'posture', label: 'person', x1: 300, y1: 100, x2: 500, y2: 600 });
+  const knife = box({ group: 'knife', label: 'knife', x1: 380, y1: 300, x2: 420, y2: 340, score: 0.9 });
+  const [described] = describeObjectPredictions({
+    detections: [person, knife],
+    groups: ['knife', 'phone'],
+    thresholds: { knife: 0.45 },
+    frameWidth: 1280,
+    frameHeight: 720,
+    frameQuality: 'ok',
+  });
+  const result = collectFromFrame(createActiveLearningState(), frame({ predictions: [described] }));
+  assert.equal(result.requests.length, 1);
+  assert.deepEqual([...result.requests[0].hardExampleReasons], ['small_object']);
+});
+
+test('an untracked object keeps one identity as it moves across the frame', () => {
+  // Regression. Only posture detections carry a track id, so every phone and
+  // knife falls back to the evidence key. With the box position in that key, a
+  // moving object was a new subject every frame: neither the cooldown nor the
+  // per-key cap applied, and only the global cap eventually stopped it.
+  let state = createActiveLearningState();
+  let collected = 0;
+  const keys = new Set<string>();
+  for (let index = 0; index < 300; index += 1) {
+    const moving = box({ x1: 380 + index * 0.5, y1: 300, x2: 420 + index * 0.5, y2: 340, score: 0.47 });
+    const predictions = describeObjectPredictions({
+      detections: [moving],
+      groups: ['knife', 'phone'],
+      thresholds: { knife: 0.45 },
+      frameWidth: 1280,
+      frameHeight: 720,
+      frameQuality: 'ok',
+    });
+    assert.equal(predictions[0].trackId, null, 'object detections carry no track id');
+    const result = collectFromFrame(state, frame({ capturedAtMs: index * 100, predictions }));
+    state = result.state;
+    collected += result.requests.length;
+    for (const request of result.requests) keys.add(request.dedupKey);
+  }
+  assert.ok(collected <= 4, `thirty seconds of one drifting knife produced ${collected} samples`);
+  assert.ok(keys.size <= 2, `one object produced ${keys.size} identities`);
 });
 
 test('a lone box reports no disagreement and no occlusion', () => {

@@ -94,34 +94,62 @@ export function describeObjectPredictions(input: Readonly<{
 }>): FramePrediction[] {
   const frameArea = Math.max(1, input.frameWidth * input.frameHeight);
   const overlapThreshold = input.overlapForDisagreement ?? 0.6;
+  const candidates = input.detections.filter((detection) => input.groups.includes(detection.group));
 
-  return input.detections
-    .filter((detection) => input.groups.includes(detection.group))
-    .map((detection) => {
-      const own = area(detection);
-      const others = input.detections.filter((other) => other !== detection);
-      const overlapping = others.filter((other) => own > 0 && intersection(detection, other) / own >= overlapThreshold);
-      const occlusion = own > 0
-        ? Math.min(1, Math.max(0, ...others.map((other) => intersection(detection, other) / own), 0))
-        : 0;
-      const labels = [detection.label, ...overlapping.map((other) => other.label)];
+  return candidates.map((detection) => {
+    const own = area(detection);
+    // Peers only — other *object* claims, never the person boxes that share the
+    // frame.
+    //
+    // Comparing against every detection was wrong in both directions at once. A
+    // person's box contains the knife they are holding, so `intersection /
+    // knifeArea` is 1.0, and every held knife came back as `model_disagreement`
+    // ("person" read as a rival claim about those pixels) *and* as
+    // `occluded_object` (containment read as occlusion). Held objects are the
+    // main thing this collector is pointed at, so those two reasons fired on
+    // almost every sample and meant nothing — the failure mode the reason list
+    // was written to avoid.
+    //
+    // A person box is context. It is not a second model claiming the object, and
+    // with axis-aligned boxes and no depth it is not evidence of occlusion
+    // either.
+    const peers = candidates.filter((other) => other !== detection);
+    const overlapping = peers.filter((other) => own > 0 && intersection(detection, other) / own >= overlapThreshold);
+    const occlusion = own > 0
+      ? Math.min(1, Math.max(0, ...peers.map((other) => intersection(detection, other) / own), 0))
+      : 0;
+    const labels = [detection.label, ...overlapping.map((other) => other.label)];
 
-      return {
-        model: detection.group,
-        label: detection.label,
-        confidence: detection.score,
-        threshold: input.thresholds[detection.group] ?? 0,
-        trackId: detection.trackId ?? null,
-        evidenceKey: `${detection.group}:${Math.round(detection.x1)}x${Math.round(detection.y1)}`,
-        objectAreaRatio: own / frameArea,
-        occlusionRatio: occlusion,
-        frameQuality: input.frameQuality,
-        ...(labels.length > 1 ? { modelLabels: labels } : {}),
-        ...(input.recentFalseAlarms?.has(detection.label)
-          ? { recentFalseAlarms: input.recentFalseAlarms.get(detection.label) }
-          : {}),
-      } satisfies FramePrediction;
-    });
+    return {
+      model: detection.group,
+      label: detection.label,
+      confidence: detection.score,
+      threshold: input.thresholds[detection.group] ?? 0,
+      trackId: detection.trackId ?? null,
+      // Group and label only — deliberately no position.
+      //
+      // Only posture detections carry a track id (see `trackId` in
+      // app/vision-base.ts), so every phone and knife falls back to this key. A
+      // key containing the box position therefore changed on every frame as the
+      // object moved, which made a moving object a brand-new subject each frame:
+      // the cooldown and the per-key cap never applied, and one untracked knife
+      // drifting across the frame produced samples until the *global* cap
+      // stopped it — measured at 40 over thirty seconds, against an intended 4.
+      //
+      // Two knives on one camera now share a key, which under-samples the rarer
+      // of them. That is the right way to be wrong here: over-merging costs a
+      // few samples, under-merging costs the cap entirely. When an object
+      // tracker exists, key on the track instead and this goes away.
+      evidenceKey: `${detection.group}:${detection.label}`,
+      objectAreaRatio: own / frameArea,
+      occlusionRatio: occlusion,
+      frameQuality: input.frameQuality,
+      ...(labels.length > 1 ? { modelLabels: labels } : {}),
+      ...(input.recentFalseAlarms?.has(detection.label)
+        ? { recentFalseAlarms: input.recentFalseAlarms.get(detection.label) }
+        : {}),
+    } satisfies FramePrediction;
+  });
 }
 
 /** Everything the store needs except the evidence and the id, both of which the

@@ -14,8 +14,7 @@
 
 import { NextRequest, NextResponse } from 'next/server.js';
 import { exportReviewedCandidates } from '../../../../lib/ai-review/export.ts';
-import { listCandidates } from '../../../../lib/ai-review/candidate-store.ts';
-import { getCandidateLimit } from '../../../../lib/ai-review/candidate-store.ts';
+import { getCandidateLimit, listCandidates } from '../../../../lib/ai-review/candidate-store.ts';
 import { respondWithStore } from '../../../../lib/db/store-response.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
 
@@ -29,6 +28,9 @@ export async function GET(request: NextRequest) {
   }
   const includeEvidence = request.nextUrl.searchParams.get('evidence') !== 'exclude';
   return respondWithStore('ai-review', noStoreHeaders, async () => {
+    // `listCandidates` caps a single query at 200, so one export carries at most
+    // 200 accepted plus 200 rejected rows. Phase 1 has no paging; a queue larger
+    // than that needs it before the export can be called complete.
     const limit = Math.min(getCandidateLimit(), 200);
     const [accepted, rejected] = await Promise.all([
       listCandidates({ status: 'accepted', limit }),

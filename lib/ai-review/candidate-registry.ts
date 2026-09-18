@@ -310,6 +310,37 @@ export function advanceCandidate(
 }
 
 /**
+ * Whether a candidate is in a state a human may sign off on, and why not.
+ *
+ * Exists so the answer lives in one place rather than being re-derived by every
+ * caller. A route that decided this for itself could approve a candidate whose
+ * benchmark failed simply because the client posted the right action, and the
+ * gate would have been advisory rather than binding.
+ */
+export function evaluateApprovalReadiness(
+  candidate: ModelCandidate,
+): { ready: true } | { ready: false; reason: string } {
+  if (candidate.status === 'approved' || candidate.status === 'promoted') {
+    return { ready: false, reason: 'Ứng viên này đã được phê duyệt.' };
+  }
+  if (candidate.status === 'rejected') {
+    return { ready: false, reason: 'Ứng viên đã bị từ chối nên không thể phê duyệt.' };
+  }
+  if (candidate.status === 'trained') {
+    return { ready: false, reason: 'Ứng viên chưa qua benchmark. Phải đo trước khi phê duyệt.' };
+  }
+  if (candidate.status === 'benchmark_failed') {
+    return { ready: false, reason: 'Ứng viên không đạt benchmark nên không thể phê duyệt.' };
+  }
+  if (candidate.metrics === null) {
+    // Reachable when a status was set without metrics attached. A candidate
+    // nobody measured is not a candidate anybody can sign off on.
+    return { ready: false, reason: 'Ứng viên chưa có chỉ số đo nên không đủ cơ sở phê duyệt.' };
+  }
+  return { ready: true };
+}
+
+/**
  * Record a human's approval.
  *
  * Approval changes a status and nothing else. It does not copy the artifact, it

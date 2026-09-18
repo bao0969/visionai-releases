@@ -120,3 +120,17 @@ button { font: inherit; }
 .ai-review-item .feedback-verdicts button { cursor: pointer; padding: 5px 10px; border: 1px solid #33425a; border-radius: 9px; background: #111b2c; color: #aeb9ca; font-size: 11px; }
 .ai-review-item .feedback-verdicts button:disabled { opacity: .5; cursor: progress; }
 .ai-review-corrected { margin-top: 6px; width: 100%; padding: 6px 8px; border: 1px solid #33425a; border-radius: 9px; background: #0b1320; color: #d3dceb; font-size: 11px; }
+
+/* Phòng thí nghiệm mô hình (nhánh thử nghiệm). Dùng lại card lịch sử cảnh báo. */
+.model-lab-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.model-lab-item { display: flex; flex-direction: column; gap: 5px; padding: 14px; border: 1px solid #2b3a52; border-radius: 14px; background: #0d1626; min-width: 0; }
+.model-lab-item header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.model-lab-item strong { font-size: 12px; word-break: break-all; }
+.model-lab-metrics { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 11px; }
+.model-lab-metrics th, .model-lab-metrics td { padding: 4px 6px; text-align: left; border-bottom: 1px solid #1d2a3d; }
+.model-lab-metrics th { color: #71809a; font-weight: 700; }
+.model-lab-metrics td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.model-lab-item .feedback-verdicts { margin-top: 8px; }
+.model-lab-item .feedback-verdicts button { cursor: pointer; padding: 5px 9px; border: 1px solid #33425a; border-radius: 9px; background: #111b2c; color: #aeb9ca; font-size: 11px; }
+.model-lab-item .feedback-verdicts button:disabled { opacity: .5; cursor: progress; }
+@media (max-width: 1120px) { .model-lab-list { grid-template-columns: 1fr; } }

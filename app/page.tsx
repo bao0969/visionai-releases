@@ -93,6 +93,8 @@ import AiReviewPanel from './ai-review-panel';
 import { describeObjectPredictions } from './active-learning';
 import { rejectionsFromAlerts, summarizeRejections, type OperatorRejection } from '../lib/ai-review/feedback-signals';
 import { useActiveLearning } from './use-active-learning';
+import ModelLabPanel from './model-lab-panel';
+import { useModelLab } from './use-model-lab';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
   createIntrusionTrackerState,
@@ -329,6 +331,9 @@ export default function Home() {
    * its result, and nothing it does can fail a frame. Experimental, and not
    * part of production detection. */
   const activeLearning = useActiveLearning();
+  /** Model lab: reads training jobs and candidates. Read-mostly, and there is
+   * no action here that could reach the production model. */
+  const modelLab = useModelLab();
   /** Alerts the operator has marked wrong, in the shape the selector needs.
    *
    * Held in a ref because the inference loop is scheduled: a closure created on
@@ -2138,6 +2143,17 @@ export default function Home() {
         onReview={(id, status) => { void activeLearning.review(id, status); }}
         onRefresh={() => { void activeLearning.refresh(); }}
         onExport={() => { void activeLearning.exportDataset(); }}
+      />
+
+      <ModelLabPanel
+        jobs={modelLab.jobs}
+        candidates={modelLab.candidates}
+        productionMetrics={{}}
+        trainTrigger={modelLab.trainTrigger}
+        notice={modelLab.notice}
+        busyId={modelLab.busyId}
+        onAction={(id, action) => { void modelLab.act(id, action); }}
+        onRefresh={() => { void modelLab.refresh(); }}
       />
 
       <VideoSearchPanel />

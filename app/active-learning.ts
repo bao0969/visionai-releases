@@ -17,9 +17,9 @@
  * lib/ai-review/collection-policy.ts is almost always none.
  */
 
-import type { Detection } from './vision-base';
-import type { FrameQualityReason } from './behavior';
-import type { CandidateReason, CandidateSource } from '../lib/ai-review/candidate';
+import type { Detection } from './vision-base.ts';
+import type { FrameQualityReason } from './behavior.ts';
+import type { CandidateReason, CandidateSource } from '../lib/ai-review/candidate.ts';
 import {
   applyCollectionPolicy,
   createPolicyState,
@@ -27,8 +27,8 @@ import {
   type DedupIdentity,
   type PolicyOptions,
   type PolicyState,
-} from '../lib/ai-review/collection-policy';
-import { selectSample, type SelectorSignals } from '../lib/ai-review/sample-selector';
+} from '../lib/ai-review/collection-policy.ts';
+import { selectSample, type SelectorSignals } from '../lib/ai-review/sample-selector.ts';
 
 export type ActiveLearningState = Readonly<{ policy: PolicyState }>;
 

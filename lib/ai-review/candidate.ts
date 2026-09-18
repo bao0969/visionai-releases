@@ -174,36 +174,39 @@ function validDate(value: unknown): value is string {
  * is much harder to notice than one that says which field it could not fill. */
 export function validateCandidateSample(sample: CandidateSample): CandidateValidationError[] {
   const errors: CandidateValidationError[] = [];
-  const require = (path: string, ok: boolean, message: string) => { if (!ok) errors.push({ path, message }); };
+  // Deliberately not named `require`. Rolldown matches that name syntactically,
+  // so a local helper called with a string literal is read as a CommonJS import
+  // and the build fails trying to resolve a module named "id".
+  const check = (path: string, ok: boolean, message: string) => { if (!ok) errors.push({ path, message }); };
 
-  require('id', nonEmpty(sample.id), 'must not be empty');
-  require('createdAt', validDate(sample.createdAt), 'must be an ISO timestamp');
-  require('source.cameraId', nonEmpty(sample.source.cameraId), 'must not be empty');
-  require('source.capturedAt', validDate(sample.source.capturedAt), 'must be an ISO timestamp');
-  require('prediction.model', nonEmpty(sample.prediction.model), 'must not be empty');
-  require('prediction.modelVersion', nonEmpty(sample.prediction.modelVersion), 'must not be empty');
-  require('prediction.label', nonEmpty(sample.prediction.label), 'must not be empty');
-  require('prediction.confidence', validScore(sample.prediction.confidence), 'must be between 0 and 1');
-  require('prediction.threshold', validScore(sample.prediction.threshold), 'must be between 0 and 1');
-  require('hardExampleReasons', sample.hardExampleReasons.length > 0, 'must contain at least one reason');
-  require('hardExampleReasons', sample.hardExampleReasons.every(isCandidateReason), 'contains an unsupported reason');
-  require('priority', Number.isFinite(sample.priority) && sample.priority >= 0, 'must be a non-negative number');
-  require('review.status', isReviewStatus(sample.review.status), 'must be a known review status');
-  require('privacy.audioIncluded', sample.privacy.audioIncluded === false, 'must be false');
+  check('id', nonEmpty(sample.id), 'must not be empty');
+  check('createdAt', validDate(sample.createdAt), 'must be an ISO timestamp');
+  check('source.cameraId', nonEmpty(sample.source.cameraId), 'must not be empty');
+  check('source.capturedAt', validDate(sample.source.capturedAt), 'must be an ISO timestamp');
+  check('prediction.model', nonEmpty(sample.prediction.model), 'must not be empty');
+  check('prediction.modelVersion', nonEmpty(sample.prediction.modelVersion), 'must not be empty');
+  check('prediction.label', nonEmpty(sample.prediction.label), 'must not be empty');
+  check('prediction.confidence', validScore(sample.prediction.confidence), 'must be between 0 and 1');
+  check('prediction.threshold', validScore(sample.prediction.threshold), 'must be between 0 and 1');
+  check('hardExampleReasons', sample.hardExampleReasons.length > 0, 'must contain at least one reason');
+  check('hardExampleReasons', sample.hardExampleReasons.every(isCandidateReason), 'contains an unsupported reason');
+  check('priority', Number.isFinite(sample.priority) && sample.priority >= 0, 'must be a non-negative number');
+  check('review.status', isReviewStatus(sample.review.status), 'must be a known review status');
+  check('privacy.audioIncluded', sample.privacy.audioIncluded === false, 'must be false');
 
   // A candidate that claims a human decided something must say when, and a
   // pending one must not: a reviewedAt on a pending row is how an unreviewed
   // sample later reads as reviewed.
   const reviewed = sample.review.status !== 'pending';
-  if (reviewed) require('review.reviewedAt', validDate(sample.review.reviewedAt), 'is required once reviewed');
-  else require('review.reviewedAt', sample.review.reviewedAt === undefined, 'must be absent while pending');
+  if (reviewed) check('review.reviewedAt', validDate(sample.review.reviewedAt), 'is required once reviewed');
+  else check('review.reviewedAt', sample.review.reviewedAt === undefined, 'must be absent while pending');
 
   // A corrected label only means anything on a rejection. Anywhere else it is a
   // label attached to a sample nobody rejected, which is the shape of an
   // accidental pseudo-label.
   if (sample.review.correctedLabel !== undefined) {
-    require('review.correctedLabel', nonEmpty(sample.review.correctedLabel), 'must not be empty when present');
-    require('review.correctedLabel', sample.review.status === 'rejected', 'is only valid on a rejected sample');
+    check('review.correctedLabel', nonEmpty(sample.review.correctedLabel), 'must not be empty when present');
+    check('review.correctedLabel', sample.review.status === 'rejected', 'is only valid on a rejected sample');
   }
   return errors;
 }

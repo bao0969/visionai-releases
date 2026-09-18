@@ -301,12 +301,32 @@ Selection reasons, and what measures each:
 | `poor_lighting` | frame-quality verdict `too-dark` or `overexposed` |
 | `user_false_alarm` | an operator rejected this event |
 | `repeated_false_positive` | ≥ 2 recent rejections of this camera+label |
-| `transient_object` | **never fires today** — no temporal tracker for unlabelled objects |
-| `abnormal_posture` | **never fires today** — no abnormal-posture model is loaded |
+| `transient_object` | **never fires** — no temporal tracker for unlabelled objects |
+| `abnormal_posture` | **never fires** — no abnormal-posture model is loaded |
 
-The last two are supported by the selector and are not supplied by the browser
-collector, because nothing in this repository measures them. They are listed
-here as unimplemented rather than quietly absent.
+**Only the first five fire in the dashboard wiring today.** The selector
+supports all ten and is tested on all ten, but the browser collector supplies
+signals for five, and the remaining five are unreachable for reasons worth
+stating rather than leaving to be discovered:
+
+- `poor_lighting` — `app/page.tsx` reaches the collector only on the healthy
+  frame path. A frame whose quality is compromised returns earlier and carries
+  no detections at all (`people: [], phones: [], knives: []`), so there is
+  nothing to collect from it. This is correct, not a gap: noise in a dark or
+  glared frame must not become a dataset sample either.
+- `user_false_alarm` and `repeated_false_positive` — plumbed through the
+  selector but not yet fed from stored operator feedback. Wiring
+  `lib/alert-history` rejections into `recentFalseAlarms` is the next
+  self-contained piece of work.
+- `transient_object` and `abnormal_posture` — nothing in this repository
+  measures either.
+
+Two geometry bugs were found and fixed after the first push, both of
+which had made the collector behave close to the thing it exists to prevent:
+person boxes were being read as rival claims and as occlusion for the objects
+they contain, and the per-object dedup key contained the box position, so one
+untracked knife drifting across the frame collected 40 samples in thirty
+seconds instead of 2. Both are covered by regression tests.
 
 **Known limitations of Phase 1:**
 
@@ -315,13 +335,14 @@ here as unimplemented rather than quietly absent.
    migration, but today a candidate's evidence is a thumbnail.
 2. No anonymisation step exists, so `privacy.anonymized` is always false. The
    API refuses `true` from a client rather than let the flag start lying.
-3. `recentFalseAlarms` is plumbed through the selector but not yet fed from
-   stored operator feedback, so `repeated_false_positive` is untriggered in the
-   dashboard wiring.
+3. Five of the ten selection reasons are unreachable in the dashboard wiring —
+   see the table above for which, and why each one is.
 4. Only `phone` and `knife` detections become candidates. Person boxes are
    excluded deliberately.
 5. Nothing here has been run against real CCTV footage, because there still is
    none — see blockers. The selection thresholds are reasoned, not tuned.
+6. One export carries at most 200 accepted plus 200 rejected rows. There is no
+   paging; a larger queue needs it before the export is complete.
 
 Verified on the branch: `pnpm run test:web` 598 pass / 0 fail · `lint` 0 errors
 · `tsc --noEmit` clean · `build` succeeds · `security:secrets` passes ·

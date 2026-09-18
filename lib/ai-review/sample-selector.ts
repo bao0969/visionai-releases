@@ -38,10 +38,16 @@ export type SelectorSignals = Readonly<{
    * pipeline's existing notion of a flicker. */
   transient?: boolean;
   posture?: 'normal' | 'abnormal' | 'unknown';
-  /** An operator has already rejected this very event. */
+  /** An operator rejected an alert this prediction belongs to.
+   *
+   * "Belongs to" is as precise as the data allows: same camera, same detection
+   * group, and recent enough to be the same mistake (see
+   * `sameIncidentWindowMs` in lib/ai-review/feedback-signals.ts). A candidate is
+   * a detection rather than an alert, so there is no exact event to match on,
+   * and claiming otherwise would overstate what the join proves. */
   operatorFalseAlarm?: boolean;
-  /** How many times an operator has rejected this camera+label recently. Counted
-   * by the caller from stored feedback, not guessed. */
+  /** How many times an operator has rejected this camera+group recently.
+   * Counted by the caller from stored feedback, not guessed. */
   recentFalseAlarms?: number;
   /** Box area as a fraction of frame area. The knife model's benchmark contains
    * zero small/far instances (reports/knife-model-benchmark.md), so a small box

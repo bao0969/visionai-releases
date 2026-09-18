@@ -8,6 +8,7 @@ import {
   type FrameCollectionInput,
 } from './active-learning.ts';
 import type { Detection } from './vision-base.ts';
+import { rejectionsFromAlerts, summarizeRejections } from '../lib/ai-review/feedback-signals.ts';
 
 function box(overrides: Partial<Detection> = {}): Detection {
   return {
@@ -162,6 +163,70 @@ test('a lone box reports no disagreement and no occlusion', () => {
   });
   assert.equal(described.occlusionRatio, 0);
   assert.equal(described.modelLabels, undefined);
+});
+
+test('an operator rejection reaches the selector as a reason', () => {
+  // The loop this whole pipeline exists to close: the operator says "sai", and
+  // the next detections of that kind on that camera become worth looking at.
+  const signals = summarizeRejections(rejectionsFromAlerts([
+    { label: 'Nguy hiểm: người #3 đang cầm dao', cameraId: 'camera-1', occurredAt: '2026-09-18T11:59:30.000Z', feedback: { verdict: 'wrong' } },
+    { label: 'Nguy hiểm: người #4 đang cầm dao', cameraId: 'camera-1', occurredAt: '2026-09-18T11:20:00.000Z', feedback: { verdict: 'wrong' } },
+  ]), 'camera-1', Date.parse('2026-09-18T12:00:00.000Z'));
+
+  const [described] = describeObjectPredictions({
+    // Big and confident: without the feedback there is nothing to collect here.
+    detections: [box({ x1: 300, y1: 300, x2: 500, y2: 500, score: 0.95 })],
+    groups: ['knife', 'phone'],
+    thresholds: { knife: 0.45 },
+    frameWidth: 1280,
+    frameHeight: 720,
+    frameQuality: 'ok',
+    ...signals,
+  });
+  assert.equal(described.operatorFalseAlarm, true);
+  assert.equal(described.recentFalseAlarms, 2);
+
+  const result = collectFromFrame(createActiveLearningState(), frame({ predictions: [described] }));
+  assert.equal(result.requests.length, 1);
+  assert.deepEqual([...result.requests[0].hardExampleReasons], ['user_false_alarm', 'repeated_false_positive']);
+});
+
+test('a rejection of one group does not make another group suspect', () => {
+  const signals = summarizeRejections(rejectionsFromAlerts([
+    { label: 'Cảnh báo ngồi cầm điện thoại · người #2', cameraId: 'camera-1', occurredAt: '2026-09-18T11:59:30.000Z', feedback: { verdict: 'wrong' } },
+  ]), 'camera-1', Date.parse('2026-09-18T12:00:00.000Z'));
+
+  const described = describeObjectPredictions({
+    detections: [
+      box({ group: 'knife', label: 'Dao', x1: 300, y1: 300, x2: 500, y2: 500, score: 0.95 }),
+      box({ group: 'phone', label: 'cell phone', x1: 700, y1: 300, x2: 900, y2: 500, score: 0.95 }),
+    ],
+    groups: ['knife', 'phone'],
+    thresholds: { knife: 0.45, phone: 0.22 },
+    frameWidth: 1280,
+    frameHeight: 720,
+    frameQuality: 'ok',
+    ...signals,
+  });
+  const knife = described.find((item) => item.model === 'knife');
+  const phone = described.find((item) => item.model === 'phone');
+  assert.equal(knife?.operatorFalseAlarm, undefined, 'a phone complaint is not evidence about the knife model');
+  assert.equal(phone?.operatorFalseAlarm, true);
+});
+
+test('with no operator feedback the collector behaves exactly as before', () => {
+  const described = describeObjectPredictions({
+    detections: [box({ x1: 300, y1: 300, x2: 500, y2: 500, score: 0.95 })],
+    groups: ['knife', 'phone'],
+    thresholds: { knife: 0.45 },
+    frameWidth: 1280,
+    frameHeight: 720,
+    frameQuality: 'ok',
+    ...summarizeRejections([], 'camera-1', Date.now()),
+  });
+  assert.equal(described[0].operatorFalseAlarm, undefined);
+  assert.equal(described[0].recentFalseAlarms, undefined);
+  assert.deepEqual(collectFromFrame(createActiveLearningState(), frame({ predictions: described })).requests, []);
 });
 
 test('signals nothing measures are never supplied', () => {

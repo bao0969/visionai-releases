@@ -91,6 +91,7 @@ import VoiceAiPanel from './voice-ai-panel';
 import { buildReviewedDatasetJsonl, updateAlertFeedback } from './alert-feedback';
 import AiReviewPanel from './ai-review-panel';
 import { describeObjectPredictions } from './active-learning';
+import { rejectionsFromAlerts, summarizeRejections, type OperatorRejection } from '../lib/ai-review/feedback-signals';
 import { useActiveLearning } from './use-active-learning';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
@@ -328,6 +329,15 @@ export default function Home() {
    * its result, and nothing it does can fail a frame. Experimental, and not
    * part of production detection. */
   const activeLearning = useActiveLearning();
+  /** Alerts the operator has marked wrong, in the shape the selector needs.
+   *
+   * Held in a ref because the inference loop is scheduled: a closure created on
+   * an earlier render would keep reading the history as it was then, and the
+   * rejection an operator made a minute ago is exactly the one that matters. */
+  const rejectionsRef = useRef<readonly OperatorRejection[]>([]);
+  // Derived when the history changes, never per frame. `summarizeRejections` in
+  // the loop then only has to window and count a short list.
+  useEffect(() => { rejectionsRef.current = rejectionsFromAlerts(history); }, [history]);
   // Only the desktop build can reach RTSP, so the option appears only there.
   const [isDesktop, setIsDesktop] = useState(false);
   const [rtspCameras, setRtspCameras] = useState<DesktopCamera[]>([]);
@@ -1785,6 +1795,7 @@ export default function Home() {
         frameWidth,
         frameHeight,
         frameQuality: 'ok',
+        ...summarizeRejections(rejectionsRef.current, cameraId, Date.now()),
       }),
     }, () => thumbnail);
   }

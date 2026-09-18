@@ -65,12 +65,15 @@ function intersection(a: Detection, b: Detection) {
  *  - `objectAreaRatio` — the box against the frame. The knife model's benchmark
  *    contains zero small or distant instances, so a small box is precisely the
  *    case no measurement in this repository covers.
- *  - `occlusionRatio` — how much of this box another box covers. Computed
- *    against every other detection, since a person's box occluding a knife and a
- *    knife occluding a phone are the same problem.
- *  - `modelLabels` — the labels of detections overlapping this one heavily.
- *    More than one distinct label there is two models claiming the same pixels,
- *    which is the disagreement the selector is looking for.
+ *  - `occlusionRatio` — how much of this box another *candidate* box covers.
+ *    Person boxes are excluded; see the comment on `peers` below for what
+ *    including them did.
+ *  - `modelLabels` — the labels of candidate detections overlapping this one
+ *    heavily. More than one distinct label there is two models claiming the same
+ *    pixels, which is the disagreement the selector is looking for.
+ *
+ * Operator rejections arrive already summarised, from `summarizeRejections` in
+ * lib/ai-review/feedback-signals.ts, and are keyed by detection group.
  *
  * `transient` and an abnormal `posture` are deliberately not supplied. Nothing
  * in this repository measures either — there is no temporal object tracker for
@@ -87,8 +90,15 @@ export function describeObjectPredictions(input: Readonly<{
   frameWidth: number;
   frameHeight: number;
   frameQuality: FrameQualityReason;
-  /** How often an operator has recently rejected this label on this camera. */
+  /** Operator rejections on this camera, from
+   * `summarizeRejections` in lib/ai-review/feedback-signals.ts. Keyed by
+   * detection group rather than by label: an alert is labelled with a behaviour
+   * sentence and a detection with a class name ("Dao", "cell phone"), and the
+   * group is the coarsest join between them that is actually true. */
   recentFalseAlarms?: ReadonlyMap<string, number>;
+  /** Groups an operator rejected recently enough that the frames arriving now
+   * are plausibly the same mistake. */
+  sameIncident?: ReadonlySet<string>;
   /** Heavy overlap at or above which two boxes are claiming the same object. */
   overlapForDisagreement?: number;
 }>): FramePrediction[] {
@@ -145,9 +155,10 @@ export function describeObjectPredictions(input: Readonly<{
       occlusionRatio: occlusion,
       frameQuality: input.frameQuality,
       ...(labels.length > 1 ? { modelLabels: labels } : {}),
-      ...(input.recentFalseAlarms?.has(detection.label)
-        ? { recentFalseAlarms: input.recentFalseAlarms.get(detection.label) }
+      ...(input.recentFalseAlarms?.has(detection.group)
+        ? { recentFalseAlarms: input.recentFalseAlarms.get(detection.group) }
         : {}),
+      ...(input.sameIncident?.has(detection.group) ? { operatorFalseAlarm: true } : {}),
     } satisfies FramePrediction;
   });
 }

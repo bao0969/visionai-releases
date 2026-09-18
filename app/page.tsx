@@ -89,6 +89,9 @@ import { useWifiSensing } from './use-wifi-sensing';
 import VideoSearchPanel from './video-search-panel';
 import VoiceAiPanel from './voice-ai-panel';
 import { buildReviewedDatasetJsonl, updateAlertFeedback } from './alert-feedback';
+import AiReviewPanel from './ai-review-panel';
+import { describeObjectPredictions } from './active-learning';
+import { useActiveLearning } from './use-active-learning';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
   createIntrusionTrackerState,
@@ -321,6 +324,10 @@ export default function Home() {
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
+  /** Active-learning dataset collection. A side channel: nothing below reads
+   * its result, and nothing it does can fail a frame. Experimental, and not
+   * part of production detection. */
+  const activeLearning = useActiveLearning();
   // Only the desktop build can reach RTSP, so the option appears only there.
   const [isDesktop, setIsDesktop] = useState(false);
   const [rtspCameras, setRtspCameras] = useState<DesktopCamera[]>([]);
@@ -1687,6 +1694,12 @@ export default function Home() {
       for (const event of evaluated.decision.events) deliverEvent(event, frameResult);
       applyDecision(evaluated.decision, sample);
       setPostureState(describePostureState(people));
+      // Everything above has already happened: the alert is delivered and the
+      // dashboard is updated before the collector is asked anything. It returns
+      // void, is never awaited and cannot throw, so a dataset it fails to build
+      // costs nothing here. The thumbnail is the one `buildFrameResult` already
+      // encoded for the alert, so selection adds no per-frame encode.
+      collectActiveLearningSamples(sample, overlay, frameWidth, frameHeight, frameResult.thumbnail);
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
@@ -1733,6 +1746,47 @@ export default function Home() {
         : MODEL_ASSET_VERSION,
       configVersion: DECISION_CONFIG_VERSION,
     };
+  }
+
+  /** Hand this frame's detections to the collector.
+   *
+   * Only `phone` and `knife` boxes become candidates. People are excluded: they
+   * are by far the most numerous class and the least informative per sample, and
+   * a queue full of "a person, 0.34" is a queue nobody works through.
+   *
+   * Thresholds come from the manifest the runtime actually loaded, through
+   * `normalizeManifest`, so a sample records the number the decision was really
+   * made against rather than the vestigial one on disk. */
+  function collectActiveLearningSamples(
+    sample: FrameSample,
+    detections: readonly Detection[],
+    frameWidth: number,
+    frameHeight: number,
+    thumbnail: string | undefined,
+  ) {
+    const manifest = manifestRef.current;
+    if (!manifest) return;
+    const { cameraId } = activeCameraIdentity();
+    activeLearning.collect({
+      cameraId,
+      sourceType: videoSource === 'rtsp' ? 'rtsp' : videoSource === 'imou' ? 'imou' : 'webcam',
+      capturedAtMs: sample.captureTime,
+      capturedAt: new Date().toISOString(),
+      modelVersion: modelHashRef.current.phone
+        ? `coco@sha256:${modelHashRef.current.phone.slice(0, 16)}`
+        : MODEL_ASSET_VERSION,
+      frameWidth,
+      frameHeight,
+      frameQuality: 'ok',
+      predictions: describeObjectPredictions({
+        detections,
+        groups: ['phone', 'knife'],
+        thresholds: { phone: manifest.phone.threshold, knife: manifest.knife.threshold },
+        frameWidth,
+        frameHeight,
+        frameQuality: 'ok',
+      }),
+    }, () => thumbnail);
   }
 
   function buildFrameResult(
@@ -2060,6 +2114,19 @@ export default function Home() {
         onSaveClip={(item) => { void saveClip(item); }}
         onClearHistory={clearHistory}
         onExportReviewed={exportReviewedDataset}
+      />
+
+      <AiReviewPanel
+        candidates={activeLearning.candidates}
+        counts={activeLearning.counts}
+        notice={activeLearning.notice}
+        collectorState={activeLearning.collectorState}
+        busyId={activeLearning.busyId}
+        correctedLabels={activeLearning.correctedLabels}
+        onCorrectedLabelChange={activeLearning.setCorrectedLabel}
+        onReview={(id, status) => { void activeLearning.review(id, status); }}
+        onRefresh={() => { void activeLearning.refresh(); }}
+        onExport={() => { void activeLearning.exportDataset(); }}
       />
 
       <VideoSearchPanel />

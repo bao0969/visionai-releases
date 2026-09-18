@@ -55,7 +55,6 @@ export type AiReviewPanelProps = Readonly<{
   correctedLabels: Readonly<Record<string, string>>;
   onCorrectedLabelChange: (id: string, value: string) => void;
   onReview: (id: string, status: 'accepted' | 'rejected' | 'ignored') => void;
-  onPreview: (candidate: CandidateSample) => void;
   onRefresh: () => void;
   onExport: () => void;
 }>;
@@ -69,7 +68,6 @@ export default function AiReviewPanel({
   correctedLabels,
   onCorrectedLabelChange,
   onReview,
-  onPreview,
   onRefresh,
   onExport,
 }: AiReviewPanelProps) {
@@ -112,7 +110,6 @@ export default function AiReviewPanel({
                     className="history-thumb"
                     src={candidate.evidence.thumbnail}
                     alt={`Bằng chứng: ${candidate.prediction.label}`}
-                    onClick={() => onPreview(candidate)}
                   />
                 ) : (
                   <span className="history-symbol">?</span>

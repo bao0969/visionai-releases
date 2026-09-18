@@ -357,6 +357,91 @@ they contain, and the per-object dedup key contained the box position, so one
 untracked knife drifting across the frame collected 40 samples in thirty
 seconds instead of 2. Both are covered by regression tests.
 
+### Phase 2 — Continual learning pipeline (same branch, also experimental)
+
+```
+Status:      pipeline built and unit-tested; NEVER RUN on real training hardware
+Auto-train:  allowed by design, gated, and never executed here
+Auto-promote: NOT IMPLEMENTED, and refused by the API with a 403
+Production:  UNCHANGED — no model asset, threshold or manifest entry was touched
+```
+
+The chain now runs: reviewed candidates → dataset builder → immutable dataset
+version → training job → candidate registry → offline benchmark → promotion
+gate → shadow evaluation → human approval. It stops there. **There is no code
+path from any of it to the model the cameras run.**
+
+| Module | Role |
+|---|---|
+| `lib/ai-review/dataset-builder.ts` | Reviewed candidates → training rows; incident grouping, duplicate suppression, class distribution |
+| `lib/ai-review/dataset-version.ts` | Immutable version, manifest, SHA-256 content hash, leakage check |
+| `lib/ai-review/candidate-registry.ts` | Training jobs, candidate states, the production-path ban |
+| `lib/ai-review/promotion-gate.ts` | Regression rules against production, per camera |
+| `lib/ai-review/model-lab-store.ts` | Persists jobs and candidates (decisions, never artifacts) |
+| `lib/ai/shadow-evaluation.ts` | Candidate-vs-production comparison, budget-aware sampling |
+| `scripts/build-dataset.ts` | `pnpm run ai:dataset:build` |
+| `app/model-lab-panel.tsx` + `app/api/model-lab/*` | Comparison UI and its API |
+| `training/benchmark.py` | Extended with per-camera slices (additive) |
+
+**The four properties that make this safe to leave running:**
+
+1. **A prediction never becomes ground truth.** `pending` and `ignored` are
+   excluded at the store query, not filtered later. A rejected prediction
+   becomes a hard negative for its own class or nothing at all — never a
+   positive for some other class the reviewer did not name.
+2. **A candidate artifact may not be written to `public/models/`.**
+   `registerCandidate` rejects the path. That directory is what the browser
+   loads and what CI hashes, so a candidate written there would ship to cameras
+   on the next deploy with nobody deciding to promote it.
+3. **Promotion is not reachable from the application.** `advanceCandidate`
+   refuses the transition; only `promoteCandidate` performs it, requiring a
+   `humanConfirmed: true` literal, and even then it records a decision and moves
+   no bytes. The API returns 403 for any request that asks.
+4. **Shadow cannot alert.** `ShadowObservation` holds no function and no
+   promise, asserted by `assertNoAlertSideEffects`, and there is no return path
+   into the decision engine. Production wins the hardware: above the latency
+   ceiling shadow stands down and counts the skip.
+
+**Leakage-safe splits.** The group is the incident — one camera, one tracked
+subject, one coarse time window — and whole groups move together. Splits are
+assigned by *hashing* the incident key rather than shuffling, so an incident in
+`test` for `dataset-v0003` is still in `test` for `dataset-v0004` and the two
+versions are comparable. `createDatasetVersion` throws on leakage;
+`training/benchmark.py` independently refuses to score a leaking file. Two
+layers, because either alone is a single point of failure for every metric the
+project produces.
+
+**Anti-forgetting is a parameter, not a default.** `mixBaseRecords` carries the
+existing corpus forward beside new camera data and tags every row with its
+origin. No ratio is hardcoded — nothing here has measured what the right one is,
+so it is recorded on the version and different mixes are meant to be
+benchmarked.
+
+**Verified end to end, not only unit-tested.** 90 seeded candidates produced 54
+dataset rows (36 pending/ignored correctly excluded); a second build produced
+`dataset-v0002` and left `dataset-v0001` untouched; the emitted `records.jsonl`
+was scored by the real `training/benchmark.py`, returning `BENCHMARKED` with
+`leakage_validation: PASSED`.
+
+**Phase 2 limitations — read before believing any number this produces:**
+
+1. **No training has ever been run.** The job abstraction, registry and gate are
+   built and tested; no GPU has executed a single epoch through them. Every
+   metric path is exercised with synthetic values only.
+2. **No real CCTV footage still.** `containsRealCctv` defaults to false and
+   every gate result carries its domain in its own reason string. Nothing here
+   may be quoted as a CCTV accuracy result.
+3. **No production baseline metrics are wired in.** The panel passes
+   `productionMetrics={{}}`, so the comparison column reads "chưa đo" until a
+   production benchmark is captured and stored.
+4. **Shadow is not wired into the inference loop.** The module, budget and
+   comparison are built and tested; `app/page.tsx` does not yet run a second
+   model per frame.
+5. **The auto-train trigger is not connected to a runner.** It reports whether
+   conditions are met; nothing consumes that to start a job.
+6. **Thresholds are assumptions, not findings.** Gate tolerances, trigger
+   minimums and mix ratios are conservative defaults chosen without data.
+
 **Known limitations of Phase 1:**
 
 1. Clip evidence is referenced but not yet cut for candidates. The schema
@@ -373,7 +458,7 @@ seconds instead of 2. Both are covered by regression tests.
 6. One export carries at most 200 accepted plus 200 rejected rows. There is no
    paging; a larger queue needs it before the export is complete.
 
-Verified on the branch: `pnpm run test:web` 620 pass / 0 fail · `lint` 0 errors
+Verified on the branch: `pnpm run test:web` 723 pass / 0 fail · `pytest` 100 pass · `lint` 0 errors
 · `tsc --noEmit` clean · `build` succeeds · `security:secrets` passes ·
 `models:verify` passes.
 

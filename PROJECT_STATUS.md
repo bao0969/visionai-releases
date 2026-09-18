@@ -283,6 +283,7 @@ What it explicitly does **not** do, by construction rather than by convention:
 | `lib/ai-review/sample-selector.ts` | Pure `selectSample()` → `{shouldCollect, reasons, priority}` |
 | `lib/ai-review/collection-policy.ts` | Cooldown, dedup key, per-key cap, global cap |
 | `lib/ai-review/candidate-store.ts` | `ai_review_candidates` table, dedup index, retention |
+| `lib/ai-review/feedback-signals.ts` | Operator rejections → per-camera, per-group signal |
 | `lib/ai-review/export.ts` | Extended with `exportReviewedCandidates` |
 | `app/active-learning.ts` | Fail-soft browser side channel |
 | `app/use-active-learning.ts` | Dashboard state and the three network calls |
@@ -295,31 +296,59 @@ Selection reasons, and what measures each:
 |---|---|
 | `near_threshold` | \|confidence − threshold\| ≤ 0.08 |
 | `low_confidence` | confidence ≤ 0.35, independent of where the threshold sits |
-| `model_disagreement` | >1 distinct label among boxes overlapping ≥ 0.6 |
+| `model_disagreement` | >1 distinct label among *candidate* boxes overlapping ≥ 0.6 |
 | `small_object` | box area ≤ 0.4% of the frame |
-| `occluded_object` | ≥ 50% of the box covered by another box |
-| `poor_lighting` | frame-quality verdict `too-dark` or `overexposed` |
-| `user_false_alarm` | an operator rejected this event |
-| `repeated_false_positive` | ≥ 2 recent rejections of this camera+label |
+| `occluded_object` | ≥ 50% of the box covered by another *candidate* box |
+| `user_false_alarm` | an operator rejected this camera+group within 2 minutes |
+| `repeated_false_positive` | ≥ 2 rejections of this camera+group within 6 hours |
 | `transient_object` | **never fires** — no temporal tracker for unlabelled objects |
 | `abnormal_posture` | **never fires** — no abnormal-posture model is loaded |
+| `poor_lighting` | `too-dark` / `overexposed` — but **never fires**: a compromised frame carries no detections |
 
-**Only the first five fire in the dashboard wiring today.** The selector
-supports all ten and is tested on all ten, but the browser collector supplies
-signals for five, and the remaining five are unreachable for reasons worth
-stating rather than leaving to be discovered:
+**Seven of the ten fire in the dashboard wiring.** The selector supports all ten
+and is tested on all ten; three remain unreachable, for reasons worth stating
+rather than leaving to be discovered:
 
 - `poor_lighting` — `app/page.tsx` reaches the collector only on the healthy
   frame path. A frame whose quality is compromised returns earlier and carries
   no detections at all (`people: [], phones: [], knives: []`), so there is
   nothing to collect from it. This is correct, not a gap: noise in a dark or
   glared frame must not become a dataset sample either.
-- `user_false_alarm` and `repeated_false_positive` — plumbed through the
-  selector but not yet fed from stored operator feedback. Wiring
-  `lib/alert-history` rejections into `recentFalseAlarms` is the next
-  self-contained piece of work.
 - `transient_object` and `abnormal_posture` — nothing in this repository
   measures either.
+
+### Operator feedback (`lib/ai-review/feedback-signals.ts`)
+
+`user_false_alarm` and `repeated_false_positive` are fed from the alert history,
+which closes the loop the rest of the pipeline was built for: an operator
+pressing "sai" on a knife alert is the most informative event in the system —
+it says the production model is wrong *now, on this camera, in this lighting* —
+and until this module existed that verdict reached the alert store and stopped.
+
+The join is the awkward part. Alerts are labelled with behaviour sentences
+("Nguy hiểm: người #3 đang cầm dao") and candidates with detection classes
+("Dao", "cell phone"); the two vocabularies never meet. A rejection is therefore
+mapped to the **detection group** whose output produced the behaviour —
+`knife_holder` → knife, `sitting_phone` → phone — which is the coarsest join
+that is actually true. `intrusion` and `crowd` are person-count rules and this
+collector does not sample people, so they map to nothing rather than being
+forced onto some group.
+
+- Scoped per camera. A knife false positive in a dim stairwell says nothing
+  about a lit lobby, and pooling would let one bad install flood every other
+  camera's queue.
+- Two windows: 6 hours for "this camera keeps crying wolf" and 2 minutes for
+  "the frames arriving now are the same mistake".
+- Only a `wrong` verdict counts. `unsure` is not a rejection — an operator who
+  could not tell has not said the model was mistaken.
+- Records restored from the server carry no `evidence.behavior`, so the
+  behaviour is recovered from the alert label. That matcher is verified against
+  labels a real `evaluateFrame` run produces, not against a copy of the
+  templates, so rewording an alert fails a test instead of silently returning
+  null for ever.
+
+Nothing here is ground truth: a rejected alert says the alert was wrong, not
+what was in the frame. It only decides what to look at more closely.
 
 Two geometry bugs were found and fixed after the first push, both of
 which had made the collector behave close to the thing it exists to prevent:
@@ -335,7 +364,7 @@ seconds instead of 2. Both are covered by regression tests.
    migration, but today a candidate's evidence is a thumbnail.
 2. No anonymisation step exists, so `privacy.anonymized` is always false. The
    API refuses `true` from a client rather than let the flag start lying.
-3. Five of the ten selection reasons are unreachable in the dashboard wiring —
+3. Three of the ten selection reasons are unreachable in the dashboard wiring —
    see the table above for which, and why each one is.
 4. Only `phone` and `knife` detections become candidates. Person boxes are
    excluded deliberately.
@@ -344,7 +373,7 @@ seconds instead of 2. Both are covered by regression tests.
 6. One export carries at most 200 accepted plus 200 rejected rows. There is no
    paging; a larger queue needs it before the export is complete.
 
-Verified on the branch: `pnpm run test:web` 598 pass / 0 fail · `lint` 0 errors
+Verified on the branch: `pnpm run test:web` 620 pass / 0 fail · `lint` 0 errors
 · `tsc --noEmit` clean · `build` succeeds · `security:secrets` passes ·
 `models:verify` passes.
 

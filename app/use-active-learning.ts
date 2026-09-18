@@ -103,10 +103,15 @@ export function useActiveLearning() {
     input: FrameCollectionInput,
     captureThumbnail: () => string | undefined,
   ) => {
+    // Checked before the policy runs, not after. Grading first and then
+    // discarding the result would mark those samples as collected in the
+    // cooldown state and never send them, so a slow round trip would silently
+    // spend the per-key cap on rows that do not exist.
+    if (inFlightRef.current) return;
     try {
       const result = collectFromFrame(stateRef.current, input);
       stateRef.current = result.state;
-      if (!result.requests.length || inFlightRef.current) return;
+      if (!result.requests.length) return;
       inFlightRef.current = true;
       void submitCandidates(result.requests, { captureThumbnail })
         .then((report) => {

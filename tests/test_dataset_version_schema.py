@@ -155,3 +155,39 @@ def test_an_unmeasured_condition_is_absent_rather_than_guessed(tmp_path):
     slices = result["sweep"]["0.50"]["slices"]
     assert not any(key.startswith("distance=") for key in slices)
     assert not any(key.startswith("lighting=") for key in slices)
+
+
+def test_per_camera_metrics_are_reported(tmp_path):
+    """A global average hides the regression that matters most.
+
+    A model that gains on one camera and loses badly on another has the better
+    average and is the worse model to deploy, so the benchmark has to break the
+    numbers out per camera for the promotion gate to act on.
+    """
+    rows = _scored([
+        _emitted_row(sample_id="a", session_key="s-a", camera_id="CAM-01"),
+        _emitted_row(sample_id="b", session_key="s-b", camera_id="CAM-02"),
+        _emitted_row(sample_id="c", session_key="s-c", camera_id="CAM-02"),
+    ])
+    result = benchmark_file(_write(tmp_path, rows))
+    assert result["status"] == "BENCHMARKED", result
+    by_camera = result["sweep"]["0.50"]["by_camera"]
+    assert set(by_camera) == {"CAM-01", "CAM-02"}
+    assert by_camera["CAM-01"]["samples"] == 1
+    assert by_camera["CAM-02"]["samples"] == 2
+
+
+def test_records_without_a_camera_are_not_pooled_under_a_fabricated_one(tmp_path):
+    """`camera_id` is optional, and absent must stay absent.
+
+    Base-corpus rows (stock photography, replay captures) have no camera. They
+    belong in the dataset for anti-forgetting, and they do not belong in any
+    camera's metrics.
+    """
+    row_without_camera = _emitted_row(sample_id="b", session_key="s-b")
+    row_without_camera.pop("camera_id")
+    rows = _scored([_emitted_row(sample_id="a", session_key="s-a", camera_id="CAM-01"), row_without_camera])
+    result = benchmark_file(_write(tmp_path, rows))
+    by_camera = result["sweep"]["0.50"]["by_camera"]
+    assert set(by_camera) == {"CAM-01"}
+    assert by_camera["CAM-01"]["samples"] == 1

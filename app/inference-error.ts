@@ -43,9 +43,20 @@ export const ENGINE_FRAME_ERROR =
 
 /** True when the text was written for a developer rather than for the person
  * watching the cameras. */
+/** Every string this application shows an operator is written in Vietnamese,
+ * and every one of them carries diacritics. The absence of a Vietnamese letter
+ * is therefore a reliable sign the text came from a dependency rather than from
+ * this UI, and it is what catches the short engine failures that carry no path,
+ * no stack and no error code — such as the WebAssembly trap "memory access out
+ * of bounds", which reached the production banner even after the first fix. If
+ * an operator-facing message is ever written in another language it falls back
+ * to the generic sentence rather than leaking, which is the safe direction. */
+const VIETNAMESE_LETTER = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
 export function isMachineErrorText(message: string): boolean {
   if (message.length > MAX_OPERATOR_MESSAGE) return true;
   if (message.includes('\n')) return true;
+  if (!VIETNAMESE_LETTER.test(message)) return true;
   return MACHINE_TEXT.some((pattern) => pattern.test(message));
 }
 
@@ -55,7 +66,10 @@ export function operatorFrameError(reason: unknown): string {
   if (!isMachineErrorText(message)) return message;
   // Distinguishing the inference engine from everything else is worth one
   // check: it is the difference between "try again" and "restart the camera".
-  return /onnxruntime|ort|wgpu|webgpu|wasm|tensor|buffer/i.test(message)
+  // The terms after the vendor names are the standard WebAssembly traps: an
+  // engine that trapped will keep trapping, so the advice is to restart the
+  // camera rather than to wait for the next frame.
+  return /onnxruntime|ort|wgpu|webgpu|wasm|tensor|buffer|memory|out of bounds|abort|signature mismatch|unreachable|stack overflow/i.test(message)
     ? ENGINE_FRAME_ERROR
     : GENERIC_FRAME_ERROR;
 }

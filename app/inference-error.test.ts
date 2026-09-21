@@ -22,6 +22,18 @@ test('lỗi nội bộ của ONNX Runtime không được hiện nguyên văn ch
   assert.doesNotMatch(shown, /azure_nvme_temp|buffer_manager|onnxruntime|ERROR_CODE/);
 });
 
+test('lỗi WASM ngắn gọn cũng không được lọt ra banner', () => {
+  // Captured from the production banner after the first fix shipped: short
+  // enough to pass a length check, with no path, no stack and no error code —
+  // and meaningless to the person watching the cameras.
+  assert.equal(operatorFrameError(new Error('memory access out of bounds')), ENGINE_FRAME_ERROR);
+  assert.equal(operatorFrameError(new Error('Aborted(). Build with -sASSERTIONS')), ENGINE_FRAME_ERROR);
+  assert.equal(
+    operatorFrameError(new Error('null function or function signature mismatch')),
+    ENGINE_FRAME_ERROR,
+  );
+});
+
 test('câu thông báo của chính ứng dụng thì giữ nguyên', () => {
   for (const message of [
     'Không khởi tạo được vùng camera.',

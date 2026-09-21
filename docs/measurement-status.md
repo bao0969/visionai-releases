@@ -14,7 +14,7 @@ hồi.
 
 | Phạm vi | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Kiểm thử software (TS + Python) | Có | 781 test web; 100 test Python và 2 subtest. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
+| Kiểm thử software (TS + Python) | Có | 784 test web; 100 test Python và 2 subtest. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
 | E2E production-style cô lập | Có | 8 flow: login, redirect bảo vệ, sai/đúng mật khẩu, session, dashboard, diagnostics, logout. Đây vẫn **không phải** benchmark camera thật. |
 | Camera Imou production | Một phần | Đã xác minh video thật kết nối, phát và tự reconnect; đã tái hiện crash model-loader cũ. Chưa đo accuracy và chưa retest model-loader sau fix vì phiên đăng nhập mất khi Chrome cũ bị crash. |
 | Parity decode TS ↔ Python | Có | `tests/fixtures/coco-decode-parity.json` sinh từ `app/vision.ts`; cả hai phía đều assert vào nó. |

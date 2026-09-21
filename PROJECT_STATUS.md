@@ -10,8 +10,8 @@ not be verified, it says so instead of guessing.
 
 ```
 Last verified:   2026-09-21
-Runtime code:    f05b226 (chore(web): keep review evidence client-private)
-Main HEAD:       this status-document commit, a docs-only successor to f05b226
+Runtime code:    current main, with stability mode enabled by default
+Main HEAD:       this status-document commit
 Production URL:  https://visionai-vn.vercel.app
 Deployment:      IN SYNC — GET /api/health matches the docs-only main commit
 CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
@@ -194,11 +194,11 @@ push, and the two new gates were confirmed to have actually executed:
 
 | Claim | Method |
 |---|---|
-| Production deployment | `GET /api/health` matches current docs-only `main`; the latest runtime-bearing parent is `f05b226`, with `database: "ok"`, `backend: "turso"` |
+| Production deployment | `GET /api/health` must match current `origin/main`, with `database: "ok"`, `backend: "turso"`; the final value is checked after every push |
 | Deploy smoke | `/` → 307 `/login`; `/login` → 200; CSP/HSTS/COOP/COEP/CORP/XFO all present |
 | Protected APIs fail closed | unauthenticated `GET`+`POST` on alerts, video-events/ingest, video-search, voice/settings → **307 `/login`**; `/api/auth/session` → 401 |
 | Database live | same response → `database: "ok"`, `backend: "turso"` |
-| CI green | Signed-in GitHub Actions UI: `VisionAI CI #77`, `verify #133` and `Electron Windows #1` all completed successfully for `f05b226` |
+| CI green | Signed-in GitHub Actions UI; both current-main web workflows and the latest runtime Windows workflow completed successfully |
 | Auth fails closed | `GET /api/auth/session` unauthenticated → `401`; all other API paths → `307 /login` |
 | Model assets | SHA-256 of every published manifest entry recomputed from disk |
 | Fall V2 metrics | `reports/vps-2026-09-15/fall-r3d18-v2-test.json` read directly |
@@ -228,6 +228,15 @@ Working and verified in production:
   retains at most 100 clients, and rejects URLs, free text, frames and credentials.
 - Strong response headers: CSP, HSTS preload, COOP/COEP/CORP, `frame-ancestors 'none'`,
   `no-store` on every authenticated response.
+
+### Stability mode, 2026-09-21
+
+Five optional modules are now opt-in and default off: Active Learning, Model Lab, Video Search,
+Voice/PTZ and Wi-Fi Sensing. With their flags absent, they do not mount, call APIs, start timers,
+import legacy events or collect inference samples. The dashboard states exactly what is disabled.
+Core camera/Imou, the three published model entries, alerts and bounded telemetry remain enabled.
+The server routes stay authenticated and deployed so no stored data is deleted. Re-enable one at
+a time using `docs/operations/stability-mode.md`, only after its camera soak passes.
 
 ## Shadow features
 
@@ -413,19 +422,20 @@ The guard is verified by `lib/http/same-origin.test.ts` and the two route-level 
 `app/api/alerts/route.test.ts`, which run in CI. Confirming it end to end in production needs
 login credentials — see blockers.
 
-## Experimental tooling — deployed, but not in the production inference path
+## Experimental tooling — deployed code, disabled in the production dashboard
 
 ### Active Learning / Auto Dataset Collector (Phase 1)
 
 ```
 Branch:      merged into main and deleted during consolidation
-Deployed:    YES — review/collection UI and authenticated APIs ship
-Status:      experimental operator tooling; collection and review only
+Deployed:    authenticated APIs ship; UI and collector are off by default
+Status:      dormant until NEXT_PUBLIC_VISIONAI_ACTIVE_LEARNING=true
 Inference:   UNCHANGED — no candidate model is loaded and no alert path uses it
 ```
 
-The code now exists in production, but that does **not** make it a production model feature.
-It is a bounded side channel after ordinary inference plus an operator review surface. No model
+The code exists in the production bundle, but stability mode does not mount or call it. Even when
+explicitly enabled, it is only a bounded side channel after ordinary inference plus an operator
+review surface. No model
 asset, threshold, `ModelKey`, `BehaviorKind`, alert decision or Telegram path changed. Automatic
 promotion remains impossible, and no candidate model runs in shadow or production.
 
@@ -632,7 +642,7 @@ was scored by the real `training/benchmark.py`, returning `BENCHMARKED` with
 6. One export carries at most 200 accepted plus 200 rejected rows. There is no
    paging; a larger queue needs it before the export is complete.
 
-Verified on merged `main`: `pnpm run test:web` 781 pass / 0 fail · `python -m pytest tests -q`
+Verified on merged `main`: `pnpm run test:web` 784 pass / 0 fail · `python -m pytest tests -q`
 100 pass / 2 subtests · `lint` 0 errors / 0 warnings · `tsc --noEmit` clean · Vinext and Vercel
 builds succeed · eight isolated E2E flows pass · `security:secrets` and `models:verify` pass ·
 `pnpm audit --audit-level=high` reports no known vulnerability. Electron compile, typecheck,
@@ -640,7 +650,7 @@ configuration tests, doctor, smoke and 10 self-tests pass locally.
 
 ## Deferred work
 
-- `app/page.tsx` is **2,415 lines** after the consolidated camera recovery and Active Learning work.
+- `app/page.tsx` is **2,432 lines** after the consolidated camera recovery, Active Learning work and stability gates.
   Extracted so far: alert history and evidence
   lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`), and the side column
   — system state, capability rules, intrusion zone, Wi-Fi sensing (`64e05aa`).

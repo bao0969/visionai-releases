@@ -43,20 +43,25 @@ async function loadLab(): Promise<LabSnapshot> {
   }
 }
 
-export function useModelLab() {
+export function useModelLab(enabled = true) {
   const [snapshot, setSnapshot] = useState<LabSnapshot>(EMPTY);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const apply = useCallback((next: LabSnapshot) => setSnapshot(next), []);
-  const refresh = useCallback(async () => { apply(await loadLab()); }, [apply]);
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    apply(await loadLab());
+  }, [apply, enabled]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let cancelled = false;
     void loadLab().then((next) => { if (!cancelled) apply(next); });
     return () => { cancelled = true; };
-  }, [apply]);
+  }, [apply, enabled]);
 
   const act = useCallback(async (candidateId: string, action: LabAction) => {
+    if (!enabled) return;
     setBusyId(candidateId);
     try {
       const response = await fetch(`/api/model-lab/candidates/${encodeURIComponent(candidateId)}`, {
@@ -76,7 +81,7 @@ export function useModelLab() {
     } finally {
       setBusyId(null);
     }
-  }, [refresh]);
+  }, [enabled, refresh]);
 
   return { ...snapshot, busyId, refresh, act };
 }

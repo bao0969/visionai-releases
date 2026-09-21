@@ -28,7 +28,7 @@ function serialApi(): SerialApiLike | null {
   return (navigator as Navigator & { serial?: SerialApiLike }).serial || null;
 }
 
-export function useWifiSensing() {
+export function useWifiSensing(enabled = true) {
   const portRef = useRef<SerialPortLike | null>(null);
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const stoppingRef = useRef(false);
@@ -38,6 +38,7 @@ export function useWifiSensing() {
   const [clock, setClock] = useState(() => Date.now());
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const supportCheck = window.setTimeout(() => {
       if (!serialApi()) setStatus('unsupported');
     }, 0);
@@ -49,7 +50,7 @@ export function useWifiSensing() {
       void readerRef.current?.cancel().catch(() => undefined);
       void portRef.current?.close().catch(() => undefined);
     };
-  }, []);
+  }, [enabled]);
 
   const readPort = useCallback(async (port: SerialPortLike) => {
     if (!port.readable) throw new Error('Cổng Serial không có luồng dữ liệu.');
@@ -86,6 +87,7 @@ export function useWifiSensing() {
   }, []);
 
   const connect = useCallback(async () => {
+    if (!enabled) return;
     const serial = serialApi();
     if (!serial) {
       setStatus('unsupported');
@@ -115,7 +117,7 @@ export function useWifiSensing() {
         ? 'Bạn chưa chọn thiết bị ESP32.'
         : operatorMessage(reason, 'Không kết nối được ESP32.'));
     }
-  }, [readPort, status]);
+  }, [enabled, readPort, status]);
 
   const disconnect = useCallback(async () => {
     stoppingRef.current = true;

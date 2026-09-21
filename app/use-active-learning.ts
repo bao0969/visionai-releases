@@ -63,7 +63,7 @@ async function loadQueue(): Promise<QueueSnapshot> {
   }
 }
 
-export function useActiveLearning() {
+export function useActiveLearning(enabled = true) {
   const stateRef = useRef(createActiveLearningState());
   const inFlightRef = useRef(false);
   const [candidates, setCandidates] = useState<readonly CandidateSample[]>([]);
@@ -79,17 +79,21 @@ export function useActiveLearning() {
     setNotice(snapshot.notice);
   }, []);
 
-  const refresh = useCallback(async () => { applyQueue(await loadQueue()); }, [applyQueue]);
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    applyQueue(await loadQueue());
+  }, [applyQueue, enabled]);
 
   // One read on mount, so the panel shows the backlog a previous session
   // collected instead of looking empty until someone presses a button. A read:
   // it starts no camera work and touches no production state. The cancel flag
   // keeps a slow response from writing to a panel that has gone away.
   useEffect(() => {
+    if (!enabled) return undefined;
     let cancelled = false;
     void loadQueue().then((snapshot) => { if (!cancelled) applyQueue(snapshot); });
     return () => { cancelled = true; };
-  }, [applyQueue]);
+  }, [applyQueue, enabled]);
 
   /**
    * Grade this frame and store whatever the policy lets through.
@@ -103,6 +107,7 @@ export function useActiveLearning() {
     input: FrameCollectionInput,
     captureThumbnail: () => string | undefined,
   ) => {
+    if (!enabled) return;
     // Checked before the policy runs, not after. Grading first and then
     // discarding the result would mark those samples as collected in the
     // cooldown state and never send them, so a slow round trip would silently
@@ -132,9 +137,10 @@ export function useActiveLearning() {
       inFlightRef.current = false;
       setCollectorState('bộ thu thập gặp lỗi · nhận diện vẫn chạy');
     }
-  }, []);
+  }, [enabled]);
 
   const review = useCallback(async (id: string, status: ReviewerStatus) => {
+    if (!enabled) return;
     setBusyId(id);
     try {
       const correctedLabel = correctedLabels[id]?.trim();
@@ -162,11 +168,12 @@ export function useActiveLearning() {
     } finally {
       setBusyId(null);
     }
-  }, [correctedLabels, refresh]);
+  }, [correctedLabels, enabled, refresh]);
 
   /** Download the reviewed rows. The server decides what is exportable; this
    * only saves the file it returns. */
   const exportDataset = useCallback(async () => {
+    if (!enabled) return;
     try {
       const response = await fetch('/api/ai-review/export', { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) {
@@ -187,7 +194,7 @@ export function useActiveLearning() {
     } catch {
       setNotice('Không xuất được dữ liệu đã duyệt.');
     }
-  }, []);
+  }, [enabled]);
 
   const setCorrectedLabel = useCallback((id: string, value: string) => {
     setCorrectedLabels((previous) => ({ ...previous, [id]: value }));

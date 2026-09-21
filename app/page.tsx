@@ -120,6 +120,7 @@ import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { describeCameraStartFailure } from './camera-start-failure';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
+import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
 import { operatorFrameError, operatorMessage } from './inference-error';
 import { describeStartFailure, planInferenceRecovery } from './inference-health';
 import {
@@ -303,7 +304,7 @@ type TrackerResetReason =
 
 export default function Home() {
   const router = useRouter();
-  const wifi = useWifiSensing();
+  const wifi = useWifiSensing(RUNTIME_FEATURES.wifiSensing);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -420,10 +421,10 @@ export default function Home() {
   /** Active-learning dataset collection. A side channel: nothing below reads
    * its result, and nothing it does can fail a frame. Experimental, and not
    * part of production detection. */
-  const activeLearning = useActiveLearning();
+  const activeLearning = useActiveLearning(RUNTIME_FEATURES.activeLearning);
   /** Model lab: reads training jobs and candidates. Read-mostly, and there is
    * no action here that could reach the production model. */
-  const modelLab = useModelLab();
+  const modelLab = useModelLab(RUNTIME_FEATURES.modelLab);
   /** Alerts the operator has marked wrong, in the shape the selector needs.
    *
    * Held in a ref because the inference loop is scheduled: a closure created on
@@ -2198,6 +2199,7 @@ export default function Home() {
     frameHeight: number,
     thumbnail: string | undefined,
   ) {
+    if (!RUNTIME_FEATURES.activeLearning) return;
     const manifest = manifestRef.current;
     if (!manifest) return;
     const { cameraId } = activeCameraIdentity();
@@ -2309,7 +2311,7 @@ export default function Home() {
     }
   }
 
-  const wifiStatusLabel = wifi.status === 'connected'
+  const wifiStatusLabel = !RUNTIME_FEATURES.wifiSensing ? 'TẠM TẮT ĐỂ ỔN ĐỊNH' : wifi.status === 'connected'
     ? wifi.sample ? 'ĐANG HỢP NHẤT' : wifi.lastSample ? 'MẤT DỮ LIỆU' : 'CHỜ DỮ LIỆU CSI'
     : wifi.status === 'connecting' ? 'ĐANG KẾT NỐI'
       : wifi.status === 'unsupported' ? 'KHÔNG HỖ TRỢ'
@@ -2458,16 +2460,28 @@ export default function Home() {
             onSave={saveIntrusionZone}
           />
 
-          <WifiSensingPanel
-            status={wifi.status}
-            statusLabel={wifiStatusLabel}
-            sample={wifi.sample}
-            lastSample={wifi.lastSample}
-            error={wifi.error}
-            supported={wifi.supported}
-            onConnect={() => { void wifi.connect(); }}
-            onDisconnect={() => { void wifi.disconnect(); }}
-          />
+          {RUNTIME_FEATURES.wifiSensing && (
+            <WifiSensingPanel
+              status={wifi.status}
+              statusLabel={wifiStatusLabel}
+              sample={wifi.sample}
+              lastSample={wifi.lastSample}
+              error={wifi.error}
+              supported={wifi.supported}
+              onConnect={() => { void wifi.connect(); }}
+              onDisconnect={() => { void wifi.disconnect(); }}
+            />
+          )}
+
+          {DISABLED_RUNTIME_FEATURE_LABELS.length > 0 && (
+            <div className="privacy-panel">
+              <div className="shield">!</div>
+              <div>
+                <strong>Chế độ ổn định đang bật</strong>
+                <p>Tạm tắt: {DISABLED_RUNTIME_FEATURE_LABELS.join(', ')}. Camera, nhận diện và cảnh báo vẫn hoạt động.</p>
+              </div>
+            </div>
+          )}
 
           <div className="privacy-panel">
             <div className="shield">✓</div>
@@ -2485,32 +2499,36 @@ export default function Home() {
         onExportReviewed={exportReviewedDataset}
       />
 
-      <AiReviewPanel
-        candidates={activeLearning.candidates}
-        counts={activeLearning.counts}
-        notice={activeLearning.notice}
-        collectorState={activeLearning.collectorState}
-        busyId={activeLearning.busyId}
-        correctedLabels={activeLearning.correctedLabels}
-        onCorrectedLabelChange={activeLearning.setCorrectedLabel}
-        onReview={(id, status) => { void activeLearning.review(id, status); }}
-        onRefresh={() => { void activeLearning.refresh(); }}
-        onExport={() => { void activeLearning.exportDataset(); }}
-      />
+      {RUNTIME_FEATURES.activeLearning && (
+        <AiReviewPanel
+          candidates={activeLearning.candidates}
+          counts={activeLearning.counts}
+          notice={activeLearning.notice}
+          collectorState={activeLearning.collectorState}
+          busyId={activeLearning.busyId}
+          correctedLabels={activeLearning.correctedLabels}
+          onCorrectedLabelChange={activeLearning.setCorrectedLabel}
+          onReview={(id, status) => { void activeLearning.review(id, status); }}
+          onRefresh={() => { void activeLearning.refresh(); }}
+          onExport={() => { void activeLearning.exportDataset(); }}
+        />
+      )}
 
-      <ModelLabPanel
-        jobs={modelLab.jobs}
-        candidates={modelLab.candidates}
-        productionMetrics={{}}
-        trainTrigger={modelLab.trainTrigger}
-        notice={modelLab.notice}
-        busyId={modelLab.busyId}
-        onAction={(id, action) => { void modelLab.act(id, action); }}
-        onRefresh={() => { void modelLab.refresh(); }}
-      />
+      {RUNTIME_FEATURES.modelLab && (
+        <ModelLabPanel
+          jobs={modelLab.jobs}
+          candidates={modelLab.candidates}
+          productionMetrics={{}}
+          trainTrigger={modelLab.trainTrigger}
+          notice={modelLab.notice}
+          busyId={modelLab.busyId}
+          onAction={(id, action) => { void modelLab.act(id, action); }}
+          onRefresh={() => { void modelLab.refresh(); }}
+        />
+      )}
 
-      <VideoSearchPanel />
-      <VoiceAiPanel />
+      {RUNTIME_FEATURES.videoSearch && <VideoSearchPanel />}
+      {RUNTIME_FEATURES.voiceAi && <VoiceAiPanel />}
 
       {evidencePreview && (
         <EvidenceLightbox

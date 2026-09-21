@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Verified 2026-09-21 against runtime `origin/main` @ `f05b226`. Companion to `PROJECT_STATUS.md`,
+Verified 2026-09-21 against current `origin/main` with stability mode. Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -26,15 +26,17 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | crowd | ✅ | ✅ | ⚠️ person count rule | ✅ unit | ❌ | ✅ |
 | camera_quality | ✅ | ✅ | ⚠️ frame-quality heuristic | ✅ unit | ❌ | ✅ |
 | ROI | ✅ | ✅ | n/a geometry | ✅ unit | ❌ | ✅ |
-| video search | ✅ | ✅ | n/a query parser | ✅ unit | ❌ | ✅ |
+| video search | 🚫 hidden | ✅ dormant | n/a query parser | ✅ unit | ❌ | 🚫 stability mode |
 | alerts | ✅ | ✅ | n/a | ✅ unit + route | ❌ | ✅ |
 | Telegram | ✅ | ✅ | n/a | ✅ unit | ❌ | ✅ |
-| voice | ✅ | ✅ | ⚠️ external STT/TTS | ✅ unit | ❌ | ✅ |
+| voice | 🚫 hidden | ✅ dormant | ⚠️ external STT/TTS | ✅ unit | ❌ | 🚫 stability mode |
 | PTZ | ✅ | ✅ | n/a ONVIF | ✅ unit + safety | ❌ | ⚠️ desktop only |
 | RTSP | ✅ | ✅ | n/a FFmpeg | ✅ unit | ❌ | ⚠️ desktop only |
 | Imou | ✅ | ✅ | n/a vendor API | ✅ unit | ❌ | ✅ |
 | runtime telemetry | ✅ diagnostics | ✅ bounded ingest | n/a | ✅ unit + E2E | ❌ | ✅ |
-| Active Learning review queue | ✅ experimental | ✅ collection/review | 🚫 no candidate loaded | ✅ unit + route | ❌ | ⚠️ tooling only |
+| Wi-Fi Sensing | 🚫 hidden | ✅ dormant | n/a ESP32 CSI | ✅ unit | ❌ | 🚫 stability mode |
+| Active Learning review queue | 🚫 hidden | ✅ dormant | 🚫 no candidate loaded | ✅ unit + route | ❌ | 🚫 stability mode |
+| Model Lab | 🚫 hidden | ✅ dormant | 🚫 no candidate loaded | ✅ unit + route | ❌ | 🚫 stability mode |
 
 ## What the ⚠️ marks actually mean
 
@@ -60,10 +62,10 @@ is running"; there is no gait or speed model anywhere in the repository.
 **RTSP and PTZ** run in the Electron desktop app, which spawns FFmpeg locally. They are not
 available in the hosted web deployment, which is why Production reads ⚠️ rather than ✅.
 
-**Active Learning** ships only as operator tooling: it selects bounded candidate samples after
-ordinary inference, accepts explicit human review, and can prepare versioned datasets. It does not
-train automatically, load a candidate model, change an alert, or promote anything. Its production
-mark is therefore ⚠️, not ✅ for an AI capability.
+**Stability mode** keeps Active Learning, Model Lab, Video Search, Voice/PTZ and Wi-Fi Sensing out
+of the production dashboard by default. Their authenticated code and stored data remain available,
+but they do not mount or make background requests. Each can be re-enabled independently after a
+camera soak; see `docs/operations/stability-mode.md`.
 
 ## The Real CCTV column is entirely ❌
 

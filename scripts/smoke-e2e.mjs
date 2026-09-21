@@ -114,7 +114,11 @@ try {
     headers: { Cookie: session.pair }, redirect: 'manual',
   });
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /VisionAI/);
+  const dashboardHtml = await dashboard.text();
+  assert.match(dashboardHtml, /VisionAI/);
+  assert.match(dashboardHtml, /Chế độ ổn định đang bật/);
+  assert.match(dashboardHtml, /Active Learning.*Model Lab.*Video Search.*Voice\/PTZ.*Wi-Fi Sensing/s);
+  assert.doesNotMatch(dashboardHtml, /Duyệt dữ liệu AI|Phòng thí nghiệm mô hình|AI Video Search|Voice AI Assistant|Wi‑Fi Sensing/);
 
   const diagnostics = await fetch(`${baseUrl}/api/diagnostics`, {
     headers: { Cookie: session.pair, Origin: baseUrl }, redirect: 'manual',
@@ -132,7 +136,7 @@ try {
 
   console.log(JSON.stringify({
     ok: true,
-    checks: ['login-page', 'protected-redirect', 'invalid-login', 'valid-login', 'session', 'dashboard', 'diagnostics', 'logout'],
+    checks: ['login-page', 'protected-redirect', 'invalid-login', 'valid-login', 'session', 'stability-mode', 'dashboard', 'diagnostics', 'logout'],
   }));
 } catch (error) {
   const output = serverOutput.join('').trim();

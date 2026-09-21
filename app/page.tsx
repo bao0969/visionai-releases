@@ -117,6 +117,7 @@ import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
 import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { operatorFrameError, operatorMessage } from './inference-error';
+import { planInferenceRecovery } from './inference-health';
 import {
   isOverlayStale,
   OVERLAY_WATCHDOG_INTERVAL_MS,
@@ -281,6 +282,14 @@ export default function Home() {
   /** When the overlay was last redrawn, so a watchdog outside the loop can tell
    * whether what is on screen still describes the video underneath it. */
   const overlayDrawnAtRef = useRef(0);
+  /** Consecutive frames that threw, and whether this run has already rebuilt
+   * its sessions. A corrupt WASM heap fails every frame identically, so the
+   * count is what separates a broken engine from an unlucky frame. */
+  const inferenceFailuresRef = useRef(0);
+  const inferenceRebuiltRef = useRef(false);
+  /** Set when the WebGPU path has already produced a fault this session, so the
+   * rebuild does not hand the same backend back to the same problem. */
+  const webGpuDisabledRef = useRef(false);
   /** Shared by both ways a stream dies — a fatal player error and a stall the
    * player never reports — so one outage cannot spend the budget twice. */
   const hlsRecoveryAttemptRef = useRef(0);
@@ -1259,6 +1268,29 @@ export default function Home() {
     }, plan.delayMs);
   }
 
+  /** A WebAssembly heap that has faulted stays faulted, so the cure is a new
+   * session rather than another attempt on the broken one. Restarting the run
+   * is deliberate reuse of the path that is known to build a working engine;
+   * inventing a partial reload here would be a second, untested way to do the
+   * same thing. */
+  async function recoverInferenceEngine(recovery: 'rebuild-without-webgpu' | 'give-up') {
+    if (recovery === 'give-up') {
+      stopCamera(false);
+      setRunning(false);
+      setHeadline('Bộ suy luận không hoạt động');
+      setDetail('Đã tải lại model nhưng vẫn lỗi. Giám sát đã dừng thay vì chạy mà không nhận diện được gì.');
+      setLevel('warning');
+      setError('Bộ suy luận lỗi liên tục kể cả sau khi tải lại. Hãy tải lại trang; nếu vẫn lỗi, máy này chưa chạy được model.');
+      return;
+    }
+    inferenceRebuiltRef.current = true;
+    webGpuDisabledRef.current = true;
+    inferenceFailuresRef.current = 0;
+    setError('Bộ suy luận lỗi liên tục, đang tải lại model và chuyển sang xử lý bằng CPU…');
+    stopCamera(false);
+    await startCamera();
+  }
+
   function stopCamera(updateUi = true) {
     runningRef.current = false;
     startingRef.current = false;
@@ -1271,6 +1303,9 @@ export default function Home() {
     hlsRecoveryTimerRef.current = null;
     hlsRecoveryPendingRef.current = false;
     hlsRecoveryAttemptRef.current = 0;
+    // webGpuDisabledRef and inferenceRebuiltRef deliberately survive: they are
+    // what stops a rebuild handing the same backend back to the same fault.
+    inferenceFailuresRef.current = 0;
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
@@ -1497,8 +1532,9 @@ export default function Home() {
         return;
       }
 
-      // An adapter, not just the object: see webGpuAdapterAvailable().
-      const preferWebGpu = await webGpuAdapterAvailable();
+      // An adapter, not just the object: see webGpuAdapterAvailable(). A run
+      // that has already faulted on WebGPU does not ask again.
+      const preferWebGpu = !webGpuDisabledRef.current && await webGpuAdapterAvailable();
       preferWebGpuRef.current = preferWebGpu;
       await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu);
       await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
@@ -1895,6 +1931,8 @@ export default function Home() {
       // costs nothing here. The thumbnail is the one `buildFrameResult` already
       // encoded for the alert, so selection adds no per-frame encode.
       collectActiveLearningSamples(sample, overlay, frameWidth, frameHeight, frameResult.thumbnail);
+      // A frame scored end to end is the only proof the engine still works.
+      inferenceFailuresRef.current = 0;
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
@@ -1919,6 +1957,12 @@ export default function Home() {
       const failedCanvas = canvasRef.current;
       const failedContext = failedCanvas && context2dOf(failedCanvas);
       if (failedCanvas && failedContext) clearOverlay(failedContext, failedCanvas.width, failedCanvas.height);
+      inferenceFailuresRef.current += 1;
+      const recovery = planInferenceRecovery(inferenceFailuresRef.current, inferenceRebuiltRef.current);
+      if (recovery !== 'retry') {
+        void recoverInferenceEngine(recovery);
+        return;
+      }
       // A failed frame is not evidence; drop what was accumulated rather than
       // letting the next good frame continue a run that has a hole in it.
       frameClockRef.current = createFrameClock();

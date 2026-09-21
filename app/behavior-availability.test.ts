@@ -37,6 +37,36 @@ test('ngưỡng đông người trên màn hình là ngưỡng thật sự kích
   assert.match(decisionSource, /crowdPersonThreshold: \d/);
 });
 
+test('dừng camera hoặc bật thất bại không được để lại số đo của lượt trước', () => {
+  // Found by running the app: after stopping the camera, and again after an
+  // Imou start failed with 502, the dashboard still showed "12.4 FPS", backend
+  // "WebGPU" and the previous run's posture/phone/knife/quality readings —
+  // directly under the headline saying it could not start. Both paths land in
+  // resetDetectionState(), so that is where the readouts are cleared and where
+  // this test looks.
+  const opens = pageSource.indexOf('function resetDetectionState() {');
+  assert.notEqual(opens, -1, 'resetDetectionState() not found');
+  const closes = pageSource.indexOf('\n  }', opens);
+  const body = pageSource.slice(opens, closes);
+  for (const setter of [
+    "setBackend('Chưa khởi động')",
+    'setFps(0)',
+    "setPostureState('Chưa quét')",
+    "setPhoneState('Chưa quét')",
+    "setKnifeState('Không phát hiện')",
+    "setCameraQualityState('Chưa quét')",
+    "setFrameState('Chưa quét')",
+  ]) {
+    assert.ok(body.includes(setter), `resetDetectionState() must clear ${setter}`);
+  }
+  // dangerState is intentionally not in that list: it only ever holds
+  // unavailableBehaviorSummary(), which stays true with no camera running.
+  assert.doesNotMatch(body, /setDangerState\(/);
+  // The failed-start path must keep routing through stopCamera, or none of the
+  // above runs when a start throws.
+  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,400}Không thể khởi động/);
+});
+
 test('historical schema và standalone knife path vẫn còn', () => {
   assert.match(pageSource, /\['knife', 'model dao'\]/);
   assert.match(pageSource, /sessionsRef\.current\.knife/);

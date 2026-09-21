@@ -1013,6 +1013,23 @@ export default function Home() {
     intrusionTrackerRef.current = createIntrusionTrackerState();
     setIntrusionState(zoneConfigRef.current.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
     setFrameState('Chưa quét');
+    // Every readout below describes the run being torn down or started, so none
+    // of them may outlive it. Without this, stopping the camera left the last
+    // measured FPS, the backend and the per-signal readings on screen, and a
+    // failed start — which arrives here through stopCamera(false) — showed them
+    // underneath "Không thể khởi động": a dashboard reporting a live system
+    // next to the message saying it never came up.
+    setBackend('Chưa khởi động');
+    setFps(0);
+    setPostureState('Chưa quét');
+    setPhoneState('Chưa quét');
+    setKnifeState('Không phát hiện');
+    setCameraQualityState('Chưa quét');
+    // dangerState is deliberately left alone: it only ever holds
+    // unavailableBehaviorSummary(), which states which behaviours have no valid
+    // model. That is true whether or not a camera is running, and resetting it
+    // to the idle 'An toàn' would claim safety from a system that is watching
+    // nothing.
   }
 
   /** Everything time-based that a discontinuity in the video timeline

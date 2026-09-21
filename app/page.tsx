@@ -1739,6 +1739,7 @@ export default function Home() {
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
       stageTimingRef.current.inference = monotonicNow() - inferenceStarted;
       if (!raw) {
+        clearOverlay(context, frameWidth, frameHeight);
         reschedule(250);
         return;
       }
@@ -1870,6 +1871,13 @@ export default function Home() {
       // the banner is written for the person watching the cameras.
       console.error(reason);
       setError(operatorFrameError(reason));
+      // The overlay describes a frame this cycle failed to score. Leaving it up
+      // would keep drawing conclusions about video that has moved on, which is
+      // exactly what a repeated inference failure looked like on screen: boxes
+      // standing still over a picture that was still changing.
+      const failedCanvas = canvasRef.current;
+      const failedContext = failedCanvas && context2dOf(failedCanvas);
+      if (failedCanvas && failedContext) clearOverlay(failedContext, failedCanvas.width, failedCanvas.height);
       // A failed frame is not evidence; drop what was accumulated rather than
       // letting the next good frame continue a run that has a hole in it.
       frameClockRef.current = createFrameClock();
@@ -1880,6 +1888,22 @@ export default function Home() {
 
   function context2dOf(canvas: HTMLCanvasElement) {
     return canvas.getContext('2d');
+  }
+
+  /** Boxes on the overlay are a claim about the frame underneath them, so the
+   * moment a cycle cannot produce new ones the old ones have to go.
+   *
+   * Every early return in the loop used to leave the last overlay painted while
+   * the video kept playing beneath it — the detections would sit still on a
+   * moving picture, which reads as a system that has locked on to something
+   * when it has in fact stopped looking. The zone outline is redrawn because it
+   * is configuration rather than a detection: it stays true with no inference
+   * at all. */
+  function clearOverlay(context: CanvasRenderingContext2D, frameWidth: number, frameHeight: number) {
+    context.clearRect(0, 0, frameWidth, frameHeight);
+    if (zoneConfigRef.current.enabled) {
+      drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
+    }
   }
 
   function buildObservation(

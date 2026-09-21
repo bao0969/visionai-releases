@@ -7,8 +7,11 @@
  * Lifted out of app/page.tsx with its markup and class names unchanged. Two
  * things here are load-bearing and are the reason this is a verbatim move:
  *
- *   - `signal-${level}` is what colours the whole panel, so the level must stay
- *     the same four-value union the decision engine drives, not a free string;
+ *   - `signal-${level}` is what colours the whole panel (globals.css styles
+ *     `signal-warning` and `signal-danger`), so the level stays a closed union
+ *     rather than a free string. Three of its values are the decision engine's
+ *     own `decision.level`; `idle` is the page's pre-camera state and has no
+ *     engine equivalent;
  *   - "Khung hình" is media progress, not wall clock (the inline note says
  *     why), and is not interchangeable with the FPS readout in the camera
  *     strip, which keeps counting happily over a frozen stream.

@@ -6,8 +6,9 @@
  *
  * Lifted out of app/page.tsx unchanged. The parts that matter:
  *
- *   - the zone is off by default and the toggle is the only thing that arms
- *     it, so an operator never gets intrusion alerts they did not ask for;
+ *   - the zone ships disabled, and nothing arms it but an operator: either
+ *     this toggle, or a config they previously saved and the page restored
+ *     from localStorage. No detection path turns it on by itself;
  *   - the draft is held as strings, not numbers, because a half-typed value
  *     such as "" or "1." must stay in the box instead of being coerced into a
  *     zone the tracker would act on. Validation happens on save, in the caller;
@@ -28,7 +29,9 @@ export type IntrusionZonePanelProps = Readonly<{
   onToggleEnabled: () => void;
   zoneDraft: ZoneDraft;
   onZoneDraftChange: (draft: ZoneDraft) => void;
-  /** Empty while the draft is valid; shown to the operator verbatim. */
+  /** Shown to the operator verbatim. Set when a save is rejected or a stored
+   * config fails to parse, and cleared only by a save that succeeds — editing
+   * the boxes does not clear it. */
   zoneError: string;
   onSave: () => void;
 }>;

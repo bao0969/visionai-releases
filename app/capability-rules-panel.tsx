@@ -10,8 +10,12 @@
  * actually ships or is actually withdrawn — a chip here that the engine cannot
  * back is a lie to the person watching the screen.
  *
- * The crowd threshold is read from the decision code rather than typed in, so
- * the number on screen cannot drift from the number that fires the alert.
+ * The crowd threshold is imported rather than typed into the markup, but be
+ * aware of what it is: `app/behavior.ts` holds the constant this chip shows,
+ * while the alert actually fires on
+ * `DEFAULT_DECISION_OPTIONS.crowdPersonThreshold` in lib/ai/decision-engine.ts.
+ * Both are 4 today and neither reads the other, so changing one alone would put
+ * a number on screen that no longer matches the one that alerts.
  *
  * Presentational: no hooks, no state, no props.
  */

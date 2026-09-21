@@ -330,22 +330,21 @@ test('một session từ chối giải phóng không chặn việc giải phóng
   assert.equal(released, 1);
 });
 
-test('worker session chạy thử thất bại được giải phóng trước khi tạo fallback CPU', async () => {
+test('worker WASM chỉ tạo một session; bước probe duy nhất thuộc caller', async () => {
   let createCalls = 0;
-  let failedSessionReleases = 0;
-  let fallbackSessionReleases = 0;
-  const failedSession = sessionStub({
-    run: async () => { throw new Error('worker crashed'); },
-    release: async () => { failedSessionReleases += 1; },
-  });
-  const fallbackSession = sessionStub({
-    release: async () => { fallbackSessionReleases += 1; },
-  });
+  let runCalls = 0;
+  const workerSession = sessionStub({ run: async () => {
+    runCalls += 1;
+    return { output0: { dims: [1, 5, 1] } } as never;
+  } });
   const runtime = {
     env: { wasm: { proxy: true } },
     Tensor: fakeOrt.Tensor,
     InferenceSession: {
-      create: async () => (++createCalls === 1 ? failedSession : fallbackSession),
+      create: async () => {
+        createCalls += 1;
+        return workerSession;
+      },
     },
   } as unknown as Parameters<typeof createModelSession>[0];
   const spec = {
@@ -358,9 +357,45 @@ test('worker session chạy thử thất bại được giải phóng trước k
 
   const loaded = await createModelSession(runtime, spec, false);
 
-  assert.equal(loaded.session, fallbackSession);
+  assert.equal(loaded.session, workerSession);
   assert.equal(loaded.backend, 'CPU');
-  assert.equal(createCalls, 2);
-  assert.equal(failedSessionReleases, 1);
-  assert.equal(fallbackSessionReleases, 0);
+  assert.equal(createCalls, 1);
+  assert.equal(runCalls, 0);
+});
+
+test('mỗi backend nhận bản sao model riêng khi WebGPU thất bại', async () => {
+  const original = new Uint8Array([1, 2, 3, 4]);
+  const received: Uint8Array[] = [];
+  const cpuSession = sessionStub({});
+  const runtime = {
+    env: { wasm: { proxy: false } },
+    Tensor: fakeOrt.Tensor,
+    InferenceSession: {
+      create: async (model: Uint8Array, options: { executionProviders: string[] }) => {
+        received.push(model);
+        if (options.executionProviders[0] === 'webgpu') {
+          structuredClone(model.buffer, { transfer: [model.buffer] });
+          throw new Error('WebGPU device lost');
+        }
+        assert.deepEqual([...model], [1, 2, 3, 4]);
+        return cpuSession;
+      },
+    },
+  } as unknown as Parameters<typeof createModelSession>[0];
+  const spec = {
+    url: '/models/test/model.onnx',
+    externalData: [],
+    classes: ['test'],
+    threshold: 0.5,
+    inputSize: 32,
+  };
+
+  const loaded = await createModelSession(runtime, spec, true, original);
+
+  assert.equal(loaded.session, cpuSession);
+  assert.equal(received.length, 2);
+  assert.notEqual(received[0], received[1]);
+  assert.equal(received[0].byteLength, 0);
+  assert.deepEqual([...received[1]], [1, 2, 3, 4]);
+  assert.deepEqual([...original], [1, 2, 3, 4]);
 });

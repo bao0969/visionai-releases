@@ -180,10 +180,6 @@ export async function loadManifest(): Promise<ModelManifest> {
   ) as ModelManifest;
 }
 
-// ort.env.wasm.proxy is read when the WASM backend first initialises and
-// ignored afterwards, so it can only be changed while this is still false.
-let wasmSessionCreated = false;
-
 export type ModelSource = string | Uint8Array;
 
 /** Download the weights once and check them against the manifest hash before any
@@ -218,57 +214,37 @@ export async function createModelSession(
   preferWebGpu: boolean,
   source: ModelSource = spec.url,
 ): Promise<{ session: OrtSession; backend: 'WebGPU' | 'CPU' }> {
+  // A proxied ORT session transfers a Uint8Array's backing buffer to its worker.
+  // Give every attempt its own copy so a failed backend cannot leave the next
+  // attempt holding a detached, zero-byte model.
+  const sourceForAttempt = () => typeof source === 'string' ? source : source.slice();
   const baseOptions = {
     graphOptimizationLevel: 'all' as const,
     externalData: spec.externalData.map((file) => ({ path: file.path, data: file.url })),
   };
 
-  if (preferWebGpu) {
+  // The proxy choice is fixed when ORT first initialises. A proxy runtime cannot
+  // run WebGPU, and changing this flag later does not initialise another WASM
+  // runtime on the main thread.
+  if (preferWebGpu && !ort.env.wasm.proxy) {
     try {
-      const session = await ort.InferenceSession.create(source as string, {
+      const session = await ort.InferenceSession.create(sourceForAttempt() as string, {
         ...baseOptions,
         executionProviders: ['webgpu'],
       });
       return { session, backend: 'WebGPU' };
     } catch (error) {
       console.warn('WebGPU không dùng được cho model này, chuyển sang CPU.', error);
-      // loadOrt() left the proxy worker off because navigator.gpu exists, but
-      // having the object is not the same as getting a working adapter. Landing
-      // here means we are about to run on the CPU after all, so turn the worker
-      // back on - otherwise this machine gets the worst of both: no GPU and
-      // inference blocking the same thread that feeds the video buffer. The
-      // flag is only respected before the first WASM session exists.
-      if (!wasmSessionCreated) ort.env.wasm.proxy = true;
     }
   }
 
   const wasmOptions = { ...baseOptions, executionProviders: ['wasm' as const] };
-  const proxied = ort.env.wasm.proxy;
-  let provisionalSession: OrtSession | null = null;
-  try {
-    wasmSessionCreated = true;
-    provisionalSession = await ort.InferenceSession.create(source as string, wasmOptions);
-    if (!proxied || await sessionAnswers(ort, provisionalSession, spec.inputSize)) {
-      const session = provisionalSession;
-      provisionalSession = null;
-      return { session, backend: 'CPU' };
-    }
-  } catch (error) {
-    // The proxy worker instantiates the WASM binary a second time, and a
-    // browser that blocks that (strict CSP, no worker-src) fails here rather
-    // than at env setup. Losing the worker costs smoothness; failing to load
-    // the model at all costs the whole feature, so keep going without it.
-    if (!proxied) throw error;
-    console.warn('Không khởi tạo được worker inference.', error);
-  } finally {
-    // A proxied session whose first run failed is no longer usable. Release it
-    // before creating the main-thread fallback; otherwise every failed warm-up
-    // leaves one WASM heap and its model weights alive for the rest of the page.
-    if (provisionalSession) await releaseSessions([provisionalSession]);
-  }
-
-  ort.env.wasm.proxy = false;
-  const session = await ort.InferenceSession.create(source as string, wasmOptions);
+  // Do not probe here. commitProbedSession() immediately performs the same first
+  // inference and owns cleanup if it fails. The old extra probe used a timeout
+  // that could not cancel worker inference, then changed proxy mode after ORT
+  // initialisation and created a second session from a detached model buffer.
+  // That sequence corrupts the WASM runtime and can terminate Chrome's renderer.
+  const session = await ort.InferenceSession.create(sourceForAttempt() as string, wasmOptions);
   return { session, backend: 'CPU' };
 }
 
@@ -346,38 +322,6 @@ export async function releaseSessions(sessions: Iterable<OrtSession | undefined>
   }
 }
 
-// Long enough that a slow laptop compiling kernels for the first time is not
-// mistaken for a broken worker.
-const WARMUP_TIMEOUT_MS = 20_000;
-
-/** A proxied session can fail later than creation - the worker may reject the
- * first run, or never answer it at all. Prove it responds once while the
- * loading screen is still up, instead of discovering it inside the detection
- * loop where there is no way back. The run doubles as a kernel warm-up, so it
- * moves a cost the first real frame would have paid anyway. */
-async function sessionAnswers(ort: OrtModule, session: OrtSession, size: number) {
-  const feeds = {
-    [session.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * size * size), [1, 3, size, size]),
-  };
-  let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
-  try {
-    await Promise.race([
-      session.run(feeds),
-      new Promise<never>((_resolve, reject) => {
-        timer = globalThis.setTimeout(
-          () => reject(new Error('Worker inference không phản hồi.')),
-          WARMUP_TIMEOUT_MS,
-        );
-      }),
-    ]);
-    return true;
-  } catch (error) {
-    console.warn('Worker inference không vượt qua bước chạy thử, chuyển về luồng chính.', error);
-    return false;
-  } finally {
-    if (timer !== undefined) globalThis.clearTimeout(timer);
-  }
-}
 
 export function intersectionOverUnion(a: Detection, b: Detection) {
   const x1 = Math.max(a.x1, b.x1);

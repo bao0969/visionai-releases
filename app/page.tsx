@@ -115,6 +115,13 @@ import CapabilityRulesPanel from './capability-rules-panel';
 import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
 import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
+import { operatorFrameError } from './inference-error';
+import {
+  hlsFatalKind,
+  MAX_HLS_RECOVERY_ATTEMPTS,
+  planHlsRecovery,
+  type HlsFatalKind,
+} from './hls-recovery';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -127,10 +134,18 @@ type FrameResult = Readonly<{
   /** Full-resolution crop-free capture, only when the operator opted in. */
   fullFrame?: string;
 }>;
-type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
+type HlsInstance = {
+  loadSource(url: string): void;
+  attachMedia(media: HTMLMediaElement): void;
+  destroy(): void;
+  /** Resume loading the source the player already holds. */
+  startLoad(): void;
+  /** Rebuild the player's buffers in place after a decode failure. */
+  recoverMediaError(): void;
+};
 type HlsConstructor = {
   isSupported(): boolean;
-  Events: { MANIFEST_PARSED: string; ERROR: string };
+  Events: { MANIFEST_PARSED: string; ERROR: string; FRAG_BUFFERED: string };
   new (config?: Record<string, unknown>): HlsInstance & { on(event: string, listener: (...args: unknown[]) => void): void };
 };
 
@@ -256,6 +271,7 @@ export default function Home() {
   const streamRef = useRef<MediaStream | null>(null);
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
+  const hlsRecoveryTimerRef = useRef<number | null>(null);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resumeCleanupRef = useRef<(() => void) | null>(null);
   const rtspSessionRef = useRef<RtspSession | null>(null);
@@ -1141,12 +1157,63 @@ export default function Home() {
     }, LIVE_EDGE_CHECK_MS);
   }
 
+  /** An expired media ticket cannot be retried, only replaced: the ticket is
+   * inside the URL, so a new one has to come from /api/imou/live. */
+  async function reloadImouSource(player: HlsInstance, generation: number) {
+    try {
+      const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
+      const payload = await response.json() as { hlsUrl?: string; error?: string };
+      if (!response.ok || !payload.hlsUrl) throw new Error(payload.error || 'Không lấy được luồng Imou Cloud.');
+      if (generation !== runGenerationRef.current || hlsRef.current !== player) return;
+      player.loadSource(payload.hlsUrl);
+      player.startLoad();
+    } catch (reason) {
+      // Keep the vendor's wording in the console; the operator gets the
+      // reconnection state from the banner the caller already set.
+      console.error('Không lấy lại được URL luồng Imou.', reason);
+    }
+  }
+
+  /** Fatal player errors after startup used to reach a promise that had already
+   * settled, which meant the stream stopped and nothing tried to bring it back.
+   * This is that missing half. */
+  function scheduleImouRecovery(player: HlsInstance, generation: number, kind: HlsFatalKind, attempt: number) {
+    if (generation !== runGenerationRef.current || !runningRef.current) return;
+    const plan = planHlsRecovery(kind, attempt);
+    if (plan.action === 'give-up') {
+      stopCamera(false);
+      setRunning(false);
+      setHeadline('Mất luồng Imou Cloud');
+      setDetail('Đã thử kết nối lại nhiều lần nhưng không nhận được video. Giám sát đã dừng.');
+      setLevel('warning');
+      setError('Mất kết nối luồng Imou Cloud. Hệ thống dừng giám sát thay vì để màn hình trông như đang theo dõi.');
+      return;
+    }
+    setError(`Mất luồng Imou Cloud, đang kết nối lại (lần ${attempt}/${MAX_HLS_RECOVERY_ATTEMPTS})…`);
+    if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
+    hlsRecoveryTimerRef.current = window.setTimeout(() => {
+      hlsRecoveryTimerRef.current = null;
+      if (generation !== runGenerationRef.current || !runningRef.current || hlsRef.current !== player) return;
+      try {
+        if (plan.action === 'recover-media') player.recoverMediaError();
+        else if (plan.action === 'restart-load') player.startLoad();
+        else void reloadImouSource(player, generation);
+      } catch (reason) {
+        console.error('Không phục hồi được luồng Imou.', reason);
+      }
+    }, plan.delayMs);
+  }
+
   function stopCamera(updateUi = true) {
     runningRef.current = false;
     startingRef.current = false;
     runGenerationRef.current += 1;
     if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
     loopTimerRef.current = null;
+    // A reconnection scheduled for a run the operator has ended would restart
+    // a stream nobody asked to watch.
+    if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
+    hlsRecoveryTimerRef.current = null;
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
@@ -1291,14 +1358,35 @@ export default function Home() {
             backBufferLength: 10,
           });
           hlsRef.current = player;
+          // Startup failures reject the promise below; failures after it has
+          // settled are the ones that used to vanish, so they go to the
+          // reconnection path instead.
+          let manifestSettled = false;
+          let recoveryAttempt = 0;
+          player.on(Hls.Events.FRAG_BUFFERED, () => {
+            if (recoveryAttempt === 0 || generation !== runGenerationRef.current) return;
+            // Video is flowing again: the next outage starts its own budget and
+            // the operator stops reading an error that no longer applies.
+            recoveryAttempt = 0;
+            setError('');
+          });
           player.loadSource(payload.hlsUrl);
           player.attachMedia(video);
           await new Promise<void>((resolve, reject) => {
             const timeout = window.setTimeout(() => reject(new Error('Imou Cloud mất quá lâu để trả video.')), 20_000);
-            player.on(Hls.Events.MANIFEST_PARSED, () => { window.clearTimeout(timeout); resolve(); });
+            player.on(Hls.Events.MANIFEST_PARSED, () => {
+              window.clearTimeout(timeout);
+              manifestSettled = true;
+              resolve();
+            });
             player.on(Hls.Events.ERROR, (_event, data) => {
-              const issue = data as { fatal?: boolean; details?: string; response?: { code?: number } };
+              const issue = data as { fatal?: boolean; details?: string; type?: string; response?: { code?: number } };
               if (!issue.fatal) return;
+              if (manifestSettled) {
+                recoveryAttempt += 1;
+                scheduleImouRecovery(player, generation, hlsFatalKind(issue.type), recoveryAttempt);
+                return;
+              }
               window.clearTimeout(timeout);
               const suffix = [issue.details, issue.response?.code].filter(Boolean).join(' / ');
               const fallback = `Không phát được luồng Imou Cloud${suffix ? ` (${suffix})` : ''}.`;
@@ -1745,8 +1833,10 @@ export default function Home() {
       reschedule(backendRef.current === 'CPU' ? 350 : 90);
     } catch (reason) {
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+      // The full text stays here, where a developer can read it. What reaches
+      // the banner is written for the person watching the cameras.
       console.error(reason);
-      setError(reason instanceof Error ? reason.message : 'Có lỗi khi xử lý khung hình.');
+      setError(operatorFrameError(reason));
       // A failed frame is not evidence; drop what was accumulated rather than
       // letting the next good frame continue a run that has a hole in it.
       frameClockRef.current = createFrameClock();

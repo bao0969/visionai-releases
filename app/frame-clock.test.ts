@@ -129,3 +129,43 @@ test('mediaTime không hữu hạn bị coi là không dùng được', () => {
   const samples = run([read({ mediaTime: Number.NaN, now: 0 })]);
   assert.equal(samples[0].status, 'unusable');
 });
+
+// --- The compositor is not the stream -----------------------------------
+// `presentedFrames` counts frames the compositor painted. A hidden tab, a
+// minimised window or an off-screen player stops the painting, not the feed.
+// Treating that stalled counter as proof of a frozen stream took detection
+// offline on a healthy camera and made the Imou source reconnect for nothing.
+
+test('presentedFrames đứng yên không phủ nhận media time đang tiến lên', () => {
+  const samples = run([
+    read({ mediaTime: 3.0, now: 0, presentedFrames: 7 }),
+    read({ mediaTime: 3.2, now: 200, presentedFrames: 7 }),
+    read({ mediaTime: 3.4, now: 400, presentedFrames: 7 }),
+    read({ mediaTime: 3.6, now: 3_000, presentedFrames: 7 }),
+  ], 700);
+  assert.deepEqual(samples.map((item) => item.status), ['fresh', 'fresh', 'fresh', 'fresh']);
+  assert.deepEqual(samples.map(contributesEvidence), [true, true, true, true]);
+  assert.deepEqual(samples.map((item) => item.frameId), [1, 2, 3, 4]);
+});
+
+test('luồng đứng hình thật vẫn bị bắt khi presentedFrames cũng đứng yên', () => {
+  // Both signals agree the stream is dead: this must still be caught.
+  const samples = run([
+    read({ mediaTime: 9.0, now: 0, presentedFrames: 7 }),
+    read({ mediaTime: 9.0, now: 200, presentedFrames: 7 }),
+    read({ mediaTime: 9.0, now: 3_000, presentedFrames: 7 }),
+  ], 700);
+  assert.deepEqual(samples.map((item) => item.status), ['fresh', 'repeat', 'stale']);
+  assert.deepEqual(samples.map(contributesEvidence), [true, false, false]);
+});
+
+test('chưa có báo cáo rVFC nào thì so sánh bằng media time', () => {
+  // The live loop passes `presentedFrames: undefined` until the browser has
+  // actually reported a frame. It must not fabricate a counter value.
+  const samples = run([
+    read({ mediaTime: 1.0, now: 0, presentedFrames: undefined }),
+    read({ mediaTime: 1.04, now: 40, presentedFrames: undefined }),
+    read({ mediaTime: 1.08, now: 80, presentedFrames: undefined }),
+  ], 700);
+  assert.deepEqual(samples.map((item) => item.status), ['fresh', 'fresh', 'fresh']);
+});

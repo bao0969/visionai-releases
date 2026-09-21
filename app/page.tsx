@@ -308,7 +308,7 @@ export default function Home() {
   const postureStabilizerRef = useRef(createPostureStabilizerState());
   const frameClockRef = useRef(createFrameClock());
   const decisionRef = useRef(createDecisionState());
-  const videoFrameCallbackRef = useRef<{ handle: number; presentedFrames: number; mediaTime: number } | null>(null);
+  const videoFrameCallbackRef = useRef<{ handle: number; presentedFrames: number | null; mediaTime: number | null } | null>(null);
   const cachedFallbackRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
   const fallbackScanAtRef = useRef(0);
@@ -1128,7 +1128,12 @@ export default function Home() {
       };
     };
     const handle = element.requestVideoFrameCallback(step);
-    videoFrameCallbackRef.current = { handle, mediaTime: video.currentTime, presentedFrames: 0 };
+    // No frame has been reported yet, so there is no counter to compare against.
+    // Seeding a number here (it used to be `presentedFrames: 0`) invents a
+    // reading the browser never gave: the frame clock then compares 0 to 0,
+    // calls a running stream frozen, and the documented fall back to
+    // `video.currentTime` never gets a chance to run.
+    videoFrameCallbackRef.current = { handle, mediaTime: null, presentedFrames: null };
   }
 
   function stopTrackingPresentedFrames(video: HTMLVideoElement | null) {
@@ -1656,10 +1661,14 @@ export default function Home() {
       const presented = videoFrameCallbackRef.current;
       const clock = sampleFrameClock(frameClockRef.current, {
         readyState: video.readyState,
-        mediaTime: presented?.mediaTime ?? video.currentTime,
+        // `video.currentTime` is the element's own media clock and is always
+        // current. rVFC's `mediaTime` belongs to the last *painted* frame, so it
+        // freezes whenever the compositor stops painting — reading media
+        // progress from it made an advancing stream look stuck.
+        mediaTime: video.currentTime,
         now: monotonicNow(),
         seeking: video.seeking,
-        presentedFrames: presented?.presentedFrames,
+        presentedFrames: presented?.presentedFrames ?? undefined,
       });
       frameClockRef.current = clock.state;
       const sample = clock.sample;

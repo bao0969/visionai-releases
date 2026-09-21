@@ -38,7 +38,7 @@ import {
 } from '../lib/ai/posture-stabilizer.ts';
 // Shared with the replay harness so a benchmark cannot grade evidence
 // differently from the live loop.
-import { KnifeWorkerClient } from './knife-client';
+import { KnifeWorkerClient, type KnifeDiagnostics } from './knife-client';
 import { describeKnifeState } from './knife-worker-policy';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
@@ -282,6 +282,25 @@ function drawIntrusionZone(
     Math.max(18, polygon[0].y * frameHeight - 8),
   );
   context.restore();
+}
+
+/** The knife worker's raw health, as one line: is it running, how often does it
+ * answer, how long does it take, and how much is being dropped or discarded.
+ *
+ * These separate the three things that all look like "no knife alert": the
+ * detector never ran, it ran and saw nothing, or it saw something the
+ * association or the confirmation window then rejected. */
+function describeKnifeDiagnostics(diagnostics: KnifeDiagnostics | null): string {
+  if (!diagnostics) return 'tắt';
+  if (diagnostics.status !== 'ready') {
+    return `${diagnostics.status}${diagnostics.lastError ? ` (${diagnostics.lastError.slice(0, 60)})` : ''}`;
+  }
+  const latency = diagnostics.p50LatencyMs === null
+    ? 'chưa đo'
+    : `p50 ${diagnostics.p50LatencyMs}ms/p95 ${diagnostics.p95LatencyMs}ms`;
+  return `${diagnostics.backend ?? '?'} · chạy ${diagnostics.inferences} · ${latency}`
+    + ` · bỏ ${diagnostics.droppedBusy} · cũ ${diagnostics.staleGeneration + diagnostics.staleFrame}`
+    + ` · lỗi ${diagnostics.errors}/restart ${diagnostics.restarts}`;
 }
 
 /** Reset counts as one readable line: total, then the causes that produced it.
@@ -1881,7 +1900,11 @@ export default function Home() {
       // means something different when the vote is young than when it is being
       // restarted every second, and only these two numbers together say which.
       + ` · tư thế ${describePostureTracks(postureStabilizerRef.current)}`
-      + ` · reset ${describeTrackerResets(trackerResetsRef.current)}`,
+      + ` · reset ${describeTrackerResets(trackerResetsRef.current)}`
+      // The knife detector runs in another realm, so its health is invisible
+      // from everything above. Without these numbers "no knife alert" cannot be
+      // told apart from "the detector never ran".
+      + ` · dao ${describeKnifeDiagnostics(knifeClientRef.current?.diagnostics() ?? null)}`,
     );
   }
 

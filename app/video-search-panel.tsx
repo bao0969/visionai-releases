@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- Snapshot URLs are runtime/private sources that must not be proxied through the Next image optimizer. */
+
 import { FormEvent, useEffect, useState } from 'react';
 
 const SEARCH_HISTORY_KEY = 'visionai-video-search-history-v1';

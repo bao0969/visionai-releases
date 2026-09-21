@@ -156,7 +156,13 @@ export async function localClipMetadata(ids?: readonly string[]): Promise<LocalC
   const wanted = ids ? new Set(ids) : null;
   return records
     .filter((record) => !wanted || wanted.has(record.id))
-    .map(({ blob: _blob, ...metadata }) => metadata)
+    .map((record) => ({
+      id: record.id,
+      startMs: record.startMs,
+      endMs: record.endMs,
+      byteLength: record.byteLength,
+      createdAt: record.createdAt,
+    }))
     .sort((left, right) => right.createdAt - left.createdAt);
 }
 

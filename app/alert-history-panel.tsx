@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- Evidence is a private data/blob URL; routing it through the Next image optimizer would upload it to the server. */
+
 /**
  * The alert history list.
  *

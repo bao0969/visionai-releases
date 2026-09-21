@@ -182,6 +182,10 @@ const DECISION_CONFIG_VERSION = '2026-09-13-r1';
 const LIVE_EDGE_MAX_DRIFT_S = 6;
 const LIVE_EDGE_TARGET_S = 2;
 const LIVE_EDGE_CHECK_MS = 2_000;
+/** How often a paused-but-playable video is re-offered to play(). The edge
+ * listeners in keepPlaying() can both be spent while the element stays paused,
+ * so this is the level check that gets it running again. */
+const RESUME_CHECK_MS = 2_000;
 const monotonicNow = () => performance.now();
 
 let hlsLoader: Promise<HlsConstructor> | null = null;
@@ -331,6 +335,9 @@ export default function Home() {
     lastReason: TrackerResetReason | null;
     lastAt: number;
   }>({ count: 0, byReason: {}, lastReason: null, lastAt: 0 });
+  /** True while the temporal trackers hold nothing worth discarding. Lets a
+   * repeated reset be recognised as the no-op it is. */
+  const trackersClearedRef = useRef(true);
   const inferenceFailuresRef = useRef(0);
   const inferenceRebuiltRef = useRef(false);
   /** Set when the WebGPU path has already produced a fault this session, so the
@@ -1195,6 +1202,13 @@ export default function Home() {
    * unstable model — and it is the difference between fixing the cause and
    * lowering the threshold until the number looks better. */
   function resetTemporalTrackers(reason: TrackerResetReason) {
+    // Only a fresh frame contributes evidence, so once the trackers are empty
+    // there is nothing left for a second reset to discard. Without this guard a
+    // paused stream cleared them on every loop cycle — 541 times in 150 seconds
+    // on production — which buried the one transition that mattered under noise
+    // and rebuilt five tracker objects several times a second for nothing.
+    if (trackersClearedRef.current) return;
+    trackersClearedRef.current = true;
     const resets = trackerResetsRef.current;
     resets.count += 1;
     resets.byReason[reason] = (resets.byReason[reason] ?? 0) + 1;
@@ -1229,7 +1243,21 @@ export default function Home() {
     };
     video.addEventListener('pause', resume);
     document.addEventListener('visibilitychange', resume);
+    // Both listeners above are edges, and `play()` can reject — during a stream
+    // rebuild the media is detached and the attempt is lost. By then the element
+    // is already paused, so no second `pause` event will ever arrive and the two
+    // edges have nothing left to fire on. Measured on production: the video sat
+    // paused at readyState 4 on a visible, focused page for over a minute with
+    // no play/pause event in sight, scoring no frames while the dashboard read
+    // "ĐANG CHẠY" — and a single play() call then ran it for good.
+    //
+    // So the same throttled attempt also runs on a timer. This is a level check,
+    // not a spin: resume() still returns immediately unless the video is paused
+    // and the page visible, and its one-attempt-per-second throttle is the same
+    // ceiling the edge path already had.
+    const resumeTimer = window.setInterval(resume, RESUME_CHECK_MS);
     resumeCleanupRef.current = () => {
+      window.clearInterval(resumeTimer);
       video.removeEventListener('pause', resume);
       document.removeEventListener('visibilitychange', resume);
       resumeCleanupRef.current = null;
@@ -2002,6 +2030,9 @@ export default function Home() {
       const deduped = deduplicatePeople(
         inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }),
       );
+      // From here the frame contributes evidence, so a later reset has something
+      // real to throw away again.
+      trackersClearedRef.current = false;
       const stabilized = stabilizePostureDetections(postureStabilizerRef.current, deduped, sample.captureTime);
       postureStabilizerRef.current = stabilized.state;
       cachedPostureRef.current = stabilized.people;

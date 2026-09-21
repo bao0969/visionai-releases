@@ -118,3 +118,34 @@ test('không có session dao thì không được báo "Không phát hiện"', (
 test('model dao không được nạp vào runtime WebGPU', () => {
   assert.match(pageSource, /knifeModelLoadable\(preferWebGpu\)/);
 });
+
+test('video bị pause phải được thử play lại theo mức, không chỉ theo sự kiện', () => {
+  // Found on production: the element sat paused at readyState 4 on a visible,
+  // focused page for over a minute with no play/pause event, scoring no frames,
+  // while a manual play() resumed it immediately. `play()` had rejected during a
+  // stream rebuild; the element was already paused, so neither the 'pause'
+  // listener nor 'visibilitychange' could ever fire again.
+  const opens = pageSource.indexOf('function keepPlaying(');
+  assert.notEqual(opens, -1, 'keepPlaying() not found');
+  const body = pageSource.slice(opens, pageSource.indexOf('\n  }', opens));
+  assert.match(body, /setInterval\(resume, RESUME_CHECK_MS\)/, 'phải có level check định kỳ');
+  assert.match(body, /clearInterval\(resumeTimer\)/, 'và phải dọn timer khi cleanup');
+  // The throttle must survive, or the level check becomes a spin.
+  assert.match(body, /lastAttempt < 1_000/);
+  // The level check must not fire on a hidden page either.
+  assert.match(body, /visibilityState !== 'visible'/);
+});
+
+test('reset tracker lặp lại khi không còn gì để xoá là no-op', () => {
+  // A paused stream reset the trackers on every loop cycle — 541 times in 150
+  // seconds — because only fresh frames contribute evidence but every non-fresh
+  // frame asked for a reset.
+  const opens = pageSource.indexOf('function resetTemporalTrackers(');
+  assert.notEqual(opens, -1);
+  const body = pageSource.slice(opens, pageSource.indexOf('\n  }', opens));
+  assert.match(body, /if \(trackersClearedRef\.current\) return;/);
+  assert.match(body, /trackersClearedRef\.current = true;/);
+  // And the flag must be cleared again where evidence resumes accumulating,
+  // or the first real reset after a recovery would be skipped too.
+  assert.match(pageSource, /trackersClearedRef\.current = false;[\s\S]{0,200}stabilizePostureDetections\(/);
+});

@@ -11,7 +11,7 @@
     "test:build-config": "node --experimental-strip-types --test build-config.test.ts",
     "dev": "pnpm run compile && electron .",
     "doctor": "pnpm run compile && electron . --doctor",
-    "smoke": "pnpm run compile && electron . --smoke-ui",
+    "smoke": "pnpm run compile && node smoke.cjs",
     "selftest": "pnpm run compile && electron selftest.cjs",
     "pack": "pnpm run compile && electron-builder --win nsis --publish never",
     "release": "pnpm run compile && electron-builder --win nsis --publish always"

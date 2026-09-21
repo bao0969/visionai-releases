@@ -32,6 +32,11 @@ let lastUpdateCheckAt = 0;
 let updateCheckTimer: ReturnType<typeof setInterval> | null = null;
 let checkingForUpdates = false;
 
+if (process.argv.includes('--smoke-ui') && process.env.VISIONAI_SMOKE_USER_DATA) {
+  // The smoke harness must never read or mutate an operator's real cameras.
+  app.setPath('userData', process.env.VISIONAI_SMOKE_USER_DATA);
+}
+
 function trustedUrl(raw: string | undefined) {
   try {
     return Boolean(raw) && new URL(raw as string).origin === APP_ORIGIN;
@@ -45,7 +50,7 @@ function requireTrusted(event: IpcMainInvokeEvent) {
 }
 
 async function createWindow(show = true) {
-  mainWindow = new BrowserWindow({
+  const window = new BrowserWindow({
     show,
     width: 1440,
     height: 960,
@@ -60,30 +65,54 @@ async function createWindow(show = true) {
       sandbox: true,
     },
   });
+  mainWindow = window;
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
-  mainWindow.webContents.on('will-navigate', (event, url) => {
+  window.webContents.on('will-navigate', (event, url) => {
     if (trustedUrl(url)) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
   });
 
-  mainWindow.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
-    if (!isMainFrame || code === -3) return;
-    const html = encodeURIComponent(`<!doctype html><meta charset="utf-8"><style>body{font:16px system-ui;background:#050912;color:#eef;padding:50px}button{padding:10px 16px}</style><h1>VisionAI chưa kết nối được giao diện</h1><p>${description}</p><p>Kiểm tra Internet rồi mở lại ứng dụng.</p><button onclick="location.href='${APP_URL}'">Thử lại</button>`);
-    void mainWindow?.loadURL(`data:text/html;charset=utf-8,${html}`);
+  let fallbackLoad: Promise<void> | null = null;
+  const showFallback = (description: string) => {
+    if (fallbackLoad) return fallbackLoad;
+    const escapedDescription = description
+      .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+    const escapedUrl = APP_URL
+      .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+    const html = encodeURIComponent(`<!doctype html><meta charset="utf-8"><style>body{font:16px system-ui;background:#050912;color:#eef;padding:50px}a{display:inline-block;padding:10px 16px;background:#eef;color:#050912;border-radius:4px}</style><h1>VisionAI chưa kết nối được giao diện</h1><p>${escapedDescription}</p><p>Kiểm tra Internet rồi mở lại ứng dụng.</p><a href="${escapedUrl}">Thử lại</a>`);
+    fallbackLoad = window.loadURL(`data:text/html;charset=utf-8,${html}`)
+      .catch((error) => {
+        if (!window.isDestroyed()) {
+          console.warn(`[window] Không tải được trang dự phòng: ${redactedErrorMessage(error, 'Lỗi điều hướng.')}`);
+        }
+      })
+      .finally(() => { fallbackLoad = null; });
+    return fallbackLoad;
+  };
+
+  window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+    if (!isMainFrame || code === -3 || url.startsWith('data:')) return;
+    void showFallback(description);
   });
 
-  mainWindow.on('closed', () => {
+  window.on('closed', () => {
     stopAllStreams();
-    mainWindow = null;
+    if (mainWindow === window) mainWindow = null;
   });
 
-  await mainWindow.loadURL(APP_URL);
-  return mainWindow;
+  try {
+    await window.loadURL(APP_URL);
+  } catch (error) {
+    await (fallbackLoad ?? showFallback(redactedErrorMessage(error, 'Không tải được giao diện.')));
+  }
+  return window;
 }
 
 async function addCheckedCamera(input: CameraInput) {
@@ -364,10 +393,9 @@ async function runUiSmoke() {
     bridge: Boolean(window.visionai),
     listMethod: typeof window.visionai?.listCameras === 'function',
     cameraCount: window.visionai ? (await window.visionai.listCameras()).length : -1,
-    productionUi: document.body.innerText.includes('AI nhận diện chạy trên thiết bị')
-      || document.body.innerText.includes('CAMERA CORE · RTSP / ONVIF')
+    rendererLoaded: document.documentElement.dataset.visionaiSmoke === 'ready'
   }))()`);
-  const report = { ok: result.bridge && result.listMethod && result.productionUi, ...result };
+  const report = { ok: result.bridge && result.listMethod && result.rendererLoaded, ...result };
   console.log(JSON.stringify(report));
   app.exit(report.ok ? 0 : 1);
 }
@@ -398,6 +426,9 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) void createWindow();
     });
+  }).catch((error) => {
+    console.error(`[startup] ${redactedErrorMessage(error, 'Không khởi động được VisionAI.')}`);
+    app.exit(1);
   });
 
   app.on('window-all-closed', () => {

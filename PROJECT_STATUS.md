@@ -10,10 +10,10 @@ not be verified, it says so instead of guessing.
 
 ```
 Last verified:   2026-09-21
-Runtime HEAD:    f05b226 (chore(web): keep review evidence client-private)
-Production SHA:  f05b22696c3a                              (GET /api/health)
+Runtime code:    f05b226 (chore(web): keep review evidence client-private)
+Main HEAD:       this status-document commit, a docs-only successor to f05b226
 Production URL:  https://visionai-vn.vercel.app
-Deployment:      IN SYNC — production matches origin/main
+Deployment:      IN SYNC — GET /api/health matches the docs-only main commit
 CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
 ```
 
@@ -194,7 +194,7 @@ push, and the two new gates were confirmed to have actually executed:
 
 | Claim | Method |
 |---|---|
-| Production SHA | `GET /api/health` → `commit: "f05b22696c3a"`, `database: "ok"`, `backend: "turso"` |
+| Production deployment | `GET /api/health` matches current docs-only `main`; the latest runtime-bearing parent is `f05b226`, with `database: "ok"`, `backend: "turso"` |
 | Deploy smoke | `/` → 307 `/login`; `/login` → 200; CSP/HSTS/COOP/COEP/CORP/XFO all present |
 | Protected APIs fail closed | unauthenticated `GET`+`POST` on alerts, video-events/ingest, video-search, voice/settings → **307 `/login`**; `/api/auth/session` → 401 |
 | Database live | same response → `database: "ok"`, `backend: "turso"` |

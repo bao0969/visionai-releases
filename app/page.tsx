@@ -81,7 +81,6 @@ import {
 import {
   analyzeFrameSample,
   cameraQualityMessage,
-  CROWD_PERSON_THRESHOLD,
   isInferenceRunCurrent,
 } from './behavior';
 import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
@@ -1397,7 +1396,7 @@ export default function Home() {
       ],
       crowd: [
         `Cảnh báo: ${decision.behaviors.crowd.detail}`,
-        `Mật độ người vượt ngưỡng ${CROWD_PERSON_THRESHOLD} và đã duy trì đủ thời gian xác nhận.`,
+        `Mật độ người vượt ngưỡng ${DEFAULT_DECISION_OPTIONS.crowdPersonThreshold} và đã duy trì đủ thời gian xác nhận.`,
       ],
       safe: ['Ổn định · không phát hiện hành vi xấu', 'Hệ thống vẫn đang quét tư thế, điện thoại và hành vi nguy hiểm.'],
     };

@@ -8,6 +8,7 @@ const decisionSource = readFileSync(new URL('../lib/ai/decision-engine.ts', impo
 // invariant is that the dashboard still says which behaviours are dead, not
 // which file the markup sits in.
 const rulesSource = readFileSync(new URL('./capability-rules-panel.tsx', import.meta.url), 'utf8');
+const behaviorSource = readFileSync(new URL('./behavior.ts', import.meta.url), 'utf8');
 
 test('production page không fetch hoặc chạy missing weapon model', () => {
   assert.doesNotMatch(pageSource, /ensureModel\(\s*['"]weapon['"]/);
@@ -21,6 +22,19 @@ test('production page hiển thị trạng thái unavailable explicit và không
   assert.match(rulesSource, /Che mặt · chưa có detector/);
   assert.doesNotMatch(rulesSource, /<span>Dao \/ súng<\/span>/);
   assert.doesNotMatch(pageSource, /<span>Dao \/ súng<\/span>/);
+});
+
+test('ngưỡng đông người trên màn hình là ngưỡng thật sự kích hoạt cảnh báo', () => {
+  // There used to be two constants: CROWD_PERSON_THRESHOLD in app/behavior.ts,
+  // which the UI showed, and crowdPersonThreshold in DEFAULT_DECISION_OPTIONS,
+  // which the engine evaluated. Both were 4 and nothing kept them in step, so
+  // the screen could have promised a threshold no alert used. There is now one
+  // constant, and this test fails if a second one comes back.
+  assert.match(rulesSource, /DEFAULT_DECISION_OPTIONS\.crowdPersonThreshold/);
+  assert.doesNotMatch(rulesSource, /CROWD_PERSON_THRESHOLD/);
+  assert.doesNotMatch(pageSource, /CROWD_PERSON_THRESHOLD/);
+  assert.doesNotMatch(behaviorSource, /CROWD_PERSON_THRESHOLD|CROWD_CONFIRM_MS|CAMERA_QUALITY_CONFIRM_MS/);
+  assert.match(decisionSource, /crowdPersonThreshold: \d/);
 });
 
 test('historical schema và standalone knife path vẫn còn', () => {

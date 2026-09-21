@@ -34,8 +34,9 @@ export type CameraControlsProps = Readonly<{
   rtspCameras: readonly DesktopCamera[];
   selectedRtspId: string;
   onSelectedRtspIdChange: (id: string) => void;
-  /** Rendered as "n/5"; 5 is the number of entries in the model manifest. */
+  /** Loadable manifest entries only; unpublished placeholders are not progress. */
   loadedModels: number;
+  totalModels: number | null;
   backend: string;
   fps: number;
   onStopCamera: () => void;
@@ -54,6 +55,7 @@ export default function CameraControls({
   selectedRtspId,
   onSelectedRtspIdChange,
   loadedModels,
+  totalModels,
   backend,
   fps,
   onStopCamera,
@@ -77,7 +79,11 @@ export default function CameraControls({
       </label>
       <label className="camera-picker">
         <span className="mini-label">NGUỒN CAMERA</span>
-        {videoSource === 'rtsp' ? (
+        {videoSource === 'imou' ? (
+          <select value="imou" disabled aria-label="Nguồn camera Imou">
+            <option value="imou">Camera Imou đã cấu hình</option>
+          </select>
+        ) : videoSource === 'rtsp' ? (
           <select
             value={selectedRtspId}
             disabled={busy}
@@ -92,7 +98,7 @@ export default function CameraControls({
         ) : (
           <select
             value={selectedCameraId}
-            disabled={busy || videoSource === 'imou'}
+            disabled={busy}
             onChange={(event) => onSelectedCameraIdChange(event.target.value)}
             aria-label="Chọn camera"
           >
@@ -105,7 +111,10 @@ export default function CameraControls({
           </select>
         )}
       </label>
-      <div><span className="mini-label">MODEL</span><strong>{loadedModels}/5 đã tải</strong></div>
+      <div>
+        <span className="mini-label">MODEL</span>
+        <strong>{loadedModels}/{totalModels ?? '—'} khả dụng</strong>
+      </div>
       <div><span className="mini-label">XỬ LÝ</span><strong>{backend}</strong></div>
       <div><span className="mini-label">TỐC ĐỘ</span><strong>{fps || '—'} FPS</strong></div>
       {running && <button className="stop-button" type="button" onClick={onStopCamera}>Dừng camera</button>}

@@ -106,6 +106,7 @@ import type { AlertRecord, EventEvidence } from './alert-record';
 import CameraControls from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
 import type { VideoSource } from './camera-source';
+import { describeCameraStartFailure } from './camera-start-failure';
 import SystemStatePanel from './system-state-panel';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 
@@ -310,6 +311,7 @@ export default function Home() {
   const [loadingText, setLoadingText] = useState('Model chỉ tải khi bạn bật camera');
   const [backend, setBackend] = useState('Chưa khởi động');
   const [loadedModels, setLoadedModels] = useState(0);
+  const [totalModels, setTotalModels] = useState<number | null>(null);
   const [fps, setFps] = useState(0);
   const [phoneState, setPhoneState] = useState('Chưa quét');
   const [postureState, setPostureState] = useState('Chưa quét');
@@ -915,6 +917,7 @@ export default function Home() {
     if (!registryRef.current) {
       registryRef.current = resolveModelRegistry(manifestRef.current);
       setModelRegistryState(describeRegistry(registryRef.current));
+      setTotalModels(Object.values(registryRef.current.models).filter((model) => model.loadable).length);
     }
     return { ort: ortRef.current, manifest: manifestRef.current, registry: registryRef.current };
   }
@@ -1414,12 +1417,11 @@ export default function Home() {
         return;
       }
       stopCamera(false);
-      const message = reason instanceof Error ? reason.message : 'Không thể mở camera hoặc tải model.';
-      setError(message.includes('Permission') || message.includes('NotAllowed')
-        ? 'Bạn chưa cho phép sử dụng camera. Hãy mở quyền camera trên thanh địa chỉ rồi thử lại.'
-        : message);
-      setHeadline('Không thể khởi động');
-      setDetail('Kiểm tra quyền camera và kết nối mạng rồi thử lại.');
+      const failure = describeCameraStartFailure(reason, videoSource);
+      setError(failure.error);
+      setHeadline(failure.headline);
+      setDetail(failure.detail);
+      setLoadingText(failure.loadingText);
       setLevel('danger');
       setLoading(false);
     }
@@ -1905,6 +1907,13 @@ export default function Home() {
     : wifi.status === 'connected'
       ? wifi.lastSample ? 'Mẫu CSI đã hết hạn' : 'Đang chờ ESP32 gửi dữ liệu'
       : wifiStatusLabel;
+  const liveStatus = running
+    ? { className: 'active', label: 'ĐANG CHẠY' }
+    : loading
+      ? { className: 'loading', label: 'ĐANG TẢI' }
+      : error
+        ? { className: 'error', label: 'LỖI' }
+        : { className: '', label: 'SẴN SÀNG' };
 
   return (
     <main className="shell">
@@ -1930,7 +1939,7 @@ export default function Home() {
               <p className="eyebrow">CAMERA TRÌNH DUYỆT</p>
               <h2>Giám sát trực tiếp</h2>
             </div>
-            <span className={`live-pill ${running ? 'active' : ''}`}>● {running ? 'ĐANG CHẠY' : 'SẴN SÀNG'}</span>
+            <span className={`live-pill ${liveStatus.className}`}>● {liveStatus.label}</span>
           </div>
 
           <div className="camera-stage">
@@ -1945,7 +1954,11 @@ export default function Home() {
               <div className="camera-placeholder">
                 <div className="camera-icon">◉</div>
                 <h3>{loading ? 'Đang tải trí tuệ nhân tạo…' : 'Bật camera để bắt đầu'}</h3>
-                <p>{loading ? loadingText : 'Hệ thống sẽ xin quyền camera và tải model vào bộ nhớ của trình duyệt.'}</p>
+                <p>{loading
+                  ? loadingText
+                  : videoSource === 'imou'
+                    ? 'Hệ thống sẽ kết nối Imou Cloud và tải model vào bộ nhớ của trình duyệt.'
+                    : 'Hệ thống sẽ xin quyền camera và tải model vào bộ nhớ của trình duyệt.'}</p>
                 <button type="button" onClick={startCamera} disabled={loading}>
                   {loading ? <><span className="spinner" /> Đang chuẩn bị</> : 'Bật camera'}
                 </button>
@@ -1973,6 +1986,7 @@ export default function Home() {
             selectedRtspId={selectedRtspId}
             onSelectedRtspIdChange={setSelectedRtspId}
             loadedModels={loadedModels}
+            totalModels={totalModels}
             backend={backend}
             fps={fps}
             onStopCamera={() => stopCamera()}

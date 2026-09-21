@@ -14,6 +14,7 @@ import {
   drawDetections,
   filterKnifeDetections,
   freshSpatialDetections,
+  InferenceTimeoutError,
   inferCoarsePosture,
   loadManifest,
   loadOrt,
@@ -329,6 +330,9 @@ export default function Home() {
   /** Set when the WebGPU path has already produced a fault this session, so the
    * rebuild does not hand the same backend back to the same problem. */
   const webGpuDisabledRef = useRef(false);
+  /** A timed-out native inference is still running: retrying it or releasing
+   * its session can corrupt the shared runtime. Only a fresh document is safe. */
+  const inferenceQuarantinedRef = useRef(false);
   /** Shared by both ways a stream dies — a fatal player error and a stall the
    * player never reports — so one outage cannot spend the budget twice. */
   const hlsRecoveryAttemptRef = useRef(0);
@@ -1398,7 +1402,7 @@ export default function Home() {
     await startCamera();
   }
 
-  function stopCamera(updateUi = true) {
+  function stopCamera(updateUi = true, releaseInference = true) {
     runningRef.current = false;
     startingRef.current = false;
     runGenerationRef.current += 1;
@@ -1438,7 +1442,7 @@ export default function Home() {
     sessionsRef.current = {};
     modelHashRef.current = {};
     setLoadedModels(0);
-    void releaseSessions(sessions);
+    if (releaseInference) void releaseSessions(sessions);
     resetDetectionState();
     setLoading(false);
     if (updateUi) {
@@ -1451,6 +1455,15 @@ export default function Home() {
 
   async function startCamera() {
     if (runningRef.current || startingRef.current) return;
+    if (inferenceQuarantinedRef.current) {
+      setRunning(false);
+      setHeadline('Bộ suy luận không phản hồi');
+      setDetail('Phiên suy luận cũ vẫn có thể đang chạy. Hãy tải lại trang trước khi bật camera lại.');
+      setLevel('danger');
+      setError('Đã dừng an toàn để tránh chạy chồng nhiều lượt suy luận trên cùng vùng nhớ WebAssembly.');
+      setLoadingText('Cần tải lại trang để cấp mới bộ nhớ cho model');
+      return;
+    }
     const generation = ++runGenerationRef.current;
     startingRef.current = true;
     rtspReconnectingRef.current = false;
@@ -2098,6 +2111,20 @@ export default function Home() {
       const failedCanvas = canvasRef.current;
       const failedContext = failedCanvas && context2dOf(failedCanvas);
       if (failedCanvas && failedContext) clearOverlay(failedContext, failedCanvas.width, failedCanvas.height);
+      if (reason instanceof InferenceTimeoutError) {
+        // Promise.race only stops waiting; ONNX is still executing native/WASM
+        // work. Do not launch another run and do not release a session out from
+        // under it. Quarantine the runtime and require a fresh document.
+        inferenceQuarantinedRef.current = true;
+        stopCamera(false, false);
+        setRunning(false);
+        setHeadline('Bộ suy luận không phản hồi');
+        setDetail('Đã dừng camera an toàn. Hãy tải lại trang để cấp mới bộ nhớ cho model.');
+        setLevel('danger');
+        setError('Bộ suy luận vượt quá thời gian chờ; hệ thống không thử chồng thêm khung hình.');
+        setLoadingText('Cần tải lại trang để khởi tạo lại bộ suy luận');
+        return;
+      }
       inferenceFailuresRef.current += 1;
       const recovery = planInferenceRecovery(inferenceFailuresRef.current, inferenceRebuiltRef.current);
       if (recovery !== 'retry') {

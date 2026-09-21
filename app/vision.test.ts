@@ -13,6 +13,7 @@ import {
   intersectionOverUnion,
   filterDangerousDetections,
   freshSpatialDetections,
+  InferenceTimeoutError,
   inferCoarsePosture,
   objectEvidenceKey,
   personsHoldingKnife,
@@ -21,10 +22,19 @@ import {
   releaseSessions,
   sameDangerEvidence,
   selectClosePhoneFallback,
+  withInferenceTimeout,
   type Detection,
   type ModelKey,
   type OrtSession,
 } from './vision.ts';
+
+test('inference timeout có kiểu riêng vì công việc nền vẫn chưa bị huỷ', async () => {
+  const never = new Promise<never>(() => undefined);
+  await assert.rejects(
+    withInferenceTimeout(never, 5),
+    (error: unknown) => error instanceof InferenceTimeoutError,
+  );
+});
 
 function detection(
   box: [number, number, number, number],

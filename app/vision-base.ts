@@ -339,6 +339,15 @@ export async function releaseSessions(sessions: Iterable<OrtSession | undefined>
  * already knows how to handle. */
 export const INFERENCE_TIMEOUT_MS = 8_000;
 
+/** A timeout observes a still-running native/WASM call; it does not cancel it.
+ * Callers must quarantine that session instead of retrying or releasing it. */
+export class InferenceTimeoutError extends Error {
+  constructor() {
+    super('Bộ suy luận không phản hồi kịp cho khung hình này.');
+    this.name = 'InferenceTimeoutError';
+  }
+}
+
 /** Reject if `work` has not settled within `ms`, so a caller cannot wait on it
  * forever. The timer is always cleared, including on the happy path, so a
  * pending timeout cannot keep the tab awake between frames. */
@@ -349,7 +358,7 @@ export async function withInferenceTimeout<T>(work: Promise<T>, ms = INFERENCE_T
       work,
       new Promise<never>((_resolve, reject) => {
         timer = globalThis.setTimeout(
-          () => reject(new Error('Bộ suy luận không phản hồi kịp cho khung hình này.')),
+          () => reject(new InferenceTimeoutError()),
           ms,
         );
       }),

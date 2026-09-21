@@ -1,3 +1,9 @@
+# Keep electron-builder's NSIS include paths below Windows MAX_PATH even when
+# the repository is checked out inside a deep workspace directory.
+virtualStoreDir: .pnpm
+
+# These are the same binary packages the existing desktop lockfile already
+# installs. Keep the allow-list explicit so pnpm never broadens script trust.
 allowBuilds:
   electron: true
   electron-winstaller: true

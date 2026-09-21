@@ -4,6 +4,10 @@
   "private": true,
   "packageManager": "pnpm@11.24.0",
   "description": "Vo boc desktop cho VisionAI: doc RTSP truc tiep tu camera bat ky hang nao.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bao0969/du-an.git"
+  },
   "main": "dist/main.js",
   "scripts": {
     "compile": "tsc -p tsconfig.json",

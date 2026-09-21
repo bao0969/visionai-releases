@@ -34,6 +34,7 @@ const electronDir = electronDirectory();
 const pkg = JSON.parse(readFileSync(join(electronDir, 'package.json'), 'utf8')) as {
   main: string;
   dependencies: Record<string, string>;
+  repository: { type: string; url: string };
   scripts: Record<string, string>;
   build: Record<string, unknown>;
 };
@@ -110,6 +111,10 @@ test('có khai báo nơi phát hành, nếu không thì trình cập nhật khô
   assert.ok(Array.isArray(publish) && publish.length > 0);
   assert.equal(publish[0].provider, 'github');
   assert.ok(pkg.dependencies['electron-updater'], 'khai báo nơi phát hành mà không có client thì vô nghĩa');
+  assert.deepEqual(pkg.repository, {
+    type: 'git',
+    url: 'https://github.com/bao0969/du-an.git',
+  }, 'electron-builder cần repository để tạo updater metadata ngay cả khi --publish never');
 });
 
 test('lệnh dựng mặc định không tự ý phát hành', () => {
@@ -117,6 +122,13 @@ test('lệnh dựng mặc định không tự ý phát hành', () => {
   // thử nghiệm trở thành bản phát hành mà không ai quyết định điều đó.
   assert.match(pkg.scripts.pack, /--publish never/);
   assert.match(pkg.scripts.release, /--publish always/);
+});
+
+test('UI smoke dùng loopback fixture và không phụ thuộc dev server đang chạy', () => {
+  assert.equal(pkg.scripts.smoke, 'pnpm run compile && node smoke.cjs');
+  const harness = readFileSync(join(electronDir, 'smoke.cjs'), 'utf8');
+  assert.match(harness, /listen\(0, '127\.0\.0\.1'/);
+  assert.match(harness, /VISIONAI_SMOKE_USER_DATA/);
 });
 
 test('mọi thứ main.js cần lúc chạy đều được đóng gói', () => {

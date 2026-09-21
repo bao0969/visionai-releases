@@ -1,0 +1,80 @@
+name: Electron Windows
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/electron-windows.yml'
+      - 'electron/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/electron-windows.yml'
+      - 'electron/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: electron-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-package:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: electron/pnpm-lock.yaml
+
+      - name: Install desktop dependencies
+        run: pnpm --dir electron install --frozen-lockfile
+
+      - name: Compile and validate configuration
+        run: |
+          pnpm --dir electron run test:build-config
+          pnpm --dir electron run compile
+          pnpm --dir electron run typecheck:tests
+
+      - name: Exercise main process and encrypted store
+        run: |
+          pnpm --dir electron run doctor
+          pnpm --dir electron run smoke
+          pnpm --dir electron run selftest
+
+      # This proves that NSIS can produce an installer. It does not prove code
+      # signing, auto-update, or physical-camera reliability.
+      - name: Build unsigned verification installer
+        working-directory: electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm run pack
+
+      - name: Record installer checksum
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -LiteralPath electron/release -Filter 'VisionAI-Setup-*.exe'
+          if ($installer.Count -ne 1) { throw "Expected exactly one installer, found $($installer.Count)." }
+          $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName
+          "$($hash.Hash)  $($installer.Name)" | Set-Content -LiteralPath electron/release/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionAI-Windows-unsigned-${{ github.sha }}
+          path: |
+            electron/release/VisionAI-Setup-*.exe
+            electron/release/VisionAI-Setup-*.exe.blockmap
+            electron/release/latest.yml
+            electron/release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

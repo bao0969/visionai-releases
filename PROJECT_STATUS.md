@@ -223,6 +223,7 @@ Until one of those happens, `main` can be force-pushed or deleted by anyone with
 | `e5e8fbc` | Diagnostics test fixture no longer trips the secret scanner |
 | `921e9e4` | Recorded diagnostics, ADR 0001 and refactor progress |
 | `77d045c` | Second `app/page.tsx` extraction — camera controls and RTSP camera panel |
+| `64e05aa` | Third `app/page.tsx` extraction — the side column panels |
 
 ### What production verification could and could not prove
 
@@ -242,11 +243,18 @@ login credentials — see blockers.
 
 ## Deferred work
 
-- `app/page.tsx` is **2,077 lines**, down from 2,263. Extracted so far: alert history and evidence
-  lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`). Still inline: camera
-  status / system-state side panel, the detection overlay and canvas, voice, settings, and the
-  model/inference status readouts. Continue one concern per commit, behaviour unchanged; the next
-  natural seam is the system-state side panel (`side-column`).
+- `app/page.tsx` is **2,001 lines**, down from 2,263. Extracted so far: alert history and evidence
+  lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`), and the side column
+  — system state, capability rules, intrusion zone, Wi-Fi sensing (`64e05aa`).
+  The markup is now largely done: only about 165 of those lines are JSX, and what remains inline is
+  the camera stage itself (video, canvas, placeholder, status overlay), which is small and bound to
+  `videoRef`/`canvasRef`.
+  The next seam is therefore not another panel. The remaining ~1,830 lines are logic, and it splits
+  in two: the camera lifecycle (`startCamera`/`stopCamera`, HLS, live-edge correction, RTSP
+  sessions) and the detection loop (model loading, per-frame inference, decision engine, evidence
+  capture). Those want custom hooks, not presentational components, and each is a larger and
+  riskier step than the panels were — take one at a time, behaviour unchanged, and keep proving it
+  by diffing the moved code rather than asserting it.
 - Server-side telemetry ingest, so `/api/diagnostics` can report camera state, inference latency,
   dropped frames and RTSP reconnect counts. Today it names each as unobservable and says why.
 - Fall V3, temporal punch/fight/slap models, general weapon model — all blocked on data.
@@ -257,5 +265,6 @@ login credentials — see blockers.
 2. **Soak-test one physical camera** for several hours across Wi-Fi drop, camera restart, app
    restart and FFmpeg kill; record RAM, CPU, process count, duplicate events and recovery time.
 3. **Decide branch protection** — pick one of the three options above.
-4. **Begin `app/page.tsx` extraction**, starting with the camera controls.
+4. **Continue `app/page.tsx` extraction** — the panels are out; the camera lifecycle and the
+   detection loop are next, as hooks.
 5. Leave Fall V2 alone until there is CCTV-domain evaluation data.

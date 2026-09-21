@@ -18,6 +18,49 @@ CI:              not read on 3c6c25e — no gh CLI on the machine that pushed.
                  Gates were run locally instead and are listed below.
 ```
 
+## Bugs found by running production against the real Imou camera, 2026-09-21
+
+Three defects, all found by driving the deployed dashboard with the live Imou
+stream rather than by reading the code. Detection itself worked: posture
+reported a person at 87% and then 92% on real camera video.
+
+| Fix | What was wrong |
+|---|---|
+| `59d2390` | A stopped camera kept reporting the previous run's FPS, backend and signal readings, underneath the headline saying it could not start |
+| `25d5ac5`, `bc61220` | The operator's error banner printed ONNX Runtime internals verbatim, including a path from the dependency's build machine |
+| `b620faf` | **The Imou stream never reconnected.** A fatal player error after startup reached a promise that had already settled, so the stream stopped and the camera stayed blind until a person pressed the button |
+
+The last one is the serious one for a system meant to watch a shift. It was
+reproduced: six `/api/imou/media` requests returned 502 mid-stream, video
+stopped, and nothing tried to recover.
+
+### Measured, not assumed: an Imou media URL does not stay valid
+
+A proxied media URL that returned `200` was re-requested, unchanged, and
+returned `502` **four and a half minutes later** — before the five-minute
+`TICKET_TTL_MS` in `lib/media-ticket.ts`, so Imou's own signed upstream URL
+expires on a schedule of its own as well. A live stream therefore cannot hold
+one source URL, which is why the recovery plan in `app/hls-recovery.ts`
+escalates a network failure to a fresh URL from `/api/imou/live` instead of
+retrying the same one.
+
+Until this pass, `app/api/imou/media/route.ts` caught every failure with an
+empty `catch {}`, so none of those 502s could be attributed to a dead node, an
+expired ticket or an expired upstream URL. The cause is now logged, redacted,
+to the platform log; the browser response is unchanged.
+
+### Still unverified
+
+The reconnection path is covered by unit tests, and the media-URL expiry that
+drives it was measured, but a full live outage-and-recovery has **not** been
+watched end to end: the browser used for testing pauses background video-only
+media, which stops a stream without producing the fatal player error that
+triggers recovery. Watch one real reconnection before trusting it in service.
+
+Detection accuracy is unchanged by all of the above and remains unmeasured on
+real footage.
+
+
 ## Branch consolidation, 2026-09-21
 
 Four branches were merged into `main` and deleted. `origin` now holds `main` and one branch.

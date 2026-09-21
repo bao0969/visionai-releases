@@ -1653,7 +1653,7 @@ export default function Home() {
         // frame clock can see it, so this is where the Imou stream asks to be
         // rebuilt; hlsRef is set for that source alone, and a dead webcam is not
         // something a new stream URL would fix.
-        if (hlsRef.current && isStreamStalled(sample.frozenForMs)) {
+        if (hlsRef.current && isStreamStalled(sample.frozenForMs, video.paused)) {
           requestImouRecovery('network', generation);
         }
         applyDecision(paused.decision, sample);

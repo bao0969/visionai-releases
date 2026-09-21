@@ -61,3 +61,15 @@ test('luồng chết lặng lẽ cũng phải được coi là chết', () => {
   assert.equal(isStreamStalled(0), false);
   assert.equal(isStreamStalled(Number.NaN), false);
 });
+
+test('video bị trình duyệt tạm dừng không được coi là luồng chết', () => {
+  // A background tab has its video-only media paused to save power, which stops
+  // media time exactly like a frozen stream does. Without this the dashboard
+  // would reconnect on a timer while nobody was looking, spend its whole budget
+  // on a healthy stream, and then stop the camera by itself.
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10, true), false);
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10, false), true);
+  // The default stays the strict reading, so a caller that forgets the flag
+  // errs towards reconnecting rather than towards sitting blind.
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10), true);
+});

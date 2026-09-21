@@ -103,7 +103,22 @@ export function hlsFatalKind(type: unknown): HlsFatalKind {
  */
 export const STREAM_STALL_RECOVERY_MS = 12_000;
 
-/** @param frozenForMs how long media has been stuck, from FrameSample */
-export function isStreamStalled(frozenForMs: number): boolean {
+/**
+ * A paused video is not a dead stream, and this distinction is load-bearing.
+ *
+ * Browsers pause video-only media in a background tab to save power — Chrome
+ * says so in as many words — and a paused element stops advancing media time,
+ * which is indistinguishable from a frozen stream if you only look at the
+ * clock. Without this guard a dashboard left in a background tab would
+ * reconnect on a timer, spend its six attempts on a stream that was never
+ * broken, and then stop the camera on the operator's behalf while they were
+ * looking at something else. Playback resuming is the app's own resume
+ * listener's job, not this one's.
+ *
+ * @param frozenForMs how long media has been stuck, from FrameSample
+ * @param paused the video element's own paused flag
+ */
+export function isStreamStalled(frozenForMs: number, paused = false): boolean {
+  if (paused) return false;
   return Number.isFinite(frozenForMs) && frozenForMs >= STREAM_STALL_RECOVERY_MS;
 }

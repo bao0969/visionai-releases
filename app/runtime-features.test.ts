@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runtimeFeaturesFromEnvironment } from './runtime-features.ts';
 
@@ -42,4 +43,15 @@ test('ambiguous or negative values stay disabled', () => {
     voiceAi: false,
     wifiSensing: false,
   });
+});
+
+test('Active Learning không được bật ngầm ở bất kỳ đâu trong bản build', () => {
+  // The operator has said the model must not learn on its own. The flag is the
+  // only way to turn it on, so nothing in the shipped source may default it to
+  // enabled — a literal "true" next to the flag name would do exactly that.
+  const source = readFileSync(new URL('./runtime-features.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /activeLearning:\s*(true|'1'|"1")/);
+  // And the default really is off, read through the public API rather than by
+  // inspecting the string.
+  assert.equal(runtimeFeaturesFromEnvironment({}).activeLearning, false);
 });

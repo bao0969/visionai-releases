@@ -53,7 +53,10 @@ test('dừng camera hoặc bật thất bại không được để lại số �
     'setFps(0)',
     "setPostureState('Chưa quét')",
     "setPhoneState('Chưa quét')",
-    "setKnifeState('Không phát hiện')",
+    // Not 'Không phát hiện': that is a finding, and a stopped camera has not
+    // looked. Clearing a danger readout to an all-clear is the one direction
+    // this reset must never take.
+    "setKnifeState('Chưa quét')",
     "setCameraQualityState('Chưa quét')",
     "setFrameState('Chưa quét')",
   ]) {
@@ -177,4 +180,12 @@ test('reset tracker lặp lại khi không còn gì để xoá là no-op', () =>
   // And the flag must be cleared again where evidence resumes accumulating,
   // or the first real reset after a recovery would be skipped too.
   assert.match(pageSource, /trackersClearedRef\.current = false;[\s\S]{0,200}stabilizePostureDetections\(/);
+});
+
+test('camera dừng thì hàng dao không được đọc như đã kiểm tra xong', () => {
+  // Found by stopping the camera during a production soak: the knife row still
+  // read "Không phát hiện" while nothing was running. Every other readout
+  // clears to "Chưa quét"; this one claimed a measurement instead.
+  assert.doesNotMatch(pageSource, /setKnifeState\('Không phát hiện'\)/);
+  assert.doesNotMatch(pageSource, /useState\('Không phát hiện'\)/);
 });

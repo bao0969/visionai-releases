@@ -440,7 +440,9 @@ export default function Home() {
   const [phoneState, setPhoneState] = useState('Chưa quét');
   const [postureState, setPostureState] = useState('Chưa quét');
   const [dangerState, setDangerState] = useState('An toàn');
-  const [knifeState, setKnifeState] = useState('Không phát hiện');
+  // 'Chưa quét', not 'Không phát hiện': before a camera has run, nothing has
+  // looked for a knife, and an idle dashboard must not read as an all-clear.
+  const [knifeState, setKnifeState] = useState('Chưa quét');
   const [cameraQualityState, setCameraQualityState] = useState('Chưa quét');
   const [modelRegistryState, setModelRegistryState] = useState('Chưa đọc manifest');
   const [perfState, setPerfState] = useState('Chưa đo');
@@ -1200,7 +1202,9 @@ export default function Home() {
     setFps(0);
     setPostureState('Chưa quét');
     setPhoneState('Chưa quét');
-    setKnifeState('Không phát hiện');
+    // A stopped camera has not just failed to find a knife — it has not looked.
+    // Every sibling readout clears to 'Chưa quét' for the same reason.
+    setKnifeState('Chưa quét');
     setCameraQualityState('Chưa quét');
     // dangerState is deliberately left alone: it only ever holds
     // unavailableBehaviorSummary(), which states which behaviours have no valid

@@ -134,9 +134,11 @@ import {
 } from './overlay-lifetime';
 import {
   hlsFatalKind,
+  IMOU_SOURCE_REFRESH_MS,
   isStreamStalled,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
+  shouldRefreshImouSource,
   type HlsFatalKind,
 } from './hls-recovery';
 
@@ -319,6 +321,10 @@ export default function Home() {
   const streamRef = useRef<MediaStream | null>(null);
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
+  /** Proactive Imou playlist refresh: the timer, and the single-flight guard
+   * that keeps it from overlapping itself or an in-flight recovery. */
+  const imouRefreshTimerRef = useRef<number | null>(null);
+  const imouRefreshInFlightRef = useRef(false);
   const hlsRecoveryTimerRef = useRef<number | null>(null);
   /** When the overlay was last redrawn, so a watchdog outside the loop can tell
    * whether what is on screen still describes the video underneath it. */
@@ -1312,6 +1318,9 @@ export default function Home() {
   function releaseStream() {
     if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
     liveEdgeTimerRef.current = null;
+    if (imouRefreshTimerRef.current !== null) window.clearInterval(imouRefreshTimerRef.current);
+    imouRefreshTimerRef.current = null;
+    imouRefreshInFlightRef.current = false;
     hlsRef.current?.destroy();
     hlsRef.current = null;
     const rtsp = rtspSessionRef.current;
@@ -1376,6 +1385,33 @@ export default function Home() {
       // reconnection state from the banner the caller already set.
       console.error('Không lấy lại được URL luồng Imou.', reason);
     }
+  }
+
+  /** Replace the Imou playlist before it expires instead of after.
+   *
+   * Measured: the playlist the player polls dies after ~47-51s, and the player
+   * then spends about eight seconds retrying a dead URL before the failure
+   * escalates to fetching a replacement. That retry window is the outage - the
+   * stream visibly runs for a minute, cuts out, comes back. Swapping the source
+   * early removes it, and costs no extra requests: one /api/imou/live per cycle
+   * either way. See IMOU_SOURCE_REFRESH_MS for the measurements.
+   *
+   * The 502 recovery is untouched and still the fallback, because a refresh
+   * interval derived from two observations is an optimisation, not a contract. */
+  function startImouSourceRefresh(player: HlsInstance, generation: number) {
+    if (imouRefreshTimerRef.current !== null) window.clearInterval(imouRefreshTimerRef.current);
+    imouRefreshTimerRef.current = window.setInterval(() => {
+      if (generation !== runGenerationRef.current || hlsRef.current !== player) return;
+      if (!shouldRefreshImouSource({
+        running: runningRef.current,
+        recoveryPending: hlsRecoveryPendingRef.current,
+        refreshInFlight: imouRefreshInFlightRef.current,
+      })) return;
+      imouRefreshInFlightRef.current = true;
+      void reloadImouSource(player, generation).finally(() => {
+        imouRefreshInFlightRef.current = false;
+      });
+    }, IMOU_SOURCE_REFRESH_MS);
   }
 
   /** Both ways an Imou stream dies end up here: a fatal player error, and a
@@ -1663,7 +1699,14 @@ export default function Home() {
                 .then((reason) => reject(new Error(reason || fallback)));
             });
           });
+          // The playlist this player is now polling has about fifty seconds to
+          // live. Line up its replacement rather than waiting for the player to
+          // discover the expiry by failing.
+          startImouSourceRefresh(player, generation);
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          // Native HLS owns its own retries and there is no hls.js instance to
+          // hand a new source to, so the 502 recovery path remains the only
+          // remedy here.
           video.src = payload.hlsUrl;
         } else {
           throw new Error('Trình duyệt không hỗ trợ phát luồng Imou.');

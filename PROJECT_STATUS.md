@@ -17,6 +17,79 @@ Deployment:      IN SYNC — GET /api/health matches the docs-only main commit
 CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
 ```
 
+## The browser inference crash, isolated 2026-09-21
+
+The crash described further down was narrowed to a single model by running the
+deployed dashboard twice through Chrome DevTools, identical except that the
+second run never fetched the knife detector. Intel gen-12lp (Iris Xe), WebGPU,
+live Imou camera:
+
+| | with knife | without knife |
+|---|---|---|
+| Primary error | `t=24.0` `getBindGroupLayout` on the knife probe | none |
+| Cascade | `t=24.1` `memory access out of bounds` | none |
+| Engine | dead at `t=31.8`, stopped at `t=40` | healthy throughout |
+| Frames scored | 1 | **168/168 by t=60**, zero failures |
+| Posture | `tư thế 0% nhất quán` | **`100% nhất quán`, 5/5 votes** |
+
+So it is neither a generic `onnxruntime-web` fault nor an app lifecycle race:
+same page, same runtime, same camera, one optional detector removed. The knife
+session *creates* on WebGPU and corrupts the shared heap on its first run, and
+the heap belongs to the page, so every healthy detector dies with it.
+
+**"tư thế 0% nhất quán" was never a posture bug.** The vote needs three
+observations and the engine was dying before the second.
+
+The same model on the WASM provider is healthy — created 38ms, ran 534ms,
+steady 501/572/510/639ms, output `[1,5,5376]`. But WASM only runs off the main
+thread when ORT's proxy worker is on, and that worker is off exactly when WebGPU
+is on. So the knife detector loads on the proxy/CPU runtime and is declared
+unavailable on a WebGPU runtime (`knifeModelLoadable()`), rather than spending
+the primary pipeline on an optional secondary one. Unavailable is not an
+all-clear: a run without a knife session now reads "không đánh giá được", never
+"Không phát hiện".
+
+### A paused video that could play
+
+With the engine healthy the run still stopped watching after about a minute:
+three frames scored between `t=90` and `t=150`, 549 tracker resets. The element
+was paused at `readyState` 4 with a full buffer, on a page reporting
+`visibilityState: "visible"` and `hasFocus: true`, with no play or pause event
+for the whole window — and a manual `play()` resumed it for good.
+
+`keepPlaying()` only asked on two edges, the element's `pause` event and
+`visibilitychange`. `play()` rejects during a stream rebuild, the rejection is
+swallowed, and by then the element is already paused: no second `pause` event
+can arrive and the page stays visible, so both edges are spent. The throttled
+attempt now also runs on a timer (`RESUME_CHECK_MS`).
+
+Resets are also idempotent now. Only a fresh frame contributes evidence, so
+after the first reset the next 540 had nothing to discard.
+
+### Verified on production, 101e9d1 then ddfa903
+
+A 10.5-minute authenticated run against the live Imou camera, Chrome DevTools
+driving the deployed dashboard:
+
+```
+ t=300   2,349 frames scored by t=630 · 4.3-5.2 FPS · WebGPU throughout
+ resets  10 in 10.5 min (all STREAM_STALLED), was 549 in 2.5 min
+ posture "tư thế 100% nhất quán" sustained
+ errors  zero OOB, zero getBindGroupLayout, zero inference timeouts
+ imou    11 reconnects in 10.5 min, ~1/min, no storm; 108/756 media 502s
+         recovered via /api/imou/live
+```
+
+Three start/stop cycles afterwards: heap returned to ~10MB on every stop
+(79 → 10 → 37 → 37 → 11 → 10 → 38MB), the loop genuinely stopped each time, one
+`<video>` element throughout, zero errors.
+
+**Still open.** The knife detector does not run on a WebGPU machine. Making it
+run needs either a per-model execution provider (one ORT runtime cannot mix,
+`wasm.proxy` is fixed at init) or a knife export whose graph the WebGPU provider
+can execute. Neither was attempted here, and the behaviour stays fail-closed
+until one is.
+
 ## Deployment topology, measured 2026-09-21
 
 `/api/diagnostics` reported `region: "iad1"` — Virginia. Imou serves from

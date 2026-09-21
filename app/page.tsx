@@ -115,9 +115,10 @@ import CapabilityRulesPanel from './capability-rules-panel';
 import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
 import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
-import { operatorFrameError } from './inference-error';
+import { operatorFrameError, operatorMessage } from './inference-error';
 import {
   hlsFatalKind,
+  isStreamStalled,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
   type HlsFatalKind,
@@ -272,6 +273,10 @@ export default function Home() {
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
   const hlsRecoveryTimerRef = useRef<number | null>(null);
+  /** Shared by both ways a stream dies — a fatal player error and a stall the
+   * player never reports — so one outage cannot spend the budget twice. */
+  const hlsRecoveryAttemptRef = useRef(0);
+  const hlsRecoveryPendingRef = useRef(false);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resumeCleanupRef = useRef<(() => void) | null>(null);
   const rtspSessionRef = useRef<RtspSession | null>(null);
@@ -569,7 +574,7 @@ export default function Home() {
       setRtspDraft({ name: '', url: '', transcode: false });
       setRtspError('');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không thêm được camera.');
+      setRtspError(operatorMessage(reason, 'Không thêm được camera.'));
     } finally {
       setCameraAction('');
     }
@@ -582,7 +587,7 @@ export default function Home() {
       applyDesktopCameras(await bridge.deleteCamera(id));
       setRtspError('');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không xóa được camera.');
+      setRtspError(operatorMessage(reason, 'Không xóa được camera.'));
     }
   }
 
@@ -597,7 +602,7 @@ export default function Home() {
       setOnvifDraft((current) => ({ ...current, discoveryId: found[0]?.id || '' }));
       if (!found.length) setRtspError('Không thấy camera ONVIF. Kiểm tra camera và máy tính đang cùng mạng LAN, ONVIF đã bật.');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không quét được camera ONVIF.');
+      setRtspError(operatorMessage(reason, 'Không quét được camera ONVIF.'));
     } finally {
       setCameraAction('');
     }
@@ -614,7 +619,7 @@ export default function Home() {
       setOnvifDraft({ discoveryId: '', name: '', username: '', password: '', transcode: false });
       setOnvifCameras([]);
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không thêm được camera ONVIF.');
+      setRtspError(operatorMessage(reason, 'Không thêm được camera ONVIF.'));
     } finally {
       setCameraAction('');
     }
@@ -630,7 +635,7 @@ export default function Home() {
         ? `Kết nối tốt · ${result.codec?.toUpperCase() || 'codec chưa xác định'}${result.needsTranscode ? ' · cần chuyển mã' : ''}`
         : result.error || 'Không kết nối được camera.');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không kiểm tra được camera.');
+      setRtspError(operatorMessage(reason, 'Không kiểm tra được camera.'));
     } finally {
       setCameraAction('');
     }
@@ -867,7 +872,7 @@ export default function Home() {
       intrusionTrackerRef.current = createIntrusionTrackerState();
       setIntrusionState(next.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
     } catch (reason) {
-      setZoneError(reason instanceof Error ? reason.message : 'Không thể lưu vùng giám sát.');
+      setZoneError(operatorMessage(reason, 'Không thể lưu vùng giám sát.'));
     }
   }
 
@@ -1174,6 +1179,17 @@ export default function Home() {
     }
   }
 
+  /** Both ways an Imou stream dies end up here: a fatal player error, and a
+   * stall the player never reports. One recovery may be in flight at a time,
+   * and it is dropped if the operator has since stopped the run. */
+  function requestImouRecovery(kind: HlsFatalKind, generation: number) {
+    const player = hlsRef.current;
+    if (!player || hlsRecoveryPendingRef.current) return;
+    if (generation !== runGenerationRef.current || !runningRef.current) return;
+    hlsRecoveryAttemptRef.current += 1;
+    scheduleImouRecovery(player, generation, kind, hlsRecoveryAttemptRef.current);
+  }
+
   /** Fatal player errors after startup used to reach a promise that had already
    * settled, which meant the stream stopped and nothing tried to bring it back.
    * This is that missing half. */
@@ -1181,6 +1197,7 @@ export default function Home() {
     if (generation !== runGenerationRef.current || !runningRef.current) return;
     const plan = planHlsRecovery(kind, attempt);
     if (plan.action === 'give-up') {
+      hlsRecoveryPendingRef.current = false;
       stopCamera(false);
       setRunning(false);
       setHeadline('Mất luồng Imou Cloud');
@@ -1191,8 +1208,10 @@ export default function Home() {
     }
     setError(`Mất luồng Imou Cloud, đang kết nối lại (lần ${attempt}/${MAX_HLS_RECOVERY_ATTEMPTS})…`);
     if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
+    hlsRecoveryPendingRef.current = true;
     hlsRecoveryTimerRef.current = window.setTimeout(() => {
       hlsRecoveryTimerRef.current = null;
+      hlsRecoveryPendingRef.current = false;
       if (generation !== runGenerationRef.current || !runningRef.current || hlsRef.current !== player) return;
       try {
         if (plan.action === 'recover-media') player.recoverMediaError();
@@ -1214,6 +1233,8 @@ export default function Home() {
     // a stream nobody asked to watch.
     if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
     hlsRecoveryTimerRef.current = null;
+    hlsRecoveryPendingRef.current = false;
+    hlsRecoveryAttemptRef.current = 0;
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
@@ -1362,12 +1383,13 @@ export default function Home() {
           // settled are the ones that used to vanish, so they go to the
           // reconnection path instead.
           let manifestSettled = false;
-          let recoveryAttempt = 0;
+          hlsRecoveryAttemptRef.current = 0;
+          hlsRecoveryPendingRef.current = false;
           player.on(Hls.Events.FRAG_BUFFERED, () => {
-            if (recoveryAttempt === 0 || generation !== runGenerationRef.current) return;
+            if (hlsRecoveryAttemptRef.current === 0 || generation !== runGenerationRef.current) return;
             // Video is flowing again: the next outage starts its own budget and
             // the operator stops reading an error that no longer applies.
-            recoveryAttempt = 0;
+            hlsRecoveryAttemptRef.current = 0;
             setError('');
           });
           player.loadSource(payload.hlsUrl);
@@ -1383,8 +1405,7 @@ export default function Home() {
               const issue = data as { fatal?: boolean; details?: string; type?: string; response?: { code?: number } };
               if (!issue.fatal) return;
               if (manifestSettled) {
-                recoveryAttempt += 1;
-                scheduleImouRecovery(player, generation, hlsFatalKind(issue.type), recoveryAttempt);
+                requestImouRecovery(hlsFatalKind(issue.type), generation);
                 return;
               }
               window.clearTimeout(timeout);
@@ -1469,10 +1490,15 @@ export default function Home() {
         return;
       }
       stopCamera(false);
-      const message = reason instanceof Error ? reason.message : 'Không thể mở camera hoặc tải model.';
-      setError(message.includes('Permission') || message.includes('NotAllowed')
+      // Classify on the raw message and display the filtered one. Reading the
+      // filtered message here would break the permission case: 'NotAllowedError'
+      // is exactly the kind of foreign text the filter replaces, so the check
+      // would never match again and a denied camera would report a generic
+      // failure instead of telling the operator to grant the permission.
+      const raw = reason instanceof Error ? reason.message : '';
+      setError(raw.includes('Permission') || raw.includes('NotAllowed')
         ? 'Bạn chưa cho phép sử dụng camera. Hãy mở quyền camera trên thanh địa chỉ rồi thử lại.'
-        : message);
+        : operatorMessage(reason, 'Không thể mở camera hoặc tải model.'));
       setHeadline('Không thể khởi động');
       setDetail('Kiểm tra quyền camera và kết nối mạng rồi thử lại.');
       setLevel('danger');
@@ -1623,6 +1649,13 @@ export default function Home() {
         }), DEFAULT_DECISION_OPTIONS);
         decisionRef.current = paused.state;
         if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers();
+        // A stall the player never called an error is still an outage. Only the
+        // frame clock can see it, so this is where the Imou stream asks to be
+        // rebuilt; hlsRef is set for that source alone, and a dead webcam is not
+        // something a new stream URL would fix.
+        if (hlsRef.current && isStreamStalled(sample.frozenForMs)) {
+          requestImouRecovery('network', generation);
+        }
         applyDecision(paused.decision, sample);
         context2dOf(canvas)?.clearRect(0, 0, canvas.width, canvas.height);
         reschedule(sample.status === 'unusable' ? 250 : 80);

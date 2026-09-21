@@ -3,6 +3,8 @@ import test from 'node:test';
 
 import {
   hlsFatalKind,
+  isStreamStalled,
+  STREAM_STALL_RECOVERY_MS,
   hlsRecoveryDelay,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
@@ -44,4 +46,18 @@ test('loại lỗi lạ không được đoán bừa thành có thể phục h�
   assert.equal(hlsFatalKind('keySystemError'), 'other');
   assert.equal(hlsFatalKind(undefined), 'other');
   assert.equal(hlsFatalKind(7), 'other');
+});
+
+test('luồng chết lặng lẽ cũng phải được coi là chết', () => {
+  // Watched in production: the Imou feed stopped producing frames, the frame
+  // clock reported it frozen for minutes, and hls.js raised nothing fatal. A
+  // fatal error is one way a stream dies; silence is the other.
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS), true);
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS + 1), true);
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS - 1), false);
+  // Ordinary jitter must not tear down a stream that is about to recover: the
+  // live-edge watchdog alone tolerates six seconds of drift.
+  assert.equal(isStreamStalled(6_000), false);
+  assert.equal(isStreamStalled(0), false);
+  assert.equal(isStreamStalled(Number.NaN), false);
 });

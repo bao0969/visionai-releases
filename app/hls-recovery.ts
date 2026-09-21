@@ -84,3 +84,26 @@ export function hlsFatalKind(type: unknown): HlsFatalKind {
   if (type.toUpperCase().includes('MEDIA')) return 'media';
   return 'other';
 }
+
+
+/**
+ * A stream can die without the player ever calling it an error.
+ *
+ * That is the case this threshold exists for, and it was watched happening: the
+ * Imou feed stopped producing frames, the frame clock reported "đứng hình" for
+ * over three minutes, and hls.js raised nothing fatal — so the reconnection
+ * above was never asked to run and the camera stayed blind. A fatal error is
+ * one way a stream dies; silence is the other, and only the frame clock sees
+ * it.
+ *
+ * Twelve seconds is deliberately well above ordinary jitter. The live-edge
+ * watchdog already tolerates six seconds of drift, and Imou's own relay
+ * segments run long, so anything shorter would tear down streams that were
+ * about to recover on their own.
+ */
+export const STREAM_STALL_RECOVERY_MS = 12_000;
+
+/** @param frozenForMs how long media has been stuck, from FrameSample */
+export function isStreamStalled(frozenForMs: number): boolean {
+  return Number.isFinite(frozenForMs) && frozenForMs >= STREAM_STALL_RECOVERY_MS;
+}

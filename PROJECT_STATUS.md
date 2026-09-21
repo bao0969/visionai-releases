@@ -17,6 +17,112 @@ Deployment:      IN SYNC — GET /api/health matches the docs-only main commit
 CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
 ```
 
+## The browser inference crash, isolated 2026-09-21
+
+Narrowed to a single model by running the deployed dashboard twice through
+Chrome DevTools, identical except that the second run never fetched the knife
+detector. Intel gen-12lp (Iris Xe), WebGPU, live Imou camera:
+
+| | with knife | without knife |
+|---|---|---|
+| Primary error | `t=24.0` `getBindGroupLayout` on the knife probe | none |
+| Cascade | `t=24.1` `memory access out of bounds` | none |
+| Engine | dead at `t=31.8`, stopped at `t=40` | healthy throughout |
+| Frames scored | 1 | **168/168 by t=60**, zero failures |
+| Posture | `tư thế 0% nhất quán` | **`100% nhất quán`, 5/5 votes** |
+
+So it is neither a generic `onnxruntime-web` fault nor an app lifecycle race:
+same page, same runtime, same camera, one optional detector removed. The knife
+session *creates* on WebGPU and corrupts the shared heap on its first run, and
+the heap belongs to the page, so every healthy detector dies with it.
+
+**"tư thế 0% nhất quán" was never a posture bug.** The vote needs three
+observations and the engine was dying before the second.
+
+The same model on the WASM provider is healthy — created 38ms, ran 534ms,
+steady 501/572/510/639ms, output `[1,5,5376]`. But WASM only runs off the main
+thread when ORT's proxy worker is on, and that worker is off exactly when WebGPU
+is on. So the knife detector loads on the proxy/CPU runtime and is declared
+unavailable on a WebGPU runtime (`knifeModelLoadable()`), rather than spending
+the primary pipeline on an optional secondary one. Unavailable is not an
+all-clear: a run without a knife session reads "không đánh giá được", never
+"Không phát hiện".
+
+**Still open:** the knife detector does not run on a WebGPU machine. Making it
+run needs either a per-model execution provider (one ORT runtime cannot mix,
+`wasm.proxy` is fixed at init) or a knife export whose graph the WebGPU provider
+can execute.
+
+### The ~60s Imou cut-out, and a fix that was tried and reverted
+
+The camera visibly "runs for a minute, cuts out, comes back". Measured by
+tagging every `/api/imou/media` request with its ticket and recording each
+ticket's first success and first failure:
+
+    ticket DW5VdrCeC   ok 18.2s -> 67.0s    first 502 at 68.9s
+    ticket 6G_CqPBb2   ok 79.8s -> 126.6s   first 502 at 127.3s
+
+502s arrive in bursts about 58 seconds apart, and within a burst the *same*
+ticket fails four to six times in a row before a replacement is fetched.
+
+That looked like a playlist URL expiring at ~50s, so a proactive refresh at 35s
+was implemented and deployed (`ac336d2`). **It did not work and was reverted
+(`683afef`).** The controlled run on production showed:
+
+- the 502 bursts continued at exactly the same 60s cadence (t=61, 121, 181)
+  even though a fresh URL was being fetched every 35s, and
+- new outages appeared at t=52, 88, 123, 157, 187 — spaced at the 35s refresh
+  interval, because **each `loadSource` swap costs 6-12s of re-buffering on its
+  own**, with no expired URL involved.
+
+Two conclusions, which matter for anyone tempted to try this again:
+
+1. **The expiry is not the URL's age.** Imou ends the stream session on its own
+   ~60s cycle regardless of which playlist URL the client holds, so fetching a
+   replacement early cannot pre-empt it.
+2. **The ~8s gap is the cost of rebuilding the HLS pipeline**, not time wasted
+   retrying a dead URL. Escalating to a new source sooner does not shrink the
+   outage; doing it more often enlarges it.
+
+So the existing 502 recovery is kept exactly as it is: bounded, proven, and
+already the cheapest response available to the browser. A genuinely continuous
+feed is not reachable over Imou Cloud HLS from the browser — that is what the
+local RTSP/ONVIF path in the Electron app exists for, and it does not go through
+Imou's relay at all.
+
+### A paused video that could play
+
+With the engine healthy the run still stopped watching after about a minute:
+three frames scored between `t=90` and `t=150`, 549 tracker resets. The element
+was paused at `readyState` 4 with a full buffer, on a page reporting
+`visibilityState: "visible"` and `hasFocus: true`, with no play or pause event
+for the whole window — and a manual `play()` resumed it for good.
+
+`keepPlaying()` only asked on two edges, the element's `pause` event and
+`visibilitychange`. `play()` rejects during a stream rebuild, the rejection is
+swallowed, and by then the element is already paused: no second `pause` event
+can arrive and the page stays visible, so both edges are spent. The throttled
+attempt now also runs on a timer (`RESUME_CHECK_MS`).
+
+Resets are also idempotent now. Only a fresh frame contributes evidence, so
+after the first reset the next 540 had nothing to discard.
+
+### Verified on production, ddfa903
+
+A 10.5-minute authenticated run against the live Imou camera:
+
+```
+ 2,349 frames scored by t=630 · 4.3-5.2 FPS · WebGPU throughout
+ resets  10 in 10.5 min (all STREAM_STALLED), was 549 in 2.5 min
+ posture "tư thế 100% nhất quán" sustained
+ errors  zero OOB, zero getBindGroupLayout, zero inference timeouts
+ imou    11 reconnects in 10.5 min; 108/756 media 502s, all recovered
+```
+
+Three start/stop cycles afterwards: heap returned to ~10MB on every stop
+(79 -> 10 -> 37 -> 37 -> 11 -> 10 -> 38MB), the loop genuinely stopped each
+time, one `<video>` element throughout, zero errors.
+
 ## Deployment topology, measured 2026-09-21
 
 `/api/diagnostics` reported `region: "iad1"` — Virginia. Imou serves from

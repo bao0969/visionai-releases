@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { detectHardExampleReasons } from './hard-example.ts';
-import { FEEDBACK_REASONS, type ReviewFeedback, type ReviewSample } from './types.ts';
+import type { CandidateSample } from './candidate.ts';
+import { FEEDBACK_REASONS, type FeedbackReason, type ReviewFeedback, type ReviewSample, type ReviewSignals } from './types.ts';
 
 export type ValidationError = Readonly<{ path: string; message: string }>;
 export type ReviewMetadata = Readonly<{ reviewerId: string; reviewedAt: string }>;
@@ -177,4 +178,176 @@ function queueItem(sample: ReviewSample, feedback: ReviewFeedback, reason: strin
 
 export function exportTrainingSamples(samples: readonly ReviewSample[], metadata: ReviewMetadata): TrainingSample[] {
   return partitionReviewSamples(samples, metadata).training;
+}
+
+/* ---------------------------------------------------------------------------
+ * Active-learning candidates
+ *
+ * Candidates arrive from ./candidate.ts and leave through exactly the same
+ * ground-truth resolution as everything else in this file. That is the reason
+ * this lives here rather than in a module of its own: `resolveGroundTruth` is
+ * the one place that decides what a review is allowed to assert, and a second
+ * exporter would be a second answer to that question.
+ * ------------------------------------------------------------------------ */
+
+export type CandidateExportMetadata = ReviewMetadata & Readonly<{
+  /** Included on every row so a consumer can drop a whole export if the
+   * collector that produced it is later found to have been misconfigured. */
+  datasetVersion?: string;
+  /** Whether the inline thumbnail travels with the row. Off for a metadata-only
+   * export; on when the file is meant to be trainable. */
+  includeEvidence?: boolean;
+}>;
+
+/** Why a candidate produced no exportable row. Reported rather than dropped
+ * silently, because "the export is smaller than the queue" is a question an
+ * operator will ask and a count is the answer. */
+export type CandidateSkipReason = 'pending' | 'ignored' | 'no_ground_truth';
+
+export type CandidateExport = Readonly<{
+  jsonl: string;
+  exported: number;
+  skipped: Readonly<Record<CandidateSkipReason, number>>;
+  /** Candidates that were reviewed but whose review does not resolve to a label,
+   * carried through so the UI can ask the reviewer the follow-up question. */
+  reviewQueue: readonly ReviewQueueItem[];
+}>;
+
+/**
+ * Turn one candidate into the review shape the rest of this file understands.
+ *
+ * Returns null for anything that is not a human ruling. `pending` has not been
+ * looked at; `ignored` was looked at and declined. Neither is ground truth, and
+ * mapping either into a `ReviewSample` — even with a cautious verdict — puts it
+ * one refactor away from being exported as one.
+ *
+ * The feedback reasons are the reviewer's own words where they gave any. Where
+ * they did not, the only reason attached is one that is true by construction:
+ * `confirmed_correct` for an acceptance, `wrong_class` for a rejection that came
+ * with a replacement label. A bare rejection gets no reason at all, so it fails
+ * `resolveGroundTruth` and lands in the review queue — which is correct. "Wrong"
+ * without "wrong how" does not say what the frame contains.
+ */
+export function candidateToReviewSample(candidate: CandidateSample): ReviewSample | null {
+  if (candidate.review.status !== 'accepted' && candidate.review.status !== 'rejected') return null;
+  const supplied = (candidate.review.reasons ?? [])
+    .filter((reason): reason is FeedbackReason => FEEDBACK_REASONS.includes(reason as FeedbackReason));
+  const corrected = candidate.review.correctedLabel?.trim() ?? '';
+  const reasons: FeedbackReason[] = supplied.length
+    ? [...new Set(supplied)]
+    : candidate.review.status === 'accepted'
+      ? ['confirmed_correct']
+      : corrected ? ['wrong_class'] : [];
+
+  return {
+    eventId: candidate.id,
+    cameraId: candidate.source.cameraId,
+    observedAt: candidate.source.capturedAt,
+    model: { name: candidate.prediction.model, version: candidate.prediction.modelVersion },
+    prediction: {
+      label: candidate.prediction.label,
+      confidence: candidate.prediction.confidence,
+      threshold: candidate.prediction.threshold,
+    },
+    ...(candidate.environment.posture
+      ? { signals: { posture: candidate.environment.posture } as ReviewSignals }
+      : {}),
+    feedback: {
+      verdict: candidate.review.status === 'accepted' ? 'correct' : 'wrong',
+      reasons,
+      ...(candidate.review.note ? { note: candidate.review.note } : {}),
+      // Only ever what the reviewer typed. Never `prediction.label`: a default
+      // here is precisely how a rejected prediction becomes its own label.
+      ...(corrected ? { correctedLabel: corrected } : {}),
+    },
+  };
+}
+
+/**
+ * Export the reviewed candidates as JSONL, one sample per line.
+ *
+ * What a line does and does not contain is the contract:
+ *
+ *  - `prediction` is what the model said. It is never the answer.
+ *  - `groundTruth` exists only when a human ruling resolves to one, and it names
+ *    which of the three sources it came from, so a consumer can filter to, say,
+ *    corrected labels only.
+ *  - `polarity: "negative"` rows assert an absence and carry an empty label,
+ *    with `negativeFor` naming the class that must not fire. They are not
+ *    positives with a blank label.
+ *  - `pending` and `ignored` candidates never appear, at all, in any form.
+ */
+export function exportReviewedCandidates(
+  candidates: readonly CandidateSample[],
+  metadata: CandidateExportMetadata,
+): CandidateExport {
+  const skipped: Record<CandidateSkipReason, number> = { pending: 0, ignored: 0, no_ground_truth: 0 };
+  const reviewable: CandidateSample[] = [];
+  const samples: ReviewSample[] = [];
+
+  for (const candidate of candidates) {
+    if (candidate.review.status === 'pending') { skipped.pending += 1; continue; }
+    if (candidate.review.status === 'ignored') { skipped.ignored += 1; continue; }
+    const sample = candidateToReviewSample(candidate);
+    if (!sample) { skipped.ignored += 1; continue; }
+    reviewable.push(candidate);
+    samples.push(sample);
+  }
+
+  const { training, reviewQueue } = partitionReviewSamples(samples, metadata);
+  skipped.no_ground_truth = reviewQueue.length;
+  const byId = new Map(reviewable.map((candidate) => [candidate.id, candidate]));
+
+  const lines = training.map((row) => {
+    const candidate = byId.get(row.eventId);
+    return JSON.stringify({
+      schemaVersion: 1,
+      scope: 'ai_review_candidate',
+      ...(metadata.datasetVersion ? { datasetVersion: metadata.datasetVersion } : {}),
+      candidateId: row.eventId,
+      cameraId: row.cameraId,
+      sourceType: candidate?.source.sourceType ?? 'unknown',
+      observedAt: row.observedAt,
+      prediction: {
+        model: row.model.name,
+        modelVersion: row.model.version,
+        label: row.prediction.label,
+        confidence: row.prediction.confidence,
+        threshold: row.prediction.threshold,
+      },
+      hardExampleReasons: candidate ? [...candidate.hardExampleReasons] : [],
+      priority: candidate?.priority ?? 0,
+      review: {
+        status: candidate?.review.status ?? null,
+        verdict: row.feedback.verdict,
+        reasons: [...row.feedback.reasons],
+        reviewedAt: row.reviewedAt,
+        reviewerId: row.reviewerId,
+      },
+      groundTruth: {
+        label: row.trainingLabel,
+        polarity: row.polarity,
+        ...(row.negativeFor === undefined ? {} : { negativeFor: row.negativeFor }),
+        source: row.groundTruthSource,
+      },
+      evidence: {
+        ...(metadata.includeEvidence && candidate?.evidence.thumbnail
+          ? { thumbnail: candidate.evidence.thumbnail }
+          : {}),
+        thumbnailPresent: Boolean(candidate?.evidence.thumbnail),
+        clipId: candidate?.evidence.clipId ?? null,
+        clipStartMs: candidate?.evidence.clipStartMs ?? null,
+        clipEndMs: candidate?.evidence.clipEndMs ?? null,
+      },
+      environment: candidate?.environment ?? null,
+      privacy: candidate?.privacy ?? { audioIncluded: false, anonymized: false },
+    });
+  });
+
+  return {
+    jsonl: lines.join('\n') + (lines.length ? '\n' : ''),
+    exported: lines.length,
+    skipped,
+    reviewQueue,
+  };
 }

@@ -241,6 +241,228 @@ The guard is verified by `lib/http/same-origin.test.ts` and the two route-level 
 `app/api/alerts/route.test.ts`, which run in CI. Confirming it end to end in production needs
 login credentials — see blockers.
 
+## Experimental — NOT IN PRODUCTION
+
+### Active Learning / Auto Dataset Collector (Phase 1)
+
+```
+Branch:      feature/active-learning-auto-dataset
+Merged:      NO — not merged to main, and not intended to be without review
+Deployed:    NO — production runs origin/main and is unaffected
+Status:      Phase 1 complete on the branch; collection and review only
+```
+
+**This feature does not exist in production.** `main` is unchanged by it, the
+production deployment does not contain it, and `FEATURE_MATRIX.md` has not been
+edited to claim otherwise. Everything below describes the branch only.
+
+What it does: after production inference has already decided and alerted, a
+side channel grades the frame's `phone` and `knife` detections, and stores the
+few worth a human's time as *candidate samples*. An operator then rules Đúng /
+Sai / Bỏ qua, and only the ruled rows export.
+
+What it explicitly does **not** do, by construction rather than by convention:
+
+- **No training.** Nothing in the branch trains, fine-tunes or evaluates a model.
+- **No model change.** No threshold, manifest entry, decision option or model
+  asset is touched. `BehaviorKind` is unchanged.
+- **No alert change.** Telegram, alert delivery, intrusion, crowd, camera
+  quality, RTSP, Imou, PTZ and voice are all untouched.
+- **No pseudo-labels.** A prediction never becomes ground truth. `pending` and
+  `ignored` rows are excluded from the export at the store query, not merely
+  filtered later; a rejected prediction cannot export as its own label; a bare
+  "wrong" with no stated reason resolves to no label and goes to a follow-up
+  queue. Enforced by `resolveGroundTruth` in `lib/ai-review/export.ts`, which
+  already worked this way and is reused rather than reimplemented.
+- **No raw CCTV in Git.** The store holds one bounded inline thumbnail per
+  sample, subject to a byte ceiling and dropped first by retention. Clips stay
+  on the device that recorded them; the table holds an id and a time window.
+
+| Module | Role |
+|---|---|
+| `lib/ai-review/candidate.ts` | Domain model; `applyReview` enforces the ground-truth rules |
+| `lib/ai-review/sample-selector.ts` | Pure `selectSample()` → `{shouldCollect, reasons, priority}` |
+| `lib/ai-review/collection-policy.ts` | Cooldown, dedup key, per-key cap, global cap |
+| `lib/ai-review/candidate-store.ts` | `ai_review_candidates` table, dedup index, retention |
+| `lib/ai-review/feedback-signals.ts` | Operator rejections → per-camera, per-group signal |
+| `lib/ai-review/export.ts` | Extended with `exportReviewedCandidates` |
+| `app/active-learning.ts` | Fail-soft browser side channel |
+| `app/use-active-learning.ts` | Dashboard state and the three network calls |
+| `app/ai-review-panel.tsx` | Presentational review UI |
+| `app/api/ai-review/*` | Auth + same-origin + validated + `no-store` + fail-closed |
+
+Selection reasons, and what measures each:
+
+| Reason | Measured from |
+|---|---|
+| `near_threshold` | \|confidence − threshold\| ≤ 0.08 |
+| `low_confidence` | confidence ≤ 0.35, independent of where the threshold sits |
+| `model_disagreement` | >1 distinct label among *candidate* boxes overlapping ≥ 0.6 |
+| `small_object` | box area ≤ 0.4% of the frame |
+| `occluded_object` | ≥ 50% of the box covered by another *candidate* box |
+| `user_false_alarm` | an operator rejected this camera+group within 2 minutes |
+| `repeated_false_positive` | ≥ 2 rejections of this camera+group within 6 hours |
+| `transient_object` | **never fires** — no temporal tracker for unlabelled objects |
+| `abnormal_posture` | **never fires** — no abnormal-posture model is loaded |
+| `poor_lighting` | `too-dark` / `overexposed` — but **never fires**: a compromised frame carries no detections |
+
+**Seven of the ten fire in the dashboard wiring.** The selector supports all ten
+and is tested on all ten; three remain unreachable, for reasons worth stating
+rather than leaving to be discovered:
+
+- `poor_lighting` — `app/page.tsx` reaches the collector only on the healthy
+  frame path. A frame whose quality is compromised returns earlier and carries
+  no detections at all (`people: [], phones: [], knives: []`), so there is
+  nothing to collect from it. This is correct, not a gap: noise in a dark or
+  glared frame must not become a dataset sample either.
+- `transient_object` and `abnormal_posture` — nothing in this repository
+  measures either.
+
+### Operator feedback (`lib/ai-review/feedback-signals.ts`)
+
+`user_false_alarm` and `repeated_false_positive` are fed from the alert history,
+which closes the loop the rest of the pipeline was built for: an operator
+pressing "sai" on a knife alert is the most informative event in the system —
+it says the production model is wrong *now, on this camera, in this lighting* —
+and until this module existed that verdict reached the alert store and stopped.
+
+The join is the awkward part. Alerts are labelled with behaviour sentences
+("Nguy hiểm: người #3 đang cầm dao") and candidates with detection classes
+("Dao", "cell phone"); the two vocabularies never meet. A rejection is therefore
+mapped to the **detection group** whose output produced the behaviour —
+`knife_holder` → knife, `sitting_phone` → phone — which is the coarsest join
+that is actually true. `intrusion` and `crowd` are person-count rules and this
+collector does not sample people, so they map to nothing rather than being
+forced onto some group.
+
+- Scoped per camera. A knife false positive in a dim stairwell says nothing
+  about a lit lobby, and pooling would let one bad install flood every other
+  camera's queue.
+- Two windows: 6 hours for "this camera keeps crying wolf" and 2 minutes for
+  "the frames arriving now are the same mistake".
+- Only a `wrong` verdict counts. `unsure` is not a rejection — an operator who
+  could not tell has not said the model was mistaken.
+- Records restored from the server carry no `evidence.behavior`, so the
+  behaviour is recovered from the alert label. That matcher is verified against
+  labels a real `evaluateFrame` run produces, not against a copy of the
+  templates, so rewording an alert fails a test instead of silently returning
+  null for ever.
+
+Nothing here is ground truth: a rejected alert says the alert was wrong, not
+what was in the frame. It only decides what to look at more closely.
+
+Two geometry bugs were found and fixed after the first push, both of
+which had made the collector behave close to the thing it exists to prevent:
+person boxes were being read as rival claims and as occlusion for the objects
+they contain, and the per-object dedup key contained the box position, so one
+untracked knife drifting across the frame collected 40 samples in thirty
+seconds instead of 2. Both are covered by regression tests.
+
+### Phase 2 — Continual learning pipeline (same branch, also experimental)
+
+```
+Status:      pipeline built and unit-tested; NEVER RUN on real training hardware
+Auto-train:  allowed by design, gated, and never executed here
+Auto-promote: NOT IMPLEMENTED, and refused by the API with a 403
+Production:  UNCHANGED — no model asset, threshold or manifest entry was touched
+```
+
+The chain now runs: reviewed candidates → dataset builder → immutable dataset
+version → training job → candidate registry → offline benchmark → promotion
+gate → shadow evaluation → human approval. It stops there. **There is no code
+path from any of it to the model the cameras run.**
+
+| Module | Role |
+|---|---|
+| `lib/ai-review/dataset-builder.ts` | Reviewed candidates → training rows; incident grouping, duplicate suppression, class distribution |
+| `lib/ai-review/dataset-version.ts` | Immutable version, manifest, SHA-256 content hash, leakage check |
+| `lib/ai-review/candidate-registry.ts` | Training jobs, candidate states, the production-path ban |
+| `lib/ai-review/promotion-gate.ts` | Regression rules against production, per camera |
+| `lib/ai-review/model-lab-store.ts` | Persists jobs and candidates (decisions, never artifacts) |
+| `lib/ai/shadow-evaluation.ts` | Candidate-vs-production comparison, budget-aware sampling |
+| `scripts/build-dataset.ts` | `pnpm run ai:dataset:build` |
+| `app/model-lab-panel.tsx` + `app/api/model-lab/*` | Comparison UI and its API |
+| `training/benchmark.py` | Extended with per-camera slices (additive) |
+
+**The four properties that make this safe to leave running:**
+
+1. **A prediction never becomes ground truth.** `pending` and `ignored` are
+   excluded at the store query, not filtered later. A rejected prediction
+   becomes a hard negative for its own class or nothing at all — never a
+   positive for some other class the reviewer did not name.
+2. **A candidate artifact may not be written to `public/models/`.**
+   `registerCandidate` rejects the path. That directory is what the browser
+   loads and what CI hashes, so a candidate written there would ship to cameras
+   on the next deploy with nobody deciding to promote it.
+3. **Promotion is not reachable from the application.** `advanceCandidate`
+   refuses the transition; only `promoteCandidate` performs it, requiring a
+   `humanConfirmed: true` literal, and even then it records a decision and moves
+   no bytes. The API returns 403 for any request that asks.
+4. **Shadow cannot alert.** `ShadowObservation` holds no function and no
+   promise, asserted by `assertNoAlertSideEffects`, and there is no return path
+   into the decision engine. Production wins the hardware: above the latency
+   ceiling shadow stands down and counts the skip.
+
+**Leakage-safe splits.** The group is the incident — one camera, one tracked
+subject, one coarse time window — and whole groups move together. Splits are
+assigned by *hashing* the incident key rather than shuffling, so an incident in
+`test` for `dataset-v0003` is still in `test` for `dataset-v0004` and the two
+versions are comparable. `createDatasetVersion` throws on leakage;
+`training/benchmark.py` independently refuses to score a leaking file. Two
+layers, because either alone is a single point of failure for every metric the
+project produces.
+
+**Anti-forgetting is a parameter, not a default.** `mixBaseRecords` carries the
+existing corpus forward beside new camera data and tags every row with its
+origin. No ratio is hardcoded — nothing here has measured what the right one is,
+so it is recorded on the version and different mixes are meant to be
+benchmarked.
+
+**Verified end to end, not only unit-tested.** 90 seeded candidates produced 54
+dataset rows (36 pending/ignored correctly excluded); a second build produced
+`dataset-v0002` and left `dataset-v0001` untouched; the emitted `records.jsonl`
+was scored by the real `training/benchmark.py`, returning `BENCHMARKED` with
+`leakage_validation: PASSED`.
+
+**Phase 2 limitations — read before believing any number this produces:**
+
+1. **No training has ever been run.** The job abstraction, registry and gate are
+   built and tested; no GPU has executed a single epoch through them. Every
+   metric path is exercised with synthetic values only.
+2. **No real CCTV footage still.** `containsRealCctv` defaults to false and
+   every gate result carries its domain in its own reason string. Nothing here
+   may be quoted as a CCTV accuracy result.
+3. **No production baseline metrics are wired in.** The panel passes
+   `productionMetrics={{}}`, so the comparison column reads "chưa đo" until a
+   production benchmark is captured and stored.
+4. **Shadow is not wired into the inference loop.** The module, budget and
+   comparison are built and tested; `app/page.tsx` does not yet run a second
+   model per frame.
+5. **The auto-train trigger is not connected to a runner.** It reports whether
+   conditions are met; nothing consumes that to start a job.
+6. **Thresholds are assumptions, not findings.** Gate tolerances, trigger
+   minimums and mix ratios are conservative defaults chosen without data.
+
+**Known limitations of Phase 1:**
+
+1. Clip evidence is referenced but not yet cut for candidates. The schema
+   carries `clipId`/`clipStartMs`/`clipEndMs` so video can be added without a
+   migration, but today a candidate's evidence is a thumbnail.
+2. No anonymisation step exists, so `privacy.anonymized` is always false. The
+   API refuses `true` from a client rather than let the flag start lying.
+3. Three of the ten selection reasons are unreachable in the dashboard wiring —
+   see the table above for which, and why each one is.
+4. Only `phone` and `knife` detections become candidates. Person boxes are
+   excluded deliberately.
+5. Nothing here has been run against real CCTV footage, because there still is
+   none — see blockers. The selection thresholds are reasoned, not tuned.
+6. One export carries at most 200 accepted plus 200 rejected rows. There is no
+   paging; a larger queue needs it before the export is complete.
+
+Verified on the branch: `pnpm run test:web` 723 pass / 0 fail · `pytest` 100 pass · `lint` 0 errors
+· `tsc --noEmit` clean · `build` succeeds · `security:secrets` passes ·
+`models:verify` passes.
+
 ## Deferred work
 
 - `app/page.tsx` is **2,001 lines**, down from 2,263. Extracted so far: alert history and evidence

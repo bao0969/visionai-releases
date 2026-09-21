@@ -88,6 +88,12 @@ import { useWifiSensing } from './use-wifi-sensing';
 import VideoSearchPanel from './video-search-panel';
 import VoiceAiPanel from './voice-ai-panel';
 import { buildReviewedDatasetJsonl, updateAlertFeedback } from './alert-feedback';
+import AiReviewPanel from './ai-review-panel';
+import { describeObjectPredictions } from './active-learning';
+import { rejectionsFromAlerts, summarizeRejections, type OperatorRejection } from '../lib/ai-review/feedback-signals';
+import { useActiveLearning } from './use-active-learning';
+import ModelLabPanel from './model-lab-panel';
+import { useModelLab } from './use-model-lab';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
   createIntrusionTrackerState,
@@ -322,6 +328,22 @@ export default function Home() {
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
+  /** Active-learning dataset collection. A side channel: nothing below reads
+   * its result, and nothing it does can fail a frame. Experimental, and not
+   * part of production detection. */
+  const activeLearning = useActiveLearning();
+  /** Model lab: reads training jobs and candidates. Read-mostly, and there is
+   * no action here that could reach the production model. */
+  const modelLab = useModelLab();
+  /** Alerts the operator has marked wrong, in the shape the selector needs.
+   *
+   * Held in a ref because the inference loop is scheduled: a closure created on
+   * an earlier render would keep reading the history as it was then, and the
+   * rejection an operator made a minute ago is exactly the one that matters. */
+  const rejectionsRef = useRef<readonly OperatorRejection[]>([]);
+  // Derived when the history changes, never per frame. `summarizeRejections` in
+  // the loop then only has to window and count a short list.
+  useEffect(() => { rejectionsRef.current = rejectionsFromAlerts(history); }, [history]);
   // Only the desktop build can reach RTSP, so the option appears only there.
   const [isDesktop, setIsDesktop] = useState(false);
   const [rtspCameras, setRtspCameras] = useState<DesktopCamera[]>([]);
@@ -1688,6 +1710,12 @@ export default function Home() {
       for (const event of evaluated.decision.events) deliverEvent(event, frameResult);
       applyDecision(evaluated.decision, sample);
       setPostureState(describePostureState(people));
+      // Everything above has already happened: the alert is delivered and the
+      // dashboard is updated before the collector is asked anything. It returns
+      // void, is never awaited and cannot throw, so a dataset it fails to build
+      // costs nothing here. The thumbnail is the one `buildFrameResult` already
+      // encoded for the alert, so selection adds no per-frame encode.
+      collectActiveLearningSamples(sample, overlay, frameWidth, frameHeight, frameResult.thumbnail);
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
@@ -1734,6 +1762,48 @@ export default function Home() {
         : MODEL_ASSET_VERSION,
       configVersion: DECISION_CONFIG_VERSION,
     };
+  }
+
+  /** Hand this frame's detections to the collector.
+   *
+   * Only `phone` and `knife` boxes become candidates. People are excluded: they
+   * are by far the most numerous class and the least informative per sample, and
+   * a queue full of "a person, 0.34" is a queue nobody works through.
+   *
+   * Thresholds come from the manifest the runtime actually loaded, through
+   * `normalizeManifest`, so a sample records the number the decision was really
+   * made against rather than the vestigial one on disk. */
+  function collectActiveLearningSamples(
+    sample: FrameSample,
+    detections: readonly Detection[],
+    frameWidth: number,
+    frameHeight: number,
+    thumbnail: string | undefined,
+  ) {
+    const manifest = manifestRef.current;
+    if (!manifest) return;
+    const { cameraId } = activeCameraIdentity();
+    activeLearning.collect({
+      cameraId,
+      sourceType: videoSource === 'rtsp' ? 'rtsp' : videoSource === 'imou' ? 'imou' : 'webcam',
+      capturedAtMs: sample.captureTime,
+      capturedAt: new Date().toISOString(),
+      modelVersion: modelHashRef.current.phone
+        ? `coco@sha256:${modelHashRef.current.phone.slice(0, 16)}`
+        : MODEL_ASSET_VERSION,
+      frameWidth,
+      frameHeight,
+      frameQuality: 'ok',
+      predictions: describeObjectPredictions({
+        detections,
+        groups: ['phone', 'knife'],
+        thresholds: { phone: manifest.phone.threshold, knife: manifest.knife.threshold },
+        frameWidth,
+        frameHeight,
+        frameQuality: 'ok',
+        ...summarizeRejections(rejectionsRef.current, cameraId, Date.now()),
+      }),
+    }, () => thumbnail);
   }
 
   function buildFrameResult(
@@ -1983,6 +2053,30 @@ export default function Home() {
         onSaveClip={(item) => { void saveClip(item); }}
         onClearHistory={clearHistory}
         onExportReviewed={exportReviewedDataset}
+      />
+
+      <AiReviewPanel
+        candidates={activeLearning.candidates}
+        counts={activeLearning.counts}
+        notice={activeLearning.notice}
+        collectorState={activeLearning.collectorState}
+        busyId={activeLearning.busyId}
+        correctedLabels={activeLearning.correctedLabels}
+        onCorrectedLabelChange={activeLearning.setCorrectedLabel}
+        onReview={(id, status) => { void activeLearning.review(id, status); }}
+        onRefresh={() => { void activeLearning.refresh(); }}
+        onExport={() => { void activeLearning.exportDataset(); }}
+      />
+
+      <ModelLabPanel
+        jobs={modelLab.jobs}
+        candidates={modelLab.candidates}
+        productionMetrics={{}}
+        trainTrigger={modelLab.trainTrigger}
+        notice={modelLab.notice}
+        busyId={modelLab.busyId}
+        onAction={(id, action) => { void modelLab.act(id, action); }}
+        onRefresh={() => { void modelLab.refresh(); }}
       />
 
       <VideoSearchPanel />

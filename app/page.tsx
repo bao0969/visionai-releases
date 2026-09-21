@@ -105,6 +105,10 @@ import EvidenceLightbox from './evidence-lightbox';
 import type { AlertRecord, EventEvidence } from './alert-record';
 import CameraControls from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
+import SystemStatePanel, { type DeliveryState, type SignalLevel } from './system-state-panel';
+import CapabilityRulesPanel from './capability-rules-panel';
+import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
+import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 
 /** The frame an event was decided on, with its detections frozen. */
@@ -187,8 +191,6 @@ async function proxyFailureReason(proxiedUrl: string) {
     return '';
   }
 }
-
-type ZoneDraft = { left: string; top: string; width: string; height: string };
 
 function draftFromPolygon(polygon: readonly NormalizedPoint[]): ZoneDraft {
   const xs = polygon.map((point) => point.x);
@@ -311,7 +313,7 @@ export default function Home() {
   const [perfState, setPerfState] = useState('Chưa đo');
   const [headline, setHeadline] = useState('Sẵn sàng giám sát');
   const [detail, setDetail] = useState('Bật camera để nhận diện ngay trên thiết bị của bạn.');
-  const [level, setLevel] = useState<'idle' | 'safe' | 'warning' | 'danger'>('idle');
+  const [level, setLevel] = useState<SignalLevel>('idle');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<AlertRecord[]>([]);
   // Empty because nothing happened, or empty because the server could not read
@@ -336,7 +338,7 @@ export default function Home() {
   const [intrusionState, setIntrusionState] = useState('Đã tắt');
   const [evidencePreview, setEvidencePreview] = useState<AlertRecord | null>(null);
   const [frameState, setFrameState] = useState('Chưa quét');
-  const [deliveryState, setDeliveryState] = useState<{ pending: number; failed: number; lastError: string | null }>(
+  const [deliveryState, setDeliveryState] = useState<DeliveryState>(
     { pending: 0, failed: 0, lastError: null },
   );
   // Off by default: a full-resolution frame per event is the only artefact a
@@ -1925,126 +1927,48 @@ export default function Home() {
         </div>
 
         <aside className="side-column">
-          <div className={`side-panel signal-${level}`}>
-            <p className="eyebrow">TRẠNG THÁI HỆ THỐNG</p>
-            <h2>{headline}</h2>
-            <p className="status-copy">{detail}</p>
-            <div className="metric"><span><i className="dot posture" />Tư thế</span><strong>{postureState}</strong></div>
-            <div className="metric"><span><i className="dot phone" />Điện thoại</span><strong>{phoneState}</strong></div>
-            <div className="metric"><span><i className="dot danger" />Nguy hiểm</span><strong>{dangerState}</strong></div>
-            <div className="metric"><span><i className="dot danger" />Dao (chưa kiểm chứng camera thật)</span><strong>{knifeState}</strong></div>
-            <div className="metric"><span><i className="dot intrusion" />Vùng cấm</span><strong>{intrusionState}</strong></div>
-            <div className="metric"><span><i className="dot quality" />Chất lượng ảnh</span><strong>{cameraQualityState}</strong></div>
-            {/* Media progress, not wall clock: a frozen stream keeps readyState
-                healthy, so this is the only honest "is the feed alive" signal. */}
-            <div className="metric"><span><i className="dot quality" />Khung hình</span><strong>{frameState}</strong></div>
-            <div className="metric"><span><i className="dot sensing" />Model</span><strong>{modelRegistryState}</strong></div>
-            <div className="metric"><span><i className="dot quality" />Hiệu năng</span><strong>{perfState}</strong></div>
-            <div className="metric">
-              <span><i className="dot sensing" />Đồng bộ cảnh báo</span>
-              <strong>
-                {deliveryState.failed
-                  ? `${deliveryState.failed} chưa lưu được · ${deliveryState.lastError ?? 'lỗi không rõ'}`
-                  : deliveryState.pending
-                    ? `Đang gửi ${deliveryState.pending}`
-                    : 'Đã đồng bộ'}
-              </strong>
-            </div>
-            <div className="metric"><span><i className="dot sensing" />Wi‑Fi CSI</span><strong>{wifiStateLabel}</strong></div>
-            <label className="metric" style={{ cursor: 'pointer' }}>
-              <span><i className="dot quality" />Lưu khung hình gốc để review</span>
-              <strong>
-                <input
-                  type="checkbox"
-                  checked={collectFullFrames}
-                  onChange={(event) => persistEvidenceCollection(event.target.checked)}
-                />
-                {' '}
-                {collectFullFrames ? `Bật · giữ tối đa ${EVIDENCE_FULL_FRAME_LIMIT} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}
-              </strong>
-            </label>
-            <div className="notice">{loadingText}</div>
-          </div>
+          <SystemStatePanel
+            level={level}
+            headline={headline}
+            detail={detail}
+            postureState={postureState}
+            phoneState={phoneState}
+            dangerState={dangerState}
+            knifeState={knifeState}
+            intrusionState={intrusionState}
+            cameraQualityState={cameraQualityState}
+            frameState={frameState}
+            modelRegistryState={modelRegistryState}
+            perfState={perfState}
+            deliveryState={deliveryState}
+            wifiStateLabel={wifiStateLabel}
+            collectFullFrames={collectFullFrames}
+            onCollectFullFramesChange={persistEvidenceCollection}
+            fullFrameLimit={EVIDENCE_FULL_FRAME_LIMIT}
+            loadingText={loadingText}
+          />
 
-          <div className="rules-panel">
-            <div className="rules-heading"><div><p className="eyebrow">QUY TẮC THỰC TẾ</p><h2>Khả năng hiện tại</h2></div><span>TRẠNG THÁI THẬT</span></div>
-            <div className="rule-chips">
-              <span>Ngồi cầm điện thoại</span><span>Dao · detector riêng</span>
-              <span>Đấm / tát / bạo lực · không khả dụng</span><span>Cầm vũ khí · không khả dụng</span>
-              <span>Che mặt · chưa có detector</span><span>Đông người ≥ {CROWD_PERSON_THRESHOLD}</span>
-              <span>Camera bị che / lóa</span><span>Xâm nhập vùng cấm</span><span>Vùng mù CSI</span><span>Mất camera</span>
-            </div>
-            <p>Hệ thống không tạo cảnh báo cho hành vi chưa có model production hợp lệ.</p>
-          </div>
+          <CapabilityRulesPanel />
 
-          <div className={`zone-panel ${zoneConfig.enabled ? 'zone-enabled' : ''}`}>
-            <div className="zone-heading">
-              <div><p className="eyebrow">VÙNG GIÁM SÁT</p><h2>Phát hiện xâm nhập</h2></div>
-              <button
-                type="button"
-                className={zoneConfig.enabled ? 'active' : ''}
-                aria-pressed={zoneConfig.enabled}
-                onClick={toggleIntrusionZone}
-              >
-                {zoneConfig.enabled ? 'ĐANG BẬT' : 'ĐANG TẮT'}
-              </button>
-            </div>
-            <p className="zone-copy">Đặt một vùng chữ nhật theo phần trăm khung hình. Cảnh báo chỉ bật sau nhiều lần thấy đúng người trong vùng.</p>
-            <div className="zone-grid">
-              {([
-                ['left', 'TRÁI', 0, 95],
-                ['top', 'TRÊN', 0, 95],
-                ['width', 'RỘNG', 5, 100],
-                ['height', 'CAO', 5, 100],
-              ] as const).map(([field, label, min, max]) => (
-                <label key={field}>
-                  <span>{label} (%)</span>
-                  <input
-                    type="number"
-                    min={min}
-                    max={max}
-                    step="1"
-                    inputMode="decimal"
-                    value={zoneDraft[field]}
-                    onChange={(event) => setZoneDraft((current) => ({
-                      ...current,
-                      [field]: event.target.value,
-                    }))}
-                  />
-                </label>
-              ))}
-            </div>
-            {zoneError && <p className="zone-error" role="alert">{zoneError}</p>}
-            <div className="zone-actions">
-              <button type="button" onClick={saveIntrusionZone}>Lưu vùng</button>
-              <small>Mặc định tắt · cấu hình chỉ lưu trong trình duyệt này</small>
-            </div>
-          </div>
+          <IntrusionZonePanel
+            zoneConfig={zoneConfig}
+            onToggleEnabled={toggleIntrusionZone}
+            zoneDraft={zoneDraft}
+            onZoneDraftChange={setZoneDraft}
+            zoneError={zoneError}
+            onSave={saveIntrusionZone}
+          />
 
-          <div className={`wifi-panel wifi-${wifi.status}`}>
-            <div className="wifi-heading">
-              <div><p className="eyebrow">CẢM BIẾN BỔ SUNG</p><h2>Wi‑Fi Sensing</h2></div>
-              <span>{wifiStatusLabel}</span>
-            </div>
-            <p className="wifi-copy">ESP32 gửi trạng thái hiện diện và chuyển động qua USB Serial. Dữ liệu chỉ được dùng để bổ sung vùng mù của camera.</p>
-            <div className="wifi-grid">
-              <div><span>HIỆN DIỆN</span><strong>{wifi.sample ? wifi.sample.presence ? 'Có người' : 'Không có người' : '—'}</strong></div>
-              <div><span>CHUYỂN ĐỘNG</span><strong>{wifi.sample ? `${Math.round(wifi.sample.motion * 100)}%` : '—'}</strong></div>
-              <div><span>TIN CẬY</span><strong>{wifi.sample ? `${Math.round(wifi.sample.confidence * 100)}%` : '—'}</strong></div>
-              <div><span>THIẾT BỊ</span><strong>{wifi.sample?.device || wifi.lastSample?.device || 'ESP32 CSI'}</strong></div>
-            </div>
-            {wifi.error && <p className="wifi-error">{wifi.error}</p>}
-            <div className="wifi-actions">
-              {wifi.status === 'connected' ? (
-                <button type="button" onClick={() => void wifi.disconnect()}>Ngắt kết nối</button>
-              ) : (
-                <button type="button" disabled={!wifi.supported || wifi.status === 'connecting'} onClick={() => void wifi.connect()}>
-                  {wifi.status === 'connecting' ? 'Đang kết nối…' : 'Kết nối ESP32'}
-                </button>
-              )}
-              <small>115200 baud · JSON từng dòng</small>
-            </div>
-          </div>
+          <WifiSensingPanel
+            status={wifi.status}
+            statusLabel={wifiStatusLabel}
+            sample={wifi.sample}
+            lastSample={wifi.lastSample}
+            error={wifi.error}
+            supported={wifi.supported}
+            onConnect={() => { void wifi.connect(); }}
+            onDisconnect={() => { void wifi.disconnect(); }}
+          />
 
           <div className="privacy-panel">
             <div className="shield">✓</div>

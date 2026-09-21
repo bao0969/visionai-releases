@@ -8,7 +8,9 @@ import {
   type WifiSensingSample,
 } from './wifi-sensing';
 
-type ConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
+/** Exported so a presentational panel can type the status it renders without
+ * widening it to string. */
+export type WifiConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
 
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null;
@@ -29,7 +31,7 @@ export function useWifiSensing() {
   const portRef = useRef<SerialPortLike | null>(null);
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const stoppingRef = useRef(false);
-  const [status, setStatus] = useState<ConnectionStatus>('disconnected');
+  const [status, setStatus] = useState<WifiConnectionStatus>('disconnected');
   const [sample, setSample] = useState<WifiSensingSample | null>(null);
   const [error, setError] = useState('');
   const [clock, setClock] = useState(() => Date.now());

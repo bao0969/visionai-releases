@@ -4,6 +4,10 @@ import test from 'node:test';
 
 const pageSource = readFileSync(new URL('./page.tsx', import.meta.url), 'utf8');
 const decisionSource = readFileSync(new URL('../lib/ai/decision-engine.ts', import.meta.url), 'utf8');
+// The capability chips moved out of the page with the side column; the
+// invariant is that the dashboard still says which behaviours are dead, not
+// which file the markup sits in.
+const rulesSource = readFileSync(new URL('./capability-rules-panel.tsx', import.meta.url), 'utf8');
 
 test('production page không fetch hoặc chạy missing weapon model', () => {
   assert.doesNotMatch(pageSource, /ensureModel\(\s*['"]weapon['"]/);
@@ -12,9 +16,10 @@ test('production page không fetch hoặc chạy missing weapon model', () => {
 
 test('production page hiển thị trạng thái unavailable explicit và không quảng bá behavior chết như đang bảo vệ', () => {
   assert.match(pageSource, /unavailableBehaviorSummary\(\)/);
-  assert.match(pageSource, /Đấm \/ tát \/ bạo lực · không khả dụng/);
-  assert.match(pageSource, /Cầm vũ khí · không khả dụng/);
-  assert.match(pageSource, /Che mặt · chưa có detector/);
+  assert.match(rulesSource, /Đấm \/ tát \/ bạo lực · không khả dụng/);
+  assert.match(rulesSource, /Cầm vũ khí · không khả dụng/);
+  assert.match(rulesSource, /Che mặt · chưa có detector/);
+  assert.doesNotMatch(rulesSource, /<span>Dao \/ súng<\/span>/);
   assert.doesNotMatch(pageSource, /<span>Dao \/ súng<\/span>/);
 });
 

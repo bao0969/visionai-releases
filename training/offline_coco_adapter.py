@@ -59,6 +59,12 @@ NMS_MAX_DETECTIONS = 40
 NMS_CANDIDATE_LIMIT = 240
 # matches deduplicatePeople() in app/vision.ts
 PEOPLE_DEDUP_IOU = 0.55
+# A person box this far inside another is the same person seen twice. IoU cannot
+# see containment: a torso-sized box nested in a full-body box three times its
+# area scores about 0.33 and survives, which is how one person ends up carrying
+# several boxes and inflating the crowd count. Mirrors
+# PERSON_CONTAINMENT_THRESHOLD in app/vision-base.ts.
+PEOPLE_DEDUP_CONTAINMENT = 0.8
 
 
 def _letterbox(frame: np.ndarray, size: int = INPUT_SIZE):
@@ -80,6 +86,17 @@ def _iou(a, b) -> float:
     area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
     union = area_a + area_b - inter
     return inter / union if union else 0.0
+
+
+def _intersection_over_smaller(a, b) -> float:
+    """Overlap against the smaller box, matching intersectionOverSmaller()."""
+    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
+    x2, y2 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+    area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    smaller = min(area_a, area_b)
+    return inter / smaller if smaller else 0.0
 
 
 def non_max_suppression(
@@ -148,11 +165,25 @@ def decode_detections(
     return non_max_suppression(boxes)
 
 
-def deduplicate_people(detections: list[dict], threshold: float = PEOPLE_DEDUP_IOU) -> list[dict]:
-    """Class-agnostic dedup of person boxes, matching deduplicatePeople()."""
+def deduplicate_people(
+    detections: list[dict],
+    threshold: float = PEOPLE_DEDUP_IOU,
+    containment: float = PEOPLE_DEDUP_CONTAINMENT,
+) -> list[dict]:
+    """Class-agnostic dedup of person boxes, matching deduplicatePeople().
+
+    Two boxes are the same person when they overlap enough by IoU *or* when one
+    is mostly contained in the other. Both arms have to stay in step with
+    app/vision-base.ts or the offline adapter stops replicating production,
+    which is the one thing this module exists to do.
+    """
     kept: list[dict] = []
     for candidate in sorted(detections, key=lambda item: item["score"], reverse=True):
-        if any(_iou(item["bbox"], candidate["bbox"]) > threshold for item in kept):
+        if any(
+            _iou(item["bbox"], candidate["bbox"]) > threshold
+            or _intersection_over_smaller(item["bbox"], candidate["bbox"]) > containment
+            for item in kept
+        ):
             continue
         kept.append(candidate)
     return kept

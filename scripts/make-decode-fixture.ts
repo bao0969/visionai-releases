@@ -25,7 +25,8 @@ const attributes = CLASS_COUNT + 4;
  * person, a phone whose point also scores for person (the case a merged argmax
  * loses), two heavily overlapping same-class boxes (class-wise NMS), two
  * overlapping boxes of *different* classes (which must both survive), a
- * sub-threshold point, and a degenerate zero-area box. */
+ * sub-threshold point, a degenerate zero-area box, and an isolated narrow
+ * person whose posture the heuristic must refuse to call. */
 const points: Array<{ cx: number; cy: number; w: number; h: number; scores: Record<number, number> }> = [
   { cx: 200, cy: 300, w: 60, h: 220, scores: { 0: 0.91 } },
   { cx: 204, cy: 302, w: 58, h: 216, scores: { 0: 0.74 } },
@@ -36,6 +37,11 @@ const points: Array<{ cx: number; cy: number; w: number; h: number; scores: Reco
   { cx: 700, cy: 300, w: 40, h: 90, scores: { 0: 0.10, 67: 0.12 } },
   { cx: 0, cy: 0, w: 0, h: 0, scores: { 0: 0.95 } },
   { cx: 800, cy: 120, w: 30, h: 420, scores: { 0: 0.66 } },
+  // An isolated narrow person: too thin for the posture heuristic to call, so it
+  // exercises `unknown` end to end. It sits clear of every other box on purpose.
+  // The nested phone-sized person point above used to carry this case, until
+  // containment-aware dedup correctly stopped counting it as a second person.
+  { cx: 600, cy: 300, w: 18, h: 140, scores: { 0: 0.50 } },
 ];
 
 const scale = Math.min(INPUT_SIZE / SOURCE_WIDTH, INPUT_SIZE / SOURCE_HEIGHT);

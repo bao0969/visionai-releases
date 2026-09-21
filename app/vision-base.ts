@@ -391,14 +391,54 @@ export function intersectionOverUnion(a: Detection, b: Detection) {
   return union > 0 ? intersection / union : 0;
 }
 
+/** Overlap measured against the smaller of the two boxes.
+ *
+ * IoU cannot see containment, and that blind spot is what put several boxes on
+ * one person. A torso-sized box sitting entirely inside a full-body box three
+ * times its area scores an IoU of about 0.33 — nowhere near any sane
+ * suppression threshold — even though there is only one person there. Measured
+ * against the smaller box the same pair scores 1.0. */
+export function intersectionOverSmaller(a: Detection, b: Detection) {
+  const x1 = Math.max(a.x1, b.x1);
+  const y1 = Math.max(a.y1, b.y1);
+  const x2 = Math.min(a.x2, b.x2);
+  const y2 = Math.min(a.y2, b.y2);
+  const intersection = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const areaA = Math.max(0, a.x2 - a.x1) * Math.max(0, a.y2 - a.y1);
+  const areaB = Math.max(0, b.x2 - b.x1) * Math.max(0, b.y2 - b.y1);
+  const smaller = Math.min(areaA, areaB);
+  return smaller > 0 ? intersection / smaller : 0;
+}
+
+/** A box this far inside another is the same person seen twice, not two people.
+ *
+ * Deliberately high. Two people genuinely standing one behind the other overlap
+ * heavily but rarely past four fifths of the nearer one's area, so this keeps
+ * the pair while removing the nested duplicates a single detector produces on
+ * one body. Lowering it trades a real second person for a tidier picture, which
+ * is the wrong trade for a system whose job is to notice people. */
+const PERSON_CONTAINMENT_THRESHOLD = 0.8;
+
 /** Remove duplicate posture boxes for the same person, regardless of class.
  * Sitting and standing are mutually exclusive, so class-wise NMS can otherwise
  * count one person twice and associate a phone with the wrong box.
+ *
+ * Two boxes are the same person when they overlap enough by IoU *or* when one
+ * is mostly contained in the other. The containment arm was added after a
+ * production screenshot showed three stacked "Đứng" boxes on one person sitting
+ * close to the camera, and a crowd alert that had counted six people in a room
+ * holding about four. Duplicate people do not merely draw badly: they inflate
+ * `people.length`, which is the number the crowd rule fires on.
  */
-export function deduplicatePeople(detections: Detection[], threshold = 0.55) {
+export function deduplicatePeople(
+  detections: Detection[],
+  threshold = 0.55,
+  containment = PERSON_CONTAINMENT_THRESHOLD,
+) {
   const kept: Detection[] = [];
   for (const candidate of [...detections].sort((a, b) => b.score - a.score)) {
-    if (kept.some((item) => intersectionOverUnion(item, candidate) > threshold)) continue;
+    if (kept.some((item) => intersectionOverUnion(item, candidate) > threshold
+      || intersectionOverSmaller(item, candidate) > containment)) continue;
     kept.push(candidate);
   }
   return kept;

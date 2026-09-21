@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- Review evidence is a private data/blob URL; routing it through the Next image optimizer would upload it to the server. */
+
 /**
  * The human end of the active-learning loop.
  *

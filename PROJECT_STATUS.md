@@ -49,17 +49,32 @@ empty `catch {}`, so none of those 502s could be attributed to a dead node, an
 expired ticket or an expired upstream URL. The cause is now logged, redacted,
 to the platform log; the browser response is unchanged.
 
-### Still unverified
+### Verified end to end, 2026-09-21
 
-The reconnection path is covered by unit tests, and the media-URL expiry that
-drives it was measured, but a full live outage-and-recovery has **not** been
-watched end to end: the browser used for testing pauses background video-only
-media, which stops a stream without producing the fatal player error that
-triggers recovery. Watch one real reconnection before trusting it in service.
+The reconnection was watched working on production against the live Imou camera,
+not merely unit-tested. One run, 6.4 minutes, well past the five-minute mark
+where the media URL goes stale:
 
-Detection accuracy is unchanged by all of the above and remains unmeasured on
-real footage.
+```
+ 60s  fps 3.8   "Mất luồng Imou Cloud, đang kết nối lại (lần 1/6)…"
+ 80s  fps 12.5  banner cleared, /api/imou/live called again, video flowing
+100s  …         detection back: "Ngồi · người 88%"
+...
+380s            sixth recovery, camera still running
+```
 
+Six outages, six recoveries, `/api/imou/live` called six times, and posture
+detection kept producing results across all of them (person 82–93%). Before
+this work the first of those outages would have ended monitoring for good.
+
+Two things the same run showed that are worth keeping in mind:
+
+- the stream dropped roughly once a minute in that environment, which is a
+  browser pane that pauses background video, not a fair measurement of Imou's
+  own stability. The recovery is proven; the drop rate is not a number to quote.
+- a paused video is not a dead stream, and treating it as one would let a
+  dashboard in a background tab spend its retry budget and then stop its own
+  camera. `isStreamStalled()` takes the element's paused flag for that reason.
 
 ## Branch consolidation, 2026-09-21
 

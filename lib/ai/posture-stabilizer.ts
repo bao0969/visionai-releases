@@ -123,3 +123,52 @@ export function postureAgreement(
     observations: entry.observations.length,
   };
 }
+
+/** Per-track posture diagnostics.
+ *
+ * "tư thế 0% nhất quán" is reported whenever a track has observations but its
+ * confirmed posture is still `unknown`, because agreement is measured *against*
+ * the confirmed value and nothing agrees with `unknown`. That single number
+ * cannot distinguish the three things that produce it: a vote that has not
+ * reached `REQUIRED_VOTES` yet, a vote that keeps being thrown away because the
+ * track is new every frame, and a model whose output genuinely flip-flops.
+ *
+ * These are the counts that tell them apart, so the question is settled by
+ * measurement rather than by tuning the threshold until the percentage looks
+ * better.
+ */
+export type PostureTrackDiagnostics = Readonly<{
+  trackId: number;
+  /** How many observations are in the voting window right now. */
+  observations: number;
+  /** How many of them agree with `confirmed`. */
+  matchingVotes: number;
+  /** The most recent raw posture claim, before smoothing. */
+  candidate: PostureState;
+  confirmed: PostureState;
+  lastObservedAt: number | null;
+}>;
+
+export function summarizePostureTracks(
+  state: PostureStabilizerState,
+): readonly PostureTrackDiagnostics[] {
+  return [...state.postures.entries()].map(([trackId, entry]) => ({
+    trackId,
+    observations: entry.observations.length,
+    matchingVotes: entry.observations.filter((item) => item.posture === entry.confirmed).length,
+    candidate: entry.observations.at(-1)?.posture ?? 'unknown',
+    confirmed: entry.confirmed,
+    lastObservedAt: entry.lastObservedAt,
+  }));
+}
+
+/** One line of the above, for the diagnostics readout the operator can see and
+ * a browser session can scrape. Empty when nothing is being tracked. */
+export function describePostureTracks(state: PostureStabilizerState): string {
+  const tracks = summarizePostureTracks(state);
+  if (!tracks.length) return 'chưa có track';
+  return tracks
+    .map((item) => `#${item.trackId} ${item.matchingVotes}/${item.observations}`
+      + ` ${item.candidate}→${item.confirmed}`)
+    .join(' · ');
+}

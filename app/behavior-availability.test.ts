@@ -64,7 +64,15 @@ test('dừng camera hoặc bật thất bại không được để lại số �
   assert.doesNotMatch(body, /setDangerState\(/);
   // The failed-start path must keep routing through stopCamera, or none of the
   // above runs when a start throws.
-  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,900}Không thể khởi động/);
+  // The window is proximity, not a budget: it says "still inside the same catch
+  // block", and the block grew when the reasons behind it were written down.
+  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,1600}describeStartFailure\(/);
+  // And it must clear the run state on the way. stopCamera(false) deliberately
+  // leaves the messaging alone so the catch can write its own, which used to
+  // leave `running` set: the engine rebuild calls startCamera() while running is
+  // already true, so a failed rebuild left the dashboard showing "ĐANG CHẠY" and
+  // a "Dừng camera" button over zero models, no video and no inference.
+  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,700}setRunning\(false\);[\s\S]{0,1200}describeStartFailure\(/);
 });
 
 test('historical schema và standalone knife path vẫn còn', () => {

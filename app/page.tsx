@@ -31,6 +31,7 @@ import {
 } from './vision';
 import {
   createPostureStabilizerState,
+  describePostureTracks,
   postureAgreement,
   stabilizePostureDetections,
 } from '../lib/ai/posture-stabilizer.ts';
@@ -117,7 +118,7 @@ import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
 import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { operatorFrameError, operatorMessage } from './inference-error';
-import { planInferenceRecovery } from './inference-health';
+import { describeStartFailure, planInferenceRecovery } from './inference-health';
 import {
   isOverlayStale,
   OVERLAY_WATCHDOG_INTERVAL_MS,
@@ -270,6 +271,33 @@ function drawIntrusionZone(
   context.restore();
 }
 
+/** Reset counts as one readable line: total, then the causes that produced it.
+ * A total on its own cannot be acted on; the breakdown names the call site. */
+function describeTrackerResets(resets: {
+  count: number;
+  byReason: Partial<Record<TrackerResetReason, number>>;
+  lastReason: TrackerResetReason | null;
+}): string {
+  if (!resets.count) return '0';
+  const causes = Object.entries(resets.byReason)
+    .sort((left, right) => (right[1] ?? 0) - (left[1] ?? 0))
+    .map(([reason, count]) => `${reason}:${count}`)
+    .join(',');
+  return `${resets.count} (${causes})`;
+}
+
+/** The four places temporal evidence is discarded, named after what happened
+ * rather than after what was thrown away. */
+type TrackerResetReason =
+  /** The frame clock says media stopped advancing. */
+  | 'STREAM_STALLED'
+  /** A seek, a reconnect, or the first frame after a stall: new timeline. */
+  | 'FRAME_DISCONTINUITY'
+  /** The frame is too dark, glared or blocked to score. */
+  | 'QUALITY_DEGRADED'
+  /** The inference engine threw on this frame. */
+  | 'INFERENCE_FAILED';
+
 export default function Home() {
   const router = useRouter();
   const wifi = useWifiSensing();
@@ -285,6 +313,15 @@ export default function Home() {
   /** Consecutive frames that threw, and whether this run has already rebuilt
    * its sessions. A corrupt WASM heap fails every frame identically, so the
    * count is what separates a broken engine from an unlucky frame. */
+  /** Tracker resets, counted by cause. Named for the four places that actually
+   * throw temporal evidence away, so a count points at a call site rather than
+   * at a category someone has to go and map back to the code. */
+  const trackerResetsRef = useRef<{
+    count: number;
+    byReason: Partial<Record<TrackerResetReason, number>>;
+    lastReason: TrackerResetReason | null;
+    lastAt: number;
+  }>({ count: 0, byReason: {}, lastReason: null, lastAt: 0 });
   const inferenceFailuresRef = useRef(0);
   const inferenceRebuiltRef = useRef(false);
   /** Set when the WebGPU path has already produced a fault this session, so the
@@ -1073,7 +1110,19 @@ export default function Home() {
   /** Everything time-based that a discontinuity in the video timeline
    * invalidates. The decision engine clears its own timers when it sees
    * `discontinuity`; these live outside it. */
-  function resetTemporalTrackers() {
+  /** Why the temporal evidence was thrown away.
+   *
+   * Every reset restarts the posture vote from zero, so a reset that fires often
+   * enough can hold "tư thế 0% nhất quán" forever on a model that is working
+   * perfectly. Counting them, by reason, is what separates that from a genuinely
+   * unstable model — and it is the difference between fixing the cause and
+   * lowering the threshold until the number looks better. */
+  function resetTemporalTrackers(reason: TrackerResetReason) {
+    const resets = trackerResetsRef.current;
+    resets.count += 1;
+    resets.byReason[reason] = (resets.byReason[reason] ?? 0) + 1;
+    resets.lastReason = reason;
+    resets.lastAt = monotonicNow();
     postureStabilizerRef.current = createPostureStabilizerState();
     intrusionTrackerRef.current = createIntrusionTrackerState();
     cachedPostureRef.current = [];
@@ -1562,6 +1611,14 @@ export default function Home() {
         return;
       }
       stopCamera(false);
+      // A start that failed is not running. `stopCamera(false)` leaves the idle
+      // messaging alone so this block can write its own, but the run *state* is
+      // not messaging, and leaving it set is how the dashboard ended up showing
+      // "ĐANG CHẠY" and a "Dừng camera" button over zero loaded models, no video
+      // and no inference — measured on production, and the one state a system
+      // meant to watch a shift must never be in. Harmless until the engine
+      // rebuild began calling startCamera() while `running` was already true.
+      setRunning(false);
       // Classify on the raw message and display the filtered one. Reading the
       // filtered message here would break the permission case: 'NotAllowedError'
       // is exactly the kind of foreign text the filter replaces, so the check
@@ -1571,8 +1628,9 @@ export default function Home() {
       setError(raw.includes('Permission') || raw.includes('NotAllowed')
         ? 'Bạn chưa cho phép sử dụng camera. Hãy mở quyền camera trên thanh địa chỉ rồi thử lại.'
         : operatorMessage(reason, 'Không thể mở camera hoặc tải model.'));
-      setHeadline('Không thể khởi động');
-      setDetail('Kiểm tra quyền camera và kết nối mạng rồi thử lại.');
+      const failure = describeStartFailure(inferenceRebuiltRef.current);
+      setHeadline(failure.headline);
+      setDetail(failure.detail);
       setLevel('danger');
       setLoading(false);
     }
@@ -1662,7 +1720,12 @@ export default function Home() {
     setPerfState(
       `${describeBudget(perfWindowRef.current.evaluate())}`
       + ` · khung mới ${counters.decoded}/chấm ${counters.scored}`
-      + ` · lặp ${counters.repeated} · đứng hình ${counters.stale} · không dùng được ${counters.unusable}`,
+      + ` · lặp ${counters.repeated} · đứng hình ${counters.stale} · không dùng được ${counters.unusable}`
+      // Posture votes and the resets that wipe them, side by side: "0% nhất quán"
+      // means something different when the vote is young than when it is being
+      // restarted every second, and only these two numbers together say which.
+      + ` · tư thế ${describePostureTracks(postureStabilizerRef.current)}`
+      + ` · reset ${describeTrackerResets(trackerResetsRef.current)}`,
     );
   }
 
@@ -1724,7 +1787,7 @@ export default function Home() {
           people: [], phones: [], knives: [], intrusionTrackIds: [],
         }), DEFAULT_DECISION_OPTIONS);
         decisionRef.current = paused.state;
-        if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers();
+        if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers('STREAM_STALLED');
         // A stall the player never called an error is still an outage. Only the
         // frame clock can see it, so this is where the Imou stream asks to be
         // rebuilt; hlsRef is set for that source alone, and a dead webcam is not
@@ -1738,7 +1801,7 @@ export default function Home() {
         reschedule(sample.status === 'unusable' ? 250 : 80);
         return;
       }
-      if (sample.discontinuity) resetTemporalTrackers();
+      if (sample.discontinuity) resetTemporalTrackers('FRAME_DISCONTINUITY');
       counters.scored += 1;
 
       const frameWidth = Math.min(960, video.videoWidth || 960);
@@ -1790,7 +1853,7 @@ export default function Home() {
           people: [], phones: [], knives: [], intrusionTrackIds: [],
         }), DEFAULT_DECISION_OPTIONS);
         decisionRef.current = degraded.state;
-        resetTemporalTrackers();
+        resetTemporalTrackers('QUALITY_DEGRADED');
         const evidence = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, []);
         for (const event of degraded.decision.events) deliverEvent(event, evidence);
         applyDecision(degraded.decision, sample);
@@ -1966,7 +2029,7 @@ export default function Home() {
       // A failed frame is not evidence; drop what was accumulated rather than
       // letting the next good frame continue a run that has a hole in it.
       frameClockRef.current = createFrameClock();
-      resetTemporalTrackers();
+      resetTemporalTrackers('INFERENCE_FAILED');
       reschedule(900);
     }
   }

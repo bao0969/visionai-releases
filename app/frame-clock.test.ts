@@ -169,3 +169,31 @@ test('chưa có báo cáo rVFC nào thì so sánh bằng media time', () => {
   ], 700);
   assert.deepEqual(samples.map((item) => item.status), ['fresh', 'fresh', 'fresh']);
 });
+
+test('cả hai tín hiệu cùng tiến là khung hình mới, không mâu thuẫn nhau', () => {
+  const samples = run([
+    read({ mediaTime: 1.0, now: 0, presentedFrames: 100 }),
+    read({ mediaTime: 1.04, now: 40, presentedFrames: 101 }),
+    read({ mediaTime: 1.08, now: 80, presentedFrames: 102 }),
+  ], 700);
+  assert.deepEqual(samples.map((item) => item.status), ['fresh', 'fresh', 'fresh']);
+  assert.deepEqual(samples.map((item) => item.frameId), [1, 2, 3]);
+});
+
+test('tab ẩn 60 giây rồi quay lại: đứng hình khi bị pause, chạy tiếp khi hiện lại', () => {
+  // Chromium pauses video-only media in a hidden tab. Media time stops, so the
+  // clock must call it stale — the guard that stops this becoming a reconnect
+  // lives in isStreamStalled(), which reads the element's paused flag.
+  const samples = run([
+    read({ mediaTime: 10.0, now: 0 }),
+    read({ mediaTime: 10.0, now: 30_000 }),
+    read({ mediaTime: 10.0, now: 60_000 }),
+    // Foreground again: playback resumes and the detector must pick straight up.
+    read({ mediaTime: 10.04, now: 60_040 }),
+    read({ mediaTime: 10.08, now: 60_080 }),
+  ], 700);
+  assert.deepEqual(samples.map((item) => item.status), ['fresh', 'stale', 'stale', 'fresh', 'fresh']);
+  assert.equal(samples[3].discontinuity, true, 'bằng chứng tích trước lúc ẩn tab phải bị bỏ');
+  assert.equal(samples[4].discontinuity, false, 'rồi chạy tiếp bình thường');
+  assert.deepEqual(samples.map(contributesEvidence), [true, false, false, true, true]);
+});

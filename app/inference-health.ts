@@ -53,3 +53,34 @@ export function planInferenceRecovery(
   // second teardown would only produce a slower loop that still sees nothing.
   return rebuilt ? 'give-up' : 'rebuild-without-webgpu';
 }
+
+/** What a failed `startCamera()` means for the person watching.
+ *
+ * A start that throws *after* the engine was already rebuilt is not a camera
+ * problem, and telling the operator to check permissions and the network sends
+ * them after something that is not broken. Measured on production: the rebuild
+ * dropped WebGPU as designed, and the CPU run's very first probe threw
+ *
+ *   RuntimeError: memory access out of bounds
+ *       at ... at probe (...)
+ *
+ * before a single frame was scored. The corrupt WebAssembly heap belongs to the
+ * page, not to the session, so building a new session on the same page inherits
+ * it. Only a fresh document gets a fresh heap — which is the one thing the
+ * message has to ask for, because it is the only thing that works.
+ */
+export type StartFailureReport = Readonly<{ headline: string; detail: string }>;
+
+export function describeStartFailure(rebuilt: boolean): StartFailureReport {
+  if (rebuilt) {
+    return {
+      headline: 'Bộ suy luận không hoạt động',
+      detail: 'Đã chuyển sang CPU nhưng vẫn không tải được model. Hãy tải lại trang:'
+        + ' vùng nhớ WebAssembly của trang này đã hỏng, chỉ một trang mới mới cấp lại được.',
+    };
+  }
+  return {
+    headline: 'Không thể khởi động',
+    detail: 'Kiểm tra quyền camera và kết nối mạng rồi thử lại.',
+  };
+}

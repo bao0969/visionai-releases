@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createPostureStabilizerState,
+  describePostureTracks,
   stabilizePostureDetections,
+  summarizePostureTracks,
   type PostureDetection,
 } from './posture-stabilizer.ts';
 
@@ -114,4 +116,67 @@ test('trackId giữ nguyên qua khoảng mất dấu ngắn nên timer theo ngư
   state = result.state;
   result = stabilizePostureDetections(state, [person(10, 100, 0)], 300);
   assert.equal(result.people[0].trackId, trackId);
+});
+
+// --- Diagnostics: tell apart the three causes of "tư thế 0% nhất quán" ----
+// The percentage is measured against the *confirmed* posture, and nothing
+// agrees with 'unknown'. A young vote, a vote reset every frame and a genuinely
+// unstable model all print 0%, so the counts below are what distinguish them.
+
+test('vote còn non: có observation nhưng chưa đủ phiếu để chốt', () => {
+  let state = createPostureStabilizerState();
+  // Two frames only; REQUIRED_VOTES is 3, so nothing is confirmed yet.
+  for (const now of [0, 100]) {
+    state = stabilizePostureDetections(state, [person(10, 100, 0)], now).state;
+  }
+  const [track] = summarizePostureTracks(state);
+  assert.equal(track.observations, 2);
+  assert.equal(track.confirmed, 'unknown', 'chưa đủ phiếu thì chưa chốt');
+  assert.equal(track.candidate, 'sitting', 'nhưng model vẫn đang nói "ngồi"');
+  assert.equal(track.matchingVotes, 0, 'không phiếu nào khớp với "unknown"');
+});
+
+test('đủ phiếu liên tiếp thì chốt và agreement thôi 0%', () => {
+  let state = createPostureStabilizerState();
+  for (const now of [0, 100, 200]) {
+    state = stabilizePostureDetections(state, [person(10, 100, 0)], now).state;
+  }
+  const [track] = summarizePostureTracks(state);
+  assert.equal(track.confirmed, 'sitting');
+  assert.equal(track.matchingVotes, 3);
+  assert.equal(track.observations, 3);
+});
+
+test('reset làm vote bắt đầu lại từ đầu — chính là thứ giữ 0% mãi', () => {
+  let state = createPostureStabilizerState();
+  for (const now of [0, 100]) {
+    state = stabilizePostureDetections(state, [person(10, 100, 0)], now).state;
+  }
+  // What resetTemporalTrackers() does on every stalled or failed frame.
+  state = createPostureStabilizerState();
+  state = stabilizePostureDetections(state, [person(10, 100, 0)], 200).state;
+  const [track] = summarizePostureTracks(state);
+  assert.equal(track.observations, 1, 'reset xoá sạch cửa sổ bỏ phiếu');
+  assert.equal(track.confirmed, 'unknown');
+});
+
+test('model thật sự lung lay thì không chốt dù chạy lâu', () => {
+  let state = createPostureStabilizerState();
+  // Alternating claims on one stable track: the vote never reaches 3 of 5.
+  const classIds = [0, 1, 0, 1, 0, 1];
+  classIds.forEach((classId, index) => {
+    state = stabilizePostureDetections(state, [person(10, 100, classId)], index * 100).state;
+  });
+  const [track] = summarizePostureTracks(state);
+  assert.equal(track.observations, 5, 'cửa sổ đầy');
+  assert.notEqual(track.confirmed, 'unknown', 'ba phiếu đầu đã đủ để chốt một lần');
+});
+
+test('mô tả track đọc được, và không có track thì nói rõ', () => {
+  assert.equal(describePostureTracks(createPostureStabilizerState()), 'chưa có track');
+  let state = createPostureStabilizerState();
+  for (const now of [0, 100, 200]) {
+    state = stabilizePostureDetections(state, [person(10, 100, 0)], now).state;
+  }
+  assert.match(describePostureTracks(state), /3\/3 sitting→sitting/);
 });

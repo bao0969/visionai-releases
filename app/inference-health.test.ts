@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   INFERENCE_FAILURES_BEFORE_REBUILD,
+  describeStartFailure,
   planInferenceRecovery,
 } from './inference-health.ts';
 
@@ -28,4 +29,23 @@ test('đếm lại từ đầu sau một khung hình thành công', () => {
   // The caller resets the counter, so zero must always mean healthy again even
   // after a rebuild has happened.
   assert.equal(planInferenceRecovery(0, true), 'retry');
+});
+
+// --- A start that failed after the rebuild ------------------------------
+// Measured on production: the rebuild dropped WebGPU as designed, then the CPU
+// run's first probe threw "memory access out of bounds" before scoring a frame.
+// The heap is the page's, so no session built on that page can avoid it.
+
+test('khởi động hỏng lần đầu vẫn là lỗi camera/mạng bình thường', () => {
+  const report = describeStartFailure(false);
+  assert.equal(report.headline, 'Không thể khởi động');
+  assert.match(report.detail, /quyền camera/);
+});
+
+test('khởi động hỏng sau khi đã dựng lại thì phải nói thật là engine chết', () => {
+  const report = describeStartFailure(true);
+  assert.notEqual(report.headline, 'Không thể khởi động');
+  assert.match(report.detail, /tải lại trang/, 'chỉ một trang mới mới cấp lại vùng nhớ WASM');
+  assert.doesNotMatch(report.detail, /quyền camera/, 'không đổ lỗi cho quyền camera');
+  assert.doesNotMatch(report.detail, /kết nối mạng/, 'không đổ lỗi cho mạng');
 });

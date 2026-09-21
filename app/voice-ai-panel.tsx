@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { desktopBridge, type CameraAudioProbeResult, type DesktopCamera, type PtzCapabilities, type PtzPreset } from './desktop-camera';
 import { VoiceCameraActionService, type VoicePtzAdapter, type VoicePtzIntent } from '@/lib/voice/voice-camera-action';
+import { operatorMessage } from './inference-error';
 
 const currentTime = () => Date.now();
 
@@ -39,7 +40,7 @@ export default function VoiceAiPanel() {
       if (!active) return;
       setFeatureEnabled(data.feature_enabled); setPtzFeatureEnabled(data.ptz_feature_enabled); setSettings(data.settings);
       setLastHeard(data.last_interaction?.transcript || ''); setResponse(data.last_interaction?.spoken_response || '');
-    }).catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'Không đọc được cài đặt Voice AI.'); });
+    }).catch((reason) => { if (active) setError(operatorMessage(reason, 'Không đọc được cài đặt Voice AI.')); });
     return () => { active = false; };
   }, [cameraId]);
 
@@ -52,7 +53,7 @@ export default function VoiceAiPanel() {
       setPtz(capabilities);
       if (capabilities.presets) setPresets(await bridge.listPtzPresets(cameraId).catch(() => []));
       else setPresets([]);
-    }).catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'Không đọc được capability PTZ.'); });
+    }).catch((reason) => { if (active) setError(operatorMessage(reason, 'Không đọc được capability PTZ.')); });
     return () => { active = false; };
   }, [cameraId, cameras]);
 
@@ -64,7 +65,7 @@ export default function VoiceAiPanel() {
       const data = await request.json() as SettingsResponse;
       if (!request.ok) throw new Error(data.error || 'Không lưu được cài đặt.');
       setSettings(data.settings);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không lưu được cài đặt.'); }
+    } catch (reason) { setError(operatorMessage(reason, 'Không lưu được cài đặt.')); }
     finally { setBusy(''); }
   }
 
@@ -79,7 +80,7 @@ export default function VoiceAiPanel() {
         if (!request.ok) throw new Error(data.error || 'Không probe được microphone.');
         setProbe(data);
       }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không probe được microphone.'); }
+    } catch (reason) { setError(operatorMessage(reason, 'Không probe được microphone.')); }
     finally { setBusy(''); }
   }
 
@@ -91,7 +92,7 @@ export default function VoiceAiPanel() {
       if (!request.ok) throw new Error(data.error || 'Không kiểm tra được loa.');
       setProbe((current) => current ? { ...current, talkback_supported: Boolean(data.talkback_supported), speaker_test: data.talkback_supported ? 'success' : 'unsupported', probe_note: data.reason || current.probe_note } : current);
       if (!data.talkback_supported) setError(data.reason || 'Camera speaker chưa được hỗ trợ.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không kiểm tra được loa.'); }
+    } catch (reason) { setError(operatorMessage(reason, 'Không kiểm tra được loa.')); }
     finally { setBusy(''); }
   }
 
@@ -115,7 +116,7 @@ export default function VoiceAiPanel() {
         if (data.interaction_id) void fetch('/api/voice/action-audit', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ interaction_id: data.interaction_id, ok: result.ok, error: result.error, duration_ms: currentTime() - started }) });
       }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Voice Agent không phản hồi.'); }
+    } catch (reason) { setError(operatorMessage(reason, 'Voice Agent không phản hồi.')); }
     finally { setBusy(''); }
   }
 
@@ -156,7 +157,7 @@ export default function VoiceAiPanel() {
         : await bridge.tiltPtz({ cameraId, direction: kind, amount: 'small' });
       if (!result.ok) throw new Error(result.error || 'Camera không thực hiện được lệnh PTZ.');
       setResponse(kind === 'stop' ? 'Đã dừng camera.' : `PTZ test ${kind} thành công.`);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thực hiện được PTZ test.'); }
+    } catch (reason) { setError(operatorMessage(reason, 'Không thực hiện được PTZ test.')); }
     finally { setBusy(''); }
   }
 

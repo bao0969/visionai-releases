@@ -6,6 +6,7 @@ import {
   GENERIC_FRAME_ERROR,
   isMachineErrorText,
   operatorFrameError,
+  operatorMessage,
 } from './inference-error.ts';
 
 // Captured from the production dashboard while a real Imou stream was running.
@@ -60,4 +61,15 @@ test('thứ ném ra không phải Error vẫn cho ra câu đọc được', () =
   assert.equal(operatorFrameError('chuỗi trần'), GENERIC_FRAME_ERROR);
   assert.equal(operatorFrameError(undefined), GENERIC_FRAME_ERROR);
   assert.equal(operatorFrameError(new Error('   ')), GENERIC_FRAME_ERROR);
+});
+
+test('operatorMessage giữ câu của ứng dụng, thay câu của thư viện', () => {
+  const fallback = 'Không thêm được camera.';
+  assert.equal(operatorMessage(new Error('Tên camera không được để trống.'), fallback), 'Tên camera không được để trống.');
+  // What these call sites were actually leaking: browser and platform text.
+  assert.equal(operatorMessage(new Error('Failed to fetch'), fallback), fallback);
+  assert.equal(operatorMessage(new Error('QuotaExceededError: Storage is full'), fallback), fallback);
+  assert.equal(operatorMessage(new Error('NotAllowedError'), fallback), fallback);
+  assert.equal(operatorMessage('không phải Error', fallback), fallback);
+  assert.equal(operatorMessage(null, fallback), fallback);
 });

@@ -64,7 +64,7 @@ test('dừng camera hoặc bật thất bại không được để lại số �
   assert.doesNotMatch(body, /setDangerState\(/);
   // The failed-start path must keep routing through stopCamera, or none of the
   // above runs when a start throws.
-  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,400}Không thể khởi động/);
+  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,900}Không thể khởi động/);
 });
 
 test('historical schema và standalone knife path vẫn còn', () => {

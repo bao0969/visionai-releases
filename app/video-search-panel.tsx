@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { operatorMessage } from './inference-error';
 
 const SEARCH_HISTORY_KEY = 'visionai-video-search-history-v1';
 const LEGACY_ALERT_HISTORY_KEY = 'visionguard-web-alerts-v1';
@@ -82,7 +83,7 @@ export default function VideoSearchPanel() {
       setHistory(next);
       try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next)); } catch { /* History is optional. */ }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể tìm kiếm lúc này.');
+      setError(operatorMessage(reason, 'Không thể tìm kiếm lúc này.'));
     } finally { setSearching(false); }
   }
 

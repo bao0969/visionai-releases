@@ -7,6 +7,7 @@ import {
   parseWifiSensingLine,
   type WifiSensingSample,
 } from './wifi-sensing';
+import { operatorMessage } from './inference-error.ts';
 
 /** Exported so a presentational panel can type the status it renders without
  * widening it to string. */
@@ -104,7 +105,7 @@ export function useWifiSensing() {
       void readPort(port).catch((readError) => {
         if (!stoppingRef.current) {
           setStatus('error');
-          setError(readError instanceof Error ? readError.message : 'Không đọc được dữ liệu CSI từ ESP32.');
+          setError(operatorMessage(readError, 'Không đọc được dữ liệu CSI từ ESP32.'));
         }
       });
     } catch (reason) {
@@ -112,7 +113,7 @@ export function useWifiSensing() {
       setStatus(name === 'NotFoundError' ? 'disconnected' : 'error');
       setError(name === 'NotFoundError'
         ? 'Bạn chưa chọn thiết bị ESP32.'
-        : reason instanceof Error ? reason.message : 'Không kết nối được ESP32.');
+        : operatorMessage(reason, 'Không kết nối được ESP32.'));
     }
   }, [readPort, status]);
 

@@ -73,3 +73,19 @@ export function operatorFrameError(reason: unknown): string {
     ? ENGINE_FRAME_ERROR
     : GENERIC_FRAME_ERROR;
 }
+
+/**
+ * The general form: show the thrown message when it was written for an
+ * operator, and the caller's own sentence when it was not.
+ *
+ * Every `catch` in this UI already carries a fallback for the case where the
+ * thrown value is not an Error. The same fallback is the right answer for a
+ * thrown value that *is* an Error but whose message came from a dependency —
+ * a DOMException, a `Failed to fetch`, an FFmpeg line — and that case was the
+ * one going straight to the screen.
+ */
+export function operatorMessage(reason: unknown, fallback: string): string {
+  const message = reason instanceof Error ? reason.message.trim() : '';
+  if (!message || isMachineErrorText(message)) return fallback;
+  return message;
+}

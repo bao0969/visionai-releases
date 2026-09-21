@@ -46,7 +46,7 @@ test('telemetry accepts only the bounded metrics contract', () => {
 });
 
 test('telemetry rejects free-form fields that could carry URLs or credentials', () => {
-  const withUrl = { ...payload(), rtspUrl: 'rtsp://user:password@example.invalid/live' };
+  const withUrl = { ...payload(), rtspUrl: 'rtsp://example.invalid/live' };
   const withError = {
     ...payload(),
     metrics: { ...payload().metrics, error: 'token-like diagnostic text' },

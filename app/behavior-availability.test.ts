@@ -98,3 +98,23 @@ test('engine quyết định không có nhánh cho hành vi đã tắt có chủ
     ['camera_quality', 'crowd', 'intrusion', 'knife_holder', 'sitting_phone'],
   );
 });
+
+test('không có session dao thì không được báo "Không phát hiện"', () => {
+  // "Không phát hiện" is a finding. A detector that never ran has not made one,
+  // and the knife model is now deliberately skipped on a WebGPU runtime, so this
+  // is the path a real deployment takes rather than an edge case.
+  // The reporting call site, not the one in resetDetectionState() that seeds the
+  // idle text before any camera has run.
+  const match = pageSource.match(/setKnifeState\((\s*sessionsRef\.current\.knife[\s\S]{0,400}?)\);/);
+  assert.ok(match, 'setKnifeState phải quyết định dựa trên việc có session dao hay không');
+  const body = match![1];
+  // The detection detail may only be reached when a session exists.
+  assert.match(body, /sessionsRef\.current\.knife\s*\n?\s*\?\s*decision\.behaviors\.knife_holder\.detail/);
+  // Both session-less outcomes say unavailable rather than all-clear.
+  assert.match(body, /Không khả dụng · model chưa tải được/);
+  assert.match(body, /Không khả dụng · không đánh giá được trên máy này/);
+});
+
+test('model dao không được nạp vào runtime WebGPU', () => {
+  assert.match(pageSource, /knifeModelLoadable\(preferWebGpu\)/);
+});

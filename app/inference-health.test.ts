@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   INFERENCE_FAILURES_BEFORE_REBUILD,
   describeStartFailure,
+  knifeModelLoadable,
   planInferenceRecovery,
 } from './inference-health.ts';
 
@@ -48,4 +49,20 @@ test('khởi động hỏng sau khi đã dựng lại thì phải nói thật l�
   assert.match(report.detail, /tải lại trang/, 'chỉ một trang mới mới cấp lại vùng nhớ WASM');
   assert.doesNotMatch(report.detail, /quyền camera/, 'không đổ lỗi cho quyền camera');
   assert.doesNotMatch(report.detail, /kết nối mạng/, 'không đổ lỗi cho mạng');
+});
+
+// --- The knife detector and the WebGPU runtime ---------------------------
+// Measured twice on production, Intel gen-12lp: loading this model on WebGPU
+// corrupted the shared WASM heap 0.1s later and stopped the whole engine at
+// t=40. The identical run without it scored 168/168 frames with zero errors and
+// confirmed posture at 100%. The healthy detectors must not be spent on it.
+
+test('runtime WebGPU thì không nạp model dao', () => {
+  assert.equal(knifeModelLoadable(true), false);
+});
+
+test('runtime CPU/proxy thì nạp model dao bình thường', () => {
+  // On the proxy runtime the same model is healthy and runs off the main
+  // thread: created 38ms, ran 534ms, steady 501/572/510/639ms.
+  assert.equal(knifeModelLoadable(false), true);
 });

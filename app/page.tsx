@@ -122,7 +122,12 @@ import { describeCameraStartFailure } from './camera-start-failure';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
 import { operatorFrameError, operatorMessage } from './inference-error';
-import { describeStartFailure, planInferenceRecovery } from './inference-health';
+import {
+  describeStartFailure,
+  KNIFE_WEBGPU_SKIP_LABEL,
+  knifeModelLoadable,
+  planInferenceRecovery,
+} from './inference-health';
 import {
   isOverlayStale,
   OVERLAY_WATCHDOG_INTERVAL_MS,
@@ -1108,6 +1113,15 @@ export default function Home() {
         modelLoadFailedRef.current[key] = false;
         continue;
       }
+      // This model's first run on the WebGPU provider corrupts the shared WASM
+      // heap and takes the healthy detectors down with it — measured, see
+      // knifeModelLoadable(). Not loading it is what keeps person, phone and
+      // posture scoring; the behaviour it feeds stays fail-closed either way.
+      if (key === 'knife' && !knifeModelLoadable(preferWebGpu)) {
+        unavailable.push(KNIFE_WEBGPU_SKIP_LABEL);
+        modelLoadFailedRef.current[key] = false;
+        continue;
+      }
       try {
         await ensureModel(key, label, preferWebGpu, isCurrent);
         modelLoadFailedRef.current[key] = false;
@@ -1732,9 +1746,15 @@ export default function Home() {
   function applyDecision(decision: ReturnType<typeof evaluateFrame>['decision'], sample: FrameSample) {
     setFrameState(frameStatusMessage(sample));
     setCameraQualityState(decision.behaviors.camera_quality.detail);
-    setKnifeState(!sessionsRef.current.knife && modelLoadFailedRef.current.knife
-      ? 'Không khả dụng · model chưa tải được'
-      : decision.behaviors.knife_holder.detail);
+    // "Không phát hiện" is a finding, and a detector that never ran has not made
+    // one. Any run without a knife session — the load failed, or the model was
+    // skipped because this runtime cannot run it — has to read as "not assessed",
+    // never as an all-clear the operator might act on.
+    setKnifeState(sessionsRef.current.knife
+      ? decision.behaviors.knife_holder.detail
+      : (modelLoadFailedRef.current.knife
+        ? 'Không khả dụng · model chưa tải được'
+        : 'Không khả dụng · không đánh giá được trên máy này'));
     setPhoneState(decision.behaviors.sitting_phone.detail);
     setIntrusionState(decision.behaviors.intrusion.detail);
     setDangerState(unavailableBehaviorSummary());

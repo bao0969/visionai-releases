@@ -18,6 +18,44 @@ CI:              not read on 3c6c25e — no gh CLI on the machine that pushed.
                  Gates were run locally instead and are listed below.
 ```
 
+## Deployment topology, measured 2026-09-21
+
+`/api/diagnostics` reported `region: "iad1"` — Virginia. Imou serves from
+`openapi-sg.easy4ip.com` in Singapore and the operator is in Vietnam, so every
+video segment was crossing the Pacific twice:
+
+    Vietnam (browser) -> Virginia -> Singapore -> Virginia -> Vietnam
+
+`vercel.json` now pins `regions: ["sin1"]`, verified live: region reads `sin1`.
+
+Measured either side of that change, from a browser that throttles background
+media — so treat the video numbers as directional, not as a benchmark:
+
+| | iad1 | sin1 |
+|---|---|---|
+| Playlist request (every ~2s, on the critical path) | ~1,000–1,200ms, 12/12 samples | **p50 383ms** |
+| Media 502 rate | 21%, 16%, 15% across three runs | **11%** |
+| **Turso latency** | **129ms** | **~900ms, 5 samples** |
+
+**The database regressed and that is not in dispute.** Turso answers in ~900ms
+from Singapore, which places its primary near US East. The trade was taken
+because the media proxy moves 300KB every two seconds on the path the product
+exists to serve, while the database is touched per alert and never inside the
+detection loop — but it is a trade, not a win.
+
+**The change that makes it a strict win is not in this repository.** Moving the
+Turso primary (or adding a replica) to a Singapore region would put both the
+functions and the database next to each other; the 129ms figure would then be
+beaten rather than traded away. Until that happens, reverting is one line:
+delete `regions` from `vercel.json`.
+
+Why no amount of code could have fixed this: segments are on a two second
+target duration, and each fetch through the proxy took 0.6–2.7s from Virginia.
+The player could never hold the live edge, so it asked for segments Imou had
+already rotated out of its sixteen second window and had them refused in
+338–609ms — an order of magnitude faster than a success, because nothing was
+ever transferred.
+
 ## Bugs found by running production against the real Imou camera, 2026-09-21
 
 Three defects, all found by driving the deployed dashboard with the live Imou

@@ -157,8 +157,19 @@ export function sampleFrameClock(
 
 function framesAdvanced(previous: FrameClockState, reading: FrameReading) {
   if (previous.lastMediaTime === null) return true;
-  if (reading.presentedFrames !== undefined && previous.lastPresentedFrames !== null) {
-    return reading.presentedFrames !== previous.lastPresentedFrames;
+  // `presentedFrames` proves a new frame when the media clock cannot: a camera
+  // with quantised timestamps reports the same mediaTime for two real frames.
+  // It only ever *adds* evidence of progress. It cannot deny it: the counter
+  // advances when the compositor paints, so it also stops in a hidden tab, a
+  // minimised window or an off-screen player — none of which stop the stream.
+  // Letting a stalled counter outvote an advancing media clock is what made a
+  // healthy feed look frozen, killing detection and forcing needless reconnects.
+  if (
+    reading.presentedFrames !== undefined
+    && previous.lastPresentedFrames !== null
+    && reading.presentedFrames !== previous.lastPresentedFrames
+  ) {
+    return true;
   }
   return Math.abs(reading.mediaTime - previous.lastMediaTime) > MEDIA_TIME_EPSILON_S;
 }

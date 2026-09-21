@@ -9,13 +9,156 @@ date given. Nothing here is carried over from an earlier document on trust. Wher
 not be verified, it says so instead of guessing.
 
 ```
-Last verified:   2026-09-17
-Main HEAD:       e5e8fbcf32559918a14983cfee91e99aaf2514c4
-Production SHA:  e5e8fbcf3255                              (GET /api/health)
+Last verified:   2026-09-21
+Main HEAD:       3c6c25e (merge: vetted external CCTV source pipeline)
+Production SHA:  3c6c25e52a93                              (GET /api/health)
 Production URL:  https://visionai-vn.vercel.app
 Deployment:      IN SYNC — production matches origin/main
-CI:              green on e5e8fbc — VisionAI CI ✅ · verify ✅
+CI:              not read on 3c6c25e — no gh CLI on the machine that pushed.
+                 Gates were run locally instead and are listed below.
 ```
+
+## Deployment topology, measured 2026-09-21
+
+`/api/diagnostics` reported `region: "iad1"` — Virginia. Imou serves from
+`openapi-sg.easy4ip.com` in Singapore and the operator is in Vietnam, so every
+video segment was crossing the Pacific twice:
+
+    Vietnam (browser) -> Virginia -> Singapore -> Virginia -> Vietnam
+
+`vercel.json` now pins `regions: ["sin1"]`, verified live: region reads `sin1`.
+
+Measured either side of that change, from a browser that throttles background
+media — so treat the video numbers as directional, not as a benchmark:
+
+| | iad1 | sin1 |
+|---|---|---|
+| Playlist request (every ~2s, on the critical path) | ~1,000–1,200ms, 12/12 samples | **p50 383ms** |
+| Media 502 rate | 21%, 16%, 15% across three runs | **11%** |
+| **Turso latency** | **129ms** | **~900ms, 5 samples** |
+
+**The database regressed and that is not in dispute.** Turso answers in ~900ms
+from Singapore, which places its primary near US East. The trade was taken
+because the media proxy moves 300KB every two seconds on the path the product
+exists to serve, while the database is touched per alert and never inside the
+detection loop — but it is a trade, not a win.
+
+**The change that makes it a strict win is not in this repository.** Moving the
+Turso primary (or adding a replica) to a Singapore region would put both the
+functions and the database next to each other; the 129ms figure would then be
+beaten rather than traded away. Until that happens, reverting is one line:
+delete `regions` from `vercel.json`.
+
+Why no amount of code could have fixed this: segments are on a two second
+target duration, and each fetch through the proxy took 0.6–2.7s from Virginia.
+The player could never hold the live edge, so it asked for segments Imou had
+already rotated out of its sixteen second window and had them refused in
+338–609ms — an order of magnitude faster than a success, because nothing was
+ever transferred.
+
+## Bugs found by running production against the real Imou camera, 2026-09-21
+
+Three defects, all found by driving the deployed dashboard with the live Imou
+stream rather than by reading the code. Detection itself worked: posture
+reported a person at 87% and then 92% on real camera video.
+
+| Fix | What was wrong |
+|---|---|
+| `59d2390` | A stopped camera kept reporting the previous run's FPS, backend and signal readings, underneath the headline saying it could not start |
+| `25d5ac5`, `bc61220` | The operator's error banner printed ONNX Runtime internals verbatim, including a path from the dependency's build machine |
+| `b620faf` | **The Imou stream never reconnected.** A fatal player error after startup reached a promise that had already settled, so the stream stopped and the camera stayed blind until a person pressed the button |
+
+The last one is the serious one for a system meant to watch a shift. It was
+reproduced: six `/api/imou/media` requests returned 502 mid-stream, video
+stopped, and nothing tried to recover.
+
+### Measured, not assumed: an Imou media URL does not stay valid
+
+A proxied media URL that returned `200` was re-requested, unchanged, and
+returned `502` **four and a half minutes later** — before the five-minute
+`TICKET_TTL_MS` in `lib/media-ticket.ts`, so Imou's own signed upstream URL
+expires on a schedule of its own as well. A live stream therefore cannot hold
+one source URL, which is why the recovery plan in `app/hls-recovery.ts`
+escalates a network failure to a fresh URL from `/api/imou/live` instead of
+retrying the same one.
+
+Until this pass, `app/api/imou/media/route.ts` caught every failure with an
+empty `catch {}`, so none of those 502s could be attributed to a dead node, an
+expired ticket or an expired upstream URL. The cause is now logged, redacted,
+to the platform log; the browser response is unchanged.
+
+### Verified end to end, 2026-09-21
+
+The reconnection was watched working on production against the live Imou camera,
+not merely unit-tested. One run, 6.4 minutes, well past the five-minute mark
+where the media URL goes stale:
+
+```
+ 60s  fps 3.8   "Mất luồng Imou Cloud, đang kết nối lại (lần 1/6)…"
+ 80s  fps 12.5  banner cleared, /api/imou/live called again, video flowing
+100s  …         detection back: "Ngồi · người 88%"
+...
+380s            sixth recovery, camera still running
+```
+
+Six outages, six recoveries, `/api/imou/live` called six times, and posture
+detection kept producing results across all of them (person 82–93%). Before
+this work the first of those outages would have ended monitoring for good.
+
+Two things the same run showed that are worth keeping in mind:
+
+- the stream dropped roughly once a minute in that environment, which is a
+  browser pane that pauses background video, not a fair measurement of Imou's
+  own stability. The recovery is proven; the drop rate is not a number to quote.
+- a paused video is not a dead stream, and treating it as one would let a
+  dashboard in a background tab spend its retry budget and then stop its own
+  camera. `isStreamStalled()` takes the element's paused flag for that reason.
+
+## Branch consolidation, 2026-09-21
+
+Four branches were merged into `main` and deleted. `origin` now holds `main` and one branch.
+
+| Branch | Outcome |
+|---|---|
+| `refactor/dashboard-side-column` | merged — side column extraction, one crowd threshold |
+| `feature/active-learning-auto-dataset` | merged — Active Learning phases 1 and 2 |
+| `train/ut-interaction-punch-v1` | merged — training-side only |
+| `feature/real-cctv-source-pipeline` | merged — training-side only |
+| `feature/locateanything-teacher-v2` | **not merged, kept** — see below |
+
+`feature/locateanything-teacher-v2` must not be merged as it stands. Every file on it is already
+byte-identical to `main` except `app/vision-base.ts`, where `main` is 48 lines newer: the branch
+still carries `cocoClasses = manifest.phoneFallback.classes`, reading the class list of the two
+primary detectors out of a manifest entry that is `published: false` and whose 117 external-data
+files have never existed. Commit `62ffbf1` replaced that with an explicit `COCO_CLASSES` list for
+exactly this reason, so merging the branch would reintroduce the defect in the production
+inference path. Its unique content — the teacher pipeline, the docs, the Python test and the
+inference scheduler — is already in `main`.
+
+Two local-only branches were also left alone, and deleting them would destroy the only copy:
+`feature/alert-history-sqlite` (9 commits, 93 behind, 19 merge conflicts) and
+`research/github-upgrades-20260903` (5 commits, 93 behind, 9 conflicts). Both conflict in
+`app/api/alerts/route.ts`, `app/page.tsx` and `electron/rtsp.ts` — files the audit rewrote — so a
+mechanical merge would overwrite security fixes. They carry real unmerged work (the camera wall
+preview, the Electron camera watchdog, the real-RTSP harnesses) and need their own integration
+pass, not a merge commit.
+
+### What was verified before that push
+
+Run locally on the merge result, not asserted: `tsc --noEmit` clean · 724 web tests pass ·
+100 Python tests pass · lint 0 errors (5 `<img>`/unused-var warnings, the baseline 4 plus the same
+warning class from the merged review panel) · secret gate pass (492 files) · model manifest gate
+pass · production build exit 0.
+
+Verified against production after the deploy: `GET /api/health` → `commit: "3c6c25e52a93"`,
+`database: "ok"`, `backend: "turso"`. `/` → 307 `/login`; `/login` → 200. The newly deployed
+routes fail closed unauthenticated: `/api/ai-review/candidates`, `/api/ai-review/export` and
+`/api/model-lab` all → 307 `/login`.
+
+**No model changed and no inference path changed.** The Active Learning work collects and labels
+candidates and evaluates a candidate in shadow; `ModelKey` is still
+`phone | posture | phoneFallback | weapon | knife`, and detection accuracy on this deploy is
+identical to the previous one.
 
 The audit commits were fast-forwarded onto `main` (no force push, no rebase; `origin/main` was a
 strict ancestor). Both workflows were watched to completion rather than assumed from a successful
@@ -223,6 +366,7 @@ Until one of those happens, `main` can be force-pushed or deleted by anyone with
 | `e5e8fbc` | Diagnostics test fixture no longer trips the secret scanner |
 | `921e9e4` | Recorded diagnostics, ADR 0001 and refactor progress |
 | `77d045c` | Second `app/page.tsx` extraction — camera controls and RTSP camera panel |
+| `64e05aa` | Third `app/page.tsx` extraction — the side column panels |
 
 ### What production verification could and could not prove
 
@@ -240,13 +384,242 @@ The guard is verified by `lib/http/same-origin.test.ts` and the two route-level 
 `app/api/alerts/route.test.ts`, which run in CI. Confirming it end to end in production needs
 login credentials — see blockers.
 
+## Experimental — NOT IN PRODUCTION
+
+### Active Learning / Auto Dataset Collector (Phase 1)
+
+```
+Branch:      feature/active-learning-auto-dataset
+Merged:      NO — not merged to main, and not intended to be without review
+Deployed:    NO — production runs origin/main and is unaffected
+Status:      Phase 1 complete on the branch; collection and review only
+```
+
+**This feature does not exist in production.** `main` is unchanged by it, the
+production deployment does not contain it, and `FEATURE_MATRIX.md` has not been
+edited to claim otherwise. Everything below describes the branch only.
+
+What it does: after production inference has already decided and alerted, a
+side channel grades the frame's `phone` and `knife` detections, and stores the
+few worth a human's time as *candidate samples*. An operator then rules Đúng /
+Sai / Bỏ qua, and only the ruled rows export.
+
+What it explicitly does **not** do, by construction rather than by convention:
+
+- **No training.** Nothing in the branch trains, fine-tunes or evaluates a model.
+- **No model change.** No threshold, manifest entry, decision option or model
+  asset is touched. `BehaviorKind` is unchanged.
+- **No alert change.** Telegram, alert delivery, intrusion, crowd, camera
+  quality, RTSP, Imou, PTZ and voice are all untouched.
+- **No pseudo-labels.** A prediction never becomes ground truth. `pending` and
+  `ignored` rows are excluded from the export at the store query, not merely
+  filtered later; a rejected prediction cannot export as its own label; a bare
+  "wrong" with no stated reason resolves to no label and goes to a follow-up
+  queue. Enforced by `resolveGroundTruth` in `lib/ai-review/export.ts`, which
+  already worked this way and is reused rather than reimplemented.
+- **No raw CCTV in Git.** The store holds one bounded inline thumbnail per
+  sample, subject to a byte ceiling and dropped first by retention. Clips stay
+  on the device that recorded them; the table holds an id and a time window.
+
+| Module | Role |
+|---|---|
+| `lib/ai-review/candidate.ts` | Domain model; `applyReview` enforces the ground-truth rules |
+| `lib/ai-review/sample-selector.ts` | Pure `selectSample()` → `{shouldCollect, reasons, priority}` |
+| `lib/ai-review/collection-policy.ts` | Cooldown, dedup key, per-key cap, global cap |
+| `lib/ai-review/candidate-store.ts` | `ai_review_candidates` table, dedup index, retention |
+| `lib/ai-review/feedback-signals.ts` | Operator rejections → per-camera, per-group signal |
+| `lib/ai-review/export.ts` | Extended with `exportReviewedCandidates` |
+| `app/active-learning.ts` | Fail-soft browser side channel |
+| `app/use-active-learning.ts` | Dashboard state and the three network calls |
+| `app/ai-review-panel.tsx` | Presentational review UI |
+| `app/api/ai-review/*` | Auth + same-origin + validated + `no-store` + fail-closed |
+
+Selection reasons, and what measures each:
+
+| Reason | Measured from |
+|---|---|
+| `near_threshold` | \|confidence − threshold\| ≤ 0.08 |
+| `low_confidence` | confidence ≤ 0.35, independent of where the threshold sits |
+| `model_disagreement` | >1 distinct label among *candidate* boxes overlapping ≥ 0.6 |
+| `small_object` | box area ≤ 0.4% of the frame |
+| `occluded_object` | ≥ 50% of the box covered by another *candidate* box |
+| `user_false_alarm` | an operator rejected this camera+group within 2 minutes |
+| `repeated_false_positive` | ≥ 2 rejections of this camera+group within 6 hours |
+| `transient_object` | **never fires** — no temporal tracker for unlabelled objects |
+| `abnormal_posture` | **never fires** — no abnormal-posture model is loaded |
+| `poor_lighting` | `too-dark` / `overexposed` — but **never fires**: a compromised frame carries no detections |
+
+**Seven of the ten fire in the dashboard wiring.** The selector supports all ten
+and is tested on all ten; three remain unreachable, for reasons worth stating
+rather than leaving to be discovered:
+
+- `poor_lighting` — `app/page.tsx` reaches the collector only on the healthy
+  frame path. A frame whose quality is compromised returns earlier and carries
+  no detections at all (`people: [], phones: [], knives: []`), so there is
+  nothing to collect from it. This is correct, not a gap: noise in a dark or
+  glared frame must not become a dataset sample either.
+- `transient_object` and `abnormal_posture` — nothing in this repository
+  measures either.
+
+### Operator feedback (`lib/ai-review/feedback-signals.ts`)
+
+`user_false_alarm` and `repeated_false_positive` are fed from the alert history,
+which closes the loop the rest of the pipeline was built for: an operator
+pressing "sai" on a knife alert is the most informative event in the system —
+it says the production model is wrong *now, on this camera, in this lighting* —
+and until this module existed that verdict reached the alert store and stopped.
+
+The join is the awkward part. Alerts are labelled with behaviour sentences
+("Nguy hiểm: người #3 đang cầm dao") and candidates with detection classes
+("Dao", "cell phone"); the two vocabularies never meet. A rejection is therefore
+mapped to the **detection group** whose output produced the behaviour —
+`knife_holder` → knife, `sitting_phone` → phone — which is the coarsest join
+that is actually true. `intrusion` and `crowd` are person-count rules and this
+collector does not sample people, so they map to nothing rather than being
+forced onto some group.
+
+- Scoped per camera. A knife false positive in a dim stairwell says nothing
+  about a lit lobby, and pooling would let one bad install flood every other
+  camera's queue.
+- Two windows: 6 hours for "this camera keeps crying wolf" and 2 minutes for
+  "the frames arriving now are the same mistake".
+- Only a `wrong` verdict counts. `unsure` is not a rejection — an operator who
+  could not tell has not said the model was mistaken.
+- Records restored from the server carry no `evidence.behavior`, so the
+  behaviour is recovered from the alert label. That matcher is verified against
+  labels a real `evaluateFrame` run produces, not against a copy of the
+  templates, so rewording an alert fails a test instead of silently returning
+  null for ever.
+
+Nothing here is ground truth: a rejected alert says the alert was wrong, not
+what was in the frame. It only decides what to look at more closely.
+
+Two geometry bugs were found and fixed after the first push, both of
+which had made the collector behave close to the thing it exists to prevent:
+person boxes were being read as rival claims and as occlusion for the objects
+they contain, and the per-object dedup key contained the box position, so one
+untracked knife drifting across the frame collected 40 samples in thirty
+seconds instead of 2. Both are covered by regression tests.
+
+### Phase 2 — Continual learning pipeline (same branch, also experimental)
+
+```
+Status:      pipeline built and unit-tested; NEVER RUN on real training hardware
+Auto-train:  allowed by design, gated, and never executed here
+Auto-promote: NOT IMPLEMENTED, and refused by the API with a 403
+Production:  UNCHANGED — no model asset, threshold or manifest entry was touched
+```
+
+The chain now runs: reviewed candidates → dataset builder → immutable dataset
+version → training job → candidate registry → offline benchmark → promotion
+gate → shadow evaluation → human approval. It stops there. **There is no code
+path from any of it to the model the cameras run.**
+
+| Module | Role |
+|---|---|
+| `lib/ai-review/dataset-builder.ts` | Reviewed candidates → training rows; incident grouping, duplicate suppression, class distribution |
+| `lib/ai-review/dataset-version.ts` | Immutable version, manifest, SHA-256 content hash, leakage check |
+| `lib/ai-review/candidate-registry.ts` | Training jobs, candidate states, the production-path ban |
+| `lib/ai-review/promotion-gate.ts` | Regression rules against production, per camera |
+| `lib/ai-review/model-lab-store.ts` | Persists jobs and candidates (decisions, never artifacts) |
+| `lib/ai/shadow-evaluation.ts` | Candidate-vs-production comparison, budget-aware sampling |
+| `scripts/build-dataset.ts` | `pnpm run ai:dataset:build` |
+| `app/model-lab-panel.tsx` + `app/api/model-lab/*` | Comparison UI and its API |
+| `training/benchmark.py` | Extended with per-camera slices (additive) |
+
+**The four properties that make this safe to leave running:**
+
+1. **A prediction never becomes ground truth.** `pending` and `ignored` are
+   excluded at the store query, not filtered later. A rejected prediction
+   becomes a hard negative for its own class or nothing at all — never a
+   positive for some other class the reviewer did not name.
+2. **A candidate artifact may not be written to `public/models/`.**
+   `registerCandidate` rejects the path. That directory is what the browser
+   loads and what CI hashes, so a candidate written there would ship to cameras
+   on the next deploy with nobody deciding to promote it.
+3. **Promotion is not reachable from the application.** `advanceCandidate`
+   refuses the transition; only `promoteCandidate` performs it, requiring a
+   `humanConfirmed: true` literal, and even then it records a decision and moves
+   no bytes. The API returns 403 for any request that asks.
+4. **Shadow cannot alert.** `ShadowObservation` holds no function and no
+   promise, asserted by `assertNoAlertSideEffects`, and there is no return path
+   into the decision engine. Production wins the hardware: above the latency
+   ceiling shadow stands down and counts the skip.
+
+**Leakage-safe splits.** The group is the incident — one camera, one tracked
+subject, one coarse time window — and whole groups move together. Splits are
+assigned by *hashing* the incident key rather than shuffling, so an incident in
+`test` for `dataset-v0003` is still in `test` for `dataset-v0004` and the two
+versions are comparable. `createDatasetVersion` throws on leakage;
+`training/benchmark.py` independently refuses to score a leaking file. Two
+layers, because either alone is a single point of failure for every metric the
+project produces.
+
+**Anti-forgetting is a parameter, not a default.** `mixBaseRecords` carries the
+existing corpus forward beside new camera data and tags every row with its
+origin. No ratio is hardcoded — nothing here has measured what the right one is,
+so it is recorded on the version and different mixes are meant to be
+benchmarked.
+
+**Verified end to end, not only unit-tested.** 90 seeded candidates produced 54
+dataset rows (36 pending/ignored correctly excluded); a second build produced
+`dataset-v0002` and left `dataset-v0001` untouched; the emitted `records.jsonl`
+was scored by the real `training/benchmark.py`, returning `BENCHMARKED` with
+`leakage_validation: PASSED`.
+
+**Phase 2 limitations — read before believing any number this produces:**
+
+1. **No training has ever been run.** The job abstraction, registry and gate are
+   built and tested; no GPU has executed a single epoch through them. Every
+   metric path is exercised with synthetic values only.
+2. **No real CCTV footage still.** `containsRealCctv` defaults to false and
+   every gate result carries its domain in its own reason string. Nothing here
+   may be quoted as a CCTV accuracy result.
+3. **No production baseline metrics are wired in.** The panel passes
+   `productionMetrics={{}}`, so the comparison column reads "chưa đo" until a
+   production benchmark is captured and stored.
+4. **Shadow is not wired into the inference loop.** The module, budget and
+   comparison are built and tested; `app/page.tsx` does not yet run a second
+   model per frame.
+5. **The auto-train trigger is not connected to a runner.** It reports whether
+   conditions are met; nothing consumes that to start a job.
+6. **Thresholds are assumptions, not findings.** Gate tolerances, trigger
+   minimums and mix ratios are conservative defaults chosen without data.
+
+**Known limitations of Phase 1:**
+
+1. Clip evidence is referenced but not yet cut for candidates. The schema
+   carries `clipId`/`clipStartMs`/`clipEndMs` so video can be added without a
+   migration, but today a candidate's evidence is a thumbnail.
+2. No anonymisation step exists, so `privacy.anonymized` is always false. The
+   API refuses `true` from a client rather than let the flag start lying.
+3. Three of the ten selection reasons are unreachable in the dashboard wiring —
+   see the table above for which, and why each one is.
+4. Only `phone` and `knife` detections become candidates. Person boxes are
+   excluded deliberately.
+5. Nothing here has been run against real CCTV footage, because there still is
+   none — see blockers. The selection thresholds are reasoned, not tuned.
+6. One export carries at most 200 accepted plus 200 rejected rows. There is no
+   paging; a larger queue needs it before the export is complete.
+
+Verified on the branch: `pnpm run test:web` 723 pass / 0 fail · `pytest` 100 pass · `lint` 0 errors
+· `tsc --noEmit` clean · `build` succeeds · `security:secrets` passes ·
+`models:verify` passes.
+
 ## Deferred work
 
-- `app/page.tsx` is **2,077 lines**, down from 2,263. Extracted so far: alert history and evidence
-  lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`). Still inline: camera
-  status / system-state side panel, the detection overlay and canvas, voice, settings, and the
-  model/inference status readouts. Continue one concern per commit, behaviour unchanged; the next
-  natural seam is the system-state side panel (`side-column`).
+- `app/page.tsx` is **2,001 lines**, down from 2,263. Extracted so far: alert history and evidence
+  lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`), and the side column
+  — system state, capability rules, intrusion zone, Wi-Fi sensing (`64e05aa`).
+  The markup is now largely done: only about 165 of those lines are JSX, and what remains inline is
+  the camera stage itself (video, canvas, placeholder, status overlay), which is small and bound to
+  `videoRef`/`canvasRef`.
+  The next seam is therefore not another panel. The remaining ~1,830 lines are logic, and it splits
+  in two: the camera lifecycle (`startCamera`/`stopCamera`, HLS, live-edge correction, RTSP
+  sessions) and the detection loop (model loading, per-frame inference, decision engine, evidence
+  capture). Those want custom hooks, not presentational components, and each is a larger and
+  riskier step than the panels were — take one at a time, behaviour unchanged, and keep proving it
+  by diffing the moved code rather than asserting it.
 - Server-side telemetry ingest, so `/api/diagnostics` can report camera state, inference latency,
   dropped frames and RTSP reconnect counts. Today it names each as unobservable and says why.
 - Fall V3, temporal punch/fight/slap models, general weapon model — all blocked on data.
@@ -257,5 +630,6 @@ login credentials — see blockers.
 2. **Soak-test one physical camera** for several hours across Wi-Fi drop, camera restart, app
    restart and FFmpeg kill; record RAM, CPU, process count, duplicate events and recovery time.
 3. **Decide branch protection** — pick one of the three options above.
-4. **Begin `app/page.tsx` extraction**, starting with the camera controls.
+4. **Continue `app/page.tsx` extraction** — the panels are out; the camera lifecycle and the
+   detection loop are next, as hooks.
 5. Leave Fall V2 alone until there is CCTV-domain evaluation data.

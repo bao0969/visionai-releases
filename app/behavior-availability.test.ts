@@ -4,6 +4,11 @@ import test from 'node:test';
 
 const pageSource = readFileSync(new URL('./page.tsx', import.meta.url), 'utf8');
 const decisionSource = readFileSync(new URL('../lib/ai/decision-engine.ts', import.meta.url), 'utf8');
+// The capability chips moved out of the page with the side column; the
+// invariant is that the dashboard still says which behaviours are dead, not
+// which file the markup sits in.
+const rulesSource = readFileSync(new URL('./capability-rules-panel.tsx', import.meta.url), 'utf8');
+const behaviorSource = readFileSync(new URL('./behavior.ts', import.meta.url), 'utf8');
 
 test('production page không fetch hoặc chạy missing weapon model', () => {
   assert.doesNotMatch(pageSource, /ensureModel\(\s*['"]weapon['"]/);
@@ -12,10 +17,62 @@ test('production page không fetch hoặc chạy missing weapon model', () => {
 
 test('production page hiển thị trạng thái unavailable explicit và không quảng bá behavior chết như đang bảo vệ', () => {
   assert.match(pageSource, /unavailableBehaviorSummary\(\)/);
-  assert.match(pageSource, /Đấm \/ tát \/ bạo lực · không khả dụng/);
-  assert.match(pageSource, /Cầm vũ khí · không khả dụng/);
-  assert.match(pageSource, /Che mặt · chưa có detector/);
+  assert.match(rulesSource, /Đấm \/ tát \/ bạo lực · không khả dụng/);
+  assert.match(rulesSource, /Cầm vũ khí · không khả dụng/);
+  assert.match(rulesSource, /Che mặt · chưa có detector/);
+  assert.doesNotMatch(rulesSource, /<span>Dao \/ súng<\/span>/);
   assert.doesNotMatch(pageSource, /<span>Dao \/ súng<\/span>/);
+});
+
+test('ngưỡng đông người trên màn hình là ngưỡng thật sự kích hoạt cảnh báo', () => {
+  // There used to be two constants: CROWD_PERSON_THRESHOLD in app/behavior.ts,
+  // which the UI showed, and crowdPersonThreshold in DEFAULT_DECISION_OPTIONS,
+  // which the engine evaluated. Both were 4 and nothing kept them in step, so
+  // the screen could have promised a threshold no alert used. There is now one
+  // constant, and this test fails if a second one comes back.
+  assert.match(rulesSource, /DEFAULT_DECISION_OPTIONS\.crowdPersonThreshold/);
+  assert.doesNotMatch(rulesSource, /CROWD_PERSON_THRESHOLD/);
+  assert.doesNotMatch(pageSource, /CROWD_PERSON_THRESHOLD/);
+  assert.doesNotMatch(behaviorSource, /CROWD_PERSON_THRESHOLD|CROWD_CONFIRM_MS|CAMERA_QUALITY_CONFIRM_MS/);
+  assert.match(decisionSource, /crowdPersonThreshold: \d/);
+});
+
+test('dừng camera hoặc bật thất bại không được để lại số đo của lượt trước', () => {
+  // Found by running the app: after stopping the camera, and again after an
+  // Imou start failed with 502, the dashboard still showed "12.4 FPS", backend
+  // "WebGPU" and the previous run's posture/phone/knife/quality readings —
+  // directly under the headline saying it could not start. Both paths land in
+  // resetDetectionState(), so that is where the readouts are cleared and where
+  // this test looks.
+  const opens = pageSource.indexOf('function resetDetectionState() {');
+  assert.notEqual(opens, -1, 'resetDetectionState() not found');
+  const closes = pageSource.indexOf('\n  }', opens);
+  const body = pageSource.slice(opens, closes);
+  for (const setter of [
+    "setBackend('Chưa khởi động')",
+    'setFps(0)',
+    "setPostureState('Chưa quét')",
+    "setPhoneState('Chưa quét')",
+    "setKnifeState('Không phát hiện')",
+    "setCameraQualityState('Chưa quét')",
+    "setFrameState('Chưa quét')",
+  ]) {
+    assert.ok(body.includes(setter), `resetDetectionState() must clear ${setter}`);
+  }
+  // dangerState is intentionally not in that list: it only ever holds
+  // unavailableBehaviorSummary(), which stays true with no camera running.
+  assert.doesNotMatch(body, /setDangerState\(/);
+  // The failed-start path must keep routing through stopCamera, or none of the
+  // above runs when a start throws.
+  // The window is proximity, not a budget: it says "still inside the same catch
+  // block", and the block grew when the reasons behind it were written down.
+  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,1600}describeStartFailure\(/);
+  // And it must clear the run state on the way. stopCamera(false) deliberately
+  // leaves the messaging alone so the catch can write its own, which used to
+  // leave `running` set: the engine rebuild calls startCamera() while running is
+  // already true, so a failed rebuild left the dashboard showing "ĐANG CHẠY" and
+  // a "Dừng camera" button over zero models, no video and no inference.
+  assert.match(pageSource, /stopCamera\(false\);[\s\S]{0,700}setRunning\(false\);[\s\S]{0,1200}describeStartFailure\(/);
 });
 
 test('historical schema và standalone knife path vẫn còn', () => {

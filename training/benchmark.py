@@ -117,6 +117,31 @@ def _slices(records: list[dict], classes: list[str], threshold: float) -> dict:
     return result
 
 
+def _camera_slices(records: list[dict], classes: list[str], threshold: float) -> dict:
+    """Per-camera metrics.
+
+    Kept separate from `_slices` rather than folded into `conditions`, because
+    `conditions` validates its values against a fixed vocabulary and a camera id
+    is free-form. Loosening that validation to fit cameras in would also let a
+    typo through as a condition.
+
+    A global average hides exactly the regression that matters most on a
+    multi-camera install: a model that gains on one camera and loses badly on
+    another averages out to an improvement and is worse to deploy. `camera_id` is
+    optional in the schema, so records without one are simply not sliced rather
+    than being pooled under a fabricated camera.
+    """
+    grouped: dict[str, list[dict]] = {}
+    for record in records:
+        camera = record.get("camera_id")
+        if isinstance(camera, str) and camera:
+            grouped.setdefault(camera, []).append(record)
+    return {
+        camera: {"samples": len(selected), "per_class": _metrics(selected, classes, threshold)}
+        for camera, selected in sorted(grouped.items())
+    }
+
+
 def _markdown(result: dict) -> str:
     lines = ["# Model Evaluation", "", f"**Status:** {result['status']}", ""]
     if result["status"] != "BENCHMARKED":
@@ -128,7 +153,7 @@ def _markdown(result: dict) -> str:
     for threshold, evaluation in result["sweep"].items():
         for label, metric in evaluation["per_class"].items():
             lines.append(f"| {threshold} | {label} | {metric['precision']:.4f} | {metric['recall']:.4f} | {metric['f1']:.4f} | {metric['fp']} | {metric['fn']} |")
-    lines += ["", "Condition-slice metrics are available in `model-evaluation.json`."]
+    lines += ["", "Condition-slice and per-camera metrics are available in `model-evaluation.json`."]
     return "\n".join(lines) + "\n"
 
 
@@ -181,6 +206,7 @@ def benchmark_file(path: Path, output_dir: Path | None = None) -> dict:
                             f"{threshold:.2f}": {
                                 "per_class": _metrics(records, classes, threshold),
                                 "slices": _slices(records, classes, threshold),
+                                "by_camera": _camera_slices(records, classes, threshold),
                             }
                             for threshold in THRESHOLDS
                         },

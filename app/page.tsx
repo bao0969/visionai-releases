@@ -23,6 +23,7 @@ import {
   runSession,
   selectClosePhoneFallback,
   webGpuAdapterAvailable,
+  withInferenceTimeout,
   type Detection,
   type ModelKey,
   type ModelManifest,
@@ -30,6 +31,7 @@ import {
 } from './vision';
 import {
   createPostureStabilizerState,
+  describePostureTracks,
   postureAgreement,
   stabilizePostureDetections,
 } from '../lib/ai/posture-stabilizer.ts';
@@ -81,7 +83,6 @@ import {
 import {
   analyzeFrameSample,
   cameraQualityMessage,
-  CROWD_PERSON_THRESHOLD,
   isInferenceRunCurrent,
 } from './behavior';
 import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
@@ -89,6 +90,12 @@ import { useWifiSensing } from './use-wifi-sensing';
 import VideoSearchPanel from './video-search-panel';
 import VoiceAiPanel from './voice-ai-panel';
 import { buildReviewedDatasetJsonl, updateAlertFeedback } from './alert-feedback';
+import AiReviewPanel from './ai-review-panel';
+import { describeObjectPredictions } from './active-learning';
+import { rejectionsFromAlerts, summarizeRejections, type OperatorRejection } from '../lib/ai-review/feedback-signals';
+import { useActiveLearning } from './use-active-learning';
+import ModelLabPanel from './model-lab-panel';
+import { useModelLab } from './use-model-lab';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
   createIntrusionTrackerState,
@@ -105,10 +112,26 @@ import EvidenceLightbox from './evidence-lightbox';
 import type { AlertRecord, EventEvidence } from './alert-record';
 import CameraControls from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
+import SystemStatePanel, { type DeliveryState, type SignalLevel } from './system-state-panel';
+import CapabilityRulesPanel from './capability-rules-panel';
+import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
+import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { describeCameraStartFailure } from './camera-start-failure';
-import SystemStatePanel from './system-state-panel';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
+import { operatorFrameError, operatorMessage } from './inference-error';
+import { describeStartFailure, planInferenceRecovery } from './inference-health';
+import {
+  isOverlayStale,
+  OVERLAY_WATCHDOG_INTERVAL_MS,
+} from './overlay-lifetime';
+import {
+  hlsFatalKind,
+  isStreamStalled,
+  MAX_HLS_RECOVERY_ATTEMPTS,
+  planHlsRecovery,
+  type HlsFatalKind,
+} from './hls-recovery';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -121,10 +144,18 @@ type FrameResult = Readonly<{
   /** Full-resolution crop-free capture, only when the operator opted in. */
   fullFrame?: string;
 }>;
-type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; destroy(): void };
+type HlsInstance = {
+  loadSource(url: string): void;
+  attachMedia(media: HTMLMediaElement): void;
+  destroy(): void;
+  /** Resume loading the source the player already holds. */
+  startLoad(): void;
+  /** Rebuild the player's buffers in place after a decode failure. */
+  recoverMediaError(): void;
+};
 type HlsConstructor = {
   isSupported(): boolean;
-  Events: { MANIFEST_PARSED: string; ERROR: string };
+  Events: { MANIFEST_PARSED: string; ERROR: string; FRAG_BUFFERED: string };
   new (config?: Record<string, unknown>): HlsInstance & { on(event: string, listener: (...args: unknown[]) => void): void };
 };
 
@@ -191,8 +222,6 @@ async function proxyFailureReason(proxiedUrl: string) {
   }
 }
 
-type ZoneDraft = { left: string; top: string; width: string; height: string };
-
 function draftFromPolygon(polygon: readonly NormalizedPoint[]): ZoneDraft {
   const xs = polygon.map((point) => point.x);
   const ys = polygon.map((point) => point.y);
@@ -244,6 +273,33 @@ function drawIntrusionZone(
   context.restore();
 }
 
+/** Reset counts as one readable line: total, then the causes that produced it.
+ * A total on its own cannot be acted on; the breakdown names the call site. */
+function describeTrackerResets(resets: {
+  count: number;
+  byReason: Partial<Record<TrackerResetReason, number>>;
+  lastReason: TrackerResetReason | null;
+}): string {
+  if (!resets.count) return '0';
+  const causes = Object.entries(resets.byReason)
+    .sort((left, right) => (right[1] ?? 0) - (left[1] ?? 0))
+    .map(([reason, count]) => `${reason}:${count}`)
+    .join(',');
+  return `${resets.count} (${causes})`;
+}
+
+/** The four places temporal evidence is discarded, named after what happened
+ * rather than after what was thrown away. */
+type TrackerResetReason =
+  /** The frame clock says media stopped advancing. */
+  | 'STREAM_STALLED'
+  /** A seek, a reconnect, or the first frame after a stall: new timeline. */
+  | 'FRAME_DISCONTINUITY'
+  /** The frame is too dark, glared or blocked to score. */
+  | 'QUALITY_DEGRADED'
+  /** The inference engine threw on this frame. */
+  | 'INFERENCE_FAILED';
+
 export default function Home() {
   const router = useRouter();
   const wifi = useWifiSensing();
@@ -252,6 +308,31 @@ export default function Home() {
   const streamRef = useRef<MediaStream | null>(null);
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
+  const hlsRecoveryTimerRef = useRef<number | null>(null);
+  /** When the overlay was last redrawn, so a watchdog outside the loop can tell
+   * whether what is on screen still describes the video underneath it. */
+  const overlayDrawnAtRef = useRef(0);
+  /** Consecutive frames that threw, and whether this run has already rebuilt
+   * its sessions. A corrupt WASM heap fails every frame identically, so the
+   * count is what separates a broken engine from an unlucky frame. */
+  /** Tracker resets, counted by cause. Named for the four places that actually
+   * throw temporal evidence away, so a count points at a call site rather than
+   * at a category someone has to go and map back to the code. */
+  const trackerResetsRef = useRef<{
+    count: number;
+    byReason: Partial<Record<TrackerResetReason, number>>;
+    lastReason: TrackerResetReason | null;
+    lastAt: number;
+  }>({ count: 0, byReason: {}, lastReason: null, lastAt: 0 });
+  const inferenceFailuresRef = useRef(0);
+  const inferenceRebuiltRef = useRef(false);
+  /** Set when the WebGPU path has already produced a fault this session, so the
+   * rebuild does not hand the same backend back to the same problem. */
+  const webGpuDisabledRef = useRef(false);
+  /** Shared by both ways a stream dies — a fatal player error and a stall the
+   * player never reports — so one outage cannot spend the budget twice. */
+  const hlsRecoveryAttemptRef = useRef(0);
+  const hlsRecoveryPendingRef = useRef(false);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resumeCleanupRef = useRef<(() => void) | null>(null);
   const rtspSessionRef = useRef<RtspSession | null>(null);
@@ -275,7 +356,7 @@ export default function Home() {
   const postureStabilizerRef = useRef(createPostureStabilizerState());
   const frameClockRef = useRef(createFrameClock());
   const decisionRef = useRef(createDecisionState());
-  const videoFrameCallbackRef = useRef<{ handle: number; presentedFrames: number; mediaTime: number } | null>(null);
+  const videoFrameCallbackRef = useRef<{ handle: number; presentedFrames: number | null; mediaTime: number | null } | null>(null);
   const cachedFallbackRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
   const fallbackScanAtRef = useRef(0);
@@ -322,7 +403,7 @@ export default function Home() {
   const [perfState, setPerfState] = useState('Chưa đo');
   const [headline, setHeadline] = useState('Sẵn sàng giám sát');
   const [detail, setDetail] = useState('Bật camera để nhận diện ngay trên thiết bị của bạn.');
-  const [level, setLevel] = useState<'idle' | 'safe' | 'warning' | 'danger'>('idle');
+  const [level, setLevel] = useState<SignalLevel>('idle');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<AlertRecord[]>([]);
   // Empty because nothing happened, or empty because the server could not read
@@ -332,6 +413,22 @@ export default function Home() {
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
+  /** Active-learning dataset collection. A side channel: nothing below reads
+   * its result, and nothing it does can fail a frame. Experimental, and not
+   * part of production detection. */
+  const activeLearning = useActiveLearning();
+  /** Model lab: reads training jobs and candidates. Read-mostly, and there is
+   * no action here that could reach the production model. */
+  const modelLab = useModelLab();
+  /** Alerts the operator has marked wrong, in the shape the selector needs.
+   *
+   * Held in a ref because the inference loop is scheduled: a closure created on
+   * an earlier render would keep reading the history as it was then, and the
+   * rejection an operator made a minute ago is exactly the one that matters. */
+  const rejectionsRef = useRef<readonly OperatorRejection[]>([]);
+  // Derived when the history changes, never per frame. `summarizeRejections` in
+  // the loop then only has to window and count a short list.
+  useEffect(() => { rejectionsRef.current = rejectionsFromAlerts(history); }, [history]);
   // Only the desktop build can reach RTSP, so the option appears only there.
   const [isDesktop, setIsDesktop] = useState(false);
   const [rtspCameras, setRtspCameras] = useState<DesktopCamera[]>([]);
@@ -347,7 +444,7 @@ export default function Home() {
   const [intrusionState, setIntrusionState] = useState('Đã tắt');
   const [evidencePreview, setEvidencePreview] = useState<AlertRecord | null>(null);
   const [frameState, setFrameState] = useState('Chưa quét');
-  const [deliveryState, setDeliveryState] = useState<{ pending: number; failed: number; lastError: string | null }>(
+  const [deliveryState, setDeliveryState] = useState<DeliveryState>(
     { pending: 0, failed: 0, lastError: null },
   );
   // Off by default: a full-resolution frame per event is the only artefact a
@@ -587,7 +684,7 @@ export default function Home() {
       setRtspDraft({ name: '', url: '', transcode: false });
       setRtspError('');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không thêm được camera.');
+      setRtspError(operatorMessage(reason, 'Không thêm được camera.'));
     } finally {
       setCameraAction('');
     }
@@ -600,7 +697,7 @@ export default function Home() {
       applyDesktopCameras(await bridge.deleteCamera(id));
       setRtspError('');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không xóa được camera.');
+      setRtspError(operatorMessage(reason, 'Không xóa được camera.'));
     }
   }
 
@@ -615,7 +712,7 @@ export default function Home() {
       setOnvifDraft((current) => ({ ...current, discoveryId: found[0]?.id || '' }));
       if (!found.length) setRtspError('Không thấy camera ONVIF. Kiểm tra camera và máy tính đang cùng mạng LAN, ONVIF đã bật.');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không quét được camera ONVIF.');
+      setRtspError(operatorMessage(reason, 'Không quét được camera ONVIF.'));
     } finally {
       setCameraAction('');
     }
@@ -632,7 +729,7 @@ export default function Home() {
       setOnvifDraft({ discoveryId: '', name: '', username: '', password: '', transcode: false });
       setOnvifCameras([]);
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không thêm được camera ONVIF.');
+      setRtspError(operatorMessage(reason, 'Không thêm được camera ONVIF.'));
     } finally {
       setCameraAction('');
     }
@@ -648,7 +745,7 @@ export default function Home() {
         ? `Kết nối tốt · ${result.codec?.toUpperCase() || 'codec chưa xác định'}${result.needsTranscode ? ' · cần chuyển mã' : ''}`
         : result.error || 'Không kết nối được camera.');
     } catch (reason) {
-      setRtspError(reason instanceof Error ? reason.message : 'Không kiểm tra được camera.');
+      setRtspError(operatorMessage(reason, 'Không kiểm tra được camera.'));
     } finally {
       setCameraAction('');
     }
@@ -885,7 +982,7 @@ export default function Home() {
       intrusionTrackerRef.current = createIntrusionTrackerState();
       setIntrusionState(next.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
     } catch (reason) {
-      setZoneError(reason instanceof Error ? reason.message : 'Không thể lưu vùng giám sát.');
+      setZoneError(operatorMessage(reason, 'Không thể lưu vùng giám sát.'));
     }
   }
 
@@ -1049,12 +1146,41 @@ export default function Home() {
     intrusionTrackerRef.current = createIntrusionTrackerState();
     setIntrusionState(zoneConfigRef.current.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
     setFrameState('Chưa quét');
+    // Every readout below describes the run being torn down or started, so none
+    // of them may outlive it. Without this, stopping the camera left the last
+    // measured FPS, the backend and the per-signal readings on screen, and a
+    // failed start — which arrives here through stopCamera(false) — showed them
+    // underneath "Không thể khởi động": a dashboard reporting a live system
+    // next to the message saying it never came up.
+    setBackend('Chưa khởi động');
+    setFps(0);
+    setPostureState('Chưa quét');
+    setPhoneState('Chưa quét');
+    setKnifeState('Không phát hiện');
+    setCameraQualityState('Chưa quét');
+    // dangerState is deliberately left alone: it only ever holds
+    // unavailableBehaviorSummary(), which states which behaviours have no valid
+    // model. That is true whether or not a camera is running, and resetting it
+    // to the idle 'An toàn' would claim safety from a system that is watching
+    // nothing.
   }
 
   /** Everything time-based that a discontinuity in the video timeline
    * invalidates. The decision engine clears its own timers when it sees
    * `discontinuity`; these live outside it. */
-  function resetTemporalTrackers() {
+  /** Why the temporal evidence was thrown away.
+   *
+   * Every reset restarts the posture vote from zero, so a reset that fires often
+   * enough can hold "tư thế 0% nhất quán" forever on a model that is working
+   * perfectly. Counting them, by reason, is what separates that from a genuinely
+   * unstable model — and it is the difference between fixing the cause and
+   * lowering the threshold until the number looks better. */
+  function resetTemporalTrackers(reason: TrackerResetReason) {
+    const resets = trackerResetsRef.current;
+    resets.count += 1;
+    resets.byReason[reason] = (resets.byReason[reason] ?? 0) + 1;
+    resets.lastReason = reason;
+    resets.lastAt = monotonicNow();
     postureStabilizerRef.current = createPostureStabilizerState();
     intrusionTrackerRef.current = createIntrusionTrackerState();
     cachedPostureRef.current = [];
@@ -1118,7 +1244,12 @@ export default function Home() {
       };
     };
     const handle = element.requestVideoFrameCallback(step);
-    videoFrameCallbackRef.current = { handle, mediaTime: video.currentTime, presentedFrames: 0 };
+    // No frame has been reported yet, so there is no counter to compare against.
+    // Seeding a number here (it used to be `presentedFrames: 0`) invents a
+    // reading the browser never gave: the frame clock then compares 0 to 0,
+    // calls a running stream frozen, and the documented fall back to
+    // `video.currentTime` never gets a chance to run.
+    videoFrameCallbackRef.current = { handle, mediaTime: null, presentedFrames: null };
   }
 
   function stopTrackingPresentedFrames(video: HTMLVideoElement | null) {
@@ -1160,12 +1291,128 @@ export default function Home() {
     }, LIVE_EDGE_CHECK_MS);
   }
 
+  // The loop redraws the overlay every cycle, so boxes are normally at most one
+  // cycle old. That guarantee is only as good as the loop: a cycle that never
+  // finishes leaves the last boxes painted over video that keeps moving, which
+  // is how this was reported — "khung vẫn đứng yên". The loop cannot clean up
+  // after itself when the loop is the thing that failed, so the check runs on
+  // its own timer and does not care why: boxes older than their lifetime come
+  // off, and the panel's own status text is left to say what is happening.
+  useEffect(() => {
+    if (!running) return undefined;
+    const watchdog = window.setInterval(() => {
+      if (!isOverlayStale(overlayDrawnAtRef.current, monotonicNow())) return;
+      const canvas = canvasRef.current;
+      const context = canvas && canvas.getContext('2d');
+      if (!canvas || !context) return;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (zoneConfigRef.current.enabled) {
+        drawIntrusionZone(context, zoneConfigRef.current.polygon, canvas.width, canvas.height, false);
+      }
+      overlayDrawnAtRef.current = 0;
+    }, OVERLAY_WATCHDOG_INTERVAL_MS);
+    return () => window.clearInterval(watchdog);
+  }, [running]);
+
+  /** An expired media ticket cannot be retried, only replaced: the ticket is
+   * inside the URL, so a new one has to come from /api/imou/live. */
+  async function reloadImouSource(player: HlsInstance, generation: number) {
+    try {
+      const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
+      const payload = await response.json() as { hlsUrl?: string; error?: string };
+      if (!response.ok || !payload.hlsUrl) throw new Error(payload.error || 'Không lấy được luồng Imou Cloud.');
+      if (generation !== runGenerationRef.current || hlsRef.current !== player) return;
+      player.loadSource(payload.hlsUrl);
+      player.startLoad();
+    } catch (reason) {
+      // Keep the vendor's wording in the console; the operator gets the
+      // reconnection state from the banner the caller already set.
+      console.error('Không lấy lại được URL luồng Imou.', reason);
+    }
+  }
+
+  /** Both ways an Imou stream dies end up here: a fatal player error, and a
+   * stall the player never reports. One recovery may be in flight at a time,
+   * and it is dropped if the operator has since stopped the run. */
+  function requestImouRecovery(kind: HlsFatalKind, generation: number) {
+    const player = hlsRef.current;
+    if (!player || hlsRecoveryPendingRef.current) return;
+    if (generation !== runGenerationRef.current || !runningRef.current) return;
+    hlsRecoveryAttemptRef.current += 1;
+    scheduleImouRecovery(player, generation, kind, hlsRecoveryAttemptRef.current);
+  }
+
+  /** Fatal player errors after startup used to reach a promise that had already
+   * settled, which meant the stream stopped and nothing tried to bring it back.
+   * This is that missing half. */
+  function scheduleImouRecovery(player: HlsInstance, generation: number, kind: HlsFatalKind, attempt: number) {
+    if (generation !== runGenerationRef.current || !runningRef.current) return;
+    const plan = planHlsRecovery(kind, attempt);
+    if (plan.action === 'give-up') {
+      hlsRecoveryPendingRef.current = false;
+      stopCamera(false);
+      setRunning(false);
+      setHeadline('Mất luồng Imou Cloud');
+      setDetail('Đã thử kết nối lại nhiều lần nhưng không nhận được video. Giám sát đã dừng.');
+      setLevel('warning');
+      setError('Mất kết nối luồng Imou Cloud. Hệ thống dừng giám sát thay vì để màn hình trông như đang theo dõi.');
+      return;
+    }
+    setError(`Mất luồng Imou Cloud, đang kết nối lại (lần ${attempt}/${MAX_HLS_RECOVERY_ATTEMPTS})…`);
+    if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
+    hlsRecoveryPendingRef.current = true;
+    hlsRecoveryTimerRef.current = window.setTimeout(() => {
+      hlsRecoveryTimerRef.current = null;
+      hlsRecoveryPendingRef.current = false;
+      if (generation !== runGenerationRef.current || !runningRef.current || hlsRef.current !== player) return;
+      try {
+        if (plan.action === 'recover-media') player.recoverMediaError();
+        else if (plan.action === 'restart-load') player.startLoad();
+        else void reloadImouSource(player, generation);
+      } catch (reason) {
+        console.error('Không phục hồi được luồng Imou.', reason);
+      }
+    }, plan.delayMs);
+  }
+
+  /** A WebAssembly heap that has faulted stays faulted, so the cure is a new
+   * session rather than another attempt on the broken one. Restarting the run
+   * is deliberate reuse of the path that is known to build a working engine;
+   * inventing a partial reload here would be a second, untested way to do the
+   * same thing. */
+  async function recoverInferenceEngine(recovery: 'rebuild-without-webgpu' | 'give-up') {
+    if (recovery === 'give-up') {
+      stopCamera(false);
+      setRunning(false);
+      setHeadline('Bộ suy luận không hoạt động');
+      setDetail('Đã tải lại model nhưng vẫn lỗi. Giám sát đã dừng thay vì chạy mà không nhận diện được gì.');
+      setLevel('warning');
+      setError('Bộ suy luận lỗi liên tục kể cả sau khi tải lại. Hãy tải lại trang; nếu vẫn lỗi, máy này chưa chạy được model.');
+      return;
+    }
+    inferenceRebuiltRef.current = true;
+    webGpuDisabledRef.current = true;
+    inferenceFailuresRef.current = 0;
+    setError('Bộ suy luận lỗi liên tục, đang tải lại model và chuyển sang xử lý bằng CPU…');
+    stopCamera(false);
+    await startCamera();
+  }
+
   function stopCamera(updateUi = true) {
     runningRef.current = false;
     startingRef.current = false;
     runGenerationRef.current += 1;
     if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
     loopTimerRef.current = null;
+    // A reconnection scheduled for a run the operator has ended would restart
+    // a stream nobody asked to watch.
+    if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
+    hlsRecoveryTimerRef.current = null;
+    hlsRecoveryPendingRef.current = false;
+    hlsRecoveryAttemptRef.current = 0;
+    // webGpuDisabledRef and inferenceRebuiltRef deliberately survive: they are
+    // what stops a rebuild handing the same backend back to the same fault.
+    inferenceFailuresRef.current = 0;
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
@@ -1324,14 +1571,35 @@ export default function Home() {
             backBufferLength: 10,
           });
           hlsRef.current = player;
+          // Startup failures reject the promise below; failures after it has
+          // settled are the ones that used to vanish, so they go to the
+          // reconnection path instead.
+          let manifestSettled = false;
+          hlsRecoveryAttemptRef.current = 0;
+          hlsRecoveryPendingRef.current = false;
+          player.on(Hls.Events.FRAG_BUFFERED, () => {
+            if (hlsRecoveryAttemptRef.current === 0 || generation !== runGenerationRef.current) return;
+            // Video is flowing again: the next outage starts its own budget and
+            // the operator stops reading an error that no longer applies.
+            hlsRecoveryAttemptRef.current = 0;
+            setError('');
+          });
           player.loadSource(payload.hlsUrl);
           player.attachMedia(video);
           await new Promise<void>((resolve, reject) => {
             const timeout = window.setTimeout(() => reject(new Error('Imou Cloud mất quá lâu để trả video.')), 20_000);
-            player.on(Hls.Events.MANIFEST_PARSED, () => { window.clearTimeout(timeout); resolve(); });
+            player.on(Hls.Events.MANIFEST_PARSED, () => {
+              window.clearTimeout(timeout);
+              manifestSettled = true;
+              resolve();
+            });
             player.on(Hls.Events.ERROR, (_event, data) => {
-              const issue = data as { fatal?: boolean; details?: string; response?: { code?: number } };
+              const issue = data as { fatal?: boolean; details?: string; type?: string; response?: { code?: number } };
               if (!issue.fatal) return;
+              if (manifestSettled) {
+                requestImouRecovery(hlsFatalKind(issue.type), generation);
+                return;
+              }
               window.clearTimeout(timeout);
               const suffix = [issue.details, issue.response?.code].filter(Boolean).join(' / ');
               const fallback = `Không phát được luồng Imou Cloud${suffix ? ` (${suffix})` : ''}.`;
@@ -1385,8 +1653,9 @@ export default function Home() {
         return;
       }
 
-      // An adapter, not just the object: see webGpuAdapterAvailable().
-      const preferWebGpu = await webGpuAdapterAvailable();
+      // An adapter, not just the object: see webGpuAdapterAvailable(). A run
+      // that has already faulted on WebGPU does not ask again.
+      const preferWebGpu = !webGpuDisabledRef.current && await webGpuAdapterAvailable();
       preferWebGpuRef.current = preferWebGpu;
       await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu);
       await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
@@ -1417,10 +1686,27 @@ export default function Home() {
         return;
       }
       stopCamera(false);
+      // A start that failed is not running. `stopCamera(false)` leaves the idle
+      // messaging alone so this block can write its own, but the run *state* is
+      // not messaging, and leaving it set is how the dashboard ended up showing
+      // "ĐANG CHẠY" and a "Dừng camera" button over zero loaded models, no video
+      // and no inference — measured on production, and the one state a system
+      // meant to watch a shift must never be in. Harmless until the engine
+      // rebuild began calling startCamera() while `running` was already true.
+      setRunning(false);
+      // Classify on the raw message and display the filtered one. Reading the
+      // filtered message here would break the permission case: 'NotAllowedError'
+      // is exactly the kind of foreign text the filter replaces, so the check
+      // would never match again and a denied camera would report a generic
+      // failure instead of telling the operator to grant the permission.
+      const raw = reason instanceof Error ? reason.message : '';
       const failure = describeCameraStartFailure(reason, videoSource);
-      setError(failure.error);
-      setHeadline(failure.headline);
-      setDetail(failure.detail);
+      setError(raw.includes('Permission') || raw.includes('NotAllowed')
+        ? 'Bạn chưa cho phép sử dụng camera. Hãy mở quyền camera trên thanh địa chỉ rồi thử lại.'
+        : operatorMessage(reason, 'Không thể mở camera hoặc tải model.'));
+      const recoveryFailure = describeStartFailure(inferenceRebuiltRef.current);
+      setHeadline(inferenceRebuiltRef.current ? recoveryFailure.headline : failure.headline);
+      setDetail(inferenceRebuiltRef.current ? recoveryFailure.detail : failure.detail);
       setLoadingText(failure.loadingText);
       setLevel('danger');
       setLoading(false);
@@ -1470,7 +1756,7 @@ export default function Home() {
       ],
       crowd: [
         `Cảnh báo: ${decision.behaviors.crowd.detail}`,
-        `Mật độ người vượt ngưỡng ${CROWD_PERSON_THRESHOLD} và đã duy trì đủ thời gian xác nhận.`,
+        `Mật độ người vượt ngưỡng ${DEFAULT_DECISION_OPTIONS.crowdPersonThreshold} và đã duy trì đủ thời gian xác nhận.`,
       ],
       safe: ['Ổn định · không phát hiện hành vi xấu', 'Hệ thống vẫn đang quét tư thế, điện thoại và hành vi nguy hiểm.'],
     };
@@ -1511,7 +1797,12 @@ export default function Home() {
     setPerfState(
       `${describeBudget(perfWindowRef.current.evaluate())}`
       + ` · khung mới ${counters.decoded}/chấm ${counters.scored}`
-      + ` · lặp ${counters.repeated} · đứng hình ${counters.stale} · không dùng được ${counters.unusable}`,
+      + ` · lặp ${counters.repeated} · đứng hình ${counters.stale} · không dùng được ${counters.unusable}`
+      // Posture votes and the resets that wipe them, side by side: "0% nhất quán"
+      // means something different when the vote is young than when it is being
+      // restarted every second, and only these two numbers together say which.
+      + ` · tư thế ${describePostureTracks(postureStabilizerRef.current)}`
+      + ` · reset ${describeTrackerResets(trackerResetsRef.current)}`,
     );
   }
 
@@ -1546,10 +1837,14 @@ export default function Home() {
       const presented = videoFrameCallbackRef.current;
       const clock = sampleFrameClock(frameClockRef.current, {
         readyState: video.readyState,
-        mediaTime: presented?.mediaTime ?? video.currentTime,
+        // `video.currentTime` is the element's own media clock and is always
+        // current. rVFC's `mediaTime` belongs to the last *painted* frame, so it
+        // freezes whenever the compositor stops painting — reading media
+        // progress from it made an advancing stream look stuck.
+        mediaTime: video.currentTime,
         now: monotonicNow(),
         seeking: video.seeking,
-        presentedFrames: presented?.presentedFrames,
+        presentedFrames: presented?.presentedFrames ?? undefined,
       });
       frameClockRef.current = clock.state;
       const sample = clock.sample;
@@ -1569,14 +1864,22 @@ export default function Home() {
           people: [], phones: [], knives: [], intrusionTrackIds: [],
         }), DEFAULT_DECISION_OPTIONS);
         decisionRef.current = paused.state;
-        if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers();
+        if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers('STREAM_STALLED');
+        // A stall the player never called an error is still an outage. Only the
+        // frame clock can see it, so this is where the Imou stream asks to be
+        // rebuilt; hlsRef is set for that source alone, and a dead webcam is not
+        // something a new stream URL would fix.
+        if (hlsRef.current && isStreamStalled(sample.frozenForMs, video.paused)) {
+          requestImouRecovery('network', generation);
+        }
         applyDecision(paused.decision, sample);
         context2dOf(canvas)?.clearRect(0, 0, canvas.width, canvas.height);
+        overlayDrawnAtRef.current = 0;
         reschedule(sample.status === 'unusable' ? 250 : 80);
         return;
       }
       lastFrameAtRef.current = Date.now();
-      if (sample.discontinuity) resetTemporalTrackers();
+      if (sample.discontinuity) resetTemporalTrackers('FRAME_DISCONTINUITY');
       counters.scored += 1;
 
       const frameWidth = Math.min(960, video.videoWidth || 960);
@@ -1628,16 +1931,13 @@ export default function Home() {
           people: [], phones: [], knives: [], intrusionTrackIds: [],
         }), DEFAULT_DECISION_OPTIONS);
         decisionRef.current = degraded.state;
-        resetTemporalTrackers();
+        resetTemporalTrackers('QUALITY_DEGRADED');
         const evidence = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, []);
         for (const event of degraded.decision.events) deliverEvent(event, evidence);
         applyDecision(degraded.decision, sample);
         setCameraQualityState(`${degraded.decision.behaviors.camera_quality.confirmed ? 'Không đạt' : 'Đang kiểm tra'} · ${cameraQualityMessage(frameAnalysis.reason)}`);
         setDetail(cameraQualityMessage(frameAnalysis.reason));
-        context.clearRect(0, 0, frameWidth, frameHeight);
-        if (zoneConfigRef.current.enabled) {
-          drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
-        }
+        clearOverlay(context, frameWidth, frameHeight);
         reschedule(160);
         return;
       }
@@ -1650,10 +1950,13 @@ export default function Home() {
       // combined-allowlist pass would not: the decoder takes an argmax over
       // allowed classes, so "person" would mask the phone candidate.
       const inferenceStarted = monotonicNow();
-      const raw = await runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight);
+      const raw = await withInferenceTimeout(
+        runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight),
+      );
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
       stageTimingRef.current.inference = monotonicNow() - inferenceStarted;
       if (!raw) {
+        clearOverlay(context, frameWidth, frameHeight);
         reschedule(250);
         return;
       }
@@ -1702,10 +2005,10 @@ export default function Home() {
       const shouldScanKnife = sessionsRef.current.knife
         && (cycleRef.current % 3 === 0 || previousKnifeRef.current.length > 0);
       if (shouldScanKnife && sessionsRef.current.knife) {
-        const knifeRaw = await runModel(
+        const knifeRaw = await withInferenceTimeout(runModel(
           ort, sessionsRef.current.knife, manifest.knife,
           frameCanvas, frameWidth, frameHeight, 'knife',
-        );
+        ));
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         const candidates = filterKnifeDetections(knifeRaw);
         cachedKnifeRef.current = confirmSpatialDetections(previousKnifeRef.current, candidates, 0.22);
@@ -1763,10 +2066,19 @@ export default function Home() {
       for (const event of evaluated.decision.events) deliverEvent(event, frameResult);
       applyDecision(evaluated.decision, sample);
       setPostureState(describePostureState(people));
+      // Everything above has already happened: the alert is delivered and the
+      // dashboard is updated before the collector is asked anything. It returns
+      // void, is never awaited and cannot throw, so a dataset it fails to build
+      // costs nothing here. The thumbnail is the one `buildFrameResult` already
+      // encoded for the alert, so selection adds no per-frame encode.
+      collectActiveLearningSamples(sample, overlay, frameWidth, frameHeight, frameResult.thumbnail);
+      // A frame scored end to end is the only proof the engine still works.
+      inferenceFailuresRef.current = 0;
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
       drawDetections(context, [...overlay]);
+      overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);
       }
@@ -1775,18 +2087,50 @@ export default function Home() {
       reschedule(backendRef.current === 'CPU' ? 350 : 90);
     } catch (reason) {
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+      // The full text stays here, where a developer can read it. What reaches
+      // the banner is written for the person watching the cameras.
       console.error(reason);
-      setError(reason instanceof Error ? reason.message : 'Có lỗi khi xử lý khung hình.');
+      setError(operatorFrameError(reason));
+      // The overlay describes a frame this cycle failed to score. Leaving it up
+      // would keep drawing conclusions about video that has moved on, which is
+      // exactly what a repeated inference failure looked like on screen: boxes
+      // standing still over a picture that was still changing.
+      const failedCanvas = canvasRef.current;
+      const failedContext = failedCanvas && context2dOf(failedCanvas);
+      if (failedCanvas && failedContext) clearOverlay(failedContext, failedCanvas.width, failedCanvas.height);
+      inferenceFailuresRef.current += 1;
+      const recovery = planInferenceRecovery(inferenceFailuresRef.current, inferenceRebuiltRef.current);
+      if (recovery !== 'retry') {
+        void recoverInferenceEngine(recovery);
+        return;
+      }
       // A failed frame is not evidence; drop what was accumulated rather than
       // letting the next good frame continue a run that has a hole in it.
       frameClockRef.current = createFrameClock();
-      resetTemporalTrackers();
+      resetTemporalTrackers('INFERENCE_FAILED');
       reschedule(900);
     }
   }
 
   function context2dOf(canvas: HTMLCanvasElement) {
     return canvas.getContext('2d');
+  }
+
+  /** Boxes on the overlay are a claim about the frame underneath them, so the
+   * moment a cycle cannot produce new ones the old ones have to go.
+   *
+   * Every early return in the loop used to leave the last overlay painted while
+   * the video kept playing beneath it — the detections would sit still on a
+   * moving picture, which reads as a system that has locked on to something
+   * when it has in fact stopped looking. The zone outline is redrawn because it
+   * is configuration rather than a detection: it stays true with no inference
+   * at all. */
+  function clearOverlay(context: CanvasRenderingContext2D, frameWidth: number, frameHeight: number) {
+    context.clearRect(0, 0, frameWidth, frameHeight);
+    overlayDrawnAtRef.current = 0;
+    if (zoneConfigRef.current.enabled) {
+      drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
+    }
   }
 
   function buildObservation(
@@ -1809,6 +2153,48 @@ export default function Home() {
         : MODEL_ASSET_VERSION,
       configVersion: DECISION_CONFIG_VERSION,
     };
+  }
+
+  /** Hand this frame's detections to the collector.
+   *
+   * Only `phone` and `knife` boxes become candidates. People are excluded: they
+   * are by far the most numerous class and the least informative per sample, and
+   * a queue full of "a person, 0.34" is a queue nobody works through.
+   *
+   * Thresholds come from the manifest the runtime actually loaded, through
+   * `normalizeManifest`, so a sample records the number the decision was really
+   * made against rather than the vestigial one on disk. */
+  function collectActiveLearningSamples(
+    sample: FrameSample,
+    detections: readonly Detection[],
+    frameWidth: number,
+    frameHeight: number,
+    thumbnail: string | undefined,
+  ) {
+    const manifest = manifestRef.current;
+    if (!manifest) return;
+    const { cameraId } = activeCameraIdentity();
+    activeLearning.collect({
+      cameraId,
+      sourceType: videoSource === 'rtsp' ? 'rtsp' : videoSource === 'imou' ? 'imou' : 'webcam',
+      capturedAtMs: sample.captureTime,
+      capturedAt: new Date().toISOString(),
+      modelVersion: modelHashRef.current.phone
+        ? `coco@sha256:${modelHashRef.current.phone.slice(0, 16)}`
+        : MODEL_ASSET_VERSION,
+      frameWidth,
+      frameHeight,
+      frameQuality: 'ok',
+      predictions: describeObjectPredictions({
+        detections,
+        groups: ['phone', 'knife'],
+        thresholds: { phone: manifest.phone.threshold, knife: manifest.knife.threshold },
+        frameWidth,
+        frameHeight,
+        frameQuality: 'ok',
+        ...summarizeRejections(rejectionsRef.current, cameraId, Date.now()),
+      }),
+    }, () => thumbnail);
   }
 
   function buildFrameResult(
@@ -2029,90 +2415,32 @@ export default function Home() {
             deliveryState={deliveryState}
             wifiStateLabel={wifiStateLabel}
             collectFullFrames={collectFullFrames}
-            evidenceFullFrameLimit={EVIDENCE_FULL_FRAME_LIMIT}
-            onEvidenceCollectionChange={persistEvidenceCollection}
+            onCollectFullFramesChange={persistEvidenceCollection}
+            fullFrameLimit={EVIDENCE_FULL_FRAME_LIMIT}
             loadingText={loadingText}
           />
 
-          <div className="rules-panel">
-            <div className="rules-heading"><div><p className="eyebrow">QUY TẮC THỰC TẾ</p><h2>Khả năng hiện tại</h2></div><span>TRẠNG THÁI THẬT</span></div>
-            <div className="rule-chips">
-              <span>Ngồi cầm điện thoại</span><span>Dao · detector riêng</span>
-              <span>Đấm / tát / bạo lực · không khả dụng</span><span>Cầm vũ khí · không khả dụng</span>
-              <span>Che mặt · chưa có detector</span><span>Đông người ≥ {CROWD_PERSON_THRESHOLD}</span>
-              <span>Camera bị che / lóa</span><span>Xâm nhập vùng cấm</span><span>Vùng mù CSI</span><span>Mất camera</span>
-            </div>
-            <p>Hệ thống không tạo cảnh báo cho hành vi chưa có model production hợp lệ.</p>
-          </div>
+          <CapabilityRulesPanel />
 
-          <div className={`zone-panel ${zoneConfig.enabled ? 'zone-enabled' : ''}`}>
-            <div className="zone-heading">
-              <div><p className="eyebrow">VÙNG GIÁM SÁT</p><h2>Phát hiện xâm nhập</h2></div>
-              <button
-                type="button"
-                className={zoneConfig.enabled ? 'active' : ''}
-                aria-pressed={zoneConfig.enabled}
-                onClick={toggleIntrusionZone}
-              >
-                {zoneConfig.enabled ? 'ĐANG BẬT' : 'ĐANG TẮT'}
-              </button>
-            </div>
-            <p className="zone-copy">Đặt một vùng chữ nhật theo phần trăm khung hình. Cảnh báo chỉ bật sau nhiều lần thấy đúng người trong vùng.</p>
-            <div className="zone-grid">
-              {([
-                ['left', 'TRÁI', 0, 95],
-                ['top', 'TRÊN', 0, 95],
-                ['width', 'RỘNG', 5, 100],
-                ['height', 'CAO', 5, 100],
-              ] as const).map(([field, label, min, max]) => (
-                <label key={field}>
-                  <span>{label} (%)</span>
-                  <input
-                    type="number"
-                    min={min}
-                    max={max}
-                    step="1"
-                    inputMode="decimal"
-                    value={zoneDraft[field]}
-                    onChange={(event) => setZoneDraft((current) => ({
-                      ...current,
-                      [field]: event.target.value,
-                    }))}
-                  />
-                </label>
-              ))}
-            </div>
-            {zoneError && <p className="zone-error" role="alert">{zoneError}</p>}
-            <div className="zone-actions">
-              <button type="button" onClick={saveIntrusionZone}>Lưu vùng</button>
-              <small>Mặc định tắt · cấu hình chỉ lưu trong trình duyệt này</small>
-            </div>
-          </div>
+          <IntrusionZonePanel
+            zoneConfig={zoneConfig}
+            onToggleEnabled={toggleIntrusionZone}
+            zoneDraft={zoneDraft}
+            onZoneDraftChange={setZoneDraft}
+            zoneError={zoneError}
+            onSave={saveIntrusionZone}
+          />
 
-          <div className={`wifi-panel wifi-${wifi.status}`}>
-            <div className="wifi-heading">
-              <div><p className="eyebrow">CẢM BIẾN BỔ SUNG</p><h2>Wi‑Fi Sensing</h2></div>
-              <span>{wifiStatusLabel}</span>
-            </div>
-            <p className="wifi-copy">ESP32 gửi trạng thái hiện diện và chuyển động qua USB Serial. Dữ liệu chỉ được dùng để bổ sung vùng mù của camera.</p>
-            <div className="wifi-grid">
-              <div><span>HIỆN DIỆN</span><strong>{wifi.sample ? wifi.sample.presence ? 'Có người' : 'Không có người' : '—'}</strong></div>
-              <div><span>CHUYỂN ĐỘNG</span><strong>{wifi.sample ? `${Math.round(wifi.sample.motion * 100)}%` : '—'}</strong></div>
-              <div><span>TIN CẬY</span><strong>{wifi.sample ? `${Math.round(wifi.sample.confidence * 100)}%` : '—'}</strong></div>
-              <div><span>THIẾT BỊ</span><strong>{wifi.sample?.device || wifi.lastSample?.device || 'ESP32 CSI'}</strong></div>
-            </div>
-            {wifi.error && <p className="wifi-error">{wifi.error}</p>}
-            <div className="wifi-actions">
-              {wifi.status === 'connected' ? (
-                <button type="button" onClick={() => void wifi.disconnect()}>Ngắt kết nối</button>
-              ) : (
-                <button type="button" disabled={!wifi.supported || wifi.status === 'connecting'} onClick={() => void wifi.connect()}>
-                  {wifi.status === 'connecting' ? 'Đang kết nối…' : 'Kết nối ESP32'}
-                </button>
-              )}
-              <small>115200 baud · JSON từng dòng</small>
-            </div>
-          </div>
+          <WifiSensingPanel
+            status={wifi.status}
+            statusLabel={wifiStatusLabel}
+            sample={wifi.sample}
+            lastSample={wifi.lastSample}
+            error={wifi.error}
+            supported={wifi.supported}
+            onConnect={() => { void wifi.connect(); }}
+            onDisconnect={() => { void wifi.disconnect(); }}
+          />
 
           <div className="privacy-panel">
             <div className="shield">✓</div>
@@ -2128,6 +2456,30 @@ export default function Home() {
         onSaveClip={(item) => { void saveClip(item); }}
         onClearHistory={clearHistory}
         onExportReviewed={exportReviewedDataset}
+      />
+
+      <AiReviewPanel
+        candidates={activeLearning.candidates}
+        counts={activeLearning.counts}
+        notice={activeLearning.notice}
+        collectorState={activeLearning.collectorState}
+        busyId={activeLearning.busyId}
+        correctedLabels={activeLearning.correctedLabels}
+        onCorrectedLabelChange={activeLearning.setCorrectedLabel}
+        onReview={(id, status) => { void activeLearning.review(id, status); }}
+        onRefresh={() => { void activeLearning.refresh(); }}
+        onExport={() => { void activeLearning.exportDataset(); }}
+      />
+
+      <ModelLabPanel
+        jobs={modelLab.jobs}
+        candidates={modelLab.candidates}
+        productionMetrics={{}}
+        trainTrigger={modelLab.trainTrigger}
+        notice={modelLab.notice}
+        busyId={modelLab.busyId}
+        onAction={(id, action) => { void modelLab.act(id, action); }}
+        onRefresh={() => { void modelLab.refresh(); }}
       />
 
       <VideoSearchPanel />

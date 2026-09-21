@@ -126,3 +126,8 @@ datasets/external/vps-pack/
 yolo11m.pt
 datasets/processed/weapon_yolo_v1/
 weights/
+
+# Local agent tooling, and the git worktrees that live under it. A worktree is a
+# whole second checkout; leaving this path untracked-but-not-ignored means one
+# `git add -A` tries to commit the entire tree inside it.
+.claude/

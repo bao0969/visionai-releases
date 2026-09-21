@@ -1,14 +1,29 @@
 'use client';
 
 /**
- * Operator-facing state for the live camera and inference pipeline.
+ * The operator's status column: one headline, one line of detail, and a metric
+ * per signal the system can actually observe.
  *
- * This is deliberately presentational: the camera loop remains the only owner
- * of state and timing. Keeping every label and the evidence opt-in controlled
- * by props prevents this panel from starting a second lifecycle of its own.
+ * Lifted out of app/page.tsx with its markup and class names unchanged. Two
+ * things here are load-bearing and are the reason this is a verbatim move:
+ *
+ *   - `signal-${level}` is what colours the whole panel (globals.css styles
+ *     `signal-warning` and `signal-danger`), so the level stays a closed union
+ *     rather than a free string. Three of its values are the decision engine's
+ *     own `decision.level`; `idle` is the page's pre-camera state and has no
+ *     engine equivalent;
+ *   - "Khung hình" is media progress, not wall clock (the inline note says
+ *     why), and is not interchangeable with the FPS readout in the camera
+ *     strip, which keeps counting happily over a frozen stream.
+ *
+ * The evidence checkbox writes personal data: turning it on makes the app keep
+ * full-resolution frames. This component only reports the state and the cap;
+ * the caller owns the storage, the retention bound and the persistence.
+ *
+ * Presentational: no hooks, no state, no fetching.
  */
 
-export type SystemSignalLevel = 'idle' | 'safe' | 'warning' | 'danger';
+export type SignalLevel = 'idle' | 'safe' | 'warning' | 'danger';
 
 export type DeliveryState = Readonly<{
   pending: number;
@@ -17,7 +32,7 @@ export type DeliveryState = Readonly<{
 }>;
 
 export type SystemStatePanelProps = Readonly<{
-  level: SystemSignalLevel;
+  level: SignalLevel;
   headline: string;
   detail: string;
   postureState: string;
@@ -26,14 +41,16 @@ export type SystemStatePanelProps = Readonly<{
   knifeState: string;
   intrusionState: string;
   cameraQualityState: string;
+  /** Media progress, not wall clock — see the note above. */
   frameState: string;
   modelRegistryState: string;
   perfState: string;
   deliveryState: DeliveryState;
   wifiStateLabel: string;
   collectFullFrames: boolean;
-  evidenceFullFrameLimit: number;
-  onEvidenceCollectionChange: (enabled: boolean) => void;
+  onCollectFullFramesChange: (enabled: boolean) => void;
+  /** How many full-resolution frames the caller retains; shown, not enforced. */
+  fullFrameLimit: number;
   loadingText: string;
 }>;
 
@@ -53,8 +70,8 @@ export default function SystemStatePanel({
   deliveryState,
   wifiStateLabel,
   collectFullFrames,
-  evidenceFullFrameLimit,
-  onEvidenceCollectionChange,
+  onCollectFullFramesChange,
+  fullFrameLimit,
   loadingText,
 }: SystemStatePanelProps) {
   return (
@@ -90,10 +107,10 @@ export default function SystemStatePanel({
           <input
             type="checkbox"
             checked={collectFullFrames}
-            onChange={(event) => onEvidenceCollectionChange(event.target.checked)}
+            onChange={(event) => onCollectFullFramesChange(event.target.checked)}
           />
           {' '}
-          {collectFullFrames ? `Bật · giữ tối đa ${evidenceFullFrameLimit} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}
+          {collectFullFrames ? `Bật · giữ tối đa ${fullFrameLimit} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}
         </strong>
       </label>
       <div className="notice">{loadingText}</div>

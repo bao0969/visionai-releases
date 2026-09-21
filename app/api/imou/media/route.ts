@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { validateImouMediaUrl } from '@/lib/imou';
+import { redactSecrets } from '@/lib/redact';
 import { issueMediaTicket, openMediaTicket } from '@/lib/media-ticket';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 
@@ -14,6 +15,14 @@ const noStoreHeaders = {
   Vary: 'Cookie',
 };
 
+/** One line naming the failure and its cause, for the platform log only. */
+function describeFailure(reason: unknown): string {
+  if (!(reason instanceof Error)) return String(reason);
+  const cause = reason.cause;
+  const causeText = cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : '';
+  return causeText ? `${reason.message} (${causeText})` : reason.message;
+}
+
 async function fetchImou(url: URL, range: string | null) {
   let current = url;
   for (let redirect = 0; redirect < 4; redirect += 1) {
@@ -24,8 +33,11 @@ async function fetchImou(url: URL, range: string | null) {
         redirect: 'manual',
         headers: range ? { Range: range } : undefined,
       });
-    } catch {
-      throw new Error('Không kết nối được node media Imou.');
+    } catch (reason) {
+      // Carry the cause so the handler can log why, without it reaching the
+      // browser. Without this the proxy returned 502 and nobody — operator or
+      // maintainer — could tell a dead node from an expired URL.
+      throw new Error('Không kết nối được node media Imou.', { cause: reason });
     }
     if (![301, 302, 303, 307, 308].includes(response.status)) return { response, url: current };
     const location = response.headers.get('location');
@@ -93,9 +105,18 @@ export async function GET(request: NextRequest) {
       if (value) headers.set(name, value);
     }
     return new Response(response.body, { status: response.status, headers });
-  } catch {
+  } catch (reason) {
     // Keep URL/vendor diagnostics on the server side. Browser responses must not
-    // become a side channel for signed stream URLs or account metadata.
+    // become a side channel for signed stream URLs or account metadata — but
+    // "server side" has to mean somewhere readable, and this used to mean
+    // nowhere: an empty catch turned every distinct failure into one 502 with
+    // no record. A proxied media URL was measured returning 200 and then 502
+    // four and a half minutes later, and neither the response nor the log said
+    // whether the ticket, the signed upstream URL or the node was the reason.
+    //
+    // The message is redacted and the upstream URL is never logged; what goes
+    // to the platform log is the reason, not the capability.
+    console.error('Imou media proxy failed:', redactSecrets(describeFailure(reason)));
     return Response.json(
       { error: 'Không tải được media Imou.' },
       { status: 502, headers: noStoreHeaders },

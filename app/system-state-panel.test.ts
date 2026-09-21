@@ -18,8 +18,8 @@ test('system state panel keeps every operator status readout', () => {
 test('evidence collection remains an explicit operator opt-in', () => {
   assert.match(panelSource, /type="checkbox"/);
   assert.match(panelSource, /checked=\{collectFullFrames\}/);
-  assert.match(panelSource, /onEvidenceCollectionChange\(event\.target\.checked\)/);
-  assert.match(panelSource, /evidenceFullFrameLimit/);
+  assert.match(panelSource, /onCollectFullFramesChange\(event\.target\.checked\)/);
+  assert.match(panelSource, /fullFrameLimit/);
 });
 
 test('dashboard passes live state into the extracted panel', () => {
@@ -32,5 +32,5 @@ test('dashboard passes live state into the extracted panel', () => {
   ]) {
     assert.match(pageSource, new RegExp(`${prop}=\\{${prop}\\}`), `missing prop: ${prop}`);
   }
-  assert.match(pageSource, /onEvidenceCollectionChange=\{persistEvidenceCollection\}/);
+  assert.match(pageSource, /onCollectFullFramesChange=\{persistEvidenceCollection\}/);
 });

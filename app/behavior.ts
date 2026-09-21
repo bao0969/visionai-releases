@@ -10,10 +10,12 @@ export type FrameAnalysis = {
   grayscale: Uint8Array;
 };
 
-export const VISUAL_MOTION_THRESHOLD = 0.015;
-export const CAMERA_QUALITY_CONFIRM_MS = 2_500;
-export const CROWD_PERSON_THRESHOLD = 4;
-export const CROWD_CONFIRM_MS = 4_000;
+// The decision thresholds used to be duplicated here, left over from when the
+// decision logic lived in app/page.tsx. They now have exactly one home,
+// DEFAULT_DECISION_OPTIONS in lib/ai/decision-engine.ts, which is what the live
+// loop and the replay harness both evaluate against. Anything that needs to
+// show or reason about a threshold reads it from there, so a number on screen
+// cannot disagree with the number that fires the alert.
 
 /** Keep async inference results scoped to the camera run that created them. */
 export function isInferenceRunCurrent(

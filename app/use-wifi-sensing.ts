@@ -7,8 +7,11 @@ import {
   parseWifiSensingLine,
   type WifiSensingSample,
 } from './wifi-sensing';
+import { operatorMessage } from './inference-error.ts';
 
-type ConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
+/** Exported so a presentational panel can type the status it renders without
+ * widening it to string. */
+export type WifiConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
 
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null;
@@ -29,7 +32,7 @@ export function useWifiSensing() {
   const portRef = useRef<SerialPortLike | null>(null);
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const stoppingRef = useRef(false);
-  const [status, setStatus] = useState<ConnectionStatus>('disconnected');
+  const [status, setStatus] = useState<WifiConnectionStatus>('disconnected');
   const [sample, setSample] = useState<WifiSensingSample | null>(null);
   const [error, setError] = useState('');
   const [clock, setClock] = useState(() => Date.now());
@@ -102,7 +105,7 @@ export function useWifiSensing() {
       void readPort(port).catch((readError) => {
         if (!stoppingRef.current) {
           setStatus('error');
-          setError(readError instanceof Error ? readError.message : 'Không đọc được dữ liệu CSI từ ESP32.');
+          setError(operatorMessage(readError, 'Không đọc được dữ liệu CSI từ ESP32.'));
         }
       });
     } catch (reason) {
@@ -110,7 +113,7 @@ export function useWifiSensing() {
       setStatus(name === 'NotFoundError' ? 'disconnected' : 'error');
       setError(name === 'NotFoundError'
         ? 'Bạn chưa chọn thiết bị ESP32.'
-        : reason instanceof Error ? reason.message : 'Không kết nối được ESP32.');
+        : operatorMessage(reason, 'Không kết nối được ESP32.'));
     }
   }, [readPort, status]);
 

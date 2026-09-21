@@ -9,6 +9,8 @@ import {
   dangerEvidenceKey,
   decodeDetections,
   deduplicatePeople,
+  intersectionOverSmaller,
+  intersectionOverUnion,
   filterDangerousDetections,
   freshSpatialDetections,
   inferCoarsePosture,
@@ -195,6 +197,35 @@ test('một người không bị đếm hai lần khi sitting và standing trùn
   const standingDuplicate = detection([14, 12, 208, 508], 1, 'posture', 0.71, 'Đứng');
   const anotherPerson = detection([300, 20, 470, 500], 1, 'posture', 0.82, 'Đứng');
   assert.deepEqual(deduplicatePeople([standingDuplicate, anotherPerson, sitting]), [sitting, anotherPerson]);
+});
+
+test('khung lồng trong khung khác là một người, không phải hai', () => {
+  // From a production screenshot: one person close to the camera carried a
+  // full-body box and two smaller boxes nested inside it, and the crowd rule
+  // counted them as separate people. IoU cannot see this — the nested pair
+  // below scores about 0.3 — so containment has to.
+  const wholeBody = detection([200, 100, 500, 900], 1, 'posture', 0.9, 'Đứng');
+  const torsoInside = detection([260, 150, 440, 480], 1, 'posture', 0.7, 'Đứng');
+  assert.ok(intersectionOverUnion(wholeBody, torsoInside) < 0.55, 'IoU alone would keep both');
+  assert.deepEqual(deduplicatePeople([wholeBody, torsoInside]), [wholeBody]);
+});
+
+test('hai người thật đứng chồng nhau vẫn phải được giữ cả hai', () => {
+  // The trade-off this threshold is set against. Someone standing behind
+  // someone else overlaps heavily, and dropping them would be a person the
+  // system stopped seeing — a far worse failure than an extra box.
+  const front = detection([200, 100, 400, 900], 1, 'posture', 0.9, 'Đứng');
+  const behind = detection([330, 120, 520, 880], 1, 'posture', 0.8, 'Đứng');
+  const kept = deduplicatePeople([front, behind]);
+  assert.equal(kept.length, 2);
+});
+
+test('ngưỡng chứa đựng đo theo khung nhỏ hơn', () => {
+  const big = detection([0, 0, 400, 400], 1, 'posture', 0.9, 'Đứng');
+  const smallInside = detection([100, 100, 200, 200], 1, 'posture', 0.5, 'Đứng');
+  assert.equal(intersectionOverSmaller(big, smallInside), 1);
+  const apart = detection([900, 900, 1000, 1000], 1, 'posture', 0.5, 'Đứng');
+  assert.equal(intersectionOverSmaller(big, apart), 0);
 });
 
 test('ứng viên nguy hiểm phải khớp cùng vật thể ở hai lần quét thật', () => {

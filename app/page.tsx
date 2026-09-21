@@ -23,6 +23,7 @@ import {
   runSession,
   selectClosePhoneFallback,
   webGpuAdapterAvailable,
+  withInferenceTimeout,
   type Detection,
   type ModelKey,
   type ModelManifest,
@@ -116,6 +117,10 @@ import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
 import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { operatorFrameError, operatorMessage } from './inference-error';
+import {
+  isOverlayStale,
+  OVERLAY_WATCHDOG_INTERVAL_MS,
+} from './overlay-lifetime';
 import {
   hlsFatalKind,
   isStreamStalled,
@@ -273,6 +278,9 @@ export default function Home() {
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
   const hlsRecoveryTimerRef = useRef<number | null>(null);
+  /** When the overlay was last redrawn, so a watchdog outside the loop can tell
+   * whether what is on screen still describes the video underneath it. */
+  const overlayDrawnAtRef = useRef(0);
   /** Shared by both ways a stream dies — a fatal player error and a stall the
    * player never reports — so one outage cannot spend the budget twice. */
   const hlsRecoveryAttemptRef = useRef(0);
@@ -1162,6 +1170,29 @@ export default function Home() {
     }, LIVE_EDGE_CHECK_MS);
   }
 
+  // The loop redraws the overlay every cycle, so boxes are normally at most one
+  // cycle old. That guarantee is only as good as the loop: a cycle that never
+  // finishes leaves the last boxes painted over video that keeps moving, which
+  // is how this was reported — "khung vẫn đứng yên". The loop cannot clean up
+  // after itself when the loop is the thing that failed, so the check runs on
+  // its own timer and does not care why: boxes older than their lifetime come
+  // off, and the panel's own status text is left to say what is happening.
+  useEffect(() => {
+    if (!running) return undefined;
+    const watchdog = window.setInterval(() => {
+      if (!isOverlayStale(overlayDrawnAtRef.current, monotonicNow())) return;
+      const canvas = canvasRef.current;
+      const context = canvas && canvas.getContext('2d');
+      if (!canvas || !context) return;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (zoneConfigRef.current.enabled) {
+        drawIntrusionZone(context, zoneConfigRef.current.polygon, canvas.width, canvas.height, false);
+      }
+      overlayDrawnAtRef.current = 0;
+    }, OVERLAY_WATCHDOG_INTERVAL_MS);
+    return () => window.clearInterval(watchdog);
+  }, [running]);
+
   /** An expired media ticket cannot be retried, only replaced: the ticket is
    * inside the URL, so a new one has to come from /api/imou/live. */
   async function reloadImouSource(player: HlsInstance, generation: number) {
@@ -1658,6 +1689,7 @@ export default function Home() {
         }
         applyDecision(paused.decision, sample);
         context2dOf(canvas)?.clearRect(0, 0, canvas.width, canvas.height);
+        overlayDrawnAtRef.current = 0;
         reschedule(sample.status === 'unusable' ? 250 : 80);
         return;
       }
@@ -1719,10 +1751,7 @@ export default function Home() {
         applyDecision(degraded.decision, sample);
         setCameraQualityState(`${degraded.decision.behaviors.camera_quality.confirmed ? 'Không đạt' : 'Đang kiểm tra'} · ${cameraQualityMessage(frameAnalysis.reason)}`);
         setDetail(cameraQualityMessage(frameAnalysis.reason));
-        context.clearRect(0, 0, frameWidth, frameHeight);
-        if (zoneConfigRef.current.enabled) {
-          drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
-        }
+        clearOverlay(context, frameWidth, frameHeight);
         reschedule(160);
         return;
       }
@@ -1735,7 +1764,9 @@ export default function Home() {
       // combined-allowlist pass would not: the decoder takes an argmax over
       // allowed classes, so "person" would mask the phone candidate.
       const inferenceStarted = monotonicNow();
-      const raw = await runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight);
+      const raw = await withInferenceTimeout(
+        runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight),
+      );
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
       stageTimingRef.current.inference = monotonicNow() - inferenceStarted;
       if (!raw) {
@@ -1788,10 +1819,10 @@ export default function Home() {
       const shouldScanKnife = sessionsRef.current.knife
         && (cycleRef.current % 3 === 0 || previousKnifeRef.current.length > 0);
       if (shouldScanKnife && sessionsRef.current.knife) {
-        const knifeRaw = await runModel(
+        const knifeRaw = await withInferenceTimeout(runModel(
           ort, sessionsRef.current.knife, manifest.knife,
           frameCanvas, frameWidth, frameHeight, 'knife',
-        );
+        ));
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         const candidates = filterKnifeDetections(knifeRaw);
         cachedKnifeRef.current = confirmSpatialDetections(previousKnifeRef.current, candidates, 0.22);
@@ -1859,6 +1890,7 @@ export default function Home() {
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
       drawDetections(context, [...overlay]);
+      overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);
       }
@@ -1901,6 +1933,7 @@ export default function Home() {
    * at all. */
   function clearOverlay(context: CanvasRenderingContext2D, frameWidth: number, frameHeight: number) {
     context.clearRect(0, 0, frameWidth, frameHeight);
+    overlayDrawnAtRef.current = 0;
     if (zoneConfigRef.current.enabled) {
       drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, false);
     }

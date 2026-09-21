@@ -350,6 +350,43 @@ export async function releaseSessions(sessions: Iterable<OrtSession | undefined>
 // mistaken for a broken worker.
 const WARMUP_TIMEOUT_MS = 20_000;
 
+/** A single frame's inference budget.
+ *
+ * The warm-up probe above exists because "a proxied session can fail later than
+ * creation", and its comment says the run is proved at startup rather than
+ * "inside the detection loop where there is no way back". That was right about
+ * the danger and wrong about the coverage: a session that answers once can
+ * still stop answering later, and a run that never settles inside the loop
+ * hangs it for good — no rejection, no next cycle, and the last boxes left
+ * painted over video that keeps moving. Reported from production exactly that
+ * way.
+ *
+ * Measured inference p95 on this deployment is around 130ms, so eight seconds
+ * is roughly sixty times the real cost: far beyond any frame that is merely
+ * slow, and short enough that a wedged backend surfaces as an error the loop
+ * already knows how to handle. */
+export const INFERENCE_TIMEOUT_MS = 8_000;
+
+/** Reject if `work` has not settled within `ms`, so a caller cannot wait on it
+ * forever. The timer is always cleared, including on the happy path, so a
+ * pending timeout cannot keep the tab awake between frames. */
+export async function withInferenceTimeout<T>(work: Promise<T>, ms = INFERENCE_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = globalThis.setTimeout(
+          () => reject(new Error('Bộ suy luận không phản hồi kịp cho khung hình này.')),
+          ms,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) globalThis.clearTimeout(timer);
+  }
+}
+
 /** A proxied session can fail later than creation - the worker may reject the
  * first run, or never answer it at all. Prove it responds once while the
  * loading screen is still up, instead of discovering it inside the detection

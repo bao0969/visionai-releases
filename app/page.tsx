@@ -106,6 +106,7 @@ import type { AlertRecord, EventEvidence } from './alert-record';
 import CameraControls from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
 import type { VideoSource } from './camera-source';
+import SystemStatePanel from './system-state-panel';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -1925,46 +1926,26 @@ export default function Home() {
         </div>
 
         <aside className="side-column">
-          <div className={`side-panel signal-${level}`}>
-            <p className="eyebrow">TRẠNG THÁI HỆ THỐNG</p>
-            <h2>{headline}</h2>
-            <p className="status-copy">{detail}</p>
-            <div className="metric"><span><i className="dot posture" />Tư thế</span><strong>{postureState}</strong></div>
-            <div className="metric"><span><i className="dot phone" />Điện thoại</span><strong>{phoneState}</strong></div>
-            <div className="metric"><span><i className="dot danger" />Nguy hiểm</span><strong>{dangerState}</strong></div>
-            <div className="metric"><span><i className="dot danger" />Dao (chưa kiểm chứng camera thật)</span><strong>{knifeState}</strong></div>
-            <div className="metric"><span><i className="dot intrusion" />Vùng cấm</span><strong>{intrusionState}</strong></div>
-            <div className="metric"><span><i className="dot quality" />Chất lượng ảnh</span><strong>{cameraQualityState}</strong></div>
-            {/* Media progress, not wall clock: a frozen stream keeps readyState
-                healthy, so this is the only honest "is the feed alive" signal. */}
-            <div className="metric"><span><i className="dot quality" />Khung hình</span><strong>{frameState}</strong></div>
-            <div className="metric"><span><i className="dot sensing" />Model</span><strong>{modelRegistryState}</strong></div>
-            <div className="metric"><span><i className="dot quality" />Hiệu năng</span><strong>{perfState}</strong></div>
-            <div className="metric">
-              <span><i className="dot sensing" />Đồng bộ cảnh báo</span>
-              <strong>
-                {deliveryState.failed
-                  ? `${deliveryState.failed} chưa lưu được · ${deliveryState.lastError ?? 'lỗi không rõ'}`
-                  : deliveryState.pending
-                    ? `Đang gửi ${deliveryState.pending}`
-                    : 'Đã đồng bộ'}
-              </strong>
-            </div>
-            <div className="metric"><span><i className="dot sensing" />Wi‑Fi CSI</span><strong>{wifiStateLabel}</strong></div>
-            <label className="metric" style={{ cursor: 'pointer' }}>
-              <span><i className="dot quality" />Lưu khung hình gốc để review</span>
-              <strong>
-                <input
-                  type="checkbox"
-                  checked={collectFullFrames}
-                  onChange={(event) => persistEvidenceCollection(event.target.checked)}
-                />
-                {' '}
-                {collectFullFrames ? `Bật · giữ tối đa ${EVIDENCE_FULL_FRAME_LIMIT} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}
-              </strong>
-            </label>
-            <div className="notice">{loadingText}</div>
-          </div>
+          <SystemStatePanel
+            level={level}
+            headline={headline}
+            detail={detail}
+            postureState={postureState}
+            phoneState={phoneState}
+            dangerState={dangerState}
+            knifeState={knifeState}
+            intrusionState={intrusionState}
+            cameraQualityState={cameraQualityState}
+            frameState={frameState}
+            modelRegistryState={modelRegistryState}
+            perfState={perfState}
+            deliveryState={deliveryState}
+            wifiStateLabel={wifiStateLabel}
+            collectFullFrames={collectFullFrames}
+            evidenceFullFrameLimit={EVIDENCE_FULL_FRAME_LIMIT}
+            onEvidenceCollectionChange={persistEvidenceCollection}
+            loadingText={loadingText}
+          />
 
           <div className="rules-panel">
             <div className="rules-heading"><div><p className="eyebrow">QUY TẮC THỰC TẾ</p><h2>Khả năng hiện tại</h2></div><span>TRẠNG THÁI THẬT</span></div>

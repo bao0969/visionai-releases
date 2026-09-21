@@ -19,7 +19,8 @@
     "test:e2e": "node scripts/smoke-e2e.mjs",
     "doctor:turso": "node --experimental-strip-types scripts/doctor-turso.ts",
     "fixture:decode": "node --experimental-strip-types scripts/make-decode-fixture.ts",
-    "benchmark:replay": "node --experimental-strip-types scripts/replay-benchmark.ts"
+    "benchmark:replay": "node --experimental-strip-types scripts/replay-benchmark.ts",
+    "backup:verify": "node scripts/verify-sqlite-backup.mjs"
   },
   "dependencies": {
     "@tursodatabase/serverless": "^1.4.0",

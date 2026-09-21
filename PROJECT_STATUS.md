@@ -9,13 +9,60 @@ date given. Nothing here is carried over from an earlier document on trust. Wher
 not be verified, it says so instead of guessing.
 
 ```
-Last verified:   2026-09-17
-Main HEAD:       e5e8fbcf32559918a14983cfee91e99aaf2514c4
-Production SHA:  e5e8fbcf3255                              (GET /api/health)
+Last verified:   2026-09-21
+Main HEAD:       3c6c25e (merge: vetted external CCTV source pipeline)
+Production SHA:  3c6c25e52a93                              (GET /api/health)
 Production URL:  https://visionai-vn.vercel.app
 Deployment:      IN SYNC — production matches origin/main
-CI:              green on e5e8fbc — VisionAI CI ✅ · verify ✅
+CI:              not read on 3c6c25e — no gh CLI on the machine that pushed.
+                 Gates were run locally instead and are listed below.
 ```
+
+## Branch consolidation, 2026-09-21
+
+Four branches were merged into `main` and deleted. `origin` now holds `main` and one branch.
+
+| Branch | Outcome |
+|---|---|
+| `refactor/dashboard-side-column` | merged — side column extraction, one crowd threshold |
+| `feature/active-learning-auto-dataset` | merged — Active Learning phases 1 and 2 |
+| `train/ut-interaction-punch-v1` | merged — training-side only |
+| `feature/real-cctv-source-pipeline` | merged — training-side only |
+| `feature/locateanything-teacher-v2` | **not merged, kept** — see below |
+
+`feature/locateanything-teacher-v2` must not be merged as it stands. Every file on it is already
+byte-identical to `main` except `app/vision-base.ts`, where `main` is 48 lines newer: the branch
+still carries `cocoClasses = manifest.phoneFallback.classes`, reading the class list of the two
+primary detectors out of a manifest entry that is `published: false` and whose 117 external-data
+files have never existed. Commit `62ffbf1` replaced that with an explicit `COCO_CLASSES` list for
+exactly this reason, so merging the branch would reintroduce the defect in the production
+inference path. Its unique content — the teacher pipeline, the docs, the Python test and the
+inference scheduler — is already in `main`.
+
+Two local-only branches were also left alone, and deleting them would destroy the only copy:
+`feature/alert-history-sqlite` (9 commits, 93 behind, 19 merge conflicts) and
+`research/github-upgrades-20260903` (5 commits, 93 behind, 9 conflicts). Both conflict in
+`app/api/alerts/route.ts`, `app/page.tsx` and `electron/rtsp.ts` — files the audit rewrote — so a
+mechanical merge would overwrite security fixes. They carry real unmerged work (the camera wall
+preview, the Electron camera watchdog, the real-RTSP harnesses) and need their own integration
+pass, not a merge commit.
+
+### What was verified before that push
+
+Run locally on the merge result, not asserted: `tsc --noEmit` clean · 724 web tests pass ·
+100 Python tests pass · lint 0 errors (5 `<img>`/unused-var warnings, the baseline 4 plus the same
+warning class from the merged review panel) · secret gate pass (492 files) · model manifest gate
+pass · production build exit 0.
+
+Verified against production after the deploy: `GET /api/health` → `commit: "3c6c25e52a93"`,
+`database: "ok"`, `backend: "turso"`. `/` → 307 `/login`; `/login` → 200. The newly deployed
+routes fail closed unauthenticated: `/api/ai-review/candidates`, `/api/ai-review/export` and
+`/api/model-lab` all → 307 `/login`.
+
+**No model changed and no inference path changed.** The Active Learning work collects and labels
+candidates and evaluates a candidate in shadow; `ModelKey` is still
+`phone | posture | phoneFallback | weapon | knife`, and detection accuracy on this deploy is
+identical to the previous one.
 
 The audit commits were fast-forwarded onto `main` (no force push, no rebase; `origin/main` was a
 strict ancestor). Both workflows were watched to completion rather than assumed from a successful

@@ -8,3 +8,8 @@ allowBuilds:
   electron: true
   electron-winstaller: true
   ffmpeg-static: true
+
+# electron-builder 26.15.3 permits this patched release, but its lockfile
+# otherwise retains 4.3.1 (GHSA-2883-xcg3-v3hh).
+overrides:
+  js-yaml: 4.3.2

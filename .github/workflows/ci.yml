@@ -26,8 +26,19 @@ jobs:
         with:
           node-version: 24.x
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+          run_install: false
+
       - name: Reject committed secrets and credentialed URLs
         run: node scripts/check-secrets.mjs
+
+      - name: Reject high-severity dependency advisories
+        run: |
+          pnpm audit --audit-level high
+          pnpm --dir electron audit --audit-level high
 
   web:
     runs-on: ubuntu-latest

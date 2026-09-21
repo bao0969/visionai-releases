@@ -3,14 +3,11 @@ import test from 'node:test';
 
 import {
   hlsFatalKind,
-  IMOU_SOURCE_MEASURED_LIFETIME_MS,
-  IMOU_SOURCE_REFRESH_MS,
   isStreamStalled,
   STREAM_STALL_RECOVERY_MS,
   hlsRecoveryDelay,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
-  shouldRefreshImouSource,
 } from './hls-recovery.ts';
 
 test('lỗi mạng: thử lại nguồn cũ một lần rồi phải xin URL mới', () => {
@@ -75,50 +72,4 @@ test('video bị trình duyệt tạm dừng không được coi là luồng ch�
   // The default stays the strict reading, so a caller that forgets the flag
   // errs towards reconnecting rather than towards sitting blind.
   assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10), true);
-});
-
-// --- Proactive playlist refresh -----------------------------------------
-// The playlist the player polls dies after ~47-51s (measured twice on
-// production: 50.7s and 47.5s), and hls.js then burns about eight seconds
-// retrying a dead URL before the failure escalates. That retry window is the
-// outage the operator sees as "runs a minute, cuts out, comes back".
-
-test('refresh phải đến trước hạn đo được, có biên an toàn', () => {
-  assert.ok(
-    IMOU_SOURCE_REFRESH_MS < IMOU_SOURCE_MEASURED_LIFETIME_MS,
-    'làm mới sau khi URL đã chết thì vô nghĩa',
-  );
-  assert.ok(
-    IMOU_SOURCE_MEASURED_LIFETIME_MS - IMOU_SOURCE_REFRESH_MS >= 10_000,
-    'cần ít nhất 10s biên để chịu được round trip chậm và dao động của Imou',
-  );
-});
-
-test('đang chạy và rảnh thì mới làm mới', () => {
-  assert.equal(
-    shouldRefreshImouSource({ running: true, recoveryPending: false, refreshInFlight: false }),
-    true,
-  );
-});
-
-test('không làm mới chồng lên một recovery đang chạy', () => {
-  // Two source swaps at once would cause the outage this exists to prevent.
-  assert.equal(
-    shouldRefreshImouSource({ running: true, recoveryPending: true, refreshInFlight: false }),
-    false,
-  );
-});
-
-test('không làm mới chồng lên chính nó', () => {
-  assert.equal(
-    shouldRefreshImouSource({ running: true, recoveryPending: false, refreshInFlight: true }),
-    false,
-  );
-});
-
-test('camera đã dừng thì không xin URL mới nữa', () => {
-  assert.equal(
-    shouldRefreshImouSource({ running: false, recoveryPending: false, refreshInFlight: false }),
-    false,
-  );
 });

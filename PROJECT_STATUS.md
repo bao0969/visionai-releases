@@ -10,12 +10,11 @@ not be verified, it says so instead of guessing.
 
 ```
 Last verified:   2026-09-21
-Main HEAD:       3c6c25e (merge: vetted external CCTV source pipeline)
-Production SHA:  3c6c25e52a93                              (GET /api/health)
+Runtime HEAD:    f05b226 (chore(web): keep review evidence client-private)
+Production SHA:  f05b22696c3a                              (GET /api/health)
 Production URL:  https://visionai-vn.vercel.app
 Deployment:      IN SYNC — production matches origin/main
-CI:              not read on 3c6c25e — no gh CLI on the machine that pushed.
-                 Gates were run locally instead and are listed below.
+CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
 ```
 
 ## Deployment topology, measured 2026-09-21
@@ -58,7 +57,7 @@ ever transferred.
 
 ## Bugs found by running production against the real Imou camera, 2026-09-21
 
-Three defects, all found by driving the deployed dashboard with the live Imou
+The defects below were found by driving the deployed dashboard with the live Imou
 stream rather than by reading the code. Detection itself worked: posture
 reported a person at 87% and then 92% on real camera video.
 
@@ -67,8 +66,31 @@ reported a person at 87% and then 92% on real camera video.
 | `59d2390` | A stopped camera kept reporting the previous run's FPS, backend and signal readings, underneath the headline saying it could not start |
 | `25d5ac5`, `bc61220` | The operator's error banner printed ONNX Runtime internals verbatim, including a path from the dependency's build machine |
 | `b620faf` | **The Imou stream never reconnected.** A fatal player error after startup reached a promise that had already settled, so the stream stopped and the camera stayed blind until a person pressed the button |
+| `008cceb` | Model loading warmed up a proxy session, timed out without cancelling it, changed a global WASM flag after runtime initialisation, then reused a `Uint8Array` whose buffer the proxy worker had transferred and detached |
+| `29e1632` | The dashboard showed the local webcam name while Imou was selected, counted two unpublished models in `0/5`, and could show “Sẵn sàng” plus stale loading text while startup had failed |
+| `b8c472b` | A timed-out ONNX inference was retried/released even though the underlying native/WASM call was still executing, allowing overlapping access to a faulted runtime |
 
-The last one is the serious one for a system meant to watch a shift. It was
+### Browser inference crash: root cause and containment
+
+In the authenticated production run, Imou connected and live video played. Model loading then
+stalled at `0/5`; the old fallback path reported WASM corruption and closed the entire automated
+Chrome window. This separates the two systems: the camera/vendor path was healthy at that point;
+the browser model loader was the failing component.
+
+`onnxruntime-web` proxy mode transfers `model.buffer` to its worker. A transferred buffer is
+detached in the sender. The former warm-up used that caller-owned byte array, raced the operation
+against a 20-second timer (which does not cancel the operation), flipped `ort.env.wasm.proxy`
+after the runtime had already initialised, and tried to build another session from the detached
+bytes. The corrected path now sets environment flags before the first session, creates exactly
+one session and one probe per backend attempt, supplies a fresh byte copy to each attempt, and
+quarantines a timed-out runtime instead of retrying or releasing an in-flight session. Recovery
+requires a reload, which is safer than continuing with shared WASM state of unknown integrity.
+
+After deployment, unauthenticated health and deployment checks passed. A second authenticated
+camera/model run is still pending because the old crash ended the browser process and its login
+session; no password was read, changed or retrieved to work around that boundary.
+
+The reconnect defect is the serious one for a system meant to watch a shift. It was
 reproduced: six `/api/imou/media` requests returned 502 mid-stream, video
 stopped, and nothing tried to recover.
 
@@ -172,11 +194,11 @@ push, and the two new gates were confirmed to have actually executed:
 
 | Claim | Method |
 |---|---|
-| Production SHA | `GET /api/health` → `commit: "e5e8fbcf3255"` |
+| Production SHA | `GET /api/health` → `commit: "f05b22696c3a"`, `database: "ok"`, `backend: "turso"` |
 | Deploy smoke | `/` → 307 `/login`; `/login` → 200; CSP/HSTS/COOP/COEP/CORP/XFO all present |
 | Protected APIs fail closed | unauthenticated `GET`+`POST` on alerts, video-events/ingest, video-search, voice/settings → **307 `/login`**; `/api/auth/session` → 401 |
 | Database live | same response → `database: "ok"`, `backend: "turso"` |
-| CI green | GitHub Actions API, runs for `e5e8fbc`; the new gate steps confirmed to have run, not just the workflow conclusion |
+| CI green | Signed-in GitHub Actions UI: `VisionAI CI #77`, `verify #133` and `Electron Windows #1` all completed successfully for `f05b226` |
 | Auth fails closed | `GET /api/auth/session` unauthenticated → `401`; all other API paths → `307 /login` |
 | Model assets | SHA-256 of every published manifest entry recomputed from disk |
 | Fall V2 metrics | `reports/vps-2026-09-15/fall-r3d18-v2-test.json` read directly |
@@ -201,7 +223,9 @@ Working and verified in production:
 - Telegram alert delivery.
 - `/api/diagnostics` — authenticated operator diagnostics (database reachability and latency,
   row counts, model inventory with hashes, retention ceilings, Telegram configured yes/no).
-  Reports shape and state, never values; metrics the server cannot observe are named as such.
+  Reports shape and state, never secret values. Authenticated same-origin `/api/telemetry` accepts
+  only an 8 KiB strict metrics allowlist, rate-limits each client to one snapshot per 15 seconds,
+  retains at most 100 clients, and rejects URLs, free text, frames and credentials.
 - Strong response headers: CSP, HSTS preload, COOP/COEP/CORP, `frame-ancestors 'none'`,
   `no-store` on every authenticated response.
 
@@ -306,6 +330,10 @@ dashboard. **Break-glass revocation today is rotating `VISIONAI_SESSION_SECRET`;
 `VISIONAI_PASSWORD_HASH` alone does not end live sessions.** The ADR carries the session-epoch
 design for when that trade is accepted.
 
+Also accepted for this pass: the current production CSP still permits `'unsafe-inline'` for
+styles. Removing it safely requires a nonce/hash migration across framework and application
+styles; it was not disguised as a one-line hardening change.
+
 ## Camera reliability
 
 `app/rtsp-stream.ts` reconnects on a tiered backoff of `[500, 1500, 4000, 9000]` ms — four attempts
@@ -328,12 +356,12 @@ array and no shell, so there is no command-injection path.
    end to end.
 5. **Branch protection is plan-blocked**, not permission-blocked. See below.
 6. **GPU / VPS capacity** — training work is paused by the user until capacity exists.
-7. **AUTHENTICATED PRODUCTION SMOKE TEST: BLOCKED — credentials required.** There is no production
-   login password available to this workstream. The logged-in paths — alerts read/write, video
-   event ingest, search returning a just-written event, voice settings, and the CSRF guard's 403 —
-   are therefore unverified against production. They pass in CI against the same code.
-   The password must not be changed, auth must not be disabled, and no test backdoor may be added
-   to work around this.
+7. **POST-FIX AUTHENTICATED CAMERA RETEST: BLOCKED — login required.** An authenticated pre-fix
+   run proved that Imou video connected and reproduced the model-loader crash. That crash closed
+   Chrome and lost the login session. The fixed deploy is healthy and all authenticated flows pass
+   isolated E2E, but camera/model startup on the fixed production build still needs the operator to
+   sign in again. The password must not be changed, extracted from a password manager, auth must
+   not be disabled, and no test backdoor may be added to work around this.
 
 ### Branch protection — MANUAL GITHUB ADMIN ACTION REQUIRED
 
@@ -352,21 +380,22 @@ forward, and no amount of code changes this:
 
 Until one of those happens, `main` can be force-pushed or deleted by anyone with write access.
 
-## Active work (this audit, 2026-09-17)
+## Active work (latest audit, 2026-09-21)
 
 | Commit | What |
 |---|---|
-| `62ffbf1` | Model manifest gated against shipped assets in CI; COCO class list made explicit |
-| `f6b576a` | Secret scanner widened to JWT/Turso, database URLs, Supabase, Slack, Google, Stripe, camera credentials |
-| `72e2148` | Same-origin check on nine mutating API routes |
-| `f516a02` | This document and `FEATURE_MATRIX.md` |
-| `61c2cbd` | Recorded the first verified deployment |
-| `f34ffe4` | `/api/diagnostics` (authenticated) and ADR 0001 on session revocation |
-| `e0c9db4` | First `app/page.tsx` extraction — alert history and evidence lightbox |
-| `e5e8fbc` | Diagnostics test fixture no longer trips the secret scanner |
-| `921e9e4` | Recorded diagnostics, ADR 0001 and refactor progress |
-| `77d045c` | Second `app/page.tsx` extraction — camera controls and RTSP camera panel |
-| `64e05aa` | Third `app/page.tsx` extraction — the side column panels |
+| `adcb48c` | Pinned the same pnpm 11.24.0 toolchain locally and in CI |
+| `b155b2a` | Web test command discovers tests instead of maintaining a brittle hand-written list |
+| `1b0ba80`, `669b344` | Deterministic Electron smoke plus a real Windows Actions build/package workflow |
+| `504d554` | Extracted the dashboard system panel without changing behaviour |
+| `2128abf` | Patched direct dependencies; high-severity audit remains clean |
+| `9cb6ce8` | Added bounded, authenticated runtime telemetry and diagnostics snapshots |
+| `301f10a` | Added isolated production-style E2E smoke for auth and protected flows |
+| `87c97e6` | Added physical-camera soak and Turso backup/restore runbooks plus verification helpers |
+| `008cceb` | Removed the corrupt ONNX/WASM proxy fallback and copied model bytes per attempt |
+| `29e1632` | Made dashboard startup state, model count and selected source truthful |
+| `b8c472b` | Quarantined inference sessions after a non-cancelling timeout |
+| `f05b226` | Cleared the final lint warning while keeping evidence thumbnails client-private |
 
 ### What production verification could and could not prove
 
@@ -384,20 +413,21 @@ The guard is verified by `lib/http/same-origin.test.ts` and the two route-level 
 `app/api/alerts/route.test.ts`, which run in CI. Confirming it end to end in production needs
 login credentials — see blockers.
 
-## Experimental — NOT IN PRODUCTION
+## Experimental tooling — deployed, but not in the production inference path
 
 ### Active Learning / Auto Dataset Collector (Phase 1)
 
 ```
-Branch:      feature/active-learning-auto-dataset
-Merged:      NO — not merged to main, and not intended to be without review
-Deployed:    NO — production runs origin/main and is unaffected
-Status:      Phase 1 complete on the branch; collection and review only
+Branch:      merged into main and deleted during consolidation
+Deployed:    YES — review/collection UI and authenticated APIs ship
+Status:      experimental operator tooling; collection and review only
+Inference:   UNCHANGED — no candidate model is loaded and no alert path uses it
 ```
 
-**This feature does not exist in production.** `main` is unchanged by it, the
-production deployment does not contain it, and `FEATURE_MATRIX.md` has not been
-edited to claim otherwise. Everything below describes the branch only.
+The code now exists in production, but that does **not** make it a production model feature.
+It is a bounded side channel after ordinary inference plus an operator review surface. No model
+asset, threshold, `ModelKey`, `BehaviorKind`, alert decision or Telegram path changed. Automatic
+promotion remains impossible, and no candidate model runs in shadow or production.
 
 What it does: after production inference has already decided and alerted, a
 side channel grades the frame's `phone` and `knife` detections, and stores the
@@ -501,7 +531,7 @@ they contain, and the per-object dedup key contained the box position, so one
 untracked knife drifting across the frame collected 40 samples in thirty
 seconds instead of 2. Both are covered by regression tests.
 
-### Phase 2 — Continual learning pipeline (same branch, also experimental)
+### Phase 2 — Continual learning pipeline (merged tooling, still experimental)
 
 ```
 Status:      pipeline built and unit-tested; NEVER RUN on real training hardware
@@ -602,34 +632,38 @@ was scored by the real `training/benchmark.py`, returning `BENCHMARKED` with
 6. One export carries at most 200 accepted plus 200 rejected rows. There is no
    paging; a larger queue needs it before the export is complete.
 
-Verified on the branch: `pnpm run test:web` 723 pass / 0 fail · `pytest` 100 pass · `lint` 0 errors
-· `tsc --noEmit` clean · `build` succeeds · `security:secrets` passes ·
-`models:verify` passes.
+Verified on merged `main`: `pnpm run test:web` 781 pass / 0 fail · `python -m pytest tests -q`
+100 pass / 2 subtests · `lint` 0 errors / 0 warnings · `tsc --noEmit` clean · Vinext and Vercel
+builds succeed · eight isolated E2E flows pass · `security:secrets` and `models:verify` pass ·
+`pnpm audit --audit-level=high` reports no known vulnerability. Electron compile, typecheck,
+configuration tests, doctor, smoke and 10 self-tests pass locally.
 
 ## Deferred work
 
-- `app/page.tsx` is **2,001 lines**, down from 2,263. Extracted so far: alert history and evidence
+- `app/page.tsx` is **2,415 lines** after the consolidated camera recovery and Active Learning work.
+  Extracted so far: alert history and evidence
   lightbox (`e0c9db4`), camera controls and the RTSP camera panel (`77d045c`), and the side column
   — system state, capability rules, intrusion zone, Wi-Fi sensing (`64e05aa`).
-  The markup is now largely done: only about 165 of those lines are JSX, and what remains inline is
-  the camera stage itself (video, canvas, placeholder, status overlay), which is small and bound to
-  `videoRef`/`canvasRef`.
-  The next seam is therefore not another panel. The remaining ~1,830 lines are logic, and it splits
-  in two: the camera lifecycle (`startCamera`/`stopCamera`, HLS, live-edge correction, RTSP
-  sessions) and the detection loop (model loading, per-frame inference, decision engine, evidence
-  capture). Those want custom hooks, not presentational components, and each is a larger and
-  riskier step than the panels were — take one at a time, behaviour unchanged, and keep proving it
-  by diffing the moved code rather than asserting it.
-- Server-side telemetry ingest, so `/api/diagnostics` can report camera state, inference latency,
-  dropped frames and RTSP reconnect counts. Today it names each as unobservable and says why.
+  The next seams remain the camera lifecycle (`startCamera`/`stopCamera`, HLS, live-edge correction,
+  RTSP sessions) and the detection loop (model loading, per-frame inference, decision engine,
+  evidence capture). They want separate custom hooks, one at a time with behaviour held constant.
+- Runtime telemetry ingest is implemented and deployed. What remains is operational validation:
+  watch bounded snapshots from a real multi-hour run and decide retention/alert thresholds from
+  evidence instead of defaults.
+- A production Turso backup schedule and isolated restore drill are documented but not executed;
+  RPO/RTO remain targets, not measured guarantees.
 - Fall V3, temporal punch/fight/slap models, general weapon model — all blocked on data.
 
 ## Exact next tasks
 
 1. **Obtain real CCTV footage.** Everything AI-shaped is blocked behind this.
 2. **Soak-test one physical camera** for several hours across Wi-Fi drop, camera restart, app
-   restart and FFmpeg kill; record RAM, CPU, process count, duplicate events and recovery time.
-3. **Decide branch protection** — pick one of the three options above.
-4. **Continue `app/page.tsx` extraction** — the panels are out; the camera lifecycle and the
+   restart and FFmpeg kill with `docs/operations/physical-camera-soak.md`; record RAM, CPU,
+   process count, duplicate events and recovery time.
+3. **Sign in and repeat the production camera/model smoke** on the fixed deployment; confirm the
+   published model count advances and Chrome remains alive.
+4. **Run an isolated Turso restore drill** using `docs/operations/turso-backup-restore.md`.
+5. **Decide branch protection** — pick one of the three options above.
+6. **Continue `app/page.tsx` extraction** — the panels are out; the camera lifecycle and the
    detection loop are next, as hooks.
-5. Leave Fall V2 alone until there is CCTV-domain evaluation data.
+7. Leave Fall V2 alone until there is CCTV-domain evaluation data.

@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Verified 2026-09-17 against `origin/main` @ `654f6a15`. Companion to `PROJECT_STATUS.md`,
+Verified 2026-09-21 against runtime `origin/main` @ `f05b226`. Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -33,6 +33,8 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | PTZ | ✅ | ✅ | n/a ONVIF | ✅ unit + safety | ❌ | ⚠️ desktop only |
 | RTSP | ✅ | ✅ | n/a FFmpeg | ✅ unit | ❌ | ⚠️ desktop only |
 | Imou | ✅ | ✅ | n/a vendor API | ✅ unit | ❌ | ✅ |
+| runtime telemetry | ✅ diagnostics | ✅ bounded ingest | n/a | ✅ unit + E2E | ❌ | ✅ |
+| Active Learning review queue | ✅ experimental | ✅ collection/review | 🚫 no candidate loaded | ✅ unit + route | ❌ | ⚠️ tooling only |
 
 ## What the ⚠️ marks actually mean
 
@@ -57,6 +59,11 @@ is running"; there is no gait or speed model anywhere in the repository.
 
 **RTSP and PTZ** run in the Electron desktop app, which spawns FFmpeg locally. They are not
 available in the hosted web deployment, which is why Production reads ⚠️ rather than ✅.
+
+**Active Learning** ships only as operator tooling: it selects bounded candidate samples after
+ordinary inference, accepts explicit human review, and can prepare versioned datasets. It does not
+train automatically, load a candidate model, change an alert, or promote anything. Its production
+mark is therefore ⚠️, not ✅ for an AI capability.
 
 ## The Real CCTV column is entirely ❌
 

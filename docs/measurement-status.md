@@ -1,4 +1,4 @@
-# Trạng thái đo lường — 13/09/2026
+# Trạng thái đo lường — 21/09/2026
 
 Tài liệu này trả lời đúng một câu hỏi: **hiện tại chúng ta biết gì về độ chính xác,
 và biết nhờ bằng chứng nào.** Nó được cập nhật cùng lúc với code, không phải sau.
@@ -14,7 +14,9 @@ hồi.
 
 | Phạm vi | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Kiểm thử software (TS + Python) | Có | 301 test web, 74 test Python. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
+| Kiểm thử software (TS + Python) | Có | 781 test web; 100 test Python và 2 subtest. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
+| E2E production-style cô lập | Có | 8 flow: login, redirect bảo vệ, sai/đúng mật khẩu, session, dashboard, diagnostics, logout. Đây vẫn **không phải** benchmark camera thật. |
+| Camera Imou production | Một phần | Đã xác minh video thật kết nối, phát và tự reconnect; đã tái hiện crash model-loader cũ. Chưa đo accuracy và chưa retest model-loader sau fix vì phiên đăng nhập mất khi Chrome cũ bị crash. |
 | Parity decode TS ↔ Python | Có | `tests/fixtures/coco-decode-parity.json` sinh từ `app/vision.ts`; cả hai phía đều assert vào nó. |
 | Knife detector trên ảnh stock | Có, nhưng hạn chế | `reports/knife-model-benchmark.md`: P 0.668 / R 0.596 / mAP50 0.625 trên 162 ảnh held-out **stock photography**, 0 footage CCTV. |
 | Benchmark knife "synthetic" | **Đã thu hồi** | 35/39 ảnh `final_test` trùng dữ liệu huấn luyện. Xem phần "Báo cáo lịch sử" bên dưới. Không được trích dẫn. |

@@ -17,6 +17,74 @@ Deployment:      IN SYNC — GET /api/health matches the docs-only main commit
 CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
 ```
 
+## The knife detector runs again, in a worker, 2026-09-21
+
+It had been off on every WebGPU machine since `101e9d1`. It is back, isolated:
+
+```
+MAIN PAGE            ORT WebGPU      person, phone, posture
+ +-- knife worker    ORT WASM only   knife-v1 only
+```
+
+`app/knife-worker.ts` is a dedicated worker — a separate realm with its own
+WebAssembly memory — that imports the wasm-only ORT build. The built chunk was
+checked rather than assumed: it references only `ort-wasm-simd-threaded.wasm`
+and `executionProviders:['wasm']`.
+
+The worker does not decode. It returns the raw output tensor plus the letterbox
+geometry, and `decodeDetections()` on the page — the same function the WebGPU
+models go through — turns that into boxes, so there is one decoder in the
+system. `letterboxGeometry()` and `pixelsToTensor()` were extracted for the same
+reason.
+
+### Measured on production, 15 minutes, commit `f9961e2`
+
+```
+knife worker   895 inferences   ~60/min   p50 315ms / p95 333ms
+               1,021 frames dropped (backpressure), 0 stale, 0 errors, 0 restarts
+main pipeline  3,563 frames scored   ~237/min   WebGPU throughout
+               posture "tư thế 100% nhất quán" sustained, 14 tracker resets
+errors         zero OOB, zero getBindGroupLayout, zero timeouts, zero hash failures
+heap           oscillating 25-84MB across the run, no monotonic growth
+```
+
+**The worker costs the core pipeline nothing measurable**: 237 inferences/min
+with it against 224/min without, which is inside the run-to-run spread.
+
+Frames are offered, never awaited. The detector takes ~315ms and the loop runs
+every ~100ms, so the client drops frames while a run is out rather than
+queueing — the newest frame always wins, and an answer about a frame from ten
+seconds ago can never be attached to the people standing there now.
+
+### Fail-closed, verified against a real outage
+
+The camera went offline mid-verification (Imou's own frame: *"Device no
+response... error code 13002"*). Every detector reported **not assessed**
+rather than safe:
+
+| Row | Reading |
+|---|---|
+| Tư thế | `Chưa quét` |
+| Điện thoại | `Không đánh giá · ảnh không đủ chất lượng` |
+| **Dao** | **`Chưa quét · chưa có kết quả cho khung hình này`** |
+| Vùng cấm | `Không đánh giá · ảnh không đủ chất lượng` |
+
+Stopping the camera during the soak also caught the knife row still reading
+"Không phát hiện" while nothing ran — a finding from a detector that had not
+looked. Both the initial state and `resetDetectionState()` now clear to
+"Chưa quét", like every sibling readout (`c5c76fe`).
+
+### Not yet measured: knife-v1 against a real knife on this camera
+
+The runtime is proven; the accuracy on this camera is not. That needs a knife in
+front of the lens, which is a physical action, and the camera is currently
+offline. **No retraining decision should be taken before that measurement.**
+
+The existing offline baseline stands until then —
+`reports/knife-model-benchmark.md`, 162-image external test split: precision
+0.668, recall 0.596, mAP50 0.625, and 14 false-positive boxes across 100
+hard-negative images.
+
 ## The browser inference crash, isolated 2026-09-21
 
 Narrowed to a single model by running the deployed dashboard twice through

@@ -593,6 +593,42 @@ function letterboxContext(size: number) {
   return context;
 }
 
+/** The grey the letterbox pads with. Shared so a second runtime cannot pad with
+ * a different colour and hand the model a subtly different image. */
+export const LETTERBOX_FILL = '#727272';
+
+/** Where the frame lands inside a square model input, and the scale that maps
+ * detections back to frame pixels.
+ *
+ * Extracted so the knife worker can letterbox on an OffscreenCanvas without
+ * re-deriving this arithmetic. A worker that computed padding even slightly
+ * differently would return boxes that decode to the wrong place, and nothing
+ * downstream could tell. */
+export function letterboxGeometry(size: number, sourceWidth: number, sourceHeight: number) {
+  const scale = Math.min(size / sourceWidth, size / sourceHeight);
+  const drawWidth = Math.round(sourceWidth * scale);
+  const drawHeight = Math.round(sourceHeight * scale);
+  return {
+    scale,
+    drawWidth,
+    drawHeight,
+    padX: Math.floor((size - drawWidth) / 2),
+    padY: Math.floor((size - drawHeight) / 2),
+  };
+}
+
+/** RGBA pixels to the planar, 0-1 float tensor every model here expects. */
+export function pixelsToTensor(pixels: Uint8ClampedArray, size: number): Float32Array {
+  const area = size * size;
+  const input = new Float32Array(area * 3);
+  for (let index = 0; index < area; index += 1) {
+    input[index] = pixels[index * 4] / 255;
+    input[area + index] = pixels[index * 4 + 1] / 255;
+    input[area * 2 + index] = pixels[index * 4 + 2] / 255;
+  }
+  return input;
+}
+
 /** One model's raw output for one frame, plus the letterbox geometry needed to
  * map it back to frame pixels.
  *
@@ -627,23 +663,12 @@ export async function runSession(
   const context = letterboxContext(size);
   if (!context) return null;
 
-  const scale = Math.min(size / sourceWidth, size / sourceHeight);
-  const drawWidth = Math.round(sourceWidth * scale);
-  const drawHeight = Math.round(sourceHeight * scale);
-  const padX = Math.floor((size - drawWidth) / 2);
-  const padY = Math.floor((size - drawHeight) / 2);
-  context.fillStyle = '#727272';
+  const { scale, drawWidth, drawHeight, padX, padY } = letterboxGeometry(size, sourceWidth, sourceHeight);
+  context.fillStyle = LETTERBOX_FILL;
   context.fillRect(0, 0, size, size);
   context.drawImage(source, 0, 0, sourceWidth, sourceHeight, padX, padY, drawWidth, drawHeight);
 
-  const pixels = context.getImageData(0, 0, size, size).data;
-  const area = size * size;
-  const input = new Float32Array(area * 3);
-  for (let index = 0; index < area; index += 1) {
-    input[index] = pixels[index * 4] / 255;
-    input[area + index] = pixels[index * 4 + 1] / 255;
-    input[area * 2 + index] = pixels[index * 4 + 2] / 255;
-  }
+  const input = pixelsToTensor(context.getImageData(0, 0, size, size).data, size);
 
   const inputName = session.inputNames[0];
   const outputName = session.outputNames[0];

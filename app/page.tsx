@@ -38,6 +38,8 @@ import {
 } from '../lib/ai/posture-stabilizer.ts';
 // Shared with the replay harness so a benchmark cannot grade evidence
 // differently from the live loop.
+import { KnifeWorkerClient } from './knife-client';
+import { describeKnifeState } from './knife-worker-policy';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
   createDecisionState,
@@ -124,8 +126,6 @@ import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-fea
 import { operatorFrameError, operatorMessage } from './inference-error';
 import {
   describeStartFailure,
-  KNIFE_WEBGPU_SKIP_LABEL,
-  knifeModelLoadable,
   planInferenceRecovery,
 } from './inference-health';
 import {
@@ -380,6 +380,13 @@ export default function Home() {
   const cachedKnifeRef = useRef<Detection[]>([]);
   const previousKnifeRef = useRef<Detection[]>([]);
   const knifeScanAtRef = useRef(0);
+  /** The knife detector, in its own WASM worker. Never loaded into the page's
+   * WebGPU runtime: measured, that corrupts the shared heap and kills every
+   * other detector. See app/knife-worker.ts. */
+  const knifeClientRef = useRef<KnifeWorkerClient | null>(null);
+  /** Whether the worker produced a result for the frame just scored. Drives the
+   * difference between "no knife found" and "nobody looked". */
+  const knifeAssessedRef = useRef(false);
   const qualityCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const qualityGrayRef = useRef<Uint8Array | null>(null);
   const lastFrameStartedRef = useRef(0);
@@ -1110,22 +1117,14 @@ export default function Home() {
     // behaviors that depended on the weapon model are fail-closed via
     // lib/ai/behavior-capabilities.ts. Knife is a separate, real model.
     const { registry } = await ensureRuntime();
+    // Knife is deliberately absent: it runs in its own WASM worker
+    // (app/knife-worker.ts) and must never enter this runtime's session set.
     for (const [key, label] of [
       ['phoneFallback', 'model điện thoại cận cảnh'],
-      ['knife', 'model dao'],
     ] as const) {
       if (!isCurrent()) return;
       if (!registry.models[key]?.loadable) {
         unavailable.push(label);
-        modelLoadFailedRef.current[key] = false;
-        continue;
-      }
-      // This model's first run on the WebGPU provider corrupts the shared WASM
-      // heap and takes the healthy detectors down with it — measured, see
-      // knifeModelLoadable(). Not loading it is what keeps person, phone and
-      // posture scoring; the behaviour it feeds stays fail-closed either way.
-      if (key === 'knife' && !knifeModelLoadable(preferWebGpu)) {
-        unavailable.push(KNIFE_WEBGPU_SKIP_LABEL);
         modelLoadFailedRef.current[key] = false;
         continue;
       }
@@ -1465,6 +1464,11 @@ export default function Home() {
     stream?.getTracks().forEach((track) => track.stop());
     resumeCleanupRef.current?.();
     stopTrackingPresentedFrames(videoRef.current);
+    // Terminated, and its last result dropped with it: a restarted camera must
+    // never be handed a knife box belonging to the run that just ended.
+    knifeClientRef.current?.stop();
+    knifeClientRef.current = null;
+    knifeAssessedRef.current = false;
     releaseStream();
     rtspReconnectingRef.current = false;
     if (videoRef.current) {
@@ -1733,6 +1737,19 @@ export default function Home() {
         ? 'Luồng đi qua Imou Cloud; AI nhận diện chạy trên thiết bị này.'
         : 'Luồng camera và AI nhận diện đều chạy cục bộ trên thiết bị này.');
       setLevel('safe');
+      // Its own realm, its own WebAssembly memory, WASM provider only. A fault
+      // in the knife detector cannot reach the runtime scoring person, phone
+      // and posture, which is the entire reason it is out here.
+      knifeClientRef.current?.stop();
+      const knifeSpec = manifestRef.current?.knife;
+      if (knifeSpec?.published) {
+        knifeClientRef.current = new KnifeWorkerClient(
+          knifeSpec,
+          () => runGenerationRef.current,
+          monotonicNow,
+        );
+        knifeClientRef.current.start();
+      }
       void loadOptionalModels(preferWebGpu, generation);
       void inferenceLoop(video, generation);
     } catch (reason) {
@@ -1778,11 +1795,11 @@ export default function Home() {
     // one. Any run without a knife session — the load failed, or the model was
     // skipped because this runtime cannot run it — has to read as "not assessed",
     // never as an all-clear the operator might act on.
-    setKnifeState(sessionsRef.current.knife
-      ? decision.behaviors.knife_holder.detail
-      : (modelLoadFailedRef.current.knife
-        ? 'Không khả dụng · model chưa tải được'
-        : 'Không khả dụng · không đánh giá được trên máy này'));
+    setKnifeState(describeKnifeState({
+      status: knifeClientRef.current?.statusNow() ?? 'unavailable',
+      hasFreshResult: knifeAssessedRef.current,
+      detectionDetail: decision.behaviors.knife_holder.detail,
+    }));
     setPhoneState(decision.behaviors.sitting_phone.detail);
     setIntrusionState(decision.behaviors.intrusion.detail);
     setDangerState(unavailableBehaviorSummary());
@@ -2066,22 +2083,33 @@ export default function Home() {
       const phones = phoneDetections.length ? phoneDetections : freshFallback;
       const people = cachedPostureRef.current;
 
-      // --- Standalone knife detector (public/models/knife/model.onnx) -------
-      const shouldScanKnife = sessionsRef.current.knife
-        && (cycleRef.current % 3 === 0 || previousKnifeRef.current.length > 0);
-      if (shouldScanKnife && sessionsRef.current.knife) {
-        const knifeRaw = await withInferenceTimeout(runModel(
-          ort, sessionsRef.current.knife, manifest.knife,
-          frameCanvas, frameWidth, frameHeight, 'knife',
-        ));
-        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
-        const candidates = filterKnifeDetections(knifeRaw);
-        cachedKnifeRef.current = confirmSpatialDetections(previousKnifeRef.current, candidates, 0.22);
-        previousKnifeRef.current = candidates;
+      // --- Standalone knife detector, in its own WASM worker ---------------
+      // Offered, not awaited: the detector takes ~500-600ms and this loop runs
+      // every ~100ms. The client drops the frame when a run is still out, so
+      // the newest frame always wins and no queue can form. Nothing here can
+      // slow or fail the WebGPU pipeline above.
+      const knifeClient = knifeClientRef.current;
+      knifeClient?.offer(frameCanvas, {
+        generation,
+        frameId: sample.frameId,
+        mediaTime: sample.mediaTime,
+        captureTime: sample.captureTime,
+        sourceWidth: frameWidth,
+        sourceHeight: frameHeight,
+      });
+      // null means the worker has not answered about a frame this recent. That
+      // is "not assessed", and applyDecision() reports it as such — never as an
+      // all-clear from a detector that did not look.
+      const workerKnives = knifeClient?.freshDetections(sample.captureTime, generation) ?? null;
+      knifeAssessedRef.current = workerKnives !== null;
+      const knifeCandidates = workerKnives === null ? [] : filterKnifeDetections(workerKnives);
+      if (workerKnives !== null) {
+        // Two consecutive sightings before a knife counts as present, which is
+        // the rule the in-process detector already used.
+        cachedKnifeRef.current = confirmSpatialDetections(previousKnifeRef.current, knifeCandidates, 0.22);
+        previousKnifeRef.current = knifeCandidates;
         knifeScanAtRef.current = sample.captureTime;
-      } else if (!freshSpatialDetections(
-        previousKnifeRef.current, knifeScanAtRef.current, sample.captureTime, 1_500,
-      ).length) {
+      } else {
         cachedKnifeRef.current = [];
         previousKnifeRef.current = [];
         knifeScanAtRef.current = 0;

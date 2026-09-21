@@ -85,43 +85,30 @@ export function describeStartFailure(rebuilt: boolean): StartFailureReport {
   };
 }
 
-/** Whether the knife detector may be loaded into the runtime that is running.
+/** Why the knife detector is not in this runtime at all.
  *
  * Measured on production, Intel gen-12lp (Iris Xe), with Chrome DevTools driving
  * the deployed dashboard. Two runs, identical except that the second never
  * fetched the knife model:
  *
- *   with knife     t=24.0  ModelSessionError: model dao … getBindGroupLayout
- *                  t=24.1  RuntimeError: memory access out of bounds   (cascade)
+ *   with knife     t=24.0  ModelSessionError: model dao ... getBindGroupLayout
+ *                  t=24.1  RuntimeError: memory access out of bounds  (cascade)
  *                  t=31.8  inference timeout
  *                  t=40.0  engine stopped, 0 models, monitoring over
  *
- *   without knife  t=45    khung mới 94/chấm 94, suy luận p95 117ms
- *                  t=60    khung mới 168/chấm 168, zero errors
- *                          posture confirmed: "tư thế 100% nhất quán", 5/5 votes
+ *   without knife  t=45    khung moi 94/cham 94, suy luan p95 117ms
+ *                  t=60    khung moi 168/cham 168, zero errors
+ *                          posture confirmed at 100%, 5/5 votes
  *
- * So the fault is not a generic WASM bug and not a lifecycle race: it is this
- * model's graph on the WebGPU execution provider. Its session *creates*
- * successfully and then corrupts the shared runtime on the first run, which
- * takes every other model down with it — the heap belongs to the page.
+ * The fault is this model's graph on the WebGPU execution provider: the session
+ * creates, then corrupts the shared WebAssembly heap on its first run, and the
+ * heap belongs to the page. The same model on the WASM provider is healthy -
+ * created in 38ms, ran in 534ms, steady 501/572/510/639ms, output [1,5,5376].
  *
- * The same model on the WASM provider is healthy: created in 38ms, ran in 534ms,
- * steady 501/572/510/639ms, output [1,5,5376]. But WASM only runs off the main
- * thread when ORT's proxy worker is on, and the proxy worker is off exactly when
- * WebGPU is on (`loadOrt` sets `wasm.proxy = !preferWebGpu`, and the flag is
- * fixed once ORT initialises). Loading knife onto the main thread beside a
- * WebGPU runtime would put a ~550ms block in front of hls.js's media appends
- * roughly once a second — the starvation this file's sibling comments already
- * record.
- *
- * So knife loads on the proxy/CPU runtime, where it works and runs off-thread,
- * and is declared unavailable on a WebGPU runtime rather than gambling the whole
- * detection pipeline on an optional secondary detector. Unavailable is not
- * "an toàn": lib/ai/behavior-capabilities.ts keeps the behaviour fail-closed.
+ * It therefore no longer shares a runtime with anything. app/knife-worker.ts
+ * runs it in a dedicated worker that imports the wasm-only build, so its
+ * WebAssembly memory is a different realm from the page's and a fault in it
+ * cannot reach the detectors scoring person, phone and posture. There is no
+ * per-backend decision left to make here, which is why the function that used
+ * to make one is gone.
  */
-export function knifeModelLoadable(preferWebGpu: boolean): boolean {
-  return !preferWebGpu;
-}
-
-/** Why it was skipped, in the operator's words. */
-export const KNIFE_WEBGPU_SKIP_LABEL = 'model dao (không chạy được trên GPU này)';

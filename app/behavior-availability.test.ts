@@ -76,8 +76,10 @@ test('dừng camera hoặc bật thất bại không được để lại số �
 });
 
 test('historical schema và standalone knife path vẫn còn', () => {
-  assert.match(pageSource, /\['knife', 'model dao'\]/);
-  assert.match(pageSource, /sessionsRef\.current\.knife/);
+  // The standalone knife detector still exists; it moved out of the page's ORT
+  // session set and into its own worker, so these are its landmarks now.
+  assert.match(pageSource, /knifeClient\?\.offer\(frameCanvas/);
+  assert.match(pageSource, /filterKnifeDetections\(/);
   // The alert label moved out of the page when the decision logic was extracted
   // into lib/ai/decision-engine.ts so live and replay share one implementation.
   // The invariant being guarded is that a held-knife candidate still produces a
@@ -99,24 +101,51 @@ test('engine quyết định không có nhánh cho hành vi đã tắt có chủ
   );
 });
 
-test('không có session dao thì không được báo "Không phát hiện"', () => {
-  // "Không phát hiện" is a finding. A detector that never ran has not made one,
-  // and the knife model is now deliberately skipped on a WebGPU runtime, so this
-  // is the path a real deployment takes rather than an edge case.
-  // The reporting call site, not the one in resetDetectionState() that seeds the
-  // idle text before any camera has run.
-  const match = pageSource.match(/setKnifeState\((\s*sessionsRef\.current\.knife[\s\S]{0,400}?)\);/);
-  assert.ok(match, 'setKnifeState phải quyết định dựa trên việc có session dao hay không');
-  const body = match![1];
-  // The detection detail may only be reached when a session exists.
-  assert.match(body, /sessionsRef\.current\.knife\s*\n?\s*\?\s*decision\.behaviors\.knife_holder\.detail/);
-  // Both session-less outcomes say unavailable rather than all-clear.
-  assert.match(body, /Không khả dụng · model chưa tải được/);
-  assert.match(body, /Không khả dụng · không đánh giá được trên máy này/);
+test('trạng thái dao đi qua policy fail-closed, không tự chế chuỗi', () => {
+  // "Không phát hiện" is a measurement. Only a detector that ran and found
+  // nothing has made one, and describeKnifeState() is where that rule lives —
+  // app/knife-worker-policy.test.ts covers every branch of it.
+  assert.match(pageSource, /setKnifeState\(describeKnifeState\(\{/);
+  assert.match(pageSource, /hasFreshResult: knifeAssessedRef\.current/);
+  // The page must not reintroduce an all-clear of its own next to it.
+  const call = pageSource.match(/setKnifeState\(describeKnifeState\(\{[\s\S]{0,300}?\}\)\);/);
+  assert.ok(call, 'setKnifeState phải gọi describeKnifeState');
+  assert.doesNotMatch(call![0], /'Không phát hiện'/);
 });
 
-test('model dao không được nạp vào runtime WebGPU', () => {
-  assert.match(pageSource, /knifeModelLoadable\(preferWebGpu\)/);
+test('model dao không bao giờ vào runtime chính', () => {
+  const workerSource = readFileSync(new URL('./knife-worker.ts', import.meta.url), 'utf8');
+  // The worker is the only knife path, and it is wasm-only by construction:
+  // importing the webgpu entry would put the model back in a runtime that
+  // shares a WebAssembly heap with a GPU backend, which is what corrupted the
+  // page once already.
+  assert.match(workerSource, /import\('onnxruntime-web\/wasm'\)/);
+  assert.doesNotMatch(workerSource, /onnxruntime-web\/webgpu/);
+  assert.match(workerSource, /executionProviders: \['wasm'\]/);
+  assert.doesNotMatch(workerSource, /'webgpu'/);
+  // And the page's own optional-model loader must not fetch it back in.
+  const opens = pageSource.indexOf('async function loadOptionalModels(');
+  assert.notEqual(opens, -1);
+  const body = pageSource.slice(opens, pageSource.indexOf('\n  }', opens));
+  assert.doesNotMatch(body, /'knife'/, 'knife phải do worker sở hữu, không nạp vào session chính');
+});
+
+test('worker dao hỏng không được kéo theo pipeline chính', () => {
+  const clientSource = readFileSync(new URL('./knife-client.ts', import.meta.url), 'utf8');
+  // Every failure path ends in the detector reporting itself unavailable.
+  assert.match(clientSource, /this\.status = 'failed'/);
+  assert.match(clientSource, /planKnifeRestart\(/);
+  // Spawning is guarded, so a bundler that cannot produce a module worker
+  // leaves the camera running instead of throwing into startCamera().
+  assert.match(clientSource, /catch \(reason\)[\s\S]{0,200}this\.status = 'failed'/);
+});
+
+test('dừng camera phải huỷ worker dao và bỏ kết quả cũ', () => {
+  assert.match(pageSource, /knifeClientRef\.current\?\.stop\(\);[\s\S]{0,120}knifeClientRef\.current = null;/);
+  const clientSource = readFileSync(new URL('./knife-client.ts', import.meta.url), 'utf8');
+  const stop = clientSource.slice(clientSource.indexOf('  stop(): void {'));
+  assert.match(stop, /this\.accepted = null;/, 'kết quả của lượt cũ phải bị bỏ');
+  assert.match(stop, /this\.teardownWorker\(\)/);
 });
 
 test('video bị pause phải được thử play lại theo mức, không chỉ theo sự kiện', () => {

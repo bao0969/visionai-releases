@@ -16,6 +16,7 @@
     "security:secrets": "node scripts/check-secrets.mjs",
     "models:verify": "node --experimental-strip-types scripts/check-model-manifest.ts",
     "test:web": "node scripts/run-web-tests.mjs",
+    "test:e2e": "node scripts/smoke-e2e.mjs",
     "doctor:turso": "node --experimental-strip-types scripts/doctor-turso.ts",
     "fixture:decode": "node --experimental-strip-types scripts/make-decode-fixture.ts",
     "benchmark:replay": "node --experimental-strip-types scripts/replay-benchmark.ts"

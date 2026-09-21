@@ -69,6 +69,9 @@ jobs:
       - name: Production build
         run: pnpm run build:vercel
 
+      - name: Isolated production HTTP smoke
+        run: pnpm run test:e2e
+
   electron:
     name: electron (package config · compile · typecheck)
     runs-on: ubuntu-latest

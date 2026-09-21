@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
 import { collectDiagnostics } from '@/lib/diagnostics/collect';
+import { readRuntimeTelemetry, runtimeTelemetryDatabase } from '@/lib/diagnostics/telemetry';
 
 export const runtime = 'nodejs';
 
@@ -56,7 +57,20 @@ export async function GET(request: NextRequest) {
     // something is already wrong.
   }
 
-  const diagnostics = await collectDiagnostics(manifest);
+  let telemetry: Parameters<typeof collectDiagnostics>[1];
+  try {
+    telemetry = {
+      available: true,
+      snapshots: await readRuntimeTelemetry(await runtimeTelemetryDatabase()),
+    };
+  } catch {
+    telemetry = {
+      available: false,
+      snapshots: [],
+      failure: 'Kho telemetry tạm thời không sẵn sàng.',
+    };
+  }
+  const diagnostics = await collectDiagnostics(manifest, telemetry);
   // 503 when the database is unreachable, so an operator scripting against this
   // sees the failure in the status line and not only in the body.
   return NextResponse.json(diagnostics, {

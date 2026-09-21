@@ -14,13 +14,10 @@
  *
  * ## What is deliberately absent
  *
- * Camera state, inference latency, dropped frames and RTSP reconnect counts are
- * in the original request for this endpoint, and they are not here, because the
- * server does not know them. Detection runs in the browser; RTSP runs in the
- * Electron main process. Neither reports to this deployment. Inventing
- * plausible-looking numbers for them would be worse than their absence, so the
- * response names them explicitly as unavailable and says why. Collecting them
- * for real needs a telemetry ingest path that does not exist yet.
+ * Camera state, inference latency, dropped frames and RTSP reconnect counts run
+ * outside this process. They appear only after an authenticated browser or
+ * Electron renderer has sent a bounded snapshot through the telemetry ingest;
+ * an empty report remains explicitly unavailable rather than inventing values.
  */
 
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
@@ -33,6 +30,7 @@ import {
   getVideoEventSnapshotLimit,
 } from '../video-search/event-store.ts';
 import { redactSecrets } from '../redact.ts';
+import type { StoredRuntimeTelemetry } from './telemetry.ts';
 
 export type DatabaseDiagnostics = Readonly<{
   reachable: boolean;
@@ -67,40 +65,46 @@ export type Diagnostics = Readonly<{
   models: readonly ModelDiagnostics[];
   retention: Readonly<Record<string, number>>;
   alerting: Readonly<{ telegramConfigured: boolean }>;
+  telemetry: Readonly<{
+    available: boolean;
+    snapshots: readonly StoredRuntimeTelemetry[];
+    failure?: string;
+  }>;
   unavailable: readonly UnavailableMetric[];
 }>;
 
 /** Counting rows costs a query each, so this is a short, fixed list rather than
  * a scan of the schema: a diagnostics call must not become the slowest thing
  * touching the database. */
-const COUNTED_TABLES = ['alerts', 'video_events', 'search_history', 'login_failures'] as const;
+const COUNTED_TABLES = ['alerts', 'video_events', 'search_history', 'login_failures', 'runtime_telemetry'] as const;
 
-/** Metrics the request for this endpoint asked for that this process genuinely
- * cannot observe. Stated rather than silently omitted. */
-const NOT_OBSERVABLE: readonly UnavailableMetric[] = Object.freeze([
+const CLIENT_METRICS: readonly UnavailableMetric[] = Object.freeze([
   Object.freeze({
     metric: 'camera_state',
-    reason: 'RTSP chạy trong tiến trình Electron trên máy người dùng, không báo về deployment này.',
+    reason: 'Chưa nhận telemetry hợp lệ từ trình duyệt hoặc Electron.',
   }),
   Object.freeze({
     metric: 'rtsp_reconnect_count',
-    reason: 'Chỉ tồn tại trong app desktop; chưa có đường gửi telemetry về server.',
+    reason: 'Chưa nhận telemetry hợp lệ từ trình duyệt hoặc Electron.',
   }),
   Object.freeze({
     metric: 'last_inference_at',
-    reason: 'Inference chạy trong trình duyệt bằng ONNX Runtime Web, không gọi tới server.',
+    reason: 'Chưa nhận telemetry hợp lệ từ trình duyệt hoặc Electron.',
   }),
   Object.freeze({
     metric: 'inference_latency',
-    reason: 'Đo trong trình duyệt; chưa có đường gửi telemetry về server.',
+    reason: 'Chưa nhận telemetry hợp lệ từ trình duyệt hoặc Electron.',
   }),
   Object.freeze({
     metric: 'dropped_frames',
-    reason: 'Đo trong trình duyệt; chưa có đường gửi telemetry về server.',
+    reason: 'Chưa nhận telemetry hợp lệ từ trình duyệt hoặc Electron.',
   }),
+]);
+
+const SERVER_METRICS: readonly UnavailableMetric[] = Object.freeze([
   Object.freeze({
     metric: 'alert_delivery_result',
-    reason: 'Chưa lưu kết quả gửi Telegram theo từng cảnh báo; hiện chỉ biết đã cấu hình hay chưa.',
+    reason: 'Chưa lưu kết quả gửi Telegram theo từng cảnh báo; telemetry chỉ có bộ đếm lỗi tổng hợp.',
   }),
 ]);
 
@@ -185,10 +189,13 @@ export function retentionSettings(): Record<string, number> {
   };
 }
 
-export async function collectDiagnostics(manifest: ManifestShape): Promise<Diagnostics> {
+export async function collectDiagnostics(
+  manifest: ManifestShape,
+  telemetry: Diagnostics['telemetry'] = { available: true, snapshots: [] },
+): Promise<Diagnostics> {
   const database = await collectDatabaseDiagnostics();
   return {
-    status: database.reachable ? 'ok' : 'degraded',
+    status: database.reachable && telemetry.available ? 'ok' : 'degraded',
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.trim()?.slice(0, 12) ?? null,
     region: process.env.VERCEL_REGION ?? null,
     checkedAt: new Date().toISOString(),
@@ -196,6 +203,7 @@ export async function collectDiagnostics(manifest: ManifestShape): Promise<Diagn
     models: describeModels(manifest),
     retention: retentionSettings(),
     alerting: { telegramConfigured: telegramConfigured() },
-    unavailable: NOT_OBSERVABLE,
+    telemetry,
+    unavailable: telemetry.snapshots.length ? SERVER_METRICS : [...CLIENT_METRICS, ...SERVER_METRICS],
   };
 }

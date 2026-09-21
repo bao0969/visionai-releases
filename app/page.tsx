@@ -107,6 +107,7 @@ import CameraControls from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
 import type { VideoSource } from './camera-source';
 import SystemStatePanel from './system-state-panel';
+import { useRuntimeTelemetry } from './use-runtime-telemetry';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -296,6 +297,13 @@ export default function Home() {
    * last cycle happened to cost. Up to two minutes at the 10 Hz target; a slower
    * backend naturally covers a longer wall-clock period with the same 1,200 samples. */
   const perfWindowRef = useRef(createPerfWindow(1_200));
+  const lastFrameAtRef = useRef<number | null>(null);
+  const rtspReconnectingRef = useRef(false);
+  const reconnectCountRef = useRef(0);
+  const rtspFailuresRef = useRef(0);
+  const ffmpegFailuresRef = useRef(0);
+  const modelLoadStartedAtRef = useRef<number | null>(null);
+  const modelLoadDurationMsRef = useRef<number | null>(null);
 
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -347,6 +355,52 @@ export default function Home() {
   const collectFullFramesRef = useRef(false);
   const historyMutationRef = useRef(0);
   const historyPersistenceRef = useRef<Promise<void>>(Promise.resolve());
+
+  useRuntimeTelemetry(isDesktop ? 'electron' : 'browser', () => {
+    const performance = perfWindowRef.current.evaluate();
+    const inference = performance.samples
+      ? {
+          p50: performance.stages.inference.p50,
+          p95: performance.stages.inference.p95,
+          samples: performance.samples,
+        }
+      : null;
+    const normalizedBackend = backendRef.current.toLowerCase();
+    const detectorBackend = normalizedBackend.includes('webgpu')
+      ? 'webgpu'
+      : normalizedBackend.includes('wasm')
+        ? 'wasm'
+        : normalizedBackend === 'cpu'
+          ? 'cpu'
+          : 'unknown';
+    const counters = frameCountersRef.current;
+    return {
+      cameraSource: videoSource,
+      cameraState: rtspReconnectingRef.current
+        ? 'reconnecting'
+        : startingRef.current
+          ? 'connecting'
+          : runningRef.current
+            ? 'connected'
+            : error
+              ? 'error'
+              : 'stopped',
+      lastFrameAt: lastFrameAtRef.current,
+      fps: Number.isFinite(fps) ? fps : null,
+      inferenceFps: Number.isFinite(fps) ? fps : null,
+      inferenceLatency: inference,
+      detectorBackend,
+      modelLoadStatus: loading ? 'loading' : loadedModels ? 'ready' : error ? 'error' : 'idle',
+      modelLoadDurationMs: modelLoadDurationMsRef.current,
+      droppedFrames: counters.repeated + counters.stale + counters.unusable,
+      reconnectCount: reconnectCountRef.current,
+      rtspFailures: rtspFailuresRef.current,
+      ffmpegFailures: ffmpegFailuresRef.current,
+      alertPipelineLatency: null,
+      telegramDeliveryFailures: deliveryState.failed,
+      appVersion: null,
+    };
+  });
 
   function persistHistory(operation: () => Promise<unknown>) {
     historyPersistenceRef.current = historyPersistenceRef.current.then(operation).then(
@@ -988,6 +1042,7 @@ export default function Home() {
     qualityGrayRef.current = null;
 
     lastFrameStartedRef.current = 0;
+    lastFrameAtRef.current = null;
     intrusionTrackerRef.current = createIntrusionTrackerState();
     setIntrusionState(zoneConfigRef.current.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
     setFrameState('Chưa quét');
@@ -1114,6 +1169,7 @@ export default function Home() {
     resumeCleanupRef.current?.();
     stopTrackingPresentedFrames(videoRef.current);
     releaseStream();
+    rtspReconnectingRef.current = false;
     if (videoRef.current) {
       videoRef.current.srcObject = null;
       videoRef.current.removeAttribute('src');
@@ -1147,6 +1203,12 @@ export default function Home() {
     if (runningRef.current || startingRef.current) return;
     const generation = ++runGenerationRef.current;
     startingRef.current = true;
+    rtspReconnectingRef.current = false;
+    reconnectCountRef.current = 0;
+    rtspFailuresRef.current = 0;
+    ffmpegFailuresRef.current = 0;
+    modelLoadStartedAtRef.current = Date.now();
+    modelLoadDurationMsRef.current = null;
     setError('');
     setLoading(true);
     setHeadline('Đang chuẩn bị hệ thống');
@@ -1193,6 +1255,8 @@ export default function Home() {
           // path. The operator watched a frozen frame behind a green badge.
           onRuntimeError: (failure) => {
             if (generation !== runGenerationRef.current) return;
+            rtspFailuresRef.current += 1;
+            ffmpegFailuresRef.current += 1;
             setError(failure.willReconnect
               ? `${failure.message} Đang thử kết nối lại (lần ${failure.attempt}).`
               : `${failure.message} Đã dừng thử kết nối lại.`);
@@ -1207,10 +1271,15 @@ export default function Home() {
           onStateChange: (state) => {
             if (generation !== runGenerationRef.current) return;
             if (state === 'reconnecting') {
+              rtspReconnectingRef.current = true;
+              reconnectCountRef.current += 1;
               setHeadline('Đang kết nối lại camera RTSP');
               setLevel('warning');
             }
-            if (state === 'playing') setError('');
+            if (state === 'playing') {
+              rtspReconnectingRef.current = false;
+              setError('');
+            }
           },
         });
       } else {
@@ -1326,6 +1395,9 @@ export default function Home() {
 
       runningRef.current = true;
       startingRef.current = false;
+      modelLoadDurationMsRef.current = modelLoadStartedAtRef.current === null
+        ? null
+        : Date.now() - modelLoadStartedAtRef.current;
       setRunning(true);
       setLoading(false);
       setHeadline('Đang giám sát trực tiếp');
@@ -1501,6 +1573,7 @@ export default function Home() {
         reschedule(sample.status === 'unusable' ? 250 : 80);
         return;
       }
+      lastFrameAtRef.current = Date.now();
       if (sample.discontinuity) resetTemporalTrackers();
       counters.scored += 1;
 

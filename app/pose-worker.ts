@@ -21,16 +21,36 @@ import {
 } from './pose-protocol';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope & {
-  import?: (url: string) => Promise<unknown>;
+  ModuleFactory?: unknown;
 };
 
-// MediaPipe loads its runtime with importScripts(), which a module worker does
-// not have; on the TypeError it falls back to `self.import` when defined. The
-// URL is decided at runtime, so the bundlers are told to leave this import
-// alone rather than try to resolve it at build time.
-scope.import = (url: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ url);
-
 let landmarker: PoseLandmarker | null = null;
+let moduleFactory: unknown = null;
+
+/**
+ * Load MediaPipe's runtime ourselves, with the browser's own `import()`.
+ *
+ * Left to itself MediaPipe calls importScripts() and only falls back to
+ * import() on a TypeError, which assumes it knows what kind of worker it is in.
+ * It does not: Turbopack (what Vercel runs) boots even a `type: 'module'`
+ * worker as a classic one, so importScripts succeeded, ran the module-format
+ * loader as a classic script and failed on production with "Cannot use
+ * 'import.meta' outside a module". Vite gives a real module worker instead.
+ * Native import() works in both — verified in a classic worker under the
+ * production CSP — so the loader is imported here and MediaPipe is handed an
+ * empty loader path, which it treats as "already loaded".
+ *
+ * The factory is kept because MediaPipe clears the global after using it, and
+ * a module is only evaluated once per realm.
+ */
+async function ensureModuleFactory(loaderUrl: string) {
+  if (!moduleFactory) {
+    await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ loaderUrl);
+    moduleFactory = scope.ModuleFactory;
+    if (typeof moduleFactory !== 'function') throw new Error('Runtime MediaPipe không khởi tạo được ModuleFactory.');
+  }
+  scope.ModuleFactory = moduleFactory;
+}
 
 function post(message: PoseWorkerResponse, transfer: Transferable[] = []) {
   scope.postMessage(message, transfer);
@@ -48,8 +68,11 @@ async function verifiedModelBytes(url: string, expectedSha256: string): Promise<
 
 async function init(request: Extract<PoseWorkerRequest, { type: 'init' }>) {
   const bytes = await verifiedModelBytes(request.modelUrl, request.sha256);
+  await ensureModuleFactory(request.loaderUrl);
   landmarker = await PoseLandmarker.createFromOptions(
-    { wasmLoaderPath: request.loaderUrl, wasmBinaryPath: request.wasmUrl },
+    // Empty loader path: MediaPipe skips loading and uses the ModuleFactory
+    // installed above. The wasm binary is still located through this fileset.
+    { wasmLoaderPath: '', wasmBinaryPath: request.wasmUrl },
     {
       baseOptions: { modelAssetBuffer: bytes, delegate: 'CPU' },
       runningMode: 'IMAGE',

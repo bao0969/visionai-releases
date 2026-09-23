@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getImouLiveUrl, validateImouMediaUrl } from '@/lib/imou';
 import { issueMediaTicket } from '@/lib/media-ticket';
-import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
+import { readSessionToken, SESSION_COOKIE } from '@/lib/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,8 +15,8 @@ const headers = {
 };
 
 export async function GET(request: NextRequest) {
-  const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!sessionToken || !await verifySessionToken(sessionToken)) {
+  const session = await readSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) {
     return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   }
 
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     // that URL in JSON, HTML, a query string, DevTools, browser history or CDN
     // logs. The browser receives only an encrypted ticket bound to this session.
     const target = validateImouMediaUrl(await getImouLiveUrl());
-    const ticket = issueMediaTicket(target.href, sessionToken);
+    const ticket = issueMediaTicket(target.href, session.issuedAt);
     return NextResponse.json(
       { hlsUrl: `/api/imou/media?ticket=${encodeURIComponent(ticket)}` },
       { headers },

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { validateImouMediaUrl } from '@/lib/imou';
 import { redactSecrets } from '@/lib/redact';
 import { issueMediaTicket, openMediaTicket } from '@/lib/media-ticket';
-import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
+import { readSessionToken, SESSION_COOKIE } from '@/lib/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,27 +47,27 @@ async function fetchImou(url: URL, range: string | null) {
   throw new Error('Luồng Imou chuyển hướng quá nhiều lần.');
 }
 
-function proxyUrl(url: URL, sessionToken: string) {
-  const ticket = issueMediaTicket(url.href, sessionToken);
+function proxyUrl(url: URL, sessionIssuedAt: number) {
+  const ticket = issueMediaTicket(url.href, sessionIssuedAt);
   return `/api/imou/media?ticket=${encodeURIComponent(ticket)}`;
 }
 
-function rewritePlaylist(playlist: string, baseUrl: URL, sessionToken: string) {
+function rewritePlaylist(playlist: string, baseUrl: URL, sessionIssuedAt: number) {
   return playlist.split(/\r?\n/).map((line) => {
     const value = line.trim();
     if (!value) return line;
     if (!value.startsWith('#')) {
-      return proxyUrl(validateImouMediaUrl(new URL(value, baseUrl).href), sessionToken);
+      return proxyUrl(validateImouMediaUrl(new URL(value, baseUrl).href), sessionIssuedAt);
     }
     return line.replace(/URI="([^"]+)"/g, (_match, uri: string) => (
-      `URI="${proxyUrl(validateImouMediaUrl(new URL(uri, baseUrl).href), sessionToken)}"`
+      `URI="${proxyUrl(validateImouMediaUrl(new URL(uri, baseUrl).href), sessionIssuedAt)}"`
     ));
   }).join('\n');
 }
 
 export async function GET(request: NextRequest) {
-  const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!sessionToken || !await verifySessionToken(sessionToken)) {
+  const session = await readSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) {
     return Response.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   }
 
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
 
     // The raw upstream URL only exists inside authenticated ciphertext and in
     // server memory. It never appears in the browser-facing request URL.
-    const upstreamUrl = openMediaTicket(ticket, sessionToken);
+    const upstreamUrl = openMediaTicket(ticket, session.issuedAt);
     const { response, url } = await fetchImou(
       validateImouMediaUrl(upstreamUrl),
       request.headers.get('range'),
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     const isPlaylist = /mpegurl/i.test(contentType) || url.pathname.toLowerCase().endsWith('.m3u8');
 
     if (isPlaylist && response.ok) {
-      const playlist = rewritePlaylist(await response.text(), url, sessionToken);
+      const playlist = rewritePlaylist(await response.text(), url, session.issuedAt);
       return new Response(playlist, {
         status: response.status,
         headers: {

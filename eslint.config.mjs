@@ -7,7 +7,11 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // electron/ is a separate package. Linting main-process code with a config
   // built for React in a browser reports failures that mean nothing there.
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'electron/**', '.pnpm-store/**']),
+  // public/models/ holds shipped model assets, including MediaPipe's
+  // Emscripten-generated runtime copied verbatim from the npm package (and
+  // pinned to it by app/pose-assets.test.ts). Editing it to satisfy a linter
+  // would break that byte-for-byte check.
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'electron/**', '.pnpm-store/**', 'public/models/**']),
 ]);
 
 export default eslintConfig;

@@ -24,6 +24,7 @@
     "backup:verify": "node scripts/verify-sqlite-backup.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.0.1",
     "@tursodatabase/serverless": "^1.4.0",
     "better-sqlite3": "^13.0.3",
     "next": "^16.3.5",

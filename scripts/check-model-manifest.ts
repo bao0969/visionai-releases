@@ -38,6 +38,7 @@ import {
   type ModelKey,
   type ModelManifest,
 } from '../app/vision-base.ts';
+import { POSE_ASSETS } from '../app/pose-assets.ts';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repositoryRoot, 'public');
@@ -160,6 +161,24 @@ function main() {
     checkPublished(key, entry);
   }
 
+  // Shadow assets live outside the ONNX manifest (see app/pose-assets.ts), but
+  // the browser still fetches and executes them, so they get the same
+  // byte-for-byte check.
+  for (const asset of POSE_ASSETS) {
+    const target = assetPath(asset.key, asset.url);
+    if (!target) continue;
+    const size = fileSize(target);
+    if (size === null) {
+      record(asset.key, `không có asset tại ${asset.url}.`);
+      continue;
+    }
+    if (size !== asset.bytes) record(asset.key, `kích thước ${size} byte, khai báo ${asset.bytes}.`);
+    const actual = sha256Of(target);
+    if (actual !== asset.sha256) {
+      record(asset.key, `SHA-256 không khớp: khai báo ${asset.sha256.slice(0, 12)}…, asset ${actual.slice(0, 12)}….`);
+    }
+  }
+
   if (findings.length) {
     console.error(`Model manifest gate failed with ${findings.length} finding(s).`);
     for (const finding of findings) console.error(`- ${finding.key}: ${finding.problem}`);
@@ -169,7 +188,7 @@ function main() {
   const publishedKeys = entries.filter(([, entry]) => entry.published !== false).map(([key]) => key);
   console.log(
     `Model manifest gate passed (${entries.length} entries; ${publishedCount} published and verified against disk: ${
-      publishedKeys.join(', ')}).`,
+      publishedKeys.join(', ')}; shadow assets verified: ${POSE_ASSETS.map((asset) => asset.key).join(', ')}).`,
   );
 }
 

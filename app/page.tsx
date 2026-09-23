@@ -40,6 +40,8 @@ import {
 // differently from the live loop.
 import { KnifeWorkerClient, type KnifeDiagnostics } from './knife-client';
 import { describeKnifeState } from './knife-worker-policy';
+import { PoseShadowClient } from './pose-client';
+import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
   createDecisionState,
@@ -403,6 +405,10 @@ export default function Home() {
    * WebGPU runtime: measured, that corrupts the shared heap and kills every
    * other detector. See app/knife-worker.ts. */
   const knifeClientRef = useRef<KnifeWorkerClient | null>(null);
+  /** MediaPipe pose in its own CPU worker, in shadow: it is compared with the
+   * box heuristic and shown in diagnostics, and nothing it says reaches an
+   * alert. See app/pose-client.ts. */
+  const poseClientRef = useRef<PoseShadowClient | null>(null);
   /** Whether the worker produced a result for the frame just scored. Drives the
    * difference between "no knife found" and "nobody looked". */
   const knifeAssessedRef = useRef(false);
@@ -446,6 +452,7 @@ export default function Home() {
   const [cameraQualityState, setCameraQualityState] = useState('Chưa quét');
   const [modelRegistryState, setModelRegistryState] = useState('Chưa đọc manifest');
   const [perfState, setPerfState] = useState('Chưa đo');
+  const [poseShadowState, setPoseShadowState] = useState('Không chạy');
   const [headline, setHeadline] = useState('Sẵn sàng giám sát');
   const [detail, setDetail] = useState('Bật camera để nhận diện ngay trên thiết bị của bạn.');
   const [level, setLevel] = useState<SignalLevel>('idle');
@@ -1492,6 +1499,9 @@ export default function Home() {
     knifeClientRef.current?.stop();
     knifeClientRef.current = null;
     knifeAssessedRef.current = false;
+    poseClientRef.current?.stop();
+    poseClientRef.current = null;
+    setPoseShadowState('Không chạy');
     releaseStream();
     rtspReconnectingRef.current = false;
     if (videoRef.current) {
@@ -1773,6 +1783,9 @@ export default function Home() {
         );
         knifeClientRef.current.start();
       }
+      poseClientRef.current?.stop();
+      poseClientRef.current = new PoseShadowClient(() => runGenerationRef.current, monotonicNow);
+      poseClientRef.current.start();
       void loadOptionalModels(preferWebGpu, generation);
       void inferenceLoop(video, generation);
     } catch (reason) {
@@ -1910,6 +1923,7 @@ export default function Home() {
       // told apart from "the detector never ran".
       + ` · dao ${describeKnifeDiagnostics(knifeClientRef.current?.diagnostics() ?? null)}`,
     );
+    setPoseShadowState(poseClientRef.current?.describe() ?? 'Không chạy');
   }
 
   async function inferenceLoop(video: HTMLVideoElement, generation: number) {
@@ -2109,6 +2123,18 @@ export default function Home() {
       if (freshFallback.length !== cachedFallbackRef.current.length) cachedFallbackRef.current = freshFallback;
       const phones = phoneDetections.length ? phoneDetections : freshFallback;
       const people = cachedPostureRef.current;
+
+      // --- Pose, in shadow --------------------------------------------------
+      // Offered with the posture each person is being shown with right now, so
+      // the comparison is two answers about the same pixels. Its verdict goes
+      // to diagnostics only; `people` below is untouched.
+      poseClientRef.current?.offer(frameCanvas, {
+        generation,
+        frameId: sample.frameId,
+        captureTime: sample.captureTime,
+        width: frameWidth,
+        height: frameHeight,
+      }, selectPoseTargets(people, { width: frameWidth, height: frameHeight }));
 
       // --- Standalone knife detector, in its own WASM worker ---------------
       // Offered, not awaited: the detector takes ~500-600ms and this loop runs
@@ -2539,6 +2565,7 @@ export default function Home() {
             headline={headline}
             detail={detail}
             postureState={postureState}
+            poseShadowState={poseShadowState}
             phoneState={phoneState}
             dangerState={dangerState}
             knifeState={knifeState}

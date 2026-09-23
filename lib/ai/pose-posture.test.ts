@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyPosePosture, type PoseLandmark } from './pose-posture.ts';
+import { classifyPosePosture, DEFAULT_POSE_THRESHOLDS, type PoseLandmark } from './pose-posture.ts';
 
 const FRAME = { width: 640, height: 480 };
 const BOX = { x1: 200, y1: 50, x2: 400, y2: 470 };
@@ -68,8 +68,13 @@ test('a crouch — thigh down, knee sharply bent — is not standing', () => {
   assert.equal(verdict.reason, 'ambiguous-leg-angle');
 });
 
-test('a knee halfway down is ambiguous, not a guess either way', () => {
-  const verdict = classifyPosePosture(pose({ ...UPPER, lk: [285, 250], rk: [315, 250] }), FRAME, BOX);
+// Placed between the tuned thresholds rather than at a fixed drop, so the
+// test keeps asserting the gap exists whatever the next tuning moves.
+test('a knee between the sitting and standing thresholds is ambiguous, not a guess', () => {
+  const { sittingMaxKneeDrop, standingMinKneeDrop } = DEFAULT_POSE_THRESHOLDS;
+  assert.ok(standingMinKneeDrop > sittingMaxKneeDrop, 'thresholds must leave an ambiguous band');
+  const kneeY = 200 + 100 * (sittingMaxKneeDrop + standingMinKneeDrop) / 2;
+  const verdict = classifyPosePosture(pose({ ...UPPER, lk: [285, kneeY], rk: [315, kneeY] }), FRAME, BOX);
   assert.equal(verdict.posture, 'unknown');
   assert.equal(verdict.reason, 'ambiguous-leg-angle');
 });

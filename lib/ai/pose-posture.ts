@@ -63,24 +63,25 @@ export type PosePostureThresholds = Readonly<{
 }>;
 
 /**
- * Grid-searched on POLAR val (5,760 combinations, 7,065 people) for the highest
- * sit recall with accuracy >= 95% and standing-read-as-sitting <= 2%, then
- * scored once on POLAR test: accuracy 95.5%, standing read as sitting 1.7%
- * (2.1% with legs cut off by the frame edge), sit recall 61.3%. The reasoned
- * starting values (visibility 0.5, thigh tilt 35°) gave 2.7% on val, which is
- * why both moved; the other four were already on the frontier.
+ * Tuned for MediaPipe Pose Landmarker **full** (the model in app/pose-assets.ts);
+ * thresholds do not transfer between model variants, because each scores joint
+ * visibility differently. Grid-searched on POLAR val (5,760 combinations, 7,065
+ * people) for the highest sit recall with accuracy >= 95% and
+ * standing-read-as-sitting <= 2%, then scored once on POLAR test:
+ * coverage 66.4%, accuracy 95.2%, sit recall 62.8%, standing read as sitting
+ * 1.6% (1.1% with legs cut off by the frame edge). The box heuristic reads 41.1%
+ * of standing people as sitting on the same set, 75% with legs cut off.
  *
- * Loosening trades errors for recall along a ceiling of ~70% sit recall at 4.6%
- * standing-as-sitting — the rest are people whose joints cannot be seen.
- * POLAR is eye-level stock photography, not ceiling CCTV; these numbers do not
- * transfer to the camera until measured there.
+ * Loosening trades errors for recall up to a ceiling of ~68% sit recall — the
+ * rest are people whose joints cannot be seen. POLAR is eye-level stock
+ * photography, not ceiling CCTV; none of this is a camera measurement.
  */
 export const DEFAULT_POSE_THRESHOLDS: PosePostureThresholds = {
-  minJointVisibility: 0.6,
-  standingMinKneeDrop: 0.65,
-  sittingMaxKneeDrop: 0.4,
-  standingMaxThighTiltDeg: 30,
-  standingMinKneeAngleDeg: 140,
+  minJointVisibility: 0.5,
+  standingMinKneeDrop: 0.5,
+  sittingMaxKneeDrop: 0.45,
+  standingMaxThighTiltDeg: 35,
+  standingMinKneeAngleDeg: 150,
   maxTorsoTiltDeg: 60,
 };
 

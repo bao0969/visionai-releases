@@ -12,11 +12,16 @@
  * the hashes cannot drift from the bytes that ship.
  */
 
+/** The full variant, not lite. Measured on POLAR test with thresholds tuned
+ * for each on val: at the same 2% standing-read-as-sitting limit, coverage
+ * 66.4% vs 62.4%, and at the highest sit recall either reaches (~68%) it reads
+ * standing as sitting 1.9% of the time where lite needs 3.1-4.6%. Cost:
+ * ~16% more CPU per person (44 vs 38 ms) and 3.6 MB more to download once. */
 export const POSE_MODEL = {
-  url: '/models/pose/pose_landmarker_lite.task',
-  bytes: 5_777_746,
-  sha256: '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a',
-  source: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
+  url: '/models/pose/pose_landmarker_full.task',
+  bytes: 9_398_198,
+  sha256: '4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad',
+  source: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task',
   license: 'Apache-2.0',
 } as const;
 

@@ -9,12 +9,14 @@ date given. Nothing here is carried over from an earlier document on trust. Wher
 not be verified, it says so instead of guessing.
 
 ```
-Last verified:   2026-09-21
+Last verified:   2026-09-23
 Runtime code:    current main, with stability mode enabled by default
 Main HEAD:       this status-document commit
 Production URL:  https://visionai-vn.vercel.app
-Deployment:      IN SYNC — GET /api/health matches the docs-only main commit
-CI:              VisionAI CI #77 PASS; verify #133 PASS; Electron Windows #1 PASS.
+Deployment:      IN SYNC — GET /api/health reported commit 0b8a24d1336e,
+                 database "ok", backend "turso", after the media-ticket fix
+CI:              not re-checked from this session (no gh CLI available here);
+                 local gates all pass — see "The ~60s cut-out was ours".
 ```
 
 ## The knife detector runs again, in a worker, 2026-09-21
@@ -121,7 +123,7 @@ run needs either a per-model execution provider (one ORT runtime cannot mix,
 `wasm.proxy` is fixed at init) or a knife export whose graph the WebGPU provider
 can execute.
 
-### The ~60s Imou cut-out, and a fix that was tried and reverted
+### The ~60s cut-out was ours, not Imou's — fixed 2026-09-23 (`0b8a24d`)
 
 The camera visibly "runs for a minute, cuts out, comes back". Measured by
 tagging every `/api/imou/media` request with its ticket and recording each
@@ -133,30 +135,67 @@ ticket's first success and first failure:
 502s arrive in bursts about 58 seconds apart, and within a burst the *same*
 ticket fails four to six times in a row before a replacement is fetched.
 
-That looked like a playlist URL expiring at ~50s, so a proactive refresh at 35s
-was implemented and deployed (`ac336d2`). **It did not work and was reverted
-(`683afef`).** The controlled run on production showed:
+**Those numbers are the dashboard's own session heartbeat, not Imou.**
+`app/page.tsx` calls `/api/auth/session` every 60 seconds to slide the idle
+window; each call mints a new token — new `expiresAt`, new random nonce — and
+overwrites the cookie. `lib/media-ticket.ts` bound every ticket to that
+cookie's *value*, so each heartbeat killed every ticket then outstanding,
+including the one the player reuses to refresh its HLS playlist. hls.js retried
+that permanently dead ticket four to six times, gave up, and rebuilt the
+pipeline from a fresh `/api/imou/live`.
 
-- the 502 bursts continued at exactly the same 60s cadence (t=61, 121, 181)
-  even though a fresh URL was being fetched every 35s, and
-- new outages appeared at t=52, 88, 123, 157, 187 — spaced at the 35s refresh
-  interval, because **each `loadSource` swap costs 6-12s of re-buffering on its
-  own**, with no expired URL involved.
+Proven on production by isolating the heartbeat, same upstream URL throughout:
 
-Two conclusions, which matter for anyone tempted to try this again:
+    ticket, first fetch          200
+    ticket, repeated             200
+    GET /api/auth/session        200   <- heartbeat rotates the cookie
+    same ticket                  502
+    same ticket again            502
+    fresh ticket, minted after   200   <- Imou was healthy the whole time
 
-1. **The expiry is not the URL's age.** Imou ends the stream session on its own
-   ~60s cycle regardless of which playlist URL the client holds, so fetching a
-   replacement early cannot pre-empt it.
-2. **The ~8s gap is the cost of rebuilding the HLS pipeline**, not time wasted
-   retrying a dead URL. Escalating to a new source sooner does not shrink the
-   outage; doing it more often enlarges it.
+Tickets are now bound to `issuedAt`, which `createSessionToken` preserves
+across renewals, and the parameter is a `number` so passing a token back in is
+a compile error. After the deploy the same ticket survived three consecutive
+rotations, and tampered or forged tickets were still refused.
 
-So the existing 502 recovery is kept exactly as it is: bounded, proven, and
-already the cheapest response available to the browser. A genuinely continuous
-feed is not reachable over Imou Cloud HLS from the browser — that is what the
-local RTSP/ONVIF path in the Electron app exists for, and it does not go through
-Imou's relay at all.
+This also explains the earlier failed attempt. A proactive playlist refresh at
+35s was implemented and deployed (`ac336d2`), **did not work, and was reverted
+(`683afef`)**: minting new tickets at 35s cannot help when the thing that
+invalidates them fires at 60s, out of phase. That run's two conclusions were
+half right, and the half that was wrong sent the next three investigations at
+the vendor:
+
+1. **The expiry is not the URL's age** — correct, and it was not Imou's session
+   cycle either. It was our cookie rotation. Attributing it to Imou was an
+   inference from the cadence, never a measurement of Imou.
+2. **The ~8s gap is the cost of rebuilding the HLS pipeline** — correct and
+   unchanged. That cost is now paid far less often, because the pipeline is no
+   longer torn down once a minute by a self-inflicted 502.
+
+The bounded 502 recovery in `app/hls-recovery.ts` is kept as it is: it is still
+the right response to a genuine upstream failure. What changed is that it is no
+longer triggered by us every 60 seconds.
+
+#### Measured on production after the deploy, 5.4 minutes on the live camera
+
+```
+502s           0 of 123 media requests      was 38 in a single minute pre-fix,
+                                            and 108/756 in the best pre-fix run
+/api/imou/live 1 fetch for the whole run    was one per ~60s, each costing a
+                                            6-12s pipeline rebuild
+video          242.6s played of 323s        renders the real scene; pre-fix the
+               640x480, readyState 4        panel was black through the stalls
+detection      496 frames scored, knife     person 74-84%, "tư thế 100% nhất
+               ran 136x, 0 errors/restarts  quán", and a real "ngồi cầm điện
+                                            thoại · người #2" alert fired
+```
+
+**What is fixed and what is not.** The self-inflicted outage is gone: zero 502s
+and a playlist ticket that lasted the entire run. What remains is 13
+`STREAM_STALLED` resets in 5.4 minutes — genuine gaps where Imou's substream
+stops delivering new frames (the feed itself runs near 1.5 new frames/second),
+now handled by the recovery path rather than caused by us. That residual is the
+next thing to measure, and it is a different problem from the one this fixed.
 
 ### A paused video that could play
 

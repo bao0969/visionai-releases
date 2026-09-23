@@ -12,8 +12,8 @@
  * Input is MediaPipe's 33-point BlazePose layout in frame pixels. Only
  * shoulders, hips, knees and ankles are used.
  *
- * Every threshold here is reasoned from body proportions, not tuned on data.
- * They are the first thing the POLAR comparison should revise.
+ * Thresholds are tuned on POLAR; see DEFAULT_POSE_THRESHOLDS for how, and for
+ * what that does and does not show.
  */
 
 export type PoseLandmark = Readonly<{ x: number; y: number; visibility: number }>;
@@ -44,30 +44,53 @@ const LANDMARK = {
   leftAnkle: 27, rightAnkle: 28,
 } as const;
 
-/** MediaPipe still places joints it cannot see, with low visibility. Below
- * this they are inventions and must not decide anything. */
-export const MIN_JOINT_VISIBILITY = 0.5;
+export type PosePostureThresholds = Readonly<{
+  /** MediaPipe still places joints it cannot see, with low visibility. Below
+   * this they are inventions and must not decide anything. */
+  minJointVisibility: number;
+  /** Standing: the knee hangs most of a torso length below the hip. A thigh is
+   * roughly as long as a torso, so a vertical one drops ~0.8-1.0 torsos. */
+  standingMinKneeDrop: number;
+  /** Sitting: the thigh runs forward, sideways or toward the lens, so the knee
+   * sits level with the hip or only a little below it. */
+  sittingMaxKneeDrop: number;
+  /** A standing thigh is close to vertical. */
+  standingMaxThighTiltDeg: number;
+  /** A standing leg is close to straight. Only checked when the ankle is seen. */
+  standingMinKneeAngleDeg: number;
+  /** Past this the torso is lying or folded over, where neither label applies. */
+  maxTorsoTiltDeg: number;
+}>;
 
-/** Standing: the knee hangs most of a torso length below the hip. A thigh is
- * roughly as long as a torso, so a vertical one drops ~0.8-1.0 torsos. */
-export const STANDING_MIN_KNEE_DROP = 0.65;
-/** Sitting: the thigh runs forward, sideways or toward the lens, so the knee
- * sits level with the hip or only a little below it. */
-export const SITTING_MAX_KNEE_DROP = 0.4;
-/** A standing thigh is close to vertical. */
-export const STANDING_MAX_THIGH_TILT_DEG = 35;
-/** A standing leg is close to straight. Only checked when the ankle is seen. */
-export const STANDING_MIN_KNEE_ANGLE_DEG = 140;
-/** Past this the torso is lying or folded over, where neither label applies. */
-export const MAX_TORSO_TILT_DEG = 60;
+/**
+ * Grid-searched on POLAR val (5,760 combinations, 7,065 people) for the highest
+ * sit recall with accuracy >= 95% and standing-read-as-sitting <= 2%, then
+ * scored once on POLAR test: accuracy 95.5%, standing read as sitting 1.7%
+ * (2.1% with legs cut off by the frame edge), sit recall 61.3%. The reasoned
+ * starting values (visibility 0.5, thigh tilt 35°) gave 2.7% on val, which is
+ * why both moved; the other four were already on the frontier.
+ *
+ * Loosening trades errors for recall along a ceiling of ~70% sit recall at 4.6%
+ * standing-as-sitting — the rest are people whose joints cannot be seen.
+ * POLAR is eye-level stock photography, not ceiling CCTV; these numbers do not
+ * transfer to the camera until measured there.
+ */
+export const DEFAULT_POSE_THRESHOLDS: PosePostureThresholds = {
+  minJointVisibility: 0.6,
+  standingMinKneeDrop: 0.65,
+  sittingMaxKneeDrop: 0.4,
+  standingMaxThighTiltDeg: 30,
+  standingMinKneeAngleDeg: 140,
+  maxTorsoTiltDeg: 60,
+};
 
 type Point = Readonly<{ x: number; y: number }>;
 type Frame = Readonly<{ width: number; height: number }>;
 type Box = Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
 
-function visible(point: PoseLandmark | undefined, frame: Frame): point is PoseLandmark {
+function visible(point: PoseLandmark | undefined, frame: Frame, t: PosePostureThresholds): point is PoseLandmark {
   return !!point
-    && point.visibility >= MIN_JOINT_VISIBILITY
+    && point.visibility >= t.minJointVisibility
     && point.x >= 0 && point.x <= frame.width
     && point.y >= 0 && point.y <= frame.height;
 }
@@ -106,13 +129,14 @@ function judgeSide(
   ankle: PoseLandmark | undefined,
   torso: number,
   frame: Frame,
+  t: PosePostureThresholds,
 ): SideVerdict | null {
-  if (!visible(hip, frame) || !visible(knee, frame)) return null;
+  if (!visible(hip, frame, t) || !visible(knee, frame, t)) return null;
   const drop = (knee.y - hip.y) / torso;
-  if (drop <= SITTING_MAX_KNEE_DROP) return { posture: 'sitting', drop };
-  if (drop >= STANDING_MIN_KNEE_DROP && tiltFromVertical(hip, knee) <= STANDING_MAX_THIGH_TILT_DEG) {
+  if (drop <= t.sittingMaxKneeDrop) return { posture: 'sitting', drop };
+  if (drop >= t.standingMinKneeDrop && tiltFromVertical(hip, knee) <= t.standingMaxThighTiltDeg) {
     // A bent knee under a vertical thigh is a crouch or a step, not standing.
-    if (visible(ankle, frame) && jointAngle(hip, knee, ankle) < STANDING_MIN_KNEE_ANGLE_DEG) {
+    if (visible(ankle, frame, t) && jointAngle(hip, knee, ankle) < t.standingMinKneeAngleDeg) {
       return { posture: 'unknown', drop };
     }
     return { posture: 'standing', drop };
@@ -126,11 +150,12 @@ export function classifyPosePosture(
   /** The detector's person box. The pose must belong to it: a crop can hold a
    * second person, and MediaPipe will happily return that one instead. */
   box: Box,
+  t: PosePostureThresholds = DEFAULT_POSE_THRESHOLDS,
 ): PosePostureVerdict {
   const shoulders = [landmarks[LANDMARK.leftShoulder], landmarks[LANDMARK.rightShoulder]]
-    .filter((p): p is PoseLandmark => visible(p, frame));
+    .filter((p): p is PoseLandmark => visible(p, frame, t));
   const hips = [landmarks[LANDMARK.leftHip], landmarks[LANDMARK.rightHip]]
-    .filter((p): p is PoseLandmark => visible(p, frame));
+    .filter((p): p is PoseLandmark => visible(p, frame, t));
   const shoulderMid = midpoint(shoulders);
   const hipMid = midpoint(hips);
   if (!shoulderMid || !hipMid) return { posture: 'unknown', reason: 'no-torso', kneeDrop: null };
@@ -140,13 +165,13 @@ export function classifyPosePosture(
   }
   const torso = distance(shoulderMid, hipMid);
   if (torso <= 0) return { posture: 'unknown', reason: 'no-torso', kneeDrop: null };
-  if (tiltFromVertical(shoulderMid, hipMid) > MAX_TORSO_TILT_DEG) {
+  if (tiltFromVertical(shoulderMid, hipMid) > t.maxTorsoTiltDeg) {
     return { posture: 'unknown', reason: 'torso-not-upright', kneeDrop: null };
   }
 
   const sides = [
-    judgeSide(landmarks[LANDMARK.leftHip], landmarks[LANDMARK.leftKnee], landmarks[LANDMARK.leftAnkle], torso, frame),
-    judgeSide(landmarks[LANDMARK.rightHip], landmarks[LANDMARK.rightKnee], landmarks[LANDMARK.rightAnkle], torso, frame),
+    judgeSide(landmarks[LANDMARK.leftHip], landmarks[LANDMARK.leftKnee], landmarks[LANDMARK.leftAnkle], torso, frame, t),
+    judgeSide(landmarks[LANDMARK.rightHip], landmarks[LANDMARK.rightKnee], landmarks[LANDMARK.rightAnkle], torso, frame, t),
   ].filter((side): side is SideVerdict => side !== null);
 
   if (!sides.length) return { posture: 'unknown', reason: 'legs-not-visible', kneeDrop: null };

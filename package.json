@@ -12,7 +12,7 @@
     "build:vercel": "next build",
     "build:local-ui": "node scripts/build_local_ui.mjs",
     "start": "vinext start",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern electron/dist --ignore-pattern electron/release --ignore-pattern .next",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern electron/dist --ignore-pattern electron/release --ignore-pattern mobile --ignore-pattern .next",
     "security:secrets": "node scripts/check-secrets.mjs",
     "models:verify": "node --experimental-strip-types scripts/check-model-manifest.ts",
     "test:web": "node scripts/run-web-tests.mjs",

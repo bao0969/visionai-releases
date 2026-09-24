@@ -104,6 +104,33 @@ jobs:
       - name: Typecheck desktop tests
         run: pnpm --dir electron run typecheck:tests
 
+  mobile:
+    name: mobile (typecheck · Android/iOS JS bundles)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck mobile
+        run: npx tsc --noEmit
+
+      - name: Bundle Android and iOS JavaScript
+        run: |
+          npx expo export --platform android
+          npx expo export --platform ios
+
   python:
     name: python (training · evaluation)
     runs-on: ubuntu-latest

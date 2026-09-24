@@ -9,6 +9,9 @@ test('parses Vietnamese PTZ commands and gives stop highest priority', () => {
   assert.deepEqual(parseVoicePtzIntent('nhìn lên'), { intent: 'camera.tilt_up', amount: 'medium' });
   assert.deepEqual(parseVoicePtzIntent('nhìn xuống'), { intent: 'camera.tilt_down', amount: 'medium' });
   assert.deepEqual(parseVoicePtzIntent('quay trái rồi dừng camera'), { intent: 'camera.stop' });
+  assert.deepEqual(parseVoicePtzIntent('AI zoom in nhiều hơn'), { intent: 'camera.zoom_in', amount: 'large' });
+  assert.deepEqual(parseVoicePtzIntent('ai ve vi tri ban dau'), { intent: 'camera.goto_home' });
+  assert.deepEqual(parseVoicePtzIntent('xoay sang phai mot chut'), { intent: 'camera.pan_right', amount: 'small' });
 });
 
 test('PTZ still requires the existing wake phrase activation', () => {
@@ -44,6 +47,23 @@ test('permission and invalid amounts block the PTZ adapter', async () => {
   const invalid = await service.execute('camera.pan_left', { amount: 'anything' }, { cameraId: 'one', permissions: allowed, capabilities });
   assert.equal(invalid.ok, false);
   assert.deepEqual(mock.calls, []);
+});
+
+test('STOP bypasses movement gates and absent capability as a safety action', async () => {
+  const mock = adapter();
+  const result = await new VoiceCameraActionService(mock.value).execute('camera.stop', {}, {
+    cameraId: 'one', permissions: { globalEnabled: false, cameraEnabled: false }, capabilities: { ...capabilities, ptz: false, stop: false },
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(mock.calls, ['stop']);
+});
+
+test('missing Electron bridge refuses movement', async () => {
+  const result = await new VoiceCameraActionService().execute('camera.pan_left', { amount: 'small' }, {
+    cameraId: 'one', permissions: allowed, capabilities,
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error || '', /desktop/);
 });
 
 test('unsupported zoom does not invoke the PTZ adapter', async () => {

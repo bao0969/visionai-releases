@@ -56,6 +56,10 @@ export class PcmVoiceActivityDetector {
     return events;
   }
 
+  flush(): VadEvent | null {
+    return this.speaking ? this.finish('speech_end') : null;
+  }
+
   private finish(reason: 'speech_end' | 'max_duration'): VadEvent {
     const audio = concat(this.chunks);
     const accepted = this.speechMs - this.silenceMs >= this.config.minUtteranceSeconds * 1_000;

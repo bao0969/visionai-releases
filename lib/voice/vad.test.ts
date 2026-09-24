@@ -26,3 +26,14 @@ test('caps utterances at maximum duration', () => {
   vad.feed(pcm(100, 4_000), RATE);
   assert.equal(vad.feed(pcm(100, 4_000), RATE)[0]?.type, 'max_duration');
 });
+
+test('silence emits no utterance and push-to-talk flush accepts only enough speech', () => {
+  const vad = new PcmVoiceActivityDetector({ speechStartThreshold: 0.02, speechEndTimeoutMs: 100, maxUtteranceSeconds: 2, minUtteranceSeconds: 0.2 });
+  assert.deepEqual(vad.feed(pcm(400, 0), RATE), []);
+  assert.equal(vad.flush(), null);
+  vad.feed(pcm(100, 4_000), RATE);
+  assert.equal(vad.flush()?.type, 'rejected');
+  vad.feed(pcm(250, 4_000), RATE);
+  assert.equal(vad.flush()?.type, 'speech_end');
+  assert.equal(vad.flush(), null);
+});

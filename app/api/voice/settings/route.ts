@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
+import { VOICE_SPEECH_START_THRESHOLD, VOICE_SPEECH_END_TIMEOUT_MS, VOICE_MAX_UTTERANCE_SECONDS, VOICE_MIN_UTTERANCE_SECONDS } from '@/lib/voice/vad';
 import { getLastVoiceInteraction, getVoiceSettings, saveVoiceSettings } from '@/lib/voice/voice-store';
 import type { VoiceActivationMode } from '@/lib/voice/activation';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
@@ -22,6 +23,8 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     feature_enabled: isVoiceAiEnabled(),
     ptz_feature_enabled: isVoicePtzEnabled(),
+    stt_ready: (process.env.VOICE_STT_PROVIDER || 'openai') === 'openai' && Boolean(process.env.OPENAI_API_KEY),
+    vad_config: { speechStartThreshold: VOICE_SPEECH_START_THRESHOLD, speechEndTimeoutMs: VOICE_SPEECH_END_TIMEOUT_MS, maxUtteranceSeconds: VOICE_MAX_UTTERANCE_SECONDS, minUtteranceSeconds: VOICE_MIN_UTTERANCE_SECONDS },
     settings,
     last_interaction: lastInteraction,
   }, { headers });

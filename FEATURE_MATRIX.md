@@ -29,7 +29,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | video search | 🚫 hidden | ✅ dormant | n/a query parser | ✅ unit | ❌ | 🚫 stability mode |
 | alerts | ✅ | ✅ | n/a | ✅ unit + route | ❌ | ✅ |
 | Telegram | ✅ | ✅ | n/a | ✅ unit | ❌ | ✅ |
-| voice | 🚫 hidden | ✅ dormant | ⚠️ external STT/TTS | ✅ unit | ❌ | 🚫 stability mode |
+| voice / desktop Voice PTZ | 🚫 hidden by default | ✅ microphone/VAD/STT/agent/IPC | ⚠️ external STT; TTS unavailable | ✅ unit + route + build; physical test pending | ❌ | 🚫 stability mode |
 | PTZ | ✅ | ✅ | n/a ONVIF | ✅ unit + safety | ❌ | ⚠️ desktop only |
 | RTSP | ✅ | ✅ | n/a FFmpeg | ✅ unit | ❌ | ⚠️ desktop only |
 | VisionAI Mobile view/voice PTZ | ✅ native app | ✅ opt-in Electron HTTPS/HLS gateway + native STT | n/a | ✅ parser/guard/typecheck; device test pending | ❌ | 🚫 gateway off by default |

@@ -26,6 +26,13 @@ Enabling it requires a trusted TLS certificate, a strong private token, explicit
 view and PTZ camera ID allowlists, and `VOICE_PTZ_ENABLED=true` for movement.
 See `mobile/README.md`. The hosted Vercel application has no mobile PTZ route.
 
+Desktop microphone Voice PTZ also requires server flags `VOICE_AI_ENABLED=true`
+and `VOICE_PTZ_ENABLED=true`, a server-only `OPENAI_API_KEY`, and the per-camera
+Voice PTZ switch in the panel. The panel remains hidden until
+`NEXT_PUBLIC_VISIONAI_VOICE_AI=true`. Audio transcribes on the configured web
+backend; camera movement still executes only through Electron IPC. See
+`docs/operations/voice-ptz.md` for setup and physical validation.
+
 ## Re-enable safely
 
 Enable only one flag per deployment. For that module, verify:

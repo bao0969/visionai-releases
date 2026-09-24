@@ -42,8 +42,14 @@ export class VoiceCameraActionService {
     context: { cameraId: string; permissions: { globalEnabled: boolean; cameraEnabled: boolean }; capabilities: VoicePtzCapabilities },
   ): Promise<VoiceCameraActionResult> {
     const fail = (error: string): VoiceCameraActionResult => ({ ok: false, spoken_response: error, display_response: error, error });
-    if (!context.permissions.globalEnabled || !context.permissions.cameraEnabled) return fail('Điều khiển PTZ bằng giọng nói chưa được cấp quyền cho camera này.');
     if (!this.adapter) return fail('Điều khiển camera chỉ khả dụng trên ứng dụng desktop VisionAI.');
+    if (intent === 'camera.stop') {
+      try {
+        const result = await this.adapter.stop(context.cameraId);
+        return result.ok ? { ok: true, spoken_response: 'Đã dừng camera.', display_response: 'Đã dừng camera. (camera.stop)' } : fail(result.error || 'Không dừng được camera.');
+      } catch (error) { return fail(error instanceof Error ? error.message : 'Không dừng được camera.'); }
+    }
+    if (!context.permissions.globalEnabled || !context.permissions.cameraEnabled) return fail('Điều khiển PTZ bằng giọng nói chưa được cấp quyền cho camera này.');
     if (!context.capabilities.ptz) return fail(context.capabilities.reason || 'Camera không hỗ trợ PTZ qua ONVIF.');
 
     const amountIntents: VoicePtzIntent[] = ['camera.pan_left', 'camera.pan_right', 'camera.tilt_up', 'camera.tilt_down', 'camera.zoom_in', 'camera.zoom_out'];
@@ -62,7 +68,6 @@ export class VoiceCameraActionService {
       if (intent === 'camera.pan_left' || intent === 'camera.pan_right') result = await this.adapter.pan(context.cameraId, intent.endsWith('left') ? 'left' : 'right', amount);
       else if (intent === 'camera.tilt_up' || intent === 'camera.tilt_down') result = await this.adapter.tilt(context.cameraId, intent.endsWith('up') ? 'up' : 'down', amount);
       else if (intent === 'camera.zoom_in' || intent === 'camera.zoom_out') result = await this.adapter.zoom(context.cameraId, intent.endsWith('in') ? 'in' : 'out', amount);
-      else if (intent === 'camera.stop') result = await this.adapter.stop(context.cameraId);
       else if (intent === 'camera.goto_home') result = await this.adapter.gotoHome(context.cameraId);
       else {
         if (typeof params.presetQuery !== 'string' || !params.presetQuery.trim()) return fail('Tên preset không hợp lệ.');
@@ -77,7 +82,7 @@ export class VoiceCameraActionService {
         result = await this.adapter.gotoPreset(context.cameraId, matches[0].id);
       }
       if (!result.ok) return fail(result.error || 'Camera không thực hiện được lệnh PTZ.');
-      const spoken = intent === 'camera.stop' ? 'Đã dừng camera.' : 'Camera đã thực hiện lệnh.';
+      const spoken = 'Camera đã thực hiện lệnh.';
       return { ok: true, spoken_response: spoken, display_response: `${spoken} (${intent})` };
     } catch (error) {
       return fail(error instanceof Error ? error.message : 'Camera không thực hiện được lệnh PTZ.');

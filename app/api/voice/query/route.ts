@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   }
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
-  let body: { camera_id?: unknown; transcript?: unknown; session_id?: unknown };
+  let body: { camera_id?: unknown; transcript?: unknown; session_id?: unknown; triggered?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Dữ liệu truy vấn không hợp lệ.' }, { status: 400, headers }); }
   const cameraId = typeof body.camera_id === 'string' ? body.camera_id.trim() : '';
   const transcript = typeof body.transcript === 'string' ? body.transcript.trim() : '';
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   if (transcript.length > 500) return NextResponse.json({ error: 'Transcript quá dài.' }, { status: 400, headers });
   const settings = await getVoiceSettings(cameraId);
   if (!settings.enabled) return NextResponse.json({ error: 'Voice AI chưa được bật cho camera này.' }, { status: 409, headers });
-  const activation = evaluateActivation(transcript, { mode: settings.activation_mode, wakePhrases: settings.wake_phrase.split(',') });
+  const activation = evaluateActivation(transcript, { mode: settings.activation_mode, wakePhrases: settings.wake_phrase.split(','), triggered: body.triggered === true });
   if (!activation.accepted) return NextResponse.json({ ignored: true, reason: 'Không khớp chế độ kích hoạt hoặc wake phrase.' }, { headers });
   const started = performance.now();
   try {

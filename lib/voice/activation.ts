@@ -18,7 +18,11 @@ export function evaluateActivation(
   const folded = foldVietnamese(original);
   const phrases = (options.wakePhrases?.length ? options.wakePhrases : ['ai', 'hey vision', 'vision'])
     .map((phrase) => foldVietnamese(phrase.trim())).filter(Boolean).sort((a, b) => b.length - a.length);
-  const matchedPhrase = phrases.find((phrase) => folded === phrase || folded.startsWith(`${phrase} `));
+  const matchedPhrase = phrases.find((phrase) => {
+    if (!folded.startsWith(phrase)) return false;
+    const tail = folded.slice(phrase.length);
+    return !tail || /^[\s,.:;!?]/.test(tail);
+  });
   if (!matchedPhrase) return { accepted: false, command: '' };
-  return { accepted: true, command: original.slice(matchedPhrase.length).trim(), matchedPhrase };
+  return { accepted: true, command: original.slice(matchedPhrase.length).replace(/^[\s,.:;!?]+/, '').trim(), matchedPhrase };
 }

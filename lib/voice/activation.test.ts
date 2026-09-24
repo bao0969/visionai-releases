@@ -5,6 +5,7 @@ import { evaluateActivation } from './activation.ts';
 test('accepts configured Vietnamese and English wake phrases', () => {
   assert.deepEqual(evaluateActivation('AI hôm nay có bao nhiêu người?', { mode: 'wake_phrase' }).accepted, true);
   assert.deepEqual(evaluateActivation('Hey Vision tìm xe màu trắng', { mode: 'wake_phrase' }).accepted, true);
+  assert.equal(evaluateActivation('ai, quay trái', { mode: 'wake_phrase' }).command, 'quay trái');
 });
 
 test('ignores speech without a wake phrase', () => {

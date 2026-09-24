@@ -1,12 +1,28 @@
 # VisionAI Project Status
 
+## Desktop microphone Voice PTZ (2026-09-24)
+
+Electron renderer now captures the operator's PC microphone, uses the existing
+PCM voice activity detector, sends bounded PCM16 mono WAV to an authenticated
+server STT route, then sends the final transcript through the existing
+activation, VoiceAgent, Electron bridge, and ONVIF PTZ path. The server has a
+real OpenAI transcription provider; the mock remains test/development only.
+Push to talk and an explicitly started wake phrase listener are supported.
+STOP bypasses movement permissions through the trusted bridge. Movement still
+requires the global and per-camera PTZ gates plus real ONVIF capability.
+Raw microphone audio is not stored. TTS is unavailable and labeled as such.
+
+This is **code verified / hardware not verified**. No physical PC microphone,
+STT API key, or ONVIF camera was available in this session. The release flags
+remain off by default. Setup and a physical acceptance checklist are in
+`docs/operations/voice-ptz.md`.
+
 ## VisionAI Mobile companion (2026-09-24)
 
 An opt-in Android/iOS Expo app and Electron HTTPS gateway were added on `main`.
 The gateway serves temporary HLS from cameras already saved in Electron and
 routes Vietnamese push-to-talk transcripts through an allowlisted, deduplicated
-ONVIF PTZ path. Native iOS/Android speech recognition is used; this does not
-turn the existing desktop mock STT into a real provider. Both mobile view and
+ONVIF PTZ path. Native iOS/Android speech recognition is used. Both mobile view and
 mobile PTZ are off by default. The mobile per-camera PTZ allowlist is local to
 Electron and separate from the web database's `voice_ptz_enabled` setting.
 

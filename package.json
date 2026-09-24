@@ -17,6 +17,7 @@
     "models:verify": "node --experimental-strip-types scripts/check-model-manifest.ts",
     "test:web": "node scripts/run-web-tests.mjs",
     "test:e2e": "node scripts/smoke-e2e.mjs",
+    "smoke:stt:live": "node --experimental-strip-types scripts/smoke-openai-stt.mjs",
     "ai:dataset:build": "node --experimental-strip-types scripts/build-dataset.ts",
     "doctor:turso": "node --experimental-strip-types scripts/doctor-turso.ts",
     "fixture:decode": "node --experimental-strip-types scripts/make-decode-fixture.ts",

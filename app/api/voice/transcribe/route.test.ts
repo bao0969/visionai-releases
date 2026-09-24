@@ -8,8 +8,9 @@ import { POST } from './route.ts';
 const secret = 'voice-transcribe-route-test-secret-value';
 const wav = encodePcm16Wav(new Uint8Array(1024), 48_000);
 
-function request(audio: Uint8Array, token?: string, origin = 'http://localhost', declaredSize = audio.length) {
+function request(audio: Uint8Array, token?: string, origin = 'http://localhost', declaredSize = audio.length, language?: string) {
   const headers = new Headers({ host: 'localhost', origin, 'content-type': 'audio/wav', 'content-length': String(declaredSize) });
+  if (language) headers.set('x-voice-language', language);
   if (token) headers.set('cookie', `${SESSION_COOKIE}=${token}`);
   return new NextRequest('http://localhost/api/voice/transcribe', { method: 'POST', headers, body: Buffer.from(audio) });
 }
@@ -31,6 +32,7 @@ test('transcribe route validates audio size and WAV format before provider call'
     const token = await createSessionToken();
     assert.equal((await POST(request(wav, token, 'http://localhost', MAX_VOICE_AUDIO_BYTES + 1))).status, 413);
     assert.equal((await POST(request(new Uint8Array(1024), token))).status, 400);
+    assert.equal((await POST(request(wav, token, 'http://localhost', wav.length, 'invalid-locale'))).status, 400);
   } finally {
     if (previous.secret === undefined) delete process.env.VISIONAI_SESSION_SECRET; else process.env.VISIONAI_SESSION_SECRET = previous.secret;
     if (previous.enabled === undefined) delete process.env.VOICE_AI_ENABLED; else process.env.VOICE_AI_ENABLED = previous.enabled;

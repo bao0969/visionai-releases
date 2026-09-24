@@ -1,5 +1,15 @@
 # VisionAI Project Status
 
+## STT request schema correction (2026-09-24)
+
+The OpenAI file transcription request now sends `languages[]` for
+`gpt-transcribe`, matching the current OpenAI API, while the explicitly
+supported older models use singular `language`. Multipart FormData and its
+serialized wire shape are covered by tests. No `OPENAI_API_KEY` or spoken WAV
+fixture was available in this session: **LIVE OPENAI STT NOT VERIFIED**. An
+explicitly gated live smoke script is documented in
+`docs/operations/voice-ptz.md`; it does not run in CI.
+
 ## Desktop microphone Voice PTZ (2026-09-24)
 
 Electron renderer now captures the operator's PC microphone, uses the existing

@@ -10,6 +10,10 @@ audio nor the API key is persisted in the renderer or mobile app. The endpoint
 returns the final transcript; `/api/voice/query` applies wake phrase or push to
 talk activation and the existing VoiceAgent. PTZ actions run through Electron
 preload and `PtzService`, retaining ONVIF capability checks and timed stop.
+For `gpt-transcribe`, the multipart request uses `languages[]=vi` (or the
+configured language) and never sends singular `language`. The supported legacy
+transcription models use singular `language` instead. Unknown model IDs fail
+closed before making a request.
 
 ## Configuration
 
@@ -61,3 +65,13 @@ and phone voice PTZ, use `mobile/README.md`; its opt-in HTTPS gateway is separat
 No physical camera, microphone or live STT key was present for automated code
 verification, so real movement and actual Vietnamese recognition remain
 unverified until this checklist is run on the deployment.
+
+## Optional live OpenAI STT smoke
+
+Record a **real spoken** short (0.25–15 s) PCM16 mono WAV privately. Do not
+commit it. From a shell with `OPENAI_API_KEY` available only to that process,
+set `VOICE_STT_SMOKE_WAV` to its path and `VISIONAI_LIVE_STT_SMOKE=1`, then run
+`pnpm smoke:stt:live`. The script makes one billable transcription request and
+reports only whether it received a non-empty transcript; it does not print the
+recording, path, key, or transcript. It is not part of CI. Without a real key and
+spoken fixture, the status is **LIVE OPENAI STT NOT VERIFIED**.

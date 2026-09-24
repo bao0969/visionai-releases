@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { isVoiceAiEnabled } from '../../../../lib/voice/config.ts';
-import { createSpeechToTextProvider } from '../../../../lib/voice/stt.ts';
+import { createSpeechToTextProvider, isVoiceLanguageHint } from '../../../../lib/voice/stt.ts';
 import { MAX_VOICE_AUDIO_BYTES, validPcm16Wav } from '../../../../lib/voice/wav.ts';
 
 export const runtime = 'nodejs';
@@ -37,13 +37,14 @@ export async function POST(request: NextRequest) {
   let offset = 0;
   for (const chunk of chunks) { audio.set(chunk, offset); offset += chunk.length; }
   if (!validPcm16Wav(audio)) return NextResponse.json({ error: 'WAV PCM16 mono không hợp lệ.' }, { status: 400, headers });
+  const language = request.headers.get('x-voice-language') || process.env.VOICE_STT_LANGUAGE || 'vi';
+  if (!isVoiceLanguageHint(language)) return NextResponse.json({ error: 'Mã ngôn ngữ STT không hợp lệ.' }, { status: 400, headers });
   let provider: ReturnType<typeof createSpeechToTextProvider>;
   try { provider = createSpeechToTextProvider(); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'STT chưa cấu hình.' }, { status: 503, headers }); }
-  const language = request.headers.get('x-voice-language') || process.env.VOICE_STT_LANGUAGE || 'vi';
   const started = performance.now();
   try {
-    const result = await provider.transcribe(audio, { mimeType: 'audio/wav', language: /^[a-z]{2}$/.test(language) ? language : 'vi' });
+    const result = await provider.transcribe(audio, { mimeType: 'audio/wav', language });
     return NextResponse.json({ transcript: result.text, stt_latency_ms: Math.round(performance.now() - started) }, { headers });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Không nhận dạng được giọng nói.' }, { status: 502, headers });

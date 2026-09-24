@@ -1,5 +1,26 @@
 export type Transcription = { text: string; confidence?: number };
 
+// The file transcription API uses a plural language hint only for gpt-transcribe.
+// Keep supported models explicit so a newly configured model cannot silently
+// inherit the wrong multipart schema.
+const LANGUAGE_FIELD_BY_MODEL = {
+  'gpt-transcribe': 'languages[]',
+  'whisper-1': 'language',
+  'gpt-4o-transcribe': 'language',
+  'gpt-4o-mini-transcribe': 'language',
+  'gpt-4o-mini-transcribe-2025-12-15': 'language',
+} as const;
+type SupportedModel = keyof typeof LANGUAGE_FIELD_BY_MODEL;
+
+export function isVoiceLanguageHint(value: string): boolean {
+  return /^[a-z]{2}$/.test(value) || /^zh-(cn|tw|hk)$/.test(value);
+}
+
+function languageFieldForModel(model: string): 'languages[]' | 'language' {
+  if (!Object.hasOwn(LANGUAGE_FIELD_BY_MODEL, model)) throw new Error('VOICE_STT_MODEL không được hỗ trợ bởi transcription provider.');
+  return LANGUAGE_FIELD_BY_MODEL[model as SupportedModel];
+}
+
 export interface SpeechToTextProvider {
   transcribe(audio: Uint8Array, opts?: { language?: string; mimeType?: string }): Promise<Transcription>;
 }
@@ -21,7 +42,7 @@ export class OpenAiSpeechToTextProvider implements SpeechToTextProvider {
     transport: typeof fetch = fetch,
   ) {
     if (!apiKey) throw new Error('OPENAI_API_KEY chưa được cấu hình trên server.');
-    if (!/^[a-z0-9][a-z0-9._-]{1,79}$/i.test(model)) throw new Error('VOICE_STT_MODEL không hợp lệ.');
+    languageFieldForModel(model);
     this.apiKey = apiKey;
     this.model = model;
     this.transport = transport;
@@ -35,7 +56,13 @@ export class OpenAiSpeechToTextProvider implements SpeechToTextProvider {
     const body = new FormData();
     body.set('file', new Blob([new Uint8Array(audio)], { type: mimeType }), `utterance.${ext}`);
     body.set('model', this.model);
-    if (opts.language && /^[a-z]{2}$/.test(opts.language)) body.set('language', opts.language);
+    if (opts.language !== undefined) {
+      const field = languageFieldForModel(this.model);
+      if (!isVoiceLanguageHint(opts.language) || (field === 'language' && !/^[a-z]{2}$/.test(opts.language))) {
+        throw new Error('Mã ngôn ngữ STT không hợp lệ cho model đã chọn.');
+      }
+      body.set(field, opts.language);
+    }
     let response: Response;
     try {
       response = await this.transport('https://api.openai.com/v1/audio/transcriptions', {
@@ -47,7 +74,9 @@ export class OpenAiSpeechToTextProvider implements SpeechToTextProvider {
     try { result = await response.json(); } catch { throw new Error('Phản hồi STT không hợp lệ.'); }
     const transcript = result && typeof result === 'object' && 'text' in result ? (result as { text: unknown }).text : null;
     if (typeof transcript !== 'string') throw new Error('Dịch vụ STT không trả transcript.');
-    return { text: transcript.trim().slice(0, 500) };
+    const text = transcript.trim().slice(0, 500);
+    if (!text) throw new Error('Dịch vụ STT trả transcript rỗng.');
+    return { text };
   }
 }
 

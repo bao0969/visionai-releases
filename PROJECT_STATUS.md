@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## VisionAI Mobile companion (2026-09-24)
+
+An opt-in Android/iOS Expo app and Electron HTTPS gateway were added on `main`.
+The gateway serves temporary HLS from cameras already saved in Electron and
+routes Vietnamese push-to-talk transcripts through an allowlisted, deduplicated
+ONVIF PTZ path. Native iOS/Android speech recognition is used; this does not
+turn the existing desktop mock STT into a real provider. Both mobile view and
+mobile PTZ are off by default. The mobile per-camera PTZ allowlist is local to
+Electron and separate from the web database's `voice_ptz_enabled` setting.
+
+Parser and command-guard unit tests, 838 web tests, Electron selftest (10/10),
+web lint/typecheck/build, mobile typecheck/Expo Doctor and Android/iOS JS bundles
+have passed. A temporary Electron HTTPS gateway check passed auth, origin,
+secret filtering, feature gate and retry deduplication. No phone, microphone,
+trusted TLS deployment, or ONVIF camera was available for physical validation,
+so video playback and real movement remain **hardware not verified**.
+See `mobile/README.md` for deployment and remaining limits. The prior status
+below remains the record for the hosted dashboard and its model/camera soak.
+
 **This file is the source of truth.** `CURRENT_STATUS.md`, `HANDOFF.md`, `HANDOFF_TRAINING.md`
 and everything under `reports/` are history. Where they disagree with this file, this file wins;
 where this file is silent, verify against Git, GitHub Actions and production before believing them.

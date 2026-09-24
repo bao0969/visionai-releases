@@ -1,5 +1,9 @@
 # VisionAI
 
+Ứng dụng điện thoại Android/iOS để xem camera và điều khiển ONVIF PTZ bằng
+giọng nói nằm tại [mobile/README.md](mobile/README.md). Gateway HTTPS trong
+Electron tắt mặc định và cần cấu hình riêng trước khi dùng.
+
 Ứng dụng nhận diện hành vi thời gian thực trong trình duyệt, gồm phát hiện người,
 điện thoại và dao.
 

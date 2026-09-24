@@ -20,6 +20,12 @@ authenticated and deployed so old data is not deleted and a module can be tested
 without a migration. With the UI flag off, the production dashboard never calls
 those endpoints.
 
+VisionAI Mobile is a separate optional Electron HTTPS gateway. It is disabled by
+`VISIONAI_MOBILE_ENABLED=false` and does not follow the hosted dashboard flag.
+Enabling it requires a trusted TLS certificate, a strong private token, explicit
+view and PTZ camera ID allowlists, and `VOICE_PTZ_ENABLED=true` for movement.
+See `mobile/README.md`. The hosted Vercel application has no mobile PTZ route.
+
 ## Re-enable safely
 
 Enable only one flag per deployment. For that module, verify:

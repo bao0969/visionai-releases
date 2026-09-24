@@ -1,4 +1,5 @@
 import { foldVietnamese } from './activation.ts';
+import { parseMobileVoiceIntent } from '../../electron/mobile-voice-intent.ts';
 
 export type VoicePtzIntent =
   | 'camera.pan_left' | 'camera.pan_right' | 'camera.tilt_up' | 'camera.tilt_down'
@@ -20,18 +21,10 @@ export type VoicePtzAdapter = {
 };
 
 export function parseVoicePtzIntent(transcript: string): ParsedVoicePtzIntent {
+  const shared = parseMobileVoiceIntent(transcript);
+  if (shared) return shared;
   const folded = foldVietnamese(transcript).replace(/[.,!?;:]+/g, ' ').replace(/\s+/g, ' ').trim();
-  // Emergency stop wins even when the same utterance also contains movement words.
-  if (/(^|\s)dung( lai)?( camera)?($|\s)/.test(folded)) return { intent: 'camera.stop' };
-  const amount: VoicePtzAmount = /mot chut|them chut nua|nhe thoi/.test(folded) ? 'small'
-    : /nhieu hon|that nhieu|manh hon/.test(folded) ? 'large' : 'medium';
-  if (/quay( sang)? trai|xoay( sang)? trai/.test(folded)) return { intent: 'camera.pan_left', amount };
-  if (/quay( sang)? phai|xoay( sang)? phai/.test(folded)) return { intent: 'camera.pan_right', amount };
-  if (/nhin len|quay len|ngang len/.test(folded)) return { intent: 'camera.tilt_up', amount };
-  if (/nhin xuong|quay xuong|ha xuong/.test(folded)) return { intent: 'camera.tilt_down', amount };
-  if (/phong to|zoom in|zoom vao/.test(folded)) return { intent: 'camera.zoom_in', amount };
-  if (/thu nho|zoom out|zoom ra/.test(folded)) return { intent: 'camera.zoom_out', amount };
-  if (/vi tri ban dau|ve nha|ve home|preset home/.test(folded)) return { intent: 'camera.goto_home' };
+  if (/\b(preset home)\b/.test(folded)) return { intent: 'camera.goto_home' };
   const preset = folded.match(/(?:ve|toi|den) (?:preset|vi tri)\s+(.+)$/);
   if (preset?.[1]) return { intent: 'camera.goto_preset', presetQuery: preset[1].trim() };
   return { intent: null };

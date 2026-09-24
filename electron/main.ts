@@ -20,6 +20,7 @@ import { discoverOnvif, resolveOnvifStream, type OnvifCameraInput } from './onvi
 import { startStream, stopAllStreams, stopStream, testStream } from './rtsp';
 import { probeRtspAudio } from './audio';
 import { ptzService, type PtzAmount } from './ptz';
+import { startMobileGateway, stopMobileGateway } from './mobile-gateway';
 
 const DEV_SERVER = process.env.VISIONAI_DEV_SERVER || 'http://localhost:3000';
 const PROD_SERVER = process.env.VISIONAI_APP_URL || 'https://visionai-vn.vercel.app';
@@ -416,6 +417,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     configurePermissions();
     registerHandlers();
+    try { startMobileGateway(); } catch { console.warn('[mobile] Gateway chưa khởi động. Kiểm tra cấu hình HTTPS và token.'); }
     if (process.argv.includes('--smoke-ui')) {
       await runUiSmoke();
       return;
@@ -438,6 +440,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on('before-quit', () => {
     stopUpdateChecks();
+    stopMobileGateway();
     stopAllStreams();
     ptzService.stopAll();
   });

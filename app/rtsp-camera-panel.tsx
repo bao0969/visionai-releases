@@ -81,6 +81,7 @@ export default function RtspCameraPanel({
             <div>
               <strong>{camera.name}</strong>
               <small>{camera.source.toUpperCase()} · {camera.address}{camera.transcode ? ' · chuyển mã H.265' : ''}</small>
+              <small>Mã camera (cấu hình Mobile): {camera.id}</small>
             </div>
             <button type="button" disabled={running || acting} onClick={() => onTestCamera(camera.id)}>
               Kiểm tra

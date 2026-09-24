@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "VisionAI Mobile",
+    "slug": "visionai-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.visionai.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.visionai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-video",
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Cho phép VisionAI Mobile dùng microphone để điều khiển camera.",
+          "speechRecognitionPermission": "Cho phép VisionAI Mobile nhận dạng câu lệnh tiếng Việt."
+        }
+      ]
+    ]
+  }
+}

@@ -467,8 +467,12 @@ export function inferCoarsePosture(
     const width = Math.max(1, item.x2 - item.x1);
     const height = Math.max(1, item.y2 - item.y1);
     const likelyOccludedSliver = frame ? width / frame.width < POSTURE_MIN_WIDTH_RATIO : false;
-    const clippedByFrame = frame ? item.x1 <= 0 || item.y1 <= 0
-      || item.x2 >= frame.width || item.y2 >= frame.height : false;
+    // Decoder coordinates can land a few pixels inside the visible edge even
+    // when the body continues beyond it. Treat that boundary band as cropped.
+    const clippedByFrame = frame ? item.x1 <= frame.width * 0.01
+      || item.y1 <= frame.height * 0.01
+      || item.x2 >= frame.width * 0.99
+      || item.y2 >= frame.height * 0.99 : false;
     if (likelyOccludedSliver || clippedByFrame) {
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };
     }

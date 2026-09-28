@@ -92,6 +92,7 @@ test('người bị cắt ở bất kỳ mép khung nào không được suy ra 
     [200, 0, 420, 470],    // Đầu ở ngoài mép trên.
     [250, 20, 640, 470],  // Phần thân nằm ngoài mép phải.
     [200, 20, 420, 480],  // Chân nằm ngoài mép dưới.
+    [3, 20, 410, 465],     // Tọa độ detector lệch vài pixel khỏi mép trái.
   ];
   const people = inferCoarsePosture(boxes.map((box) => detection(box, 0, 'posture')), 2.3, frame);
   for (const person of people) {

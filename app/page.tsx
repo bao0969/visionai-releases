@@ -184,6 +184,10 @@ const DECISION_CONFIG_VERSION = '2026-09-13-r1';
 const LIVE_EDGE_MAX_DRIFT_S = 6;
 const LIVE_EDGE_TARGET_S = 2;
 const LIVE_EDGE_CHECK_MS = 2_000;
+// The authenticated Imou media ticket expires after five minutes. Refresh the
+// HLS source first so the player never has to wait for a 12-second stall.
+const IMOU_TICKET_REFRESH_MS = 4 * 60_000;
+const IMOU_TICKET_RETRY_MS = 15_000;
 /** How often a paused-but-playable video is re-offered to play(). The edge
  * listeners in keepPlaying() can both be spent while the element stays paused,
  * so this is the level check that gets it running again. */
@@ -343,6 +347,7 @@ export default function Home() {
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
   const hlsRecoveryTimerRef = useRef<number | null>(null);
+  const hlsTicketTimerRef = useRef<number | null>(null);
   /** When the overlay was last redrawn, so a watchdog outside the loop can tell
    * whether what is on screen still describes the video underneath it. */
   const overlayDrawnAtRef = useRef(0);
@@ -1400,19 +1405,40 @@ export default function Home() {
 
   /** An expired media ticket cannot be retried, only replaced: the ticket is
    * inside the URL, so a new one has to come from /api/imou/live. */
-  async function reloadImouSource(player: HlsInstance, generation: number) {
+  async function reloadImouSource(player: HlsInstance, generation: number): Promise<boolean> {
     try {
       const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
       const payload = await response.json() as { hlsUrl?: string; error?: string };
       if (!response.ok || !payload.hlsUrl) throw new Error(payload.error || 'Không lấy được luồng Imou Cloud.');
-      if (generation !== runGenerationRef.current || hlsRef.current !== player) return;
+      if (generation !== runGenerationRef.current || hlsRef.current !== player) return false;
       player.loadSource(payload.hlsUrl);
       player.startLoad();
+      return true;
     } catch (reason) {
       // Keep the vendor's wording in the console; the operator gets the
       // reconnection state from the banner the caller already set.
       console.error('Không lấy lại được URL luồng Imou.', reason);
+      return false;
     }
+  }
+
+  function scheduleImouTicketRefresh(player: HlsInstance, generation: number, delay = IMOU_TICKET_REFRESH_MS) {
+    if (hlsTicketTimerRef.current !== null) window.clearTimeout(hlsTicketTimerRef.current);
+    hlsTicketTimerRef.current = window.setTimeout(() => {
+      hlsTicketTimerRef.current = null;
+      if (generation !== runGenerationRef.current || !runningRef.current || hlsRef.current !== player) return;
+      if (hlsRecoveryPendingRef.current || hlsRecoveryAttemptRef.current > 0) {
+        scheduleImouTicketRefresh(player, generation, IMOU_TICKET_RETRY_MS);
+        return;
+      }
+      void reloadImouSource(player, generation).then((loaded) => {
+        // MANIFEST_PARSED schedules the next normal refresh only after the new
+        // playlist loads. If fetching its URL failed, retry before expiry.
+        if (!loaded && generation === runGenerationRef.current && hlsRef.current === player) {
+          scheduleImouTicketRefresh(player, generation, IMOU_TICKET_RETRY_MS);
+        }
+      });
+    }, delay);
   }
 
   /** Both ways an Imou stream dies end up here: a fatal player error, and a
@@ -1452,7 +1478,11 @@ export default function Home() {
       try {
         if (plan.action === 'recover-media') player.recoverMediaError();
         else if (plan.action === 'restart-load') player.startLoad();
-        else void reloadImouSource(player, generation);
+        else void reloadImouSource(player, generation).then((loaded) => {
+          if (loaded && generation === runGenerationRef.current && hlsRef.current === player) {
+            scheduleImouTicketRefresh(player, generation);
+          }
+        });
       } catch (reason) {
         console.error('Không phục hồi được luồng Imou.', reason);
       }
@@ -1492,6 +1522,8 @@ export default function Home() {
     // a stream nobody asked to watch.
     if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
     hlsRecoveryTimerRef.current = null;
+    if (hlsTicketTimerRef.current !== null) window.clearTimeout(hlsTicketTimerRef.current);
+    hlsTicketTimerRef.current = null;
     hlsRecoveryPendingRef.current = false;
     hlsRecoveryAttemptRef.current = 0;
     // webGpuDisabledRef and inferenceRebuiltRef deliberately survive: they are
@@ -1692,6 +1724,7 @@ export default function Home() {
             player.on(Hls.Events.MANIFEST_PARSED, () => {
               window.clearTimeout(timeout);
               manifestSettled = true;
+              scheduleImouTicketRefresh(player, generation);
               resolve();
             });
             player.on(Hls.Events.ERROR, (_event, data) => {

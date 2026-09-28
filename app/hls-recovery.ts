@@ -117,8 +117,10 @@ export const STREAM_STALL_RECOVERY_MS = 12_000;
  *
  * @param frozenForMs how long media has been stuck, from FrameSample
  * @param paused the video element's own paused flag
+ * @param visible whether the document is visible. Chromium may suspend an MSE
+ * video in a hidden tab without setting the element's paused flag.
  */
-export function isStreamStalled(frozenForMs: number, paused = false): boolean {
-  if (paused) return false;
+export function isStreamStalled(frozenForMs: number, paused = false, visible = true): boolean {
+  if (paused || !visible) return false;
   return Number.isFinite(frozenForMs) && frozenForMs >= STREAM_STALL_RECOVERY_MS;
 }

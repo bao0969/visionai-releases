@@ -1,5 +1,23 @@
 # VisionAI Project Status
 
+## Imou foreground recheck and playback diagnostics (2026-09-28)
+
+Production commit `e74bcea` played the configured Imou feed at 640×480 with
+WebGPU inference around 4–5 FPS. In a 40-second interval with the browser tab
+visible, media time advanced continuously, the HLS buffer held about 0.45–4.37
+seconds ahead, and the frame counter added no stale frames or tracker resets.
+The displayed inference p95 was about 202 ms against a 140 ms diagnostic budget.
+These are runtime observations, **not posture accuracy or a CCTV benchmark**.
+
+The earlier reset number was cumulative across camera restarts in the same page,
+so it could not be interpreted as an outage count for that one run. Reset
+diagnostics now start from zero on each camera run. A hidden page and a paused
+video are named `PLAYBACK_SUSPENDED`; neither triggers Imou recovery merely
+because Chromium suspended video playback. A genuinely frozen visible stream
+still follows the existing 12-second recovery policy. No model, posture
+threshold, HLS buffer setting or alert rule changed. Longer foreground and
+overnight camera soaks remain needed before claiming operational stability.
+
 ## STT request schema correction (2026-09-24)
 
 The OpenAI file transcription request now sends `languages[]` for

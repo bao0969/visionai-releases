@@ -69,6 +69,9 @@ test('video bị trình duyệt tạm dừng không được coi là luồng ch�
   // on a healthy stream, and then stop the camera by itself.
   assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10, true), false);
   assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10, false), true);
+  // MSE video can stop advancing in a hidden tab while `paused` remains false.
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10, false, false), false);
+  assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10, false, true), true);
   // The default stays the strict reading, so a caller that forgets the flag
   // errs towards reconnecting rather than towards sitting blind.
   assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10), true);

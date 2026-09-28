@@ -325,6 +325,8 @@ function describeTrackerResets(resets: {
 type TrackerResetReason =
   /** The frame clock says media stopped advancing. */
   | 'STREAM_STALLED'
+  /** The browser suspended playback while the page was hidden or paused. */
+  | 'PLAYBACK_SUSPENDED'
   /** A seek, a reconnect, or the first frame after a stall: new timeline. */
   | 'FRAME_DISCONTINUITY'
   /** The frame is too dark, glared or blocked to score. */
@@ -1181,6 +1183,11 @@ export default function Home() {
 
   function resetDetectionState() {
     cycleRef.current = 0;
+    // A fresh camera run has no temporal evidence and no resets yet. Leaving
+    // these values from a previous run made a new Imou session appear to have
+    // inherited its stalls, and could count a reset before any new evidence.
+    trackersClearedRef.current = true;
+    trackerResetsRef.current = { count: 0, byReason: {}, lastReason: null, lastAt: 0 };
     cachedPostureRef.current = [];
     postureStabilizerRef.current = createPostureStabilizerState();
     frameClockRef.current = createFrameClock();
@@ -1987,12 +1994,15 @@ export default function Home() {
           people: [], phones: [], knives: [], intrusionTrackIds: [],
         }), DEFAULT_DECISION_OPTIONS);
         decisionRef.current = paused.state;
-        if (sample.status === 'stale' || sample.status === 'unusable') resetTemporalTrackers('STREAM_STALLED');
+        const playbackSuspended = video.paused || document.visibilityState !== 'visible';
+        if (sample.status === 'stale' || sample.status === 'unusable') {
+          resetTemporalTrackers(playbackSuspended ? 'PLAYBACK_SUSPENDED' : 'STREAM_STALLED');
+        }
         // A stall the player never called an error is still an outage. Only the
         // frame clock can see it, so this is where the Imou stream asks to be
         // rebuilt; hlsRef is set for that source alone, and a dead webcam is not
         // something a new stream URL would fix.
-        if (hlsRef.current && isStreamStalled(sample.frozenForMs, video.paused)) {
+        if (hlsRef.current && isStreamStalled(sample.frozenForMs, video.paused, !document.hidden)) {
           requestImouRecovery('network', generation);
         }
         applyDecision(paused.decision, sample);

@@ -1,5 +1,29 @@
 # VisionAI Project Status
 
+## Imou short-stall burst refresh (2026-09-28)
+
+After the one-hour run below showed 21 `STREAM_STALLED` tracker resets clustered
+within roughly nine minutes, commit `6f54a36` added one bounded early HLS source
+refresh when three *distinct* short visible-playback stalls occur within 60
+seconds and the current source has been loaded for at least two minutes. A
+fresh manifest clears the burst history. An isolated stall, a paused or hidden
+video, and an unusable frame do not trigger it. This changes stream recovery,
+not posture classification, model weights, production posture thresholds, or
+alert rules.
+
+Vercel `/api/health` reported commit `6f54a36` healthy with database `ok`.
+Both GitHub Actions workflows (`verify` #171 and `VisionAI CI` #110) succeeded.
+In a visible, authenticated Imou web run from about 16:36 to 16:42 ICT, the
+dashboard scored 1,972 fresh frames with zero stale checks, 30 unusable checks
+and one `PLAYBACK_SUSPENDED` tracker reset during the ordinary four-minute HLS
+ticket refresh. The video resumed; the final rolling window reported inference
+p95 85 ms and cycle p95 99 ms, with zero inference errors or engine restarts.
+The short-stall burst path did **not** occur during this run, so its behavior
+has unit-test coverage but no live evidence of improved outage frequency.
+The camera was stopped afterward. No footage was saved. This is not a posture
+accuracy benchmark; the observed standing person behind a desk remains an
+unresolved occlusion case. Pose shadow stayed off and did not affect alerts.
+
 ## One-hour Imou web run and conservative posture guard (2026-09-28)
 
 Production commit `7e87dcf` was run on the configured Imou Cloud camera from

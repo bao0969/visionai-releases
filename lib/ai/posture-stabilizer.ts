@@ -69,13 +69,21 @@ export function stabilizePostureDetections<T extends PostureDetection>(
   const people = detections.map((item, index) => {
     const trackId = tracker.tracks[index].trackId;
     const raw = rawPosture(item);
-    const priorState = postures.get(trackId) ?? createPostureState(trackId);
+    // Missing body evidence invalidates the old posture vote for this track.
+    // Otherwise a confirmed sitting vote can overwrite a current unknown box.
+    const priorState = raw === 'unknown'
+      ? createPostureState(trackId)
+      : postures.get(trackId) ?? createPostureState(trackId);
     const nextState = updatePostureState(priorState, {
       posture: raw as PostureState,
       confidence: item.score,
       observedAt: now,
     });
     postures.set(trackId, nextState);
+
+    if (raw === 'unknown') {
+      return { ...item, trackId, posture: 'unknown' as const, classId: 0, label: 'Chưa rõ tư thế' };
+    }
 
     if (nextState.confirmed !== 'standing' && nextState.confirmed !== 'sitting') {
       return { ...item, trackId, posture: raw };

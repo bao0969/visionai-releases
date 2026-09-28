@@ -85,6 +85,21 @@ test('người bị che khuất thành dải hẹp được báo là chưa rõ t
   assert.equal(postureOf(result), 'unknown');
 });
 
+test('người bị cắt ở bất kỳ mép khung nào không được suy ra ngồi hoặc đứng', () => {
+  const frame = { width: 640, height: 480 };
+  const boxes: Array<[number, number, number, number]> = [
+    [0, 20, 410, 465],     // Người đứng sát camera: phần thân nằm ngoài mép trái.
+    [200, 0, 420, 470],    // Đầu ở ngoài mép trên.
+    [250, 20, 640, 470],  // Phần thân nằm ngoài mép phải.
+    [200, 20, 420, 480],  // Chân nằm ngoài mép dưới.
+  ];
+  const people = inferCoarsePosture(boxes.map((box) => detection(box, 0, 'posture')), 2.3, frame);
+  for (const person of people) {
+    assert.equal(postureOf(person), 'unknown');
+    assert.equal(person.label, 'Chưa rõ tư thế');
+  }
+});
+
 test('tư thế chưa rõ không được tính là ngồi khi phân loại hành vi điện thoại', () => {
   const farPerson = detection([1042, 470, 1097, 615], 0, 'posture', 0.9, 'person');
   const [resolved] = inferCoarsePosture([farPerson], 1.55, { width: 1280, height: 720 });

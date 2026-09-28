@@ -107,6 +107,22 @@ test('người bị che một khung hình vẫn giữ phiếu tư thế đã xá
   assert.equal(result.people[0].label, 'Đứng');
 });
 
+test('box thiếu bằng chứng thân người hủy phiếu ngồi cũ ngay trên cùng track', () => {
+  let state = createPostureStabilizerState();
+  let result;
+  for (const now of [0, 100, 200]) {
+    result = stabilizePostureDetections(state, [person(10, 100, 0)], now);
+    state = result.state;
+  }
+  const trackId = result!.people[0].trackId;
+  const ambiguous = { ...person(10, 100, 0), posture: 'unknown' as const, label: 'Chưa rõ tư thế' };
+  result = stabilizePostureDetections(state, [ambiguous], 300);
+  assert.equal(result.people[0].trackId, trackId);
+  assert.equal(result.people[0].posture, 'unknown');
+  assert.equal(result.people[0].label, 'Chưa rõ tư thế');
+  assert.equal(summarizePostureTracks(result.state)[0].confirmed, 'unknown');
+});
+
 test('trackId giữ nguyên qua khoảng mất dấu ngắn nên timer theo người không bị reset', () => {
   let state = createPostureStabilizerState();
   let result = stabilizePostureDetections(state, [person(10, 100, 0)], 100);

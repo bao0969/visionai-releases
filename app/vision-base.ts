@@ -433,17 +433,8 @@ export function deduplicatePeople(
   return kept;
 }
 
-/** Convert COCO person boxes into the two posture states used by the demo.
- * This is a coarse visual heuristic, not a trained posture classifier: it
- * only looks at the box's own height/width ratio. When a desk, monitor, or
- * another person occludes everything below the shoulders (common for anyone
- * sitting far from a wide-angle camera), the visible sliver of the box is
- * narrower than it is tall purely because occlusion crops the width less
- * than the height, so the ratio alone reads "standing" for someone who is
- * actually sitting. `frame` lets the heuristic also check the box's absolute
- * size: a box whose width is a small fraction of the frame is very likely a
- * cropped/occluded person rather than a genuinely narrow standing figure,
- * so those are kept at "sitting" instead of trusting the ratio. */
+/** Convert COCO person boxes into coarse posture claims. A box cut by the
+ * image boundary cannot show enough of the body to support either claim. */
 /** Below this share of the frame width a person box carries no usable posture
  * evidence at all: the visible pixels are a cropped or distant sliver whose
  * aspect ratio is set by how the occlusion cut it, not by how the person is
@@ -476,7 +467,9 @@ export function inferCoarsePosture(
     const width = Math.max(1, item.x2 - item.x1);
     const height = Math.max(1, item.y2 - item.y1);
     const likelyOccludedSliver = frame ? width / frame.width < POSTURE_MIN_WIDTH_RATIO : false;
-    if (likelyOccludedSliver) {
+    const clippedByFrame = frame ? item.x1 <= 0 || item.y1 <= 0
+      || item.x2 >= frame.width || item.y2 >= frame.height : false;
+    if (likelyOccludedSliver || clippedByFrame) {
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };
     }
     const standing = height / width >= standingRatio;

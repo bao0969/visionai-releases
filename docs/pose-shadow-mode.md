@@ -5,9 +5,10 @@ Trạng thái 28/09/2026: `sitting` và `standing` trong production vẫn đến
 dáng nhìn thấy được, nên người ngồi thẳng, người đứng bị cắt chân, người cúi và
 góc CCTV từ trên cao dễ trùng tỉ lệ. Hộp quá hẹp trả `unknown`; phiếu theo track
 giảm nhấp nháy nhưng không biến một quan sát sai lặp lại thành bằng chứng đúng.
-Hiện tại bộ ổn định production có thể giữ nhãn đã xác nhận khi một khung mới
-trả `unknown`; đây là rủi ro còn phải đánh giá bằng video có nhãn. Thay đổi
-quy tắc này sẽ tác động `sitting_phone`, nên không nằm trong thử nghiệm shadow.
+Một khung mới trả `unknown` hiện hủy phiếu tư thế cũ của cùng track; người chạm
+mép ảnh cũng trả `unknown`. Điều này bảo vệ `sitting_phone` khỏi nhãn ngồi cũ
+khi thân người bị cắt. Người đứng sau bàn nhưng hộp vẫn nằm trọn trong ảnh có
+thể tiếp tục bị nhầm là ngồi; cần dữ liệu có nhãn và pose để xử lý ca này.
 
 `app/pose-assets.ts` khai báo MediaPipe Pose Landmarker Full, nguồn, Apache-2.0
 và SHA-256. Worker CPU riêng xác minh hash model trước khi chạy. Lệnh

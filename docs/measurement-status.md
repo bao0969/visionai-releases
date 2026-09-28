@@ -14,9 +14,9 @@ hồi.
 
 | Phạm vi | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Kiểm thử software (TS + Python) | Có | 865 test web qua ngày 28/09/2026; 100 test Python và 2 subtest trong lần đo trước. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
+| Kiểm thử software (TS + Python) | Có | 867 test web qua ngày 28/09/2026; 100 test Python và 2 subtest trong lần đo trước. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
 | E2E production-style cô lập | Có | 9 check: login page, redirect bảo vệ, sai/đúng mật khẩu, session, stability mode, dashboard, diagnostics, logout. Đây vẫn **không phải** benchmark camera thật. |
-| Camera Imou production | Một phần | 28/09: video 640×480 phát trên production `e74bcea`, WebGPU khoảng 4–5 FPS; 40 giây tab hiện không thêm khung stale/reset. p95 suy luận khoảng 202 ms. Chưa đo accuracy, chưa chạy soak nhiều giờ; lần test này không phải benchmark CCTV. |
+| Camera Imou production | Một phần | 28/09: chạy web trực tiếp hơn 1 giờ trên `7e87dcf`, tab hiện, 15.398 khung mới/chấm, 613 lượt kiểm tra khung đứng hình, 478 không dùng được, 21 reset `STREAM_STALLED` và 15 lần `PLAYBACK_SUSPENDED` khi làm mới HLS. P95 suy luận 116 ms ở cửa sổ cuối. Một người đứng bị bàn che chân vẫn bị gắn `sitting`; không có nhãn ground truth hoặc benchmark accuracy CCTV. Xem `PROJECT_STATUS.md`. |
 | Parity decode TS ↔ Python | Có | `tests/fixtures/coco-decode-parity.json` sinh từ `app/vision.ts`; cả hai phía đều assert vào nó. |
 | Knife detector trên ảnh stock | Có, nhưng hạn chế | `reports/knife-model-benchmark.md`: P 0.668 / R 0.596 / mAP50 0.625 trên 162 ảnh held-out **stock photography**, 0 footage CCTV. |
 | Benchmark knife "synthetic" | **Đã thu hồi** | 35/39 ảnh `final_test` trùng dữ liệu huấn luyện. Xem phần "Báo cáo lịch sử" bên dưới. Không được trích dẫn. |

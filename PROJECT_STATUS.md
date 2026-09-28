@@ -1,5 +1,32 @@
 # VisionAI Project Status
 
+## One-hour Imou web run and conservative posture guard (2026-09-28)
+
+Production commit `7e87dcf` was run on the configured Imou Cloud camera from
+14:50:25 to 15:51:19 ICT (over one hour), with the browser page visible. The
+camera was stopped afterward. The final dashboard counted 15,398 fresh/scored
+frames, 613 stale checks, 478 unusable checks, and 36 temporal resets:
+`STREAM_STALLED:21` and `PLAYBACK_SUSPENDED:15`. Inference p95 was 116 ms and
+cycle p95 155 ms in the final rolling performance window; these are device and
+session measurements, not posture accuracy. The HLS source refreshed about
+every four minutes before its five-minute media ticket expired. Each refresh
+briefly paused playback and discarded temporal evidence. Stalls still clustered
+around minutes 27–36 despite proactive refresh, then recovered. The UI clearly
+reported stale video and removed detection overlays instead of treating old
+pixels as fresh. Web HLS is not yet proven reliable for unattended monitoring.
+
+Before the run, a standing person near the frame edge was visibly labeled
+`sitting`. `inferCoarsePosture()` now returns `unknown` for person boxes inside
+the one-percent frame boundary band; the track stabilizer cannot overwrite a
+current `unknown` with an older posture vote. The same edge case was visibly
+`unknown` after deployment. At minute 55, a person standing behind a desk with
+legs occluded and arms spread was still visibly labeled `sitting`. Bbox aspect
+ratio cannot resolve that case reliably; no further posture ratio/confidence
+threshold was tuned from this unlabeled session. The existing MediaPipe pose
+asset passed `models:verify`, but shadow remained off and no model output
+affected alerts. No footage was saved or committed. No CCTV accuracy benchmark
+or false-positive rate was calculated.
+
 ## Imou foreground recheck and playback diagnostics (2026-09-28)
 
 Production commit `e74bcea` played the configured Imou feed at 640×480 with

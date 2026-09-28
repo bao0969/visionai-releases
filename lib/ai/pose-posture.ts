@@ -5,9 +5,9 @@
  * threshold cannot serve every distance: measured on the production camera,
  * people standing close to the lens produced ratios of 2.17-2.23 because the
  * frame cut their legs off, while an earlier report had someone *sitting* at
- * 2.17. Joints do not have that problem. Whether the thigh hangs below the hip
- * or runs out toward the camera is the same fact at any distance, and a leg
- * that cannot be seen is reported as unseen rather than guessed.
+ * 2.17. Visible joints can supply better geometric evidence than box shape;
+ * missing or unreliable joints must leave the posture unknown. A camera angle
+ * can still make 2D joints ambiguous, so this remains a shadow candidate.
  *
  * Input is MediaPipe's 33-point BlazePose layout in frame pixels. Only
  * shoulders, hips, knees and ankles are used.
@@ -26,6 +26,7 @@ export type PosePostureReason =
   | 'no-torso'
   | 'torso-not-upright'
   | 'pose-outside-box'
+  | 'person-clipped'
   | 'legs-not-visible'
   | 'ambiguous-leg-angle'
   | 'sides-disagree';
@@ -183,6 +184,13 @@ export function classifyPosePosture(
   }
   const postures = new Set(decided.map((side) => side.posture));
   if (postures.size > 1) return { posture: 'unknown', reason: 'sides-disagree', kneeDrop: null };
+
+  // A detector box touching the image boundary does not establish that the
+  // full body is visible. Even plausible knees may belong to a cropped pose.
+  // This guard affects the shadow opinion only; production uses bbox geometry.
+  if (box.x1 <= 0 || box.y1 <= 0 || box.x2 >= frame.width || box.y2 >= frame.height) {
+    return { posture: 'unknown', reason: 'person-clipped', kneeDrop: null };
+  }
 
   const posture = decided[0].posture;
   const kneeDrop = decided.reduce((sum, side) => sum + (side.drop ?? 0), 0) / decided.length;

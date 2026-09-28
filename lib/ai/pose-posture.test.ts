@@ -60,6 +60,18 @@ test('knees hidden behind a desk are unknown, not sitting', () => {
   assert.equal(verdict.reason, 'legs-not-visible');
 });
 
+test('visible knees do not make a cropped person a confident sitting or standing verdict', () => {
+  for (const knees of [
+    { lk: [283, 225], rk: [318, 228] },
+    { lk: [285, 290], rk: [315, 290] },
+  ] as const) {
+    const verdict = classifyPosePosture(pose({ ...UPPER, ...knees }), FRAME,
+      { x1: 200, y1: 50, x2: 400, y2: FRAME.height });
+    assert.equal(verdict.posture, 'unknown');
+    assert.equal(verdict.reason, 'person-clipped');
+  }
+});
+
 test('a crouch — thigh down, knee sharply bent — is not standing', () => {
   const verdict = classifyPosePosture(pose({
     ...UPPER, lk: [285, 280], rk: [315, 280], la: [215, 285], ra: [245, 285],
@@ -77,6 +89,18 @@ test('a knee between the sitting and standing thresholds is ambiguous, not a gue
   const verdict = classifyPosePosture(pose({ ...UPPER, lk: [285, kneeY], rk: [315, kneeY] }), FRAME, BOX);
   assert.equal(verdict.posture, 'unknown');
   assert.equal(verdict.reason, 'ambiguous-leg-angle');
+});
+
+test('sitting down and standing up pass through unknown in the ambiguous phase', () => {
+  const standing = pose({ ...UPPER, lk: [285, 290], rk: [315, 290] });
+  const sitting = pose({ ...UPPER, lk: [283, 225], rk: [318, 228] });
+  const middleDrop = (DEFAULT_POSE_THRESHOLDS.sittingMaxKneeDrop
+    + DEFAULT_POSE_THRESHOLDS.standingMinKneeDrop) / 2;
+  const middle = pose({ ...UPPER, lk: [285, 200 + middleDrop * 100],
+    rk: [315, 200 + middleDrop * 100] });
+  const verdicts = [standing, middle, sitting, middle, standing]
+    .map((landmarks) => classifyPosePosture(landmarks, FRAME, BOX).posture);
+  assert.deepEqual(verdicts, ['standing', 'unknown', 'sitting', 'unknown', 'standing']);
 });
 
 test('a thigh tilted well off vertical is not called standing', () => {

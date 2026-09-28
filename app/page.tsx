@@ -1238,6 +1238,7 @@ export default function Home() {
     // and rebuilt five tracker objects several times a second for nothing.
     if (trackersClearedRef.current) return;
     trackersClearedRef.current = true;
+    poseClientRef.current?.resetObservations();
     const resets = trackerResetsRef.current;
     resets.count += 1;
     resets.byReason[reason] = (resets.byReason[reason] ?? 0) + 1;
@@ -1784,8 +1785,10 @@ export default function Home() {
         knifeClientRef.current.start();
       }
       poseClientRef.current?.stop();
-      poseClientRef.current = new PoseShadowClient(() => runGenerationRef.current, monotonicNow);
-      poseClientRef.current.start();
+      if (RUNTIME_FEATURES.poseShadow) {
+        poseClientRef.current = new PoseShadowClient(() => runGenerationRef.current, monotonicNow);
+        poseClientRef.current.start();
+      }
       void loadOptionalModels(preferWebGpu, generation);
       void inferenceLoop(video, generation);
     } catch (reason) {

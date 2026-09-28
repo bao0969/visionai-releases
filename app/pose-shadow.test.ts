@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  addTrackComparisons,
   addTallies,
   describePoseShadow,
   EMPTY_TALLY,
+  isCurrentPoseResult,
   poseCrop,
   selectPoseTargets,
   tallyPoseShadow,
@@ -12,12 +14,16 @@ import type { PosePostureVerdict } from '../lib/ai/pose-posture.ts';
 
 const FRAME = { width: 640, height: 480 };
 
-test('the crop pads the box and never leaves the frame', () => {
-  assert.deepEqual(poseCrop({ x1: 100, y1: 100, x2: 200, y2: 300 }, FRAME), { x: 85, y: 70, width: 130, height: 260 });
+test('the crop is square, contains the box and never leaves the frame', () => {
+  assert.deepEqual(poseCrop({ x1: 100, y1: 100, x2: 200, y2: 300 }, FRAME), { x: 20, y: 70, width: 260, height: 260 });
   const edge = poseCrop({ x1: 0, y1: 10, x2: 204, y2: 475 }, FRAME);
   assert.equal(edge.x, 0);
   assert.equal(edge.y, 0);
+  assert.equal(edge.width, edge.height);
   assert.equal(edge.y + edge.height, 480);
+  const right = poseCrop({ x1: 600, y1: 120, x2: 640, y2: 320 }, FRAME);
+  assert.equal(right.x + right.width, FRAME.width);
+  assert.equal(right.width, right.height);
 });
 
 test('targets are the largest people big enough to resolve, capped', () => {
@@ -33,6 +39,21 @@ test('targets are the largest people big enough to resolve, capped', () => {
   assert.equal(targets[0].trackId, 9);
   assert.equal(targets[0].heuristic, 'sitting');
   assert.equal(selectPoseTargets(people, FRAME).length, 2);
+  assert.deepEqual(selectPoseTargets(people, { width: 0, height: 480 }), []);
+  assert.deepEqual(selectPoseTargets([{ x1: 50, y1: 0, x2: 20, y2: 200 }], FRAME), []);
+  assert.deepEqual(selectPoseTargets([{ x1: 20, y1: 0, x2: 200, y2: 500 }], FRAME), []);
+  assert.deepEqual(selectPoseTargets([{ x1: 0, y1: 100, x2: 500, y2: 300 }], FRAME), []);
+});
+
+test('old frames, camera changes and mismatched capture times never count', () => {
+  const pending = { generation: 4, frameId: 19, captureTime: 1000 };
+  assert.equal(isCurrentPoseResult(pending, pending, 4, 1100), true);
+  assert.equal(isCurrentPoseResult(pending, pending, 5, 1100), false);
+  assert.equal(isCurrentPoseResult(pending, { ...pending, frameId: 18 }, 4, 1100), false);
+  assert.equal(isCurrentPoseResult(pending, { ...pending, captureTime: 999 }, 4, 1100), false);
+  assert.equal(isCurrentPoseResult(pending, pending, 4, 3000), false);
+  assert.equal(isCurrentPoseResult(pending, pending, 4, 900), false);
+  assert.equal(isCurrentPoseResult(null, pending, 4, 1100), false);
 });
 
 const verdict = (posture: PosePostureVerdict['posture'], reason: PosePostureVerdict['reason'] = 'legs-not-visible'): PosePostureVerdict =>
@@ -64,12 +85,32 @@ test('tallies accumulate, reasons included', () => {
   assert.equal(sum.unknownReasons['no-torso'], 2);
 });
 
+test('comparison stays separate for multiple tracks and a new ID after a switch', () => {
+  const first = addTrackComparisons(new Map(), [
+    { trackId: 1, heuristic: 'standing', pose: verdict('standing', 'standing-legs-extended') },
+    { trackId: 2, heuristic: 'unknown', pose: verdict('sitting', 'sitting-thigh-forward') },
+    { trackId: null, heuristic: 'sitting', pose: verdict('standing', 'standing-legs-extended') },
+  ], 40);
+  const next = addTrackComparisons(first, [
+    { trackId: 1, heuristic: 'standing', pose: verdict('sitting', 'sitting-thigh-forward') },
+    { trackId: 3, heuristic: 'unknown', pose: verdict('unknown', 'legs-not-visible') },
+  ], 50);
+  assert.deepEqual([...next.keys()], [1, 2, 3]);
+  assert.deepEqual([next.get(1)?.agreements, next.get(1)?.disagreements, next.get(1)?.samples], [1, 1, 2]);
+  assert.equal(next.get(1)?.totalLatencyMs, 90);
+  assert.equal(next.get(2)?.resolvedUnknowns, 1);
+  assert.equal(next.get(3)?.candidateUnknowns, 1);
+  assert.equal(first.get(1)?.samples, 1, 'earlier snapshot is immutable');
+});
+
 test('the diagnostics line says what the worker is doing before it has data', () => {
   const base = { tally: EMPTY_TALLY, p50LatencyMs: null, lastError: null };
-  assert.equal(describePoseShadow({ ...base, status: 'unavailable' }), 'Không chạy');
-  assert.equal(describePoseShadow({ ...base, status: 'loading' }), 'Đang tải model pose…');
+  assert.equal(describePoseShadow({ ...base, status: 'unavailable' }), 'Không chạy · shadow, không ảnh hưởng cảnh báo');
+  assert.equal(describePoseShadow({ ...base, status: 'loading' }), 'Đang tải model pose… · shadow, không ảnh hưởng cảnh báo');
+  assert.match(describePoseShadow({ ...base, status: 'loading', retryInMs: 12_000 }), /Chờ thử lại pose 12s/);
   assert.match(describePoseShadow({ ...base, status: 'failed', lastError: 'x' }), /Lỗi · x/);
   assert.match(describePoseShadow({ ...base, status: 'ready' }), /chưa có người/);
+  assert.match(describePoseShadow({ ...base, status: 'ready', timeouts: 1, errors: 2 }), /timeout 1 · lỗi 2/);
 });
 
 test('the diagnostics line leads with the disagreement that was reported', () => {
@@ -83,4 +124,5 @@ test('the diagnostics line leads with the disagreement that was reported', () =>
   assert.match(line, /heuristic Ngồi→pose Đứng 1/);
   assert.match(line, /chủ yếu không thấy chân/);
   assert.match(line, /p50 42ms/);
+  assert.match(line, /shadow, không ảnh hưởng cảnh báo/);
 });

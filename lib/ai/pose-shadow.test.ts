@@ -87,13 +87,18 @@ test('vượt ngân sách vẫn đo được nhưng bị đánh dấu không đ�
   assert.equal(result.comparisons.length, 2, 'vẫn so sánh được để biết có chính xác hơn không');
 });
 
-test('ứng viên treo bị cắt theo timeout, chỉ mất một khung hình', async () => {
+test('timeout yêu cầu runner huỷ công việc và bỏ kết quả', async () => {
   const env: PoseShadowEnvironment = {
     now: (() => { let index = 0; const times = [0, 60]; return () => times[Math.min(index++, 1)]; })(),
     withTimeout: async () => null,
   };
-  const result = await runPoseShadow(env, candidate(), async () => [], {}, people);
+  let aborted = false;
+  const result = await runPoseShadow(env, candidate(), async (_frame, _people, signal) => {
+    signal.addEventListener('abort', () => { aborted = true; });
+    return [];
+  }, {}, people);
   assert.equal(result.outcome, 'timeout');
+  assert.equal(aborted, true);
   assert.deepEqual(result.comparisons, []);
   assert.equal(result.affectedProduction, false);
 });

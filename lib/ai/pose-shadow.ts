@@ -14,9 +14,10 @@
  * pose model that silently costs 80ms a frame does not "improve accuracy"; it
  * halves the frame rate, and on the CPU path that starves the media buffer.
  *
- * There is no candidate artefact in this repository. `docs/pose-shadow-mode.md`
- * records what is needed and which models were considered; until one is added,
- * `runPoseShadow` has nothing to run and says so.
+ * This generic harness is not wired to the dashboard. The dashboard has a
+ * separate, default-off MediaPipe pose worker in app/pose-client.ts. Passing no
+ * candidate here means this invocation has nothing to run, not that the repo
+ * lacks an asset. See docs/pose-shadow-mode.md.
  */
 
 export type PoseKeypoint = Readonly<{ name: string; x: number; y: number; score: number }>;
@@ -43,7 +44,7 @@ export type PoseCandidate = Readonly<{
   /** Compute this model may use per frame. Exceeding it is a failure, not a
    * slow frame to be absorbed. */
   budgetMs: number;
-  /** Hard cutoff before the run is abandoned. */
+  /** Result cutoff. The runner must honor AbortSignal to stop work as well. */
   timeoutMs: number;
 }>;
 
@@ -82,7 +83,7 @@ export function validatePoseCandidate(candidate: PoseCandidate): PoseCandidatePr
 export type PoseShadowOutcome =
   /** Ran inside budget; the comparison is usable. */
   | 'ok'
-  /** Ran but over budget. Usable for accuracy, disqualifying for deployment. */
+  /** Ran but over budget. Usable for agreement analysis, not an accuracy claim. */
   | 'over_budget'
   | 'timeout'
   | 'error'
@@ -94,8 +95,8 @@ export type PoseShadowComparison = Readonly<{
   productionPosture: 'sitting' | 'standing' | 'unknown';
   candidatePosture: 'sitting' | 'standing' | 'unknown';
   agreement: boolean;
-  /** Whether the candidate resolved a posture production left unknown. Counted
-   * separately because that is the specific improvement being tested. */
+  /** Whether the candidate gave a label production left unknown. This is not
+   * proof that the candidate is correct without independent ground truth. */
   resolvedUnknown: boolean;
 }>;
 
@@ -109,12 +110,12 @@ export type PoseShadowResult = Readonly<{
   comparisons: readonly PoseShadowComparison[];
 }>;
 
-export type PoseRunner = (frame: unknown, people: readonly { trackId: number }[]) => Promise<readonly PosePrediction[]>;
+export type PoseRunner = (frame: unknown, people: readonly { trackId: number }[], signal: AbortSignal) => Promise<readonly PosePrediction[]>;
 
 export type PoseShadowEnvironment = Readonly<{
   now(): number;
-  /** Resolves to `null` at `timeoutMs`, so a hung runner costs one frame rather
-   * than the session. */
+  /** Resolves to `null` at `timeoutMs`; the runner must honor AbortSignal so
+   * its computation also stops rather than only releasing the caller. */
   withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T | null>;
 }>;
 
@@ -134,7 +135,7 @@ export async function runPoseShadow(
   if (!candidate || !runner) {
     return {
       outcome: 'unavailable',
-      reason: 'Chưa có model pose ứng viên trong repo; xem docs/pose-shadow-mode.md.',
+      reason: 'Chưa truyền ứng viên pose cho harness này; xem docs/pose-shadow-mode.md.',
       durationMs: 0,
       affectedProduction: false,
       comparisons: [],
@@ -153,9 +154,11 @@ export async function runPoseShadow(
 
   const startedAt = env.now();
   let predictions: readonly PosePrediction[] | null = null;
+  const controller = new AbortController();
   try {
-    predictions = await env.withTimeout(runner(frame, people), candidate.timeoutMs);
+    predictions = await env.withTimeout(runner(frame, people, controller.signal), candidate.timeoutMs);
   } catch (error) {
+    controller.abort();
     return {
       outcome: 'error',
       reason: error instanceof Error ? error.message : 'Model pose ứng viên lỗi.',
@@ -166,6 +169,7 @@ export async function runPoseShadow(
   }
   const durationMs = env.now() - startedAt;
   if (predictions === null) {
+    controller.abort();
     return {
       outcome: 'timeout',
       reason: `Model pose ứng viên không trả kết quả trong ${candidate.timeoutMs}ms.`,
@@ -191,7 +195,7 @@ export async function runPoseShadow(
   return {
     outcome: overBudget ? 'over_budget' : 'ok',
     reason: overBudget
-      ? `Vượt ngân sách ${candidate.budgetMs}ms (thực tế ${durationMs.toFixed(0)}ms); không đủ điều kiện deploy dù có chính xác hơn.`
+      ? `Vượt ngân sách ${candidate.budgetMs}ms (thực tế ${durationMs.toFixed(0)}ms); không đủ điều kiện deploy dù có đồng thuận cao.`
       : 'Chạy trong ngân sách.',
     durationMs,
     affectedProduction: false,

@@ -1,4 +1,4 @@
-# Trạng thái đo lường — 21/09/2026
+# Trạng thái đo lường — cập nhật pose shadow 28/09/2026
 
 Tài liệu này trả lời đúng một câu hỏi: **hiện tại chúng ta biết gì về độ chính xác,
 và biết nhờ bằng chứng nào.** Nó được cập nhật cùng lúc với code, không phải sau.
@@ -14,7 +14,7 @@ hồi.
 
 | Phạm vi | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Kiểm thử software (TS + Python) | Có | 784 test web; 100 test Python và 2 subtest. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
+| Kiểm thử software (TS + Python) | Có | 864 test web qua toàn bộ suite, thêm 1 test worker mới đã qua khi chạy riêng ngày 28/09/2026; 100 test Python và 2 subtest trong lần đo trước. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
 | E2E production-style cô lập | Có | 8 flow: login, redirect bảo vệ, sai/đúng mật khẩu, session, dashboard, diagnostics, logout. Đây vẫn **không phải** benchmark camera thật. |
 | Camera Imou production | Một phần | Đã xác minh video thật kết nối, phát và tự reconnect; đã tái hiện crash model-loader cũ. Chưa đo accuracy và chưa retest model-loader sau fix vì phiên đăng nhập mất khi Chrome cũ bị crash. |
 | Parity decode TS ↔ Python | Có | `tests/fixtures/coco-decode-parity.json` sinh từ `app/vision.ts`; cả hai phía đều assert vào nó. |
@@ -23,8 +23,14 @@ hồi.
 | Hành vi (sitting_phone, crowd, intrusion, knife_holder) | **Chưa đo** | Công cụ đã có (`lib/replay` + `scripts/replay-benchmark.ts`); thiếu dữ liệu có ground truth. |
 | Tư thế trên camera thật | **Chưa đo** | Confusion matrix đã có trong report của replay, nhưng cần nhãn tư thế từng khung hình. |
 | ROI crop (app/roi.ts) | **Chưa đo** | Hình học đã có test. Lợi ích về độ chính xác chưa đo nên mặc định tắt. |
-| Pose keypoint | **Chưa có artefact** | `lib/ai/pose-shadow.ts` là khung shadow mode; chưa có model ứng viên trong repo. |
+| Pose keypoint | **Có ứng viên shadow, chưa đo CCTV** | `app/pose-assets.ts` khai báo MediaPipe Full cùng nguồn, giấy phép và SHA-256; `pnpm run models:verify` xác minh artefact tại checkout này. Worker trong `app/pose-client.ts` chỉ ghi chẩn đoán và mặc định tắt. `lib/ai/pose-shadow.ts` là harness tổng quát độc lập, không được nối vào vòng suy luận. |
 | Lens distortion / camera profile | **Chưa calibrate** | `lib/ai/camera-profile.ts` chỉ áp ngưỡng riêng khi có bằng chứng calibration. |
+
+So sánh pose shadow theo track đếm đồng thuận, bất đồng hai hướng, lúc pose cho
+nhãn mà heuristic là `unknown`, và độ trễ. Đây là **mức đồng thuận**, không phải
+accuracy/precision/recall. Kết quả cũ, sai phiên camera hoặc vượt timeout bị bỏ;
+không có ground truth nào được suy ra từ hai bộ dự đoán. Xem
+[`pose-shadow-mode.md`](./pose-shadow-mode.md) để biết cách thu dữ liệu cần thiết.
 
 ## Dữ liệu còn thiếu, chính xác là gì
 

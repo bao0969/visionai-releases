@@ -31,6 +31,13 @@ export const POSE_MIN_INTERVAL_MS = 1_000;
 /** A result older than this describes people who may have moved. Matches the
  * knife worker's rule. */
 export const POSE_RESULT_MAX_AGE_MS = 1_500;
+/** A blocked worker must be discarded; shadow may never hold an inference slot forever. */
+export const POSE_FRAME_TIMEOUT_MS = 1_500;
+export const POSE_INIT_TIMEOUT_MS = 15_000;
+export const POSE_MAX_TRACK_SUMMARIES = 64;
+/** Shadow-only CPU guard, not a posture threshold or a production latency claim. */
+export const POSE_COMPUTE_BUDGET_MS = 300;
+export const POSE_OVER_BUDGET_BACKOFF_MS = 5_000;
 
 export type PoseTarget = Readonly<{
   /** Index into the people array the page passed in. */
@@ -41,14 +48,34 @@ export type PoseTarget = Readonly<{
   crop: Readonly<{ x: number; y: number; width: number; height: number }>;
 }>;
 
+export type PoseFrameIdentity = Readonly<{ generation: number; frameId: number; captureTime: number }>;
+
+/** Reject a delayed answer after a camera switch, discontinuity or newer frame. */
+export function isCurrentPoseResult(
+  pending: PoseFrameIdentity | null,
+  result: PoseFrameIdentity,
+  generation: number,
+  nowMs: number,
+): boolean {
+  return pending !== null
+    && pending.generation === generation
+    && result.generation === pending.generation
+    && result.frameId === pending.frameId
+    && result.captureTime === pending.captureTime
+    && Number.isFinite(nowMs)
+    && nowMs >= pending.captureTime
+    && nowMs - pending.captureTime <= POSE_RESULT_MAX_AGE_MS;
+}
+
 export function poseCrop(box: Box, frame: Frame, pad = POSE_CROP_PAD) {
   const w = box.x2 - box.x1;
   const h = box.y2 - box.y1;
-  const x1 = Math.max(0, Math.floor(box.x1 - w * pad));
-  const y1 = Math.max(0, Math.floor(box.y1 - h * pad));
-  const x2 = Math.min(frame.width, Math.ceil(box.x2 + w * pad));
-  const y2 = Math.min(frame.height, Math.ceil(box.y2 + h * pad));
-  return { x: x1, y: y1, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) };
+  // MediaPipe's normalized rectangle path expects a square input. Keep the
+  // detector box inside that square and shift the crop at frame boundaries.
+  const side = Math.min(Math.min(frame.width, frame.height), Math.ceil(Math.max(w, h) * (1 + 2 * pad)));
+  const x = Math.max(0, Math.min(Math.floor((box.x1 + box.x2 - side) / 2), frame.width - side));
+  const y = Math.max(0, Math.min(Math.floor((box.y1 + box.y2 - side) / 2), frame.height - side));
+  return { x, y, width: side, height: side };
 }
 
 /** Largest people first: they are the ones whose posture drives alerts, and the
@@ -58,9 +85,15 @@ export function selectPoseTargets(
   frame: Frame,
   max = POSE_MAX_PEOPLE,
 ): PoseTarget[] {
+  if (!Number.isFinite(frame.width) || !Number.isFinite(frame.height)
+    || frame.width <= 0 || frame.height <= 0 || max <= 0) return [];
   return people
     .map((person, index) => ({ person, index, area: (person.x2 - person.x1) * (person.y2 - person.y1) }))
-    .filter(({ person }) => (person.x2 - person.x1) / frame.width >= POSE_MIN_WIDTH_RATIO
+    .filter(({ person }) => [person.x1, person.y1, person.x2, person.y2].every(Number.isFinite)
+      && person.x2 > person.x1 && person.y2 > person.y1
+      && person.x1 >= 0 && person.y1 >= 0 && person.x2 <= frame.width && person.y2 <= frame.height
+      && Math.max(person.x2 - person.x1, person.y2 - person.y1) <= Math.min(frame.width, frame.height)
+      && (person.x2 - person.x1) / frame.width >= POSE_MIN_WIDTH_RATIO
       && person.y2 - person.y1 >= POSE_MIN_HEIGHT_PX)
     .sort((a, b) => b.area - a.area)
     .slice(0, max)
@@ -89,6 +122,52 @@ export const EMPTY_TALLY: PoseShadowTally = {
   people: 0, agree: 0, heuristicSitPoseStand: 0, heuristicStandPoseSit: 0,
   poseOnly: 0, poseUnknown: 0, unknownReasons: {},
 };
+
+export type PoseTrackComparison = Readonly<{
+  trackId: number;
+  samples: number;
+  agreements: number;
+  resolvedUnknowns: number;
+  disagreements: number;
+  candidateUnknowns: number;
+  totalLatencyMs: number;
+  maxLatencyMs: number;
+}>;
+
+export type PoseComparisonPair = Readonly<{
+  trackId: number | null;
+  heuristic: HeuristicPosture;
+  pose: PosePostureVerdict;
+}>;
+
+/** Counts observations, not people or accuracy. IDs are scoped to one uninterrupted camera run. */
+export function addTrackComparisons(
+  previous: ReadonlyMap<number, PoseTrackComparison>,
+  pairs: readonly PoseComparisonPair[],
+  latencyMs: number,
+): Map<number, PoseTrackComparison> {
+  const next = new Map(previous);
+  for (const pair of pairs) {
+    if (pair.trackId === null || !Number.isSafeInteger(pair.trackId) || pair.trackId < 0) continue;
+    const old = next.get(pair.trackId) ?? {
+      trackId: pair.trackId, samples: 0, agreements: 0, resolvedUnknowns: 0,
+      disagreements: 0, candidateUnknowns: 0, totalLatencyMs: 0, maxLatencyMs: 0,
+    };
+    next.set(pair.trackId, {
+      ...old,
+      samples: old.samples + 1,
+      agreements: old.agreements + Number(pair.heuristic !== 'unknown' && pair.heuristic === pair.pose.posture),
+      resolvedUnknowns: old.resolvedUnknowns + Number(pair.heuristic === 'unknown' && pair.pose.posture !== 'unknown'),
+      disagreements: old.disagreements + Number(pair.heuristic !== 'unknown'
+        && pair.pose.posture !== 'unknown' && pair.heuristic !== pair.pose.posture),
+      candidateUnknowns: old.candidateUnknowns + Number(pair.pose.posture === 'unknown'),
+      totalLatencyMs: old.totalLatencyMs + latencyMs,
+      maxLatencyMs: Math.max(old.maxLatencyMs, latencyMs),
+    });
+    if (next.size > POSE_MAX_TRACK_SUMMARIES) next.delete(next.keys().next().value!);
+  }
+  return next;
+}
 
 export function tallyPoseShadow(
   pairs: ReadonlyArray<Readonly<{ heuristic: HeuristicPosture; pose: PosePostureVerdict }>>,
@@ -138,6 +217,7 @@ const REASON_LABEL: Partial<Record<PosePostureReason, string>> = {
   'no-torso': 'không thấy thân',
   'torso-not-upright': 'thân không thẳng',
   'pose-outside-box': 'lệch hộp',
+  'person-clipped': 'người bị cắt bởi mép khung',
   'sides-disagree': 'hai chân trái nhau',
 };
 
@@ -147,12 +227,30 @@ export function describePoseShadow(input: Readonly<{
   tally: PoseShadowTally;
   p50LatencyMs: number | null;
   lastError: string | null;
+  retryInMs?: number | null;
+  tracks?: readonly PoseTrackComparison[];
+  timeouts?: number;
+  errors?: number;
+  staleResults?: number;
+  overBudgetFrames?: number;
 }>): string {
-  if (input.status === 'unavailable') return 'Không chạy';
-  if (input.status === 'loading') return 'Đang tải model pose…';
-  if (input.status === 'failed') return `Lỗi · ${input.lastError ?? 'không rõ'}`;
+  const health = [
+    input.timeouts ? `timeout ${input.timeouts}` : null,
+    input.errors ? `lỗi ${input.errors}` : null,
+    input.staleResults ? `kết quả cũ bỏ ${input.staleResults}` : null,
+    input.overBudgetFrames ? `vượt ngân sách ${input.overBudgetFrames}` : null,
+  ].filter(Boolean).join(' · ');
+  const isolation = 'shadow, không ảnh hưởng cảnh báo';
+  if (input.status === 'unavailable') return `Không chạy · ${isolation}`;
+  if (input.status === 'loading') {
+    const phase = input.retryInMs === null || input.retryInMs === undefined
+      ? 'Đang tải model pose…'
+      : `Chờ thử lại pose ${Math.ceil(input.retryInMs / 1000)}s`;
+    return `${phase}${health ? ` · ${health}` : ''} · ${isolation}`;
+  }
+  if (input.status === 'failed') return `Lỗi · ${input.lastError ?? 'không rõ'}${health ? ` · ${health}` : ''} · ${isolation}`;
   const t = input.tally;
-  if (!t.people) return 'Sẵn sàng · chưa có người đủ lớn để đo';
+  if (!t.people) return `Sẵn sàng · chưa có người đủ lớn để đo${health ? ` · ${health}` : ''} · ${isolation}`;
   const decided = t.agree + t.heuristicSitPoseStand + t.heuristicStandPoseSit;
   const topReason = (Object.entries(t.unknownReasons) as Array<[PosePostureReason, number]>)
     .sort((a, b) => b[1] - a[1])[0];
@@ -161,7 +259,11 @@ export function describePoseShadow(input: Readonly<{
     `khớp ${t.agree}/${decided}`,
     `heuristic Ngồi→pose Đứng ${t.heuristicSitPoseStand}`,
     `Đứng→Ngồi ${t.heuristicStandPoseSit}`,
+    `pose giải unknown ${t.poseOnly}`,
     `pose chưa rõ ${t.poseUnknown}${topReason ? ` (chủ yếu ${REASON_LABEL[topReason[0]] ?? topReason[0]})` : ''}`,
     input.p50LatencyMs === null ? null : `p50 ${input.p50LatencyMs}ms`,
+    input.tracks?.length ? `theo track (${input.tracks.length}): ${input.tracks.slice(-3).map((track) => `#${track.trackId}: khớp ${track.agreements}, giải unknown ${track.resolvedUnknowns}, bất đồng ${track.disagreements}, pose chưa rõ ${track.candidateUnknowns}, max ${Math.round(track.maxLatencyMs)}ms`).join(' / ')}` : null,
+    health || null,
+    isolation,
   ].filter(Boolean).join(' · ');
 }

@@ -498,8 +498,17 @@ a time using `docs/operations/stability-mode.md`, only after its camera soak pas
 
 ## Shadow features
 
-**None.** No model currently runs in shadow mode. Fall V2 is not wired into the application at all
-(see below) — "shadow" would overstate it.
+Pose Landmarker Full is present as a pinned, SHA-256-declared MediaPipe asset in
+`app/pose-assets.ts`. The worker and comparison path exist, but pose shadow now
+defaults **off** and runs only with `NEXT_PUBLIC_VISIONAI_POSE_SHADOW=on` in a
+separate test build. Its output is diagnostics only; no pose verdict reaches a
+production posture label or alert. See `docs/pose-shadow-mode.md`. There is no
+real-CCTV posture benchmark or approval to promote it. Fall V2 is not wired into
+the application at all (see below).
+The local Claude review exercised one stock sitting photo only; standing,
+`unknown` and Imou live posture remain unverified. The follow-up fixes worker
+cooldown and square shadow crops, so the older 9/9 agreement and 162 ms sample
+must not be read as results for this checkout or as CCTV accuracy.
 
 ## Disabled features (fail-closed, by design)
 

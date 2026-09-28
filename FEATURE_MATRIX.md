@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Verified 2026-09-21 against current `origin/main` with stability mode. Companion to `PROJECT_STATUS.md`,
+Reviewed 2026-09-28 against `5289228` plus local shadow changes. Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -16,6 +16,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | knife | ✅ | ✅ | ✅ knife-v1 | ✅ unit + stock benchmark | ❌ | ✅ |
 | sitting | ✅ | ✅ | ⚠️ derived from person box | ✅ unit | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ derived from person box | ✅ unit | ❌ | ✅ |
+| pose posture candidate | 🚫 default off | ✅ shadow diagnostics | ✅ MediaPipe Full, hash verified locally | ✅ logic only | ❌ | 🚫 no alert path |
 | fall | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌ |
 | running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
@@ -46,6 +47,10 @@ geometry of the COCO person box (`inferCoarsePosture`), then smoothed by
 `lib/ai/posture-stabilizer.ts`. It reports `unknown` rather than guessing when the box shape is
 ambiguous — `postureOf()` preserves that third state precisely so an alert cannot treat "could not
 tell" as "sitting".
+
+The optional pose worker compares keypoint posture with the displayed heuristic on the same
+frame and by track. It is disabled by default. Its disagreement counts are not accuracy metrics;
+there are no independently labeled CCTV examples. The candidate cannot change the rows above.
 
 **Intrusion, crowd and camera_quality** are rules over person detections — a region test, a count
 threshold, and a frame-quality heuristic. They are honest, useful, and not machine learning. Do not

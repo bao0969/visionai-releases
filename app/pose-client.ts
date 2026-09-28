@@ -13,27 +13,36 @@
  */
 
 import { classifyPosePosture, type PoseLandmark } from '../lib/ai/pose-posture.ts';
-import { POSE_MODEL, POSE_RUNTIME } from './pose-assets';
+import { POSE_MODEL, POSE_RUNTIME } from './pose-assets.ts';
 import {
   POSE_LANDMARK_COUNT,
   POSE_LANDMARK_STRIDE,
   type PoseWorkerRequest,
   type PoseWorkerResponse,
-} from './pose-protocol';
+} from './pose-protocol.ts';
 import {
+  addTrackComparisons,
   addTallies,
   describePoseShadow,
   EMPTY_TALLY,
   POSE_MIN_INTERVAL_MS,
+  POSE_FRAME_TIMEOUT_MS,
+  POSE_INIT_TIMEOUT_MS,
+  POSE_COMPUTE_BUDGET_MS,
+  POSE_OVER_BUDGET_BACKOFF_MS,
+  isCurrentPoseResult,
   tallyPoseShadow,
+  type PoseComparisonPair,
   type PoseShadowTally,
   type PoseTarget,
-} from './pose-shadow';
-import { planKnifeFrame, planKnifeRestart, type KnifeWorkerStatus } from './knife-worker-policy';
+  type PoseTrackComparison,
+} from './pose-shadow.ts';
+import { KNIFE_RESTART_COOLDOWN_MS, planKnifeFrame, planKnifeRestart, type KnifeWorkerStatus } from './knife-worker-policy.ts';
 
 type Pending = Readonly<{
   generation: number;
   frameId: number;
+  captureTime: number;
   frame: Readonly<{ width: number; height: number }>;
   targets: readonly PoseTarget[];
 }>;
@@ -51,18 +60,32 @@ export class PoseShadowClient {
   private pending: Pending | null = null;
   private tally: PoseShadowTally = EMPTY_TALLY;
   private latencies: number[] = [];
+  private trackComparisons = new Map<number, PoseTrackComparison>();
+  private watchdog: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryAtMs = 0;
+  private invalidated = false;
+  private timeouts = 0;
+  private staleResults = 0;
+  private overBudgetFrames = 0;
+  private nextAllowedAtMs = 0;
   private restarts = 0;
   private lastFailureAtMs = 0;
   private errors = 0;
   private lastError: string | null = null;
+  private readonly currentGeneration: () => number;
+  private readonly nowMs: () => number;
 
   constructor(
-    private readonly currentGeneration: () => number,
-    private readonly nowMs: () => number,
-  ) {}
+    currentGeneration: () => number,
+    nowMs: () => number,
+  ) {
+    this.currentGeneration = currentGeneration;
+    this.nowMs = nowMs;
+  }
 
   start(): void {
-    if (this.worker) return;
+    if (this.worker || this.retryTimer) return;
     try {
       this.worker = new Worker(new URL('./pose-worker.ts', import.meta.url), {
         type: 'module',
@@ -77,29 +100,60 @@ export class PoseShadowClient {
     this.status = 'loading';
     this.worker.addEventListener('message', this.onMessage);
     this.worker.addEventListener('error', this.onWorkerError);
-    this.post({
-      type: 'init',
-      modelUrl: POSE_MODEL.url,
-      sha256: POSE_MODEL.sha256,
-      loaderUrl: POSE_RUNTIME.loaderUrl,
-      wasmUrl: POSE_RUNTIME.wasmUrl,
-    });
+    this.armWatchdog(POSE_INIT_TIMEOUT_MS, 'Khởi tạo pose quá thời gian.');
+    try {
+      this.post({
+        type: 'init',
+        modelUrl: POSE_MODEL.url,
+        sha256: POSE_MODEL.sha256,
+        loaderUrl: POSE_RUNTIME.loaderUrl,
+        wasmUrl: POSE_RUNTIME.wasmUrl,
+      });
+    } catch (reason) {
+      this.recordError(reason);
+      this.handleFatal();
+    }
   }
 
   private post(request: PoseWorkerRequest, transfer: Transferable[] = []) {
     this.worker?.postMessage(request, transfer);
   }
 
+  private clearWatchdog() {
+    if (this.watchdog !== null) clearTimeout(this.watchdog);
+    this.watchdog = null;
+  }
+
+  private armWatchdog(ms: number, reason: string) {
+    this.clearWatchdog();
+    this.watchdog = setTimeout(() => {
+      this.watchdog = null;
+      this.timeouts += 1;
+      this.lastError = reason;
+      this.handleFatal();
+    }, ms);
+  }
+
+  private recordError(reason: unknown) {
+    this.errors += 1;
+    this.lastError = reason instanceof Error ? reason.message : String(reason);
+  }
+
   private onMessage = (event: MessageEvent<PoseWorkerResponse>) => {
     const message = event.data;
     if (message.type === 'ready') {
+      if (this.status !== 'loading') return;
+      this.clearWatchdog();
       this.status = 'ready';
       return;
     }
     if (message.type === 'error') {
-      this.errors += 1;
-      this.lastError = message.message;
+      if (message.phase === 'frame' && (!this.pending
+        || message.frameId !== this.pending.frameId
+        || message.generation !== this.pending.generation)) return;
+      this.recordError(message.message);
       if (message.phase === 'frame') {
+        this.clearWatchdog();
         this.inFlight = false;
         this.pending = null;
         return;
@@ -108,35 +162,54 @@ export class PoseShadowClient {
       return;
     }
 
-    this.inFlight = false;
     const pending = this.pending;
-    this.pending = null;
-    // Age does not matter for a comparison — both answers describe the same
-    // frame. A different camera run does: those people are gone.
     if (!pending || pending.frameId !== message.frameId
-      || message.generation !== this.currentGeneration()) return;
+      || pending.generation !== message.generation) return;
+    this.clearWatchdog();
+    this.inFlight = false;
+    this.pending = null;
+    if (this.invalidated || !isCurrentPoseResult(pending, message, this.currentGeneration(), this.nowMs())) {
+      this.staleResults += 1;
+      return;
+    }
+
+    const perPose = POSE_LANDMARK_COUNT * POSE_LANDMARK_STRIDE;
+    if (!Number.isFinite(message.latencyMs) || message.latencyMs < 0
+      || !(message.found instanceof Uint8Array)
+      || !(message.landmarks instanceof Float32Array)
+      || message.found.length !== pending.targets.length
+      || message.landmarks.length !== pending.targets.length * perPose) {
+      this.recordError('Worker pose trả kết quả sai kích thước hoặc độ trễ.');
+      this.handleFatal();
+      return;
+    }
 
     this.latencies.push(message.latencyMs);
     if (this.latencies.length > LATENCY_WINDOW) this.latencies.shift();
+    if (message.latencyMs > POSE_COMPUTE_BUDGET_MS) {
+      this.overBudgetFrames += 1;
+      this.nextAllowedAtMs = this.nowMs() + POSE_OVER_BUDGET_BACKOFF_MS;
+    }
 
-    const perPose = POSE_LANDMARK_COUNT * POSE_LANDMARK_STRIDE;
-    const pairs = pending.targets.flatMap((target, index) => {
+    const pairs: PoseComparisonPair[] = pending.targets.map((target, index) => {
       if (!message.found[index]) {
-        return [{ heuristic: target.heuristic, pose: { posture: 'unknown' as const, reason: 'no-pose-found' as const, kneeDrop: null } }];
+        return { trackId: target.trackId, heuristic: target.heuristic,
+          pose: { posture: 'unknown' as const, reason: 'no-pose-found' as const, kneeDrop: null } };
       }
       const landmarks: PoseLandmark[] = [];
       for (let j = 0; j < POSE_LANDMARK_COUNT; j += 1) {
         const at = index * perPose + j * POSE_LANDMARK_STRIDE;
         landmarks.push({ x: message.landmarks[at], y: message.landmarks[at + 1], visibility: message.landmarks[at + 2] });
       }
-      return [{ heuristic: target.heuristic, pose: classifyPosePosture(landmarks, pending.frame, target.box) }];
+      return { trackId: target.trackId, heuristic: target.heuristic,
+        pose: classifyPosePosture(landmarks, pending.frame, target.box) };
     });
     this.tally = addTallies(this.tally, tallyPoseShadow(pairs));
+    this.trackComparisons = addTrackComparisons(this.trackComparisons, pairs, message.latencyMs);
   };
 
   private onWorkerError = (event: ErrorEvent) => {
-    this.errors += 1;
-    this.lastError = event.message || 'Worker pose lỗi.';
+    this.recordError(event.message || 'Worker pose lỗi.');
     this.handleFatal();
   };
 
@@ -144,14 +217,27 @@ export class PoseShadowClient {
     this.inFlight = false;
     this.pending = null;
     this.teardownWorker();
+    const failedAtMs = this.nowMs();
     const decision = planKnifeRestart({
       restarts: this.restarts,
-      nowMs: this.nowMs(),
+      nowMs: failedAtMs,
       lastFailureAtMs: this.lastFailureAtMs,
     });
-    this.lastFailureAtMs = this.nowMs();
-    if (decision !== 'restart') {
+    this.lastFailureAtMs = failedAtMs;
+    if (decision === 'give-up') {
       this.status = 'failed';
+      return;
+    }
+    if (decision === 'cooldown') {
+      this.status = 'loading';
+      this.retryAtMs = failedAtMs + KNIFE_RESTART_COOLDOWN_MS;
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        this.retryAtMs = 0;
+        if (this.status !== 'loading') return;
+        this.restarts += 1;
+        this.start();
+      }, KNIFE_RESTART_COOLDOWN_MS);
       return;
     }
     this.restarts += 1;
@@ -160,6 +246,7 @@ export class PoseShadowClient {
   }
 
   private teardownWorker() {
+    this.clearWatchdog();
     const worker = this.worker;
     this.worker = null;
     if (!worker) return;
@@ -176,6 +263,7 @@ export class PoseShadowClient {
     targets: readonly PoseTarget[],
   ): void {
     if (!targets.length) return;
+    if (this.nowMs() < this.nextAllowedAtMs) return;
     const decision = planKnifeFrame({
       status: this.status,
       inFlight: this.inFlight,
@@ -187,45 +275,77 @@ export class PoseShadowClient {
 
     this.inFlight = true;
     this.lastSentAtMs = this.nowMs();
+    this.invalidated = false;
     this.pending = {
       generation: frame.generation,
       frameId: frame.frameId,
+      captureTime: frame.captureTime,
       frame: { width: frame.width, height: frame.height },
       targets,
     };
+    this.armWatchdog(POSE_FRAME_TIMEOUT_MS, 'Xử lý khung pose quá thời gian.');
     void createImageBitmap(source)
       .then((bitmap) => {
-        if (!this.worker || frame.generation !== this.currentGeneration()) {
+        if (!this.worker || this.invalidated || frame.generation !== this.currentGeneration()
+          || this.pending?.frameId !== frame.frameId) {
           bitmap.close();
-          this.inFlight = false;
-          this.pending = null;
+          if (this.pending?.frameId === frame.frameId) {
+            this.clearWatchdog();
+            this.inFlight = false;
+            this.pending = null;
+          }
           return;
         }
-        this.post({
-          type: 'frame',
-          generation: frame.generation,
-          frameId: frame.frameId,
-          captureTime: frame.captureTime,
-          bitmap,
-          crops: targets.map((target) => target.crop),
-        }, [bitmap]);
+        try {
+          this.post({
+            type: 'frame',
+            generation: frame.generation,
+            frameId: frame.frameId,
+            captureTime: frame.captureTime,
+            bitmap,
+            crops: targets.map((target) => target.crop),
+          }, [bitmap]);
+        } catch (reason) {
+          bitmap.close();
+          throw reason;
+        }
       })
       .catch((reason) => {
+        if (this.pending?.frameId !== frame.frameId) return;
+        this.clearWatchdog();
         this.inFlight = false;
         this.pending = null;
-        this.errors += 1;
-        this.lastError = reason instanceof Error ? reason.message : String(reason);
+        this.recordError(reason);
       });
+  }
+
+  /** A camera gap invalidates identities; discard the pending comparison and counts. */
+  resetObservations(): void {
+    this.invalidated = true;
+    this.tally = EMPTY_TALLY;
+    this.trackComparisons.clear();
+    this.latencies = [];
+  }
+
+  /** In-memory diagnostics only; a track ID is valid only until the next reset. */
+  comparisonsByTrack(): readonly PoseTrackComparison[] {
+    return [...this.trackComparisons.values()];
   }
 
   describe(): string {
     const sorted = [...this.latencies].sort((a, b) => a - b);
     const p50 = sorted.length ? Math.round(sorted[Math.floor(sorted.length / 2)]) : null;
-    return describePoseShadow({ status: this.status, tally: this.tally, p50LatencyMs: p50, lastError: this.lastError });
+    return describePoseShadow({ status: this.status, tally: this.tally, p50LatencyMs: p50,
+      lastError: this.lastError, tracks: this.comparisonsByTrack(),
+      retryInMs: this.retryTimer ? Math.max(0, this.retryAtMs - this.nowMs()) : null,
+      timeouts: this.timeouts, errors: this.errors, staleResults: this.staleResults,
+      overBudgetFrames: this.overBudgetFrames });
   }
 
   stop(): void {
-    if (this.worker) this.post({ type: 'stop' });
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.retryAtMs = 0;
     this.teardownWorker();
     this.status = 'unavailable';
     this.inFlight = false;

@@ -175,8 +175,9 @@ test('reset tracker lặp lại khi không còn gì để xoá là no-op', () =>
   const opens = pageSource.indexOf('function resetTemporalTrackers(');
   assert.notEqual(opens, -1);
   const body = pageSource.slice(opens, pageSource.indexOf('\n  }', opens));
-  assert.match(body, /if \(trackersClearedRef\.current\) return;/);
+  assert.match(body, /if \(trackersClearedRef\.current\) return false;/);
   assert.match(body, /trackersClearedRef\.current = true;/);
+  assert.match(body, /return true;/);
   // And the flag must be cleared again where evidence resumes accumulating,
   // or the first real reset after a recovery would be skipped too.
   assert.match(pageSource, /trackersClearedRef\.current = false;[\s\S]{0,200}stabilizePostureDetections\(/);

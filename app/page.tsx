@@ -135,10 +135,13 @@ import {
   OVERLAY_WATCHDOG_INTERVAL_MS,
 } from './overlay-lifetime';
 import {
+  createHlsStallBurstState,
   hlsFatalKind,
   isStreamStalled,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
+  recordHlsShortStall,
+  STREAM_STALL_RECOVERY_MS,
   type HlsFatalKind,
 } from './hls-recovery';
 
@@ -378,6 +381,7 @@ export default function Home() {
    * player never reports — so one outage cannot spend the budget twice. */
   const hlsRecoveryAttemptRef = useRef(0);
   const hlsRecoveryPendingRef = useRef(false);
+  const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const resumeCleanupRef = useRef<(() => void) | null>(null);
   const rtspSessionRef = useRef<RtspSession | null>(null);
@@ -1193,6 +1197,7 @@ export default function Home() {
     // inherited its stalls, and could count a reset before any new evidence.
     trackersClearedRef.current = true;
     trackerResetsRef.current = { count: 0, byReason: {}, lastReason: null, lastAt: 0 };
+    hlsStallBurstRef.current = createHlsStallBurstState(0);
     cachedPostureRef.current = [];
     postureStabilizerRef.current = createPostureStabilizerState();
     frameClockRef.current = createFrameClock();
@@ -1248,7 +1253,7 @@ export default function Home() {
     // paused stream cleared them on every loop cycle — 541 times in 150 seconds
     // on production — which buried the one transition that mattered under noise
     // and rebuilt five tracker objects several times a second for nothing.
-    if (trackersClearedRef.current) return;
+    if (trackersClearedRef.current) return false;
     trackersClearedRef.current = true;
     poseClientRef.current?.resetObservations();
     const resets = trackerResetsRef.current;
@@ -1266,6 +1271,7 @@ export default function Home() {
     previousKnifeRef.current = [];
     knifeScanAtRef.current = 0;
     qualityGrayRef.current = null;
+    return true;
   }
 
   /** Chromium pauses video-only media as soon as it decides nobody is looking,
@@ -1526,6 +1532,7 @@ export default function Home() {
     hlsTicketTimerRef.current = null;
     hlsRecoveryPendingRef.current = false;
     hlsRecoveryAttemptRef.current = 0;
+    hlsStallBurstRef.current = createHlsStallBurstState(0);
     // webGpuDisabledRef and inferenceRebuiltRef deliberately survive: they are
     // what stops a rebuild handing the same backend back to the same fault.
     inferenceFailuresRef.current = 0;
@@ -1724,6 +1731,7 @@ export default function Home() {
             player.on(Hls.Events.MANIFEST_PARSED, () => {
               window.clearTimeout(timeout);
               manifestSettled = true;
+              hlsStallBurstRef.current = createHlsStallBurstState(monotonicNow());
               scheduleImouTicketRefresh(player, generation);
               resolve();
             });
@@ -2029,7 +2037,17 @@ export default function Home() {
         decisionRef.current = paused.state;
         const playbackSuspended = video.paused || document.visibilityState !== 'visible';
         if (sample.status === 'stale' || sample.status === 'unusable') {
-          resetTemporalTrackers(playbackSuspended ? 'PLAYBACK_SUSPENDED' : 'STREAM_STALLED');
+          const reset = resetTemporalTrackers(playbackSuspended ? 'PLAYBACK_SUSPENDED' : 'STREAM_STALLED');
+          if (reset && sample.status === 'stale' && !playbackSuspended
+              && sample.frozenForMs < STREAM_STALL_RECOVERY_MS && hlsRef.current) {
+            const burst = recordHlsShortStall(hlsStallBurstRef.current, sample.captureTime);
+            hlsStallBurstRef.current = burst.state;
+            if (burst.refreshSource) {
+              // Repeated short gaps never reach the continuous 12s guard. A
+              // single bounded URL refresh can end the bad relay stretch.
+              scheduleImouTicketRefresh(hlsRef.current, generation, 0);
+            }
+          }
         }
         // A stall the player never called an error is still an outage. Only the
         // frame clock can see it, so this is where the Imou stream asks to be

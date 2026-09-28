@@ -8,6 +8,8 @@ import {
   hlsRecoveryDelay,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
+  createHlsStallBurstState,
+  recordHlsShortStall,
 } from './hls-recovery.ts';
 
 test('lỗi mạng: thử lại nguồn cũ một lần rồi phải xin URL mới', () => {
@@ -75,4 +77,32 @@ test('video bị trình duyệt tạm dừng không được coi là luồng ch�
   // The default stays the strict reading, so a caller that forgets the flag
   // errs towards reconnecting rather than towards sitting blind.
   assert.equal(isStreamStalled(STREAM_STALL_RECOVERY_MS * 10), true);
+});
+
+test('ba đợt đứng hình ngắn trong một phút xin nguồn mới một lần', () => {
+  let state = createHlsStallBurstState(0);
+  for (const at of [130_000, 145_000]) {
+    const result = recordHlsShortStall(state, at);
+    assert.equal(result.refreshSource, false);
+    state = result.state;
+  }
+  const burst = recordHlsShortStall(state, 160_000);
+  assert.equal(burst.refreshSource, true);
+  assert.equal(recordHlsShortStall(burst.state, 170_000).refreshSource, false);
+});
+
+test('đứng hình rời rạc hoặc nguồn mới tải chưa lâu không gây kết nối lại', () => {
+  let state = createHlsStallBurstState(0);
+  for (const at of [20_000, 40_000, 80_000, 100_000]) {
+    const result = recordHlsShortStall(state, at);
+    assert.equal(result.refreshSource, false);
+    state = result.state;
+  }
+  state = createHlsStallBurstState(200_000);
+  for (const at of [210_000, 220_000, 230_000]) {
+    const result = recordHlsShortStall(state, at);
+    assert.equal(result.refreshSource, false);
+    state = result.state;
+  }
+  assert.equal(recordHlsShortStall(state, 190_000).refreshSource, false);
 });

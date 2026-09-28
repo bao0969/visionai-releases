@@ -103,6 +103,40 @@ export function hlsFatalKind(type: unknown): HlsFatalKind {
  */
 export const STREAM_STALL_RECOVERY_MS = 12_000;
 
+/** Several short stalls can keep dodging the 12-second continuous-stall guard.
+ * One isolated pause is ordinary relay jitter; a burst means the current HLS
+ * source is not delivering dependable frames. Refresh once, then give the new
+ * source time to settle before considering another early refresh. */
+export type HlsStallBurstState = Readonly<{
+  recentStalls: readonly number[];
+  sourceLoadedAt: number;
+}>;
+
+const SHORT_STALL_WINDOW_MS = 60_000;
+const SHORT_STALL_COUNT = 3;
+const SHORT_STALL_REFRESH_COOLDOWN_MS = 120_000;
+
+export function createHlsStallBurstState(sourceLoadedAt: number): HlsStallBurstState {
+  return { recentStalls: [], sourceLoadedAt };
+}
+
+export function recordHlsShortStall(
+  previous: HlsStallBurstState,
+  now: number,
+): { state: HlsStallBurstState; refreshSource: boolean } {
+  if (!Number.isFinite(now) || now < previous.sourceLoadedAt) {
+    return { state: previous, refreshSource: false };
+  }
+  const recentStalls = previous.recentStalls
+    .filter((at) => now - at < SHORT_STALL_WINDOW_MS)
+    .concat(now);
+  if (recentStalls.length >= SHORT_STALL_COUNT
+      && now - previous.sourceLoadedAt >= SHORT_STALL_REFRESH_COOLDOWN_MS) {
+    return { state: createHlsStallBurstState(now), refreshSource: true };
+  }
+  return { state: { ...previous, recentStalls }, refreshSource: false };
+}
+
 /**
  * A paused video is not a dead stream, and this distinction is load-bearing.
  *

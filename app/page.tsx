@@ -649,8 +649,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    wifiSampleRef.current = wifi.sample;
-  }, [wifi.sample]);
+    wifiSampleRef.current = wifi.mode === 'live' ? wifi.sample : null;
+  }, [wifi.mode, wifi.sample]);
 
   useEffect(() => {
     const mediaDevices = navigator.mediaDevices;
@@ -2445,7 +2445,7 @@ export default function Home() {
     if (!people.length) {
       const fusion = fuseCameraWithWifi(0, wifiSampleRef.current);
       return fusion.cameraBlindSpot && wifiSampleRef.current
-        ? `Có người ngoài khung · CSI ${Math.round(wifiSampleRef.current.confidence * 100)}%`
+        ? `CSI gợi ý hiện diện ngoài khung · ${Math.round(wifiSampleRef.current.confidence * 100)}%`
         : 'Không thấy người';
     }
     const best = [...people].sort((a, b) => b.score - a.score)[0];
@@ -2508,13 +2508,14 @@ export default function Home() {
   }
 
   const wifiStatusLabel = !RUNTIME_FEATURES.wifiSensing ? 'TẠM TẮT ĐỂ ỔN ĐỊNH' : wifi.status === 'connected'
-    ? wifi.sample ? 'ĐANG HỢP NHẤT' : wifi.lastSample ? 'MẤT DỮ LIỆU' : 'CHỜ DỮ LIỆU CSI'
+    ? wifi.sample ? 'ĐANG NHẬN CSI' : wifi.lastSample ? 'MẤT DỮ LIỆU' : 'CHỜ DỮ LIỆU CSI'
     : wifi.status === 'connecting' ? 'ĐANG KẾT NỐI'
       : wifi.status === 'unsupported' ? 'KHÔNG HỖ TRỢ'
         : wifi.status === 'error' ? 'MẤT KẾT NỐI'
           : 'CHƯA KẾT NỐI';
-  const wifiStateLabel = wifi.sample
-    ? `${wifi.sample.presence ? 'Có người' : 'Không có người'} · ${Math.round(wifi.sample.confidence * 100)}%`
+  const wifiStateLabel = wifi.mode === 'simulation' && !wifi.sample ? 'SIMULATION · đang hiệu chuẩn'
+    : wifi.sample
+    ? `${wifi.mode === 'simulation' ? 'Mô phỏng · ' : 'CSI thử nghiệm · '}${wifi.sample.presence ? 'có tín hiệu' : 'không có tín hiệu'} · ${Math.round(wifi.sample.confidence * 100)}%`
     : wifi.status === 'connected'
       ? wifi.lastSample ? 'Mẫu CSI đã hết hạn' : 'Đang chờ ESP32 gửi dữ liệu'
       : wifiStatusLabel;
@@ -2665,8 +2666,17 @@ export default function Home() {
               lastSample={wifi.lastSample}
               error={wifi.error}
               supported={wifi.supported}
+              mode={wifi.mode}
+              scenario={wifi.scenario}
+              metrics={wifi.metrics}
+              lastPacketAgeMs={wifi.lastPacketAgeMs}
+              history={wifi.history}
               onConnect={() => { void wifi.connect(); }}
+              onReconnect={() => { void wifi.reconnect(); }}
               onDisconnect={() => { void wifi.disconnect(); }}
+              onSimulation={() => { void wifi.startSimulation(); }}
+              onScenarioChange={wifi.changeScenario}
+              onCalibrate={wifi.calibrate}
             />
           )}
 

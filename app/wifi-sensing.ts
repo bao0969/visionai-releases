@@ -8,6 +8,9 @@ export type WifiSensingSample = {
   rssi: number | null;
   device: string;
   receivedAt: number;
+  state?: string;
+  signalVariance?: number;
+  suddenMotion?: boolean;
 };
 
 export type WifiCameraFusion = {

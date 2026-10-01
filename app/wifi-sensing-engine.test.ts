@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { WifiSensingEngine } from './wifi-sensing-engine.ts';
+import type { CsiPacket } from './wifi-sensing-protocol.ts';
+
+/** Deterministic noise so a failing threshold is reproducible. */
+function noise(seed: number) {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x) - 0.5;
+}
+
+/** `jitter` is the relative per-bin noise; HE CSI on the real board measured roughly 0.1–0.3. */
+function packet(seq: number, shift = 0, jitter = 0.02, channel = 10): CsiPacket {
+  return { type: 'csi_features', protocolVersion: 1, seq, timeMs: seq * 200,
+    csiPackets: seq * 4, windowPackets: 4, dropped: 0, rssi: -55, channel,
+    csiLen: 512, amplitude: Array.from({ length: 8 }, (_, i) =>
+      Math.max(1, Math.round((800 + i * 120 + shift * (1 + i * 0.1)) * (1 + jitter * noise(seq * 8 + i))))) };
+}
+
+function calibrated(jitter = 0.02) {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(packet(i + 1, 0, jitter), 1000 + i * 200);
+  assert.ok(engine.getBaseline());
+  return engine;
+}
+
+test('calibration needs 20 seconds and at least 30 reports', () => {
+  const engine = new WifiSensingEngine();
+  assert.equal(engine.ingest(packet(1), 1000).state, 'UNCALIBRATED');
+  engine.startCalibration(1000);
+  assert.equal(engine.ingest(packet(2), 1000).state, 'CALIBRATING');
+  assert.equal(engine.ingest(packet(3), 21000).state, 'CALIBRATING', 'time alone is not enough');
+  assert.equal(engine.getBaseline(), null);
+  const ready = calibrated();
+  assert.equal(ready.ingest(packet(102), 21400).state, 'NO PRESENCE');
+});
+
+test('thresholds scale with the noise measured in the empty room', () => {
+  const quiet = calibrated(0.02).thresholds();
+  const noisy = calibrated(0.3).thresholds();
+  assert.ok(quiet && noisy);
+  assert.ok(noisy.presence > quiet.presence * 3);
+  assert.ok(noisy.motion > quiet.motion * 3);
+});
+
+test('a noisy but unchanged room stays NO PRESENCE', () => {
+  const engine = calibrated(0.3);
+  let positives = 0;
+  for (let i = 0; i < 300; i++) {
+    if (engine.ingest(packet(200 + i, 0, 0.3), 30000 + i * 200).presence) positives++;
+  }
+  assert.ok(positives <= 15, `false presence in ${positives}/300 reports`);
+});
+
+test('a persistent amplitude shift becomes presence and leaves after the room settles', () => {
+  const engine = calibrated();
+  for (let i = 0; i < 15; i++) engine.ingest(packet(110 + i, 250), 22000 + i * 200);
+  assert.equal(engine.getReading(25000)?.presence, true);
+  assert.equal(engine.getReading(25000)?.state, 'PRESENCE');
+  for (let i = 0; i < 40; i++) engine.ingest(packet(130 + i), 26000 + i * 200);
+  assert.equal(engine.getReading(34000)?.state, 'NO PRESENCE');
+});
+
+test('fast alternating amplitudes are motion; silence loses the signal', () => {
+  const engine = calibrated();
+  let peak = 0;
+  for (let i = 0; i < 20; i++) {
+    const reading = engine.ingest(packet(120 + i, i % 2 ? 600 : 0), 24000 + i * 200);
+    peak = Math.max(peak, reading.motion);
+  }
+  assert.ok(peak >= 0.75, `motion peak ${peak}`);
+  assert.match(engine.getReading(28000)?.state ?? '', /MOTION/);
+  const lost = engine.getReading(40000);
+  assert.equal(lost?.state, 'SIGNAL LOST');
+  assert.equal(lost?.presence, false);
+});
+
+test('baseline is dropped on channel or CSI length change; stale and v1 baselines are refused', () => {
+  const engine = calibrated();
+  const baseline = engine.getBaseline();
+  assert.ok(baseline);
+  const other = new WifiSensingEngine();
+  assert.equal(other.restoreBaseline({ ...baseline, createdAt: 1 }, 100_000_000), false);
+  const v1Shape = { channel: baseline.channel, csiLen: baseline.csiLen, bins: baseline.bins,
+    noise: 0.1, createdAt: baseline.createdAt };
+  assert.equal(other.restoreBaseline(v1Shape as never, baseline.createdAt + 1000), false);
+  assert.equal(other.restoreBaseline(baseline, baseline.createdAt + 1000), true);
+  assert.equal(other.ingest(packet(1, 0, 0.02, 6), 23000).state, 'UNCALIBRATED');
+  assert.equal(other.getBaseline(), null);
+});

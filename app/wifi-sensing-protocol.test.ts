@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PacketSequence, SerialLineDecoder, parseWifiProtocolLine } from './wifi-sensing-protocol.ts';
+
+const hello = '{"type":"hello","protocolVersion":1,"seq":1,"timeMs":0,"chip":"ESP32-C6","firmwareVersion":"0.1.0","bins":8}';
+const frame = '{"type":"csi_features","protocolVersion":1,"seq":2,"timeMs":200,"csiPackets":4,"windowPackets":4,"dropped":0,"rssi":-52,"channel":6,"csiLen":128,"amplitude":[400,455,510,565,620,675,730,785]}';
+const status = '{"type":"status","protocolVersion":1,"seq":3,"timeMs":1000,"wifi":"connected","rssi":-52,"channel":6,"csiEnabled":true,"firmwareVersion":"0.1.0","csiPackets":4,"dropped":0}';
+
+test('serial line decoder handles partial UTF-8 and CRLF', () => {
+  const decoder = new SerialLineDecoder();
+  const bytes = new TextEncoder().encode(hello + '\r\n' + frame + '\n');
+  assert.deepEqual(decoder.push(bytes.slice(0, 11)).lines, []);
+  assert.deepEqual(decoder.push(bytes.slice(11, hello.length + 1)).lines, []);
+  const result = decoder.push(bytes.slice(hello.length + 1));
+  assert.deepEqual(result.lines, [hello, frame]);
+  assert.equal(result.overflow, 0);
+});
+
+test('malformed, oversize, and unknown versions are rejected; boot log is ignored', () => {
+  assert.equal(parseWifiProtocolLine('I (123) wifi: started').kind, 'log');
+  assert.deepEqual(parseWifiProtocolLine('{bad'), { kind: 'error', reason: 'invalid JSON' });
+  assert.deepEqual(parseWifiProtocolLine(hello.replace('"protocolVersion":1', '"protocolVersion":2')),
+    { kind: 'error', reason: 'unsupported protocol version' });
+  assert.equal(parseWifiProtocolLine('{' + 'x'.repeat(3000)).kind, 'error');
+  assert.equal(parseWifiProtocolLine(frame.replace('400,455', '400,-1')).kind, 'error');
+  assert.equal(parseWifiProtocolLine(status).kind, 'packet');
+  assert.equal(parseWifiProtocolLine(status.replace('"firmwareVersion":"0.1.0"', '"firmwareVersion":true')).kind, 'error');
+});
+
+test('sequence drops duplicates and resets on firmware hello or reconnect', () => {
+  const sequence = new PacketSequence();
+  const first = parseWifiProtocolLine(hello);
+  const second = parseWifiProtocolLine(frame);
+  assert.equal(first.kind, 'packet');
+  assert.equal(second.kind, 'packet');
+  if (first.kind !== 'packet' || second.kind !== 'packet') return;
+  assert.equal(sequence.accept(first.packet), true);
+  assert.equal(sequence.accept(second.packet), true);
+  assert.equal(sequence.accept(second.packet), false);
+  sequence.reset();
+  assert.equal(sequence.accept(second.packet), true);
+  assert.equal(sequence.accept(first.packet), true);
+});
+
+test('decoder bounds corrupt partial packets and recovers at next newline', () => {
+  const decoder = new SerialLineDecoder();
+  assert.equal(decoder.push(new TextEncoder().encode('x'.repeat(3000))).overflow, 1);
+  assert.deepEqual(decoder.push(new TextEncoder().encode('\n' + hello + '\n')).lines, [hello]);
+  decoder.reset();
+  assert.deepEqual(decoder.push(new TextEncoder().encode(frame + '\n')).lines, [frame]);
+});
+
+// Lines in the exact shape the Arduino firmware (firmware/esp32c6-csi-arduino) prints.
+const arduinoHello = '{"type":"hello","protocolVersion":1,"seq":1,"timeMs":312,"chip":"ESP32-C6","firmwareVersion":"0.2.0","firmware":"arduino-csi","bins":8,"core":"3.3.12","idf":"v5.5.5"}';
+const arduinoStatus = '{"type":"status","protocolVersion":1,"seq":2,"timeMs":1312,"wifi":"connected","rssi":-48,"channel":6,"csiEnabled":true,"firmwareVersion":"0.2.0","csiPackets":57,"dropped":0,"pps":31}';
+const arduinoFrame = '{"type":"csi_features","protocolVersion":1,"seq":3,"timeMs":1512,"csiPackets":63,"windowPackets":6,"dropped":0,"rssi":-48,"channel":6,"csiLen":128,"pps":30,"amplitudeMean":212.4,"amplitudeVariance":38.9,"amplitude":[120,180,240,260,250,230,190,140]}';
+
+test('Arduino firmware hello, status and csi_features parse with their extra fields', () => {
+  const hello = parseWifiProtocolLine(arduinoHello);
+  const status = parseWifiProtocolLine(arduinoStatus);
+  const frame = parseWifiProtocolLine(arduinoFrame);
+  assert.equal(hello.kind, 'packet');
+  assert.equal(status.kind === 'packet' && status.packet.type === 'status' && status.packet.pps, 31);
+  assert.equal(frame.kind, 'packet');
+  if (frame.kind !== 'packet' || frame.packet.type !== 'csi_features') return;
+  assert.equal(frame.packet.amplitudeMean, 212.4);
+  assert.equal(frame.packet.amplitudeVariance, 38.9);
+  assert.equal(frame.packet.pps, 30);
+});
+
+test('firmware without the optional window features still parses', () => {
+  const result = parseWifiProtocolLine(frame);
+  assert.equal(result.kind === 'packet' && result.packet.type === 'csi_features' && result.packet.amplitudeMean, undefined);
+});
+
+test('optional features must be finite and non-negative', () => {
+  assert.deepEqual(parseWifiProtocolLine(arduinoFrame.replace('"amplitudeVariance":38.9', '"amplitudeVariance":-1')),
+    { kind: 'error', reason: 'invalid CSI features' });
+  assert.deepEqual(parseWifiProtocolLine(arduinoFrame.replace('"amplitudeMean":212.4', '"amplitudeMean":"212"')),
+    { kind: 'error', reason: 'invalid CSI features' });
+  assert.deepEqual(parseWifiProtocolLine(arduinoStatus.replace('"pps":31', '"pps":null')),
+    { kind: 'error', reason: 'invalid status' });
+});
+
+test('unknown message types are ignored, a missing type is an error', () => {
+  assert.deepEqual(parseWifiProtocolLine('{"type":"debug","value":1}'), { kind: 'ignored', type: 'debug' });
+  assert.deepEqual(parseWifiProtocolLine('{"type":"csi_raw","protocolVersion":2}'), { kind: 'ignored', type: 'csi_raw' });
+  assert.deepEqual(parseWifiProtocolLine('{"protocolVersion":1,"seq":1,"timeMs":0}'),
+    { kind: 'error', reason: 'missing packet type' });
+});
+
+test('a protocol version mismatch on a known type is reported', () => {
+  assert.deepEqual(parseWifiProtocolLine(arduinoStatus.replace('"protocolVersion":1', '"protocolVersion":2')),
+    { kind: 'error', reason: 'unsupported protocol version' });
+});
+
+test('firmware diagnostics and ESP-ROM boot lines are logs, not packets', () => {
+  assert.equal(parseWifiProtocolLine('# csi_config=ESP_OK').kind, 'log');
+  assert.equal(parseWifiProtocolLine('ESP-ROM:esp32c6-20220919').kind, 'log');
+});
+
+test('decoder reassembles Arduino lines split at arbitrary byte boundaries', () => {
+  const decoder = new SerialLineDecoder();
+  const stream = new TextEncoder().encode(`# wifi got ip\r\n${arduinoStatus}\r\n${arduinoFrame}\r\n`);
+  const lines: string[] = [];
+  for (let offset = 0; offset < stream.length; offset += 7) lines.push(...decoder.push(stream.slice(offset, offset + 7)).lines);
+  assert.deepEqual(lines, ['# wifi got ip', arduinoStatus, arduinoFrame]);
+});
+
+test('a line cut off by a USB reconnect is dropped by reset, not glued to the next line', () => {
+  const decoder = new SerialLineDecoder();
+  decoder.push(new TextEncoder().encode(arduinoFrame.slice(0, 40)));
+  decoder.reset();
+  assert.deepEqual(decoder.push(new TextEncoder().encode(arduinoStatus + '\n')).lines, [arduinoStatus]);
+});

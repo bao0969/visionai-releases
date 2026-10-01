@@ -19,7 +19,7 @@
  * Presentational: no hooks, no state, no fetching. The caller owns the port.
  */
 
-import type { WifiConnectionStatus } from './use-wifi-sensing';
+import type { MockScenario, WifiConnectionStatus, WifiSourceMode } from './use-wifi-sensing';
 import type { WifiSensingSample } from './wifi-sensing';
 
 export type WifiSensingPanelProps = Readonly<{
@@ -32,8 +32,24 @@ export type WifiSensingPanelProps = Readonly<{
   lastSample: WifiSensingSample | null;
   error: string;
   supported: boolean;
+  mode: WifiSourceMode;
+  scenario: MockScenario;
+  metrics: {
+    firmwareVersion: string; protocolVersion: number | null; wifiState: string;
+    csiEnabled: boolean; csiPackets: number; packetRate: number; dropped: number;
+    parseErrors: number; duplicatePackets: number; rssi: number | null;
+    channel: number | null; state: string; calibrationProgress: number;
+    motionIntensity: number; signalVariance: number; suddenMotion: boolean;
+    amplitudeMean: number | null; amplitudeVariance: number | null;
+  };
+  lastPacketAgeMs: number | null;
+  history: number[];
   onConnect: () => void;
+  onReconnect: () => void;
   onDisconnect: () => void;
+  onSimulation: () => void;
+  onScenarioChange: (scenario: MockScenario) => void;
+  onCalibrate: () => void;
 }>;
 
 export default function WifiSensingPanel({
@@ -43,21 +59,47 @@ export default function WifiSensingPanel({
   lastSample,
   error,
   supported,
+  mode,
+  scenario,
+  metrics,
+  lastPacketAgeMs,
+  history,
   onConnect,
+  onReconnect,
   onDisconnect,
+  onSimulation,
+  onScenarioChange,
+  onCalibrate,
 }: WifiSensingPanelProps) {
   return (
     <div className={`wifi-panel wifi-${status}`}>
       <div className="wifi-heading">
         <div><p className="eyebrow">CẢM BIẾN BỔ SUNG</p><h2>Wi‑Fi Sensing</h2></div>
-        <span>{statusLabel}</span>
+        <span>{mode === 'simulation' ? 'SIMULATION' : mode === 'live' && status === 'connected' ? 'LIVE ESP32' : statusLabel}</span>
       </div>
-      <p className="wifi-copy">ESP32 gửi trạng thái hiện diện và chuyển động qua USB Serial. Dữ liệu chỉ được dùng để bổ sung vùng mù của camera.</p>
+      <p className="wifi-copy">Biên độ CSI từ ESP32‑C6 qua USB Serial. Hiện diện là tín hiệu thử nghiệm sau hiệu chuẩn phòng trống, chưa phải nhận diện người.</p>
       <div className="wifi-grid">
-        <div><span>HIỆN DIỆN</span><strong>{sample ? sample.presence ? 'Có người' : 'Không có người' : '—'}</strong></div>
+        <div><span>TRẠNG THÁI</span><strong>{metrics.state}</strong></div>
+        <div><span>HIỆN DIỆN ƯỚC TÍNH</span><strong>{sample ? sample.presence ? 'Có tín hiệu' : 'Không có tín hiệu' : '—'}</strong></div>
         <div><span>CHUYỂN ĐỘNG</span><strong>{sample ? `${Math.round(sample.motion * 100)}%` : '—'}</strong></div>
-        <div><span>TIN CẬY</span><strong>{sample ? `${Math.round(sample.confidence * 100)}%` : '—'}</strong></div>
-        <div><span>THIẾT BỊ</span><strong>{sample?.device || lastSample?.device || 'ESP32 CSI'}</strong></div>
+        <div><span>ĐỘ TIN CẬY THỬ NGHIỆM</span><strong>{sample ? `${Math.round(sample.confidence * 100)}%` : '—'}</strong></div>
+        <div><span>WI‑FI</span><strong>{metrics.wifiState}</strong></div>
+        <div><span>RSSI / KÊNH</span><strong>{metrics.rssi ?? '—'} dBm / {metrics.channel ?? '—'}</strong></div>
+        <div><span>CSI</span><strong>{metrics.csiEnabled ? 'Enabled' : '—'} · {metrics.packetRate}/s</strong></div>
+        <div><span>GÓI / RƠI</span><strong>{metrics.csiPackets} / {metrics.dropped}</strong></div>
+        <div><span>GÓI CUỐI</span><strong>{lastPacketAgeMs === null ? '—' : `${(lastPacketAgeMs / 1000).toFixed(1)}s`}</strong></div>
+        <div><span>LỖI PARSE / TRÙNG</span><strong>{metrics.parseErrors} / {metrics.duplicatePackets}</strong></div>
+        <div><span>FIRMWARE / PROTOCOL</span><strong>{metrics.firmwareVersion} / {metrics.protocolVersion ?? '—'}</strong></div>
+        <div><span>BIẾN THIÊN / CƯỜNG ĐỘ</span><strong>{metrics.signalVariance.toFixed(3)} / {metrics.motionIntensity.toFixed(3)}</strong></div>
+        <div><span>BIÊN ĐỘ TB / PHƯƠNG SAI</span><strong>{metrics.amplitudeMean === null ? '—' : metrics.amplitudeMean.toFixed(1)} / {metrics.amplitudeVariance === null ? '—' : metrics.amplitudeVariance.toFixed(1)}</strong></div>
+      </div>
+      <p className="wifi-copy">Hiệu chuẩn: {Math.round(metrics.calibrationProgress * 100)}% · {metrics.suddenMotion ? 'Có biến động đột ngột' : 'Không có biến động đột ngột'} · {sample?.device || lastSample?.device || 'ESP32-C6'}</p>
+      <div aria-label="Motion score over recent samples" role="img">
+        <svg viewBox="0 0 300 60" width="100%" height="60" preserveAspectRatio="none">
+          <polyline fill="none" stroke="currentColor" strokeWidth="2"
+            points={history.map((value, index) => `${index * 300 / Math.max(1, history.length - 1)},${58 - value * 56}`).join(' ')} />
+        </svg>
+        <small>Motion score · 60 mẫu gần nhất</small>
       </div>
       {error && <p className="wifi-error">{error}</p>}
       <div className="wifi-actions">
@@ -68,8 +110,21 @@ export default function WifiSensingPanel({
             {status === 'connecting' ? 'Đang kết nối…' : 'Kết nối ESP32'}
           </button>
         )}
+        {mode !== 'simulation' && <button type="button" disabled={!supported || status === 'connecting'} onClick={onReconnect}>Kết nối lại</button>}
+        {mode !== 'simulation' && <button type="button" onClick={onSimulation}>Chạy mô phỏng</button>}
+        {status === 'connected' && <button type="button" onClick={onCalibrate}>Calibrate empty room · 20s</button>}
         <small>115200 baud · JSON từng dòng</small>
       </div>
+      {mode === 'simulation' && <label>Scenario · SIMULATION{' '}
+        <select value={scenario} onChange={event => onScenarioChange(event.target.value as MockScenario)}>
+          <option value="empty">Empty room</option>
+          <option value="entering">Person enters</option>
+          <option value="standing">Standing</option>
+          <option value="walking">Walking</option>
+          <option value="sudden">Sudden motion</option>
+          <option value="lost">Signal lost</option>
+        </select>
+      </label>}
     </div>
   );
 }

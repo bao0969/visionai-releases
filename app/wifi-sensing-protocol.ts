@@ -1,0 +1,113 @@
+export const WIFI_PROTOCOL_VERSION = 1;
+export const MAX_SERIAL_LINE_BYTES = 2048;
+
+export type HelloPacket = {
+  type: 'hello'; protocolVersion: 1; seq: number; timeMs: number;
+  chip: 'ESP32-C6'; firmwareVersion: string; bins: number;
+};
+export type StatusPacket = {
+  type: 'status'; protocolVersion: 1; seq: number; timeMs: number;
+  wifi: 'connected' | 'connecting' | 'disconnected' | 'unconfigured';
+  rssi: number; channel: number; csiEnabled: boolean; firmwareVersion: string; csiPackets: number; dropped: number;
+  /** CSI frames per second from the associated AP over the last status period (Arduino firmware). */
+  pps?: number;
+};
+export type CsiPacket = {
+  type: 'csi_features'; protocolVersion: 1; seq: number; timeMs: number;
+  csiPackets: number; windowPackets: number; dropped: number;
+  rssi: number; channel: number; csiLen: number; amplitude: number[];
+  /** Optional window features from the Arduino firmware: frames/s, mean and temporal variance of per-frame power. */
+  pps?: number; amplitudeMean?: number; amplitudeVariance?: number;
+};
+export type WifiProtocolPacket = HelloPacket | StatusPacket | CsiPacket;
+export type PacketParseResult = { kind: 'packet'; packet: WifiProtocolPacket }
+  | { kind: 'log' } | { kind: 'ignored'; type: string } | { kind: 'error'; reason: string };
+
+const KNOWN_TYPES = new Set(['hello', 'status', 'csi_features']);
+const integer = (value: unknown, minimum = 0) => Number.isSafeInteger(value) && (value as number) >= minimum;
+const rssi = (value: unknown) => Number.isInteger(value) && (value as number) >= -120 && (value as number) <= 0;
+/** Optional numeric fields: absent is fine, present must be a finite non-negative number. */
+const optionalMetric = (value: unknown) => value === undefined
+  || (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e9);
+
+export function parseWifiProtocolLine(line: string): PacketParseResult {
+  const trimmed = line.trim();
+  if (!trimmed || !trimmed.startsWith('{')) return { kind: 'log' };
+  if (new TextEncoder().encode(trimmed).byteLength > MAX_SERIAL_LINE_BYTES) return { kind: 'error', reason: 'line too long' };
+  let value: unknown;
+  try { value = JSON.parse(trimmed); } catch { return { kind: 'error', reason: 'invalid JSON' }; }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { kind: 'error', reason: 'invalid packet' };
+  const p = value as Record<string, unknown>;
+  // A newer firmware may add message types; they are skipped, not counted as corruption.
+  if (typeof p.type === 'string' && !KNOWN_TYPES.has(p.type)) return { kind: 'ignored', type: p.type.slice(0, 32) };
+  if (p.protocolVersion !== WIFI_PROTOCOL_VERSION) return { kind: 'error', reason: 'unsupported protocol version' };
+  if (!integer(p.seq) || !integer(p.timeMs)) return { kind: 'error', reason: 'invalid sequence or time' };
+  if (p.type === 'hello') {
+    if (p.chip !== 'ESP32-C6' || typeof p.firmwareVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(p.firmwareVersion)
+      || !integer(p.bins, 1) || (p.bins as number) > 64) return { kind: 'error', reason: 'invalid hello' };
+    return { kind: 'packet', packet: p as HelloPacket };
+  }
+  if (p.type === 'status') {
+    if (!['connected', 'connecting', 'disconnected', 'unconfigured'].includes(String(p.wifi))
+      || !rssi(p.rssi) || !integer(p.channel) || (p.channel as number) > 14
+      || typeof p.csiEnabled !== 'boolean' || typeof p.firmwareVersion !== 'string'
+      || !/^\d+\.\d+\.\d+$/.test(p.firmwareVersion)
+      || !integer(p.csiPackets) || !integer(p.dropped) || !optionalMetric(p.pps)) {
+      return { kind: 'error', reason: 'invalid status' };
+    }
+    return { kind: 'packet', packet: p as StatusPacket };
+  }
+  if (p.type === 'csi_features') {
+    if (!integer(p.csiPackets) || !integer(p.windowPackets, 1) || !integer(p.dropped)
+      || !rssi(p.rssi) || !integer(p.channel, 1) || (p.channel as number) > 14
+      || !integer(p.csiLen, 1) || !Array.isArray(p.amplitude)
+      || p.amplitude.length < 4 || p.amplitude.length > 64
+      || !p.amplitude.every((n: unknown) => integer(n) && (n as number) <= 65535)
+      || !optionalMetric(p.pps) || !optionalMetric(p.amplitudeMean) || !optionalMetric(p.amplitudeVariance)) {
+      return { kind: 'error', reason: 'invalid CSI features' };
+    }
+    return { kind: 'packet', packet: p as CsiPacket };
+  }
+  return { kind: 'error', reason: 'missing packet type' };
+}
+
+/** Handles UTF-8 split across reads, CRLF, and a bounded partial line. */
+export class SerialLineDecoder {
+  private decoder = new TextDecoder();
+  private pending = '';
+  private discard = false;
+
+  push(bytes: Uint8Array): { lines: string[]; overflow: number } {
+    const text = this.decoder.decode(bytes, { stream: true });
+    const lines: string[] = [];
+    let overflow = 0;
+    for (const char of text) {
+      if (char === '\n') {
+        if (!this.discard && this.pending) lines.push(this.pending.replace(/\r$/, ''));
+        this.pending = '';
+        this.discard = false;
+      } else if (!this.discard) {
+        this.pending += char;
+        if (this.pending.length > MAX_SERIAL_LINE_BYTES) {
+          this.pending = '';
+          this.discard = true;
+          ++overflow;
+        }
+      }
+    }
+    return { lines, overflow };
+  }
+
+  reset() { this.decoder = new TextDecoder(); this.pending = ''; this.discard = false; }
+}
+
+export class PacketSequence {
+  private last: number | null = null;
+  accept(packet: WifiProtocolPacket): boolean {
+    if (packet.type === 'hello') { this.last = packet.seq; return true; }
+    if (this.last !== null && packet.seq <= this.last) return false;
+    this.last = packet.seq;
+    return true;
+  }
+  reset() { this.last = null; }
+}

@@ -113,3 +113,11 @@ test('a line cut off by a USB reconnect is dropped by reset, not glued to the ne
   decoder.reset();
   assert.deepEqual(decoder.push(new TextEncoder().encode(arduinoStatus + '\n')).lines, [arduinoStatus]);
 });
+
+test('jitter is optional, and when present must lie in 0..2', () => {
+  const withJitter = arduinoFrame.replace('"amplitude":', '"jitter":0.0123,"amplitude":');
+  const ok = parseWifiProtocolLine(withJitter);
+  assert.equal(ok.kind === 'packet' && ok.packet.type === 'csi_features' && ok.packet.jitter, 0.0123);
+  assert.equal(parseWifiProtocolLine(withJitter.replace('0.0123', '2.5')).kind, 'error');
+  assert.equal(parseWifiProtocolLine(withJitter.replace('0.0123', '-0.1')).kind, 'error');
+});

@@ -40,6 +40,12 @@ can hold COM3.
   alone produced zero AP CSI. Formats have different CSI lengths, so each
   report aggregates one locked length and only switches after ten report
   windows without it.
+- Only trusted HE20 subcarrier pairs (6–126, 130–195) are used: the rest of
+  the 256-pair buffer is guard/DC zeros or bytes left from earlier frames.
+- `jitter` = mean of 1 − Pearson r between consecutive AP frames' subcarrier
+  power in the window: gain-independent, about 0.01–0.02 in a still room.
+  Build with `--build-property compiler.cpp.extra_flags=-DCSI_DEBUG_RAW` to
+  print two raw frames every 5 s for inspection.
 - CSI is re-applied after every `GOT_IP`, matching the ESP-CSI examples,
   which configure CSI on a connected station.
 - Pings the gateway 20 times per second (32-byte ICMP) so the AP keeps sending
@@ -50,9 +56,9 @@ can hold COM3.
 ## Serial output (115200 baud, JSON Lines)
 
 ```json
-{"type":"hello","protocolVersion":1,"seq":1,"timeMs":312,"chip":"ESP32-C6","firmwareVersion":"0.2.0","firmware":"arduino-csi","bins":8,"core":"3.3.12","idf":"v5.5.x"}
-{"type":"status","protocolVersion":1,"seq":9,"timeMs":4312,"wifi":"connected","rssi":-48,"channel":6,"csiEnabled":true,"firmwareVersion":"0.2.0","csiPackets":57,"dropped":0,"pps":31}
-{"type":"csi_features","protocolVersion":1,"seq":10,"timeMs":4512,"csiPackets":63,"windowPackets":6,"dropped":0,"rssi":-48,"channel":6,"csiLen":128,"pps":30,"amplitudeMean":212.4,"amplitudeVariance":38.9,"amplitude":[120,180,240,260,250,230,190,140]}
+{"type":"hello","protocolVersion":1,"seq":1,"timeMs":312,"chip":"ESP32-C6","firmwareVersion":"0.3.0","firmware":"arduino-csi","bins":8,"core":"3.3.12","idf":"v5.5.x"}
+{"type":"status","protocolVersion":1,"seq":9,"timeMs":4312,"wifi":"connected","rssi":-48,"channel":6,"csiEnabled":true,"firmwareVersion":"0.3.0","csiPackets":57,"dropped":0,"pps":31}
+{"type":"csi_features","protocolVersion":1,"seq":10,"timeMs":4512,"csiPackets":63,"windowPackets":6,"dropped":0,"rssi":-48,"channel":6,"csiLen":128,"pps":30,"amplitudeMean":212.4,"amplitudeVariance":38.9,"jitter":0.0142,"amplitude":[120,180,240,260,250,230,190,140]}
 ```
 
 - `amplitude`: mean squared I/Q power in 8 subcarrier bins, averaged over the window.

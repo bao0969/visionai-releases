@@ -161,6 +161,26 @@ run as validation. Low separation means more placement or data work.
 | Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
 | Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
 
+## Firmware 0.3: stale CSI bytes and gain-independent motion
+
+Raw dumps of HE SU CSI (`-DCSI_DEBUG_RAW`) showed that pairs from about 196
+to 255 are often left over from an earlier frame: byte-identical between
+frames seconds apart. Two of the eight amplitude bins sat in that region, and
+whole-buffer correlation between consecutive frames was about 0.3. Restricted
+to pairs 6–126 and 130–195 (pairs 0–4 and 128 are always zero), consecutive
+frames correlate at 0.90–0.995. Firmware 0.3.0 uses only that range and adds
+`jitter`, the mean of 1 − Pearson r between consecutive AP frames' subcarrier
+power. Correlation ignores overall gain, so AGC steps do not count as motion.
+
+When `jitter` is present the engine uses it as the motion sample, and
+presence means motion within the last 10 s; amplitude deviation counts only
+above 3× its threshold because it drifts over minutes. On a 5-minute capture
+(calibrated on a quiet stretch) jitter's median was 0.012–0.019 while no one
+was near the board and 0.11 (p90 0.35) while a person walked to the desk; the
+engine held NO PRESENCE for 77 s of quiet and reported MOTION/HIGH MOTION when
+the person arrived. Unexplained motion in the first minute is unlabeled
+office activity.
+
 ## Measured on the real board, 2026-10-01
 
 | Check | Result |

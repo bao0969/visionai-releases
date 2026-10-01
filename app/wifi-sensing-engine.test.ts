@@ -89,3 +89,32 @@ test('baseline is dropped on channel or CSI length change; stale and v1 baseline
   assert.equal(other.ingest(packet(1, 0, 0.02, 6), 23000).state, 'UNCALIBRATED');
   assert.equal(other.getBaseline(), null);
 });
+
+function jitterPacket(seq: number, jitter: number, shift = 0): CsiPacket {
+  return { ...packet(seq, shift), jitter };
+}
+
+function calibratedOnJitter() {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  // Empty room measured on the board: jitter about 0.008-0.018.
+  for (let i = 0; i <= 100; i++) engine.ingest(jitterPacket(i + 1, 0.012 + 0.005 * noise(i)), 1000 + i * 200);
+  assert.equal(engine.getBaseline()?.motionSource, 'jitter');
+  return engine;
+}
+
+test('firmware jitter drives motion when present and calibrates its own threshold', () => {
+  const engine = calibratedOnJitter();
+  const limits = engine.thresholds();
+  assert.ok(limits && limits.motion < 0.03, `jitter threshold ${limits?.motion}`);
+  for (let i = 0; i < 20; i++) engine.ingest(jitterPacket(200 + i, 0.012), 30000 + i * 200);
+  assert.equal(engine.getReading(34000)?.state, 'NO PRESENCE');
+  for (let i = 0; i < 20; i++) engine.ingest(jitterPacket(220 + i, 0.08), 34200 + i * 200);
+  assert.match(engine.getReading(38200)?.state ?? '', /MOTION/);
+});
+
+test('a baseline built on one motion source is dropped when the other arrives', () => {
+  const engine = calibratedOnJitter();
+  assert.equal(engine.ingest(packet(300), 40000).state, 'UNCALIBRATED');
+  assert.equal(engine.getBaseline(), null);
+});

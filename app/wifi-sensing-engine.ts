@@ -3,12 +3,18 @@ import type { CsiPacket } from './wifi-sensing-protocol.ts';
 export type SensingState = 'UNCALIBRATED' | 'CALIBRATING' | 'READY' | 'NO PRESENCE'
   | 'PRESENCE' | 'MOTION' | 'HIGH MOTION' | 'SIGNAL LOST';
 /**
+ * Where the per-report motion sample comes from. `jitter` is the firmware's
+ * gain-independent frame-to-frame decorrelation (firmware 0.3+); `amplitude`
+ * is the browser's own log-amplitude change between reports, for older firmware.
+ */
+export type MotionSource = 'jitter' | 'amplitude';
+/**
  * Empty-room reference. `presenceNoise` and `motionNoise` are the 95th
  * percentiles of the presence and motion statistics measured on the empty room
  * itself, so thresholds scale with whatever noise this AP, board and room have.
  */
 export type Baseline = {
-  channel: number; csiLen: number; bins: number[];
+  channel: number; csiLen: number; bins: number[]; motionSource: MotionSource;
   presenceNoise: number; motionNoise: number; createdAt: number;
 };
 export type SensingReading = {
@@ -26,11 +32,20 @@ const BASELINE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SMOOTHING = 0.25;
 /** Reports in the rolling motion median, about 3 s at 5 reports/s. */
 const MOTION_WINDOW = 15;
-/** Margins over the empty-room 95th percentile. Measured HE CSI on ESP32-C6 is noisy. */
+/** Margins over the empty-room 95th percentile. */
 const PRESENCE_MARGIN = 1.5;
-const MOTION_MARGIN = 1.25;
+const MOTION_MARGIN: Record<MotionSource, number> = { jitter: 1.1, amplitude: 1.25 };
+/**
+ * Amplitude deviation from the baseline drifts with AGC and the room over
+ * minutes; on the board it flagged presence through quiet stretches. With
+ * jitter available, deviation counts only when it is this many times the threshold.
+ */
+const JITTER_MODE_DEVIATION_FACTOR = 3;
+/** Reports without a positive before presence clears: 10 s for jitter (presence = recent motion), 2 s otherwise. */
+const LEAVE_REPORTS: Record<MotionSource, number> = { jitter: 50, amplitude: 10 };
 const MIN_PRESENCE_THRESHOLD = 0.02;
-const MIN_MOTION_THRESHOLD = 0.01;
+/** Floors per motion source: below these the room is quieter than the measurement can resolve. */
+const MIN_MOTION_THRESHOLD: Record<MotionSource, number> = { jitter: 0.005, amplitude: 0.01 };
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const median = (values: number[]) => {
@@ -48,12 +63,15 @@ const smooth = (previous: number[] | null, current: number[]) =>
   previous ? current.map((v, i) => previous[i] + SMOOTHING * (v - previous[i])) : current;
 const rollingMedians = (values: number[]) =>
   values.map((_, i) => median(values.slice(Math.max(0, i - MOTION_WINDOW + 1), i + 1)));
+const sourceOf = (packet: CsiPacket): MotionSource => packet.jitter === undefined ? 'amplitude' : 'jitter';
 
-/** Experimental amplitude-only detector. Calibration never implies human identity. */
+type CalibrationFrame = { vector: number[]; motion: number | null };
+
+/** Experimental CSI detector. Calibration never implies human identity. */
 export class WifiSensingEngine {
   private baseline: Baseline | null = null;
   private calibrationStart = 0;
-  private calibration: number[][] = [];
+  private calibration: CalibrationFrame[] = [];
   private previous: number[] | null = null;
   private smoothed: number[] | null = null;
   private recentMotion: number[] = [];
@@ -67,6 +85,7 @@ export class WifiSensingEngine {
   restoreBaseline(value: Baseline | null, now = Date.now()) {
     if (!value || !Array.isArray(value.bins) || value.bins.length < 4 || value.bins.length > 64
       || !value.bins.every(Number.isFinite)
+      || (value.motionSource !== 'jitter' && value.motionSource !== 'amplitude')
       || !Number.isFinite(value.presenceNoise) || value.presenceNoise < 0
       || !Number.isFinite(value.motionNoise) || value.motionNoise < 0
       || !Number.isInteger(value.channel) || !Number.isInteger(value.csiLen)
@@ -105,7 +124,8 @@ export class WifiSensingEngine {
     if (!this.baseline) return null;
     return {
       presence: Math.max(MIN_PRESENCE_THRESHOLD, this.baseline.presenceNoise * PRESENCE_MARGIN),
-      motion: Math.max(MIN_MOTION_THRESHOLD, this.baseline.motionNoise * MOTION_MARGIN),
+      motion: Math.max(MIN_MOTION_THRESHOLD[this.baseline.motionSource],
+        this.baseline.motionNoise * MOTION_MARGIN[this.baseline.motionSource]),
     };
   }
 
@@ -113,15 +133,16 @@ export class WifiSensingEngine {
     // Replay the calibration frames through the same smoothing and motion
     // statistics used live, so the percentiles describe exactly what is compared later.
     const smoothedFrames: number[][] = [];
-    for (const frame of this.calibration) smoothedFrames.push(smooth(smoothedFrames.at(-1) ?? null, frame));
+    for (const frame of this.calibration) smoothedFrames.push(smooth(smoothedFrames.at(-1) ?? null, frame.vector));
     const settled = smoothedFrames.slice(Math.min(5, smoothedFrames.length - 1));
     const bins = settled[0].map((_, i) => median(settled.map(frame => frame[i])));
     const presenceStats = settled.map(frame => difference(frame, bins));
-    const deltas = this.calibration.slice(1).map((frame, i) => difference(frame, this.calibration[i]));
+    const motionSamples = this.calibration.flatMap(frame => frame.motion === null ? [] : [frame.motion]);
+    const rolling = rollingMedians(motionSamples).slice(Math.min(MOTION_WINDOW - 1, Math.max(0, motionSamples.length - 1)));
     this.baseline = {
-      bins, channel: packet.channel, csiLen: packet.csiLen, createdAt: now,
+      bins, channel: packet.channel, csiLen: packet.csiLen, createdAt: now, motionSource: sourceOf(packet),
       presenceNoise: quantile(presenceStats, 0.95),
-      motionNoise: quantile(rollingMedians(deltas).slice(Math.min(MOTION_WINDOW - 1, deltas.length - 1)), 0.95),
+      motionNoise: quantile(rolling, 0.95),
     };
     this.calibrationStart = 0;
     this.calibration = [];
@@ -129,8 +150,9 @@ export class WifiSensingEngine {
 
   ingest(packet: CsiPacket, now = Date.now()): SensingReading {
     const current = vector(packet);
+    const source = sourceOf(packet);
     if (this.baseline && (this.baseline.channel !== packet.channel || this.baseline.csiLen !== packet.csiLen
-      || this.baseline.bins.length !== current.length)) {
+      || this.baseline.bins.length !== current.length || this.baseline.motionSource !== source)) {
       this.baseline = null;
       this.present = false;
       this.presentVotes = this.absentVotes = 0;
@@ -138,17 +160,19 @@ export class WifiSensingEngine {
     if (this.previous && this.previous.length !== current.length) this.resetSignal();
     const previous = this.previous;
     const delta = previous ? difference(current, previous) : 0;
+    // One motion sample per report: the firmware's jitter, or the amplitude change from the previous report.
+    const sample = source === 'jitter' ? packet.jitter ?? null : previous ? delta : null;
     this.previous = current;
     this.smoothed = smooth(this.smoothed, current);
     this.lastAt = now;
-    if (previous) {
-      this.recentMotion.push(delta);
+    if (sample !== null) {
+      this.recentMotion.push(sample);
       if (this.recentMotion.length > MOTION_WINDOW) this.recentMotion.shift();
     }
     const motionLevel = median(this.recentMotion);
 
     if (this.calibrationStart) {
-      if (this.calibration.length < MAX_CALIBRATION_FRAMES) this.calibration.push(current);
+      if (this.calibration.length < MAX_CALIBRATION_FRAMES) this.calibration.push({ vector: current, motion: sample });
       const progress = clamp((now - this.calibrationStart) / CALIBRATION_MS);
       if (progress >= 1 && this.calibration.length >= MIN_CALIBRATION_FRAMES) {
         this.finishCalibration(packet, now);
@@ -167,13 +191,14 @@ export class WifiSensingEngine {
     const deviation = difference(this.smoothed, this.baseline.bins);
     // 0 at the motion threshold, 1 at 2.5x the threshold.
     const motion = clamp((motionLevel / limits.motion - 1) / 1.5);
-    const candidate = deviation > limits.presence || motion >= 0.25;
+    const deviationLimit = source === 'jitter' ? limits.presence * JITTER_MODE_DEVIATION_FACTOR : limits.presence;
+    const candidate = deviation > deviationLimit || motion >= 0.25;
     this.presentVotes = candidate ? Math.min(10, this.presentVotes + 1) : 0;
-    this.absentVotes = candidate ? 0 : Math.min(15, this.absentVotes + 1);
+    this.absentVotes = candidate ? 0 : Math.min(LEAVE_REPORTS[source], this.absentVotes + 1);
     if (this.presentVotes >= 5) this.present = true;
-    if (this.absentVotes >= 10) this.present = false;
-    const confidence = Math.max(clamp((deviation - limits.presence) / (limits.presence * 2)), motion);
-    const suddenMotion = delta > limits.motion * 4;
+    if (this.absentVotes >= LEAVE_REPORTS[source]) this.present = false;
+    const confidence = Math.max(clamp((deviation - deviationLimit) / (deviationLimit * 2)), motion);
+    const suddenMotion = (sample ?? 0) > limits.motion * 4;
     const state: SensingState = !this.present ? 'NO PRESENCE'
       : motion >= 0.75 ? 'HIGH MOTION' : motion >= 0.25 ? 'MOTION' : 'PRESENCE';
     return this.current = { state, presence: this.present, confidence, motion,

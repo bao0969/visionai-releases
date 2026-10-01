@@ -31,8 +31,8 @@ const initialMetrics: Metrics = { firmwareVersion: '—', protocolVersion: null,
   duplicatePackets: 0, rssi: null, channel: null, lastPacketAt: null, state: 'UNCALIBRATED',
   calibrationProgress: 0, motionIntensity: 0, signalVariance: 0, suddenMotion: false,
   amplitudeMean: null, amplitudeVariance: null };
-// v2: baselines carry presenceNoise/motionNoise; v1 entries are ignored and the room must be recalibrated.
-const BASELINE_KEY = 'visionai.csi.baseline.v2';
+// v3: baselines record their motion source (firmware jitter or amplitude change); older entries are ignored and the room must be recalibrated.
+const BASELINE_KEY = 'visionai.csi.baseline.v3';
 
 function restoreSavedBaseline(engine: WifiSensingEngine) {
   try {

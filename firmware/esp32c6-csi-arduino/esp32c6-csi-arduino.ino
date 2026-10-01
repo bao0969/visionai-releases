@@ -28,7 +28,7 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.2.0";
+constexpr const char *kFirmwareVersion = "0.3.0";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
@@ -38,9 +38,12 @@ constexpr uint32_t kFormatSwitchWindows = 10;  // windows without the locked CSI
 constexpr int kQueueDepth = 128;
 constexpr int kWindowCapacity = 128;
 
+constexpr unsigned kMaxPairs = 384;            // HE20 CSI is 256 I/Q pairs; room for longer formats
+
 struct CsiFeature {
   uint16_t amplitude[kBins];
   float mean;
+  float jitter;  // 1 - Pearson r against the previous AP frame; -1 when not comparable
   int8_t rssi;
   uint8_t channel;
   uint16_t csiLen;
@@ -80,6 +83,20 @@ uint32_t lastReconnectMs = 0;
 uint32_t statusPps = 0;
 CsiFeature window[kWindowCapacity];
 
+// Previous AP frame's per-subcarrier power, owned by the Wi-Fi task (csiCallback).
+uint16_t previousPower[kMaxPairs] = {0};
+unsigned previousPairs = 0;
+
+#ifdef CSI_DEBUG_RAW
+// Debug build only (-DCSI_DEBUG_RAW): raw CSI bytes of two consecutive AP frames.
+volatile bool rawRequest = false;
+volatile int rawCaptured = 0;
+int8_t rawFrames[2][768];
+uint16_t rawLens[2];
+bool rawInvalid[2];
+uint8_t rawFormat[2];
+#endif
+
 // Per-length counters for the '#' diagnostic line; written only by loop().
 constexpr int kLenSlots = 6;
 uint16_t lenSeen[kLenSlots] = {0};
@@ -88,6 +105,21 @@ uint32_t lenCount[kLenSlots] = {0};
 void emitLine(const char *line) {
   Serial.write(line, strlen(line));
   Serial.write('\n');
+}
+
+// HE20 SU CSI on the ESP32-C6 is 256 I/Q pairs ordered from subcarrier -128.
+// Measured on the board (raw dumps, 2026-10-01): pairs 0-4 and 128 are always
+// zero (guard, DC), and pairs from about 196 up are often left over from an
+// earlier frame, byte-identical across frames seconds apart. Using them made
+// consecutive frames look uncorrelated (r ~0.3); the trusted range alone gives
+// r 0.90-0.995. Other CSI lengths have not been observed and are used whole.
+bool isTrustedPair(unsigned pair, unsigned pairs) {
+  if (pairs != 256) return true;
+  return (pair >= 6 && pair <= 126) || (pair >= 130 && pair <= 195);
+}
+
+unsigned trustedPairCount(unsigned pairs) {
+  return pairs == 256 ? (126 - 6 + 1) + (195 - 130 + 1) : pairs;
 }
 
 // Runs in the Wi-Fi task: bounded arithmetic and a non-blocking queue write only.
@@ -114,21 +146,60 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   uint32_t sum[kBins] = {0};
   uint16_t count[kBins] = {0};
   uint32_t total = 0;
+  // Pearson correlation of per-subcarrier power with the previous AP frame of the
+  // same length. Correlation ignores the frame's overall gain, so AGC steps do not
+  // register; a body moving through the path changes the shape and lowers it.
+  // Only the Wi-Fi task touches previousPower, so it needs no lock.
+  const unsigned trusted = trustedPairCount(pairs);
+  const unsigned usable = trusted < kMaxPairs ? trusted : kMaxPairs;
+  const bool comparable = previousPairs == usable;
+  int64_t sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
+  unsigned index = 0;  // position among trusted pairs
   for (unsigned pair = 0; pair < pairs; ++pair) {
+    if (!isTrustedPair(pair, pairs)) continue;
     const int imaginary = info->buf[start + 2 * pair];
     const int real = info->buf[start + 2 * pair + 1];
     const uint32_t power = static_cast<uint32_t>(imaginary * imaginary + real * real);
-    const unsigned bin = pair * kBins / pairs;
+    const unsigned bin = index * kBins / trusted;
     sum[bin] += power;
     ++count[bin];
     total += power;
+    if (index < usable) {
+      if (comparable) {
+        const int64_t x = power, y = previousPower[index];
+        sumX += x; sumY += y; sumXX += x * x; sumYY += y * y; sumXY += x * y;
+      }
+      previousPower[index] = static_cast<uint16_t>(power > 65535 ? 65535 : power);
+    }
+    ++index;
   }
+  previousPairs = usable;
+#ifdef CSI_DEBUG_RAW
+  // Copy two consecutive frames' raw bytes when loop() asks; loop() prints them.
+  if (rawRequest && rawCaptured < 2 && info->len <= sizeof(rawFrames[0])) {
+    memcpy(rawFrames[rawCaptured], info->buf, info->len);
+    rawLens[rawCaptured] = info->len;
+    rawInvalid[rawCaptured] = info->first_word_invalid;
+    rawFormat[rawCaptured] = info->rx_ctrl.cur_bb_format;
+    if (++rawCaptured == 2) rawRequest = false;
+  }
+#endif
   CsiFeature feature;
+  feature.jitter = -1.0f;
+  if (comparable) {
+    const double n = usable;
+    const double covariance = sumXY - sumX * static_cast<double>(sumY) / n;
+    const double varianceX = sumXX - sumX * static_cast<double>(sumX) / n;
+    const double varianceY = sumYY - sumY * static_cast<double>(sumY) / n;
+    if (varianceX > 0 && varianceY > 0) {
+      feature.jitter = static_cast<float>(1.0 - covariance / sqrt(varianceX * varianceY));
+    }
+  }
   for (int bin = 0; bin < kBins; ++bin) {
     // Mean squared I/Q amplitude per bin; avoids a square root in the Wi-Fi task.
     feature.amplitude[bin] = count[bin] ? static_cast<uint16_t>(sum[bin] / count[bin]) : 0;
   }
-  feature.mean = static_cast<float>(total) / pairs;
+  feature.mean = static_cast<float>(total) / trusted;
   feature.rssi = info->rx_ctrl.rssi;
   feature.channel = info->rx_ctrl.channel;
   feature.csiLen = info->len;
@@ -285,8 +356,14 @@ void reportFeatures(uint32_t nowMs) {
   double meanSquares = 0;
   uint32_t used = 0;
   uint8_t channel = 0;
+  double jitterSum = 0;
+  uint32_t jitterCount = 0;
   for (int i = 0; i < packets; ++i) {
     if (window[i].csiLen != len) continue;
+    if (window[i].jitter >= 0) {
+      jitterSum += window[i].jitter;
+      ++jitterCount;
+    }
     for (int bin = 0; bin < kBins; ++bin) sums[bin] += window[i].amplitude[bin];
     rssiSum += window[i].rssi;
     meanSum += window[i].mean;
@@ -299,18 +376,21 @@ void reportFeatures(uint32_t nowMs) {
   // Temporal variance of the per-frame mean within this report window: a motion-related feature.
   const double amplitudeVariance = used > 1 ? fmax(0.0, meanSquares / used - amplitudeMean * amplitudeMean) : 0.0;
   const uint32_t pps = elapsedMs ? (used * 1000 + elapsedMs / 2) / elapsedMs : 0;
+  // Mean frame-to-frame decorrelation in this window; omitted when no frame had a comparable predecessor.
+  char jitterField[32] = "";
+  if (jitterCount) snprintf(jitterField, sizeof(jitterField), "\"jitter\":%.5f,", jitterSum / jitterCount);
 
   char line[512];
   int length = snprintf(line, sizeof(line),
       "{\"type\":\"csi_features\",\"protocolVersion\":%d,\"seq\":%lu,\"timeMs\":%lu,"
       "\"csiPackets\":%lu,\"windowPackets\":%lu,\"dropped\":%lu,\"rssi\":%ld,\"channel\":%u,"
-      "\"csiLen\":%u,\"pps\":%lu,\"amplitudeMean\":%.1f,\"amplitudeVariance\":%.1f,\"amplitude\":[",
+      "\"csiLen\":%u,\"pps\":%lu,\"amplitudeMean\":%.1f,\"amplitudeVariance\":%.1f,%s\"amplitude\":[",
       kProtocolVersion, static_cast<unsigned long>(++sequence), static_cast<unsigned long>(nowMs),
       static_cast<unsigned long>(__atomic_load_n(&csiReceived, __ATOMIC_RELAXED)),
       static_cast<unsigned long>(used),
       static_cast<unsigned long>(__atomic_load_n(&csiDropped, __ATOMIC_RELAXED)),
       static_cast<long>(rssiSum / static_cast<int32_t>(used)), channel, len,
-      static_cast<unsigned long>(pps), amplitudeMean, amplitudeVariance);
+      static_cast<unsigned long>(pps), amplitudeMean, amplitudeVariance, jitterField);
   for (int bin = 0; bin < kBins && length > 0 && length < static_cast<int>(sizeof(line)); ++bin) {
     length += snprintf(line + length, sizeof(line) - length, "%s%lu", bin ? "," : "",
                        static_cast<unsigned long>(sums[bin] / used));
@@ -448,6 +528,17 @@ void loop() {
   if (nowMs - lastDiagnosticMs >= 5000) {
     reportLengths();
     lastDiagnosticMs = nowMs;
+#ifdef CSI_DEBUG_RAW
+    if (rawCaptured == 2) {
+      for (int f = 0; f < 2; ++f) {
+        Serial.printf("# raw f=%d len=%u invalid=%d format=%u bytes=", f, rawLens[f], rawInvalid[f], rawFormat[f]);
+        for (unsigned i = 0; i < rawLens[f]; ++i) Serial.printf("%d,", rawFrames[f][i]);
+        Serial.write('\n');
+      }
+      rawCaptured = 0;
+    }
+    if (wifiConnected) rawRequest = true;
+#endif
   }
   if (wifiConnected) lastReconnectMs = nowMs;
   if (credentialsConfigured && !wifiConnected && nowMs - lastReconnectMs >= kReconnectPeriodMs) {

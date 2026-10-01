@@ -1,5 +1,25 @@
 # VisionAI Project Status
 
+## ESP32-C6 Wi-Fi CSI on the real board (2026-10-01)
+
+Wi-Fi Sensing remains behind `NEXT_PUBLIC_VISIONAI_WIFI_SENSING` and **off in production**.
+The work that lived only in an uncommitted copy (`Documents\ChatGPT\New project 3\du-an`)
+is now in the repository: the strict serial protocol v1 parser, the calibration engine,
+the ESP-IDF firmware, and a new Arduino firmware in `firmware/esp32c6-csi-arduino`.
+
+Measured on the ESP32-C6FH4 at COM3 with Arduino-ESP32 3.3.12 (ESP-IDF v5.5.5):
+the board joins the 2.4 GHz AP, all CSI setup calls return `ESP_OK`, and AP CSI arrives at
+about 21 frames/s. A 10-minute capture had 0 malformed lines, 0 sequence gaps and 0 drops.
+The router sends HE SU frames to the C6; a legacy + HT20 CSI configuration received none.
+Chrome Web Serial on localhost displayed the live board, calibrated, and reconnected with a
+restored baseline. The calibration engine was rewritten because its fixed multipliers never
+left NO PRESENCE on real HE CSI; thresholds now come from the empty-room 95th percentiles.
+
+Not validated: whether CSI separates empty, standing, walking and leaving. The board was in
+an occupied office with no labeled ground truth. Details and numbers are in
+`docs/WIFI_SENSING.md`. Opening the port from a browser can reset the board (DTR/RTS); it
+reassociates in about 10 s.
+
 ## Imou short-stall burst refresh (2026-09-28)
 
 After the one-hour run below showed 21 `STREAM_STALLED` tracker resets clustered

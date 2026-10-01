@@ -36,7 +36,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | VisionAI Mobile view/voice PTZ | ✅ native app | ✅ opt-in Electron HTTPS/HLS gateway + native STT | n/a | ✅ parser/guard/typecheck; device test pending | ❌ | 🚫 gateway off by default |
 | Imou | ✅ | ✅ | n/a vendor API | ✅ unit | ❌ | ✅ |
 | runtime telemetry | ✅ diagnostics | ✅ bounded ingest | n/a | ✅ unit + E2E | ❌ | ✅ |
-| Wi-Fi Sensing | 🚫 hidden | ✅ dormant | n/a ESP32 CSI | ✅ unit | ❌ | 🚫 stability mode |
+| Wi-Fi Sensing | 🚫 hidden | ✅ dormant | ⚠️ amplitude heuristic, ESP32-C6 CSI | ✅ unit + live board (CSI, Web Serial); movement unvalidated | ❌ | 🚫 stability mode |
 | Active Learning review queue | 🚫 hidden | ✅ dormant | 🚫 no candidate loaded | ✅ unit + route | ❌ | 🚫 stability mode |
 | Model Lab | 🚫 hidden | ✅ dormant | 🚫 no candidate loaded | ✅ unit + route | ❌ | 🚫 stability mode |
 

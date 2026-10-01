@@ -1,0 +1,192 @@
+# ESP32-C6 Wi-Fi Sensing
+
+Status (2026-10-01): measured on the real ESP32-C6FH4 (COM3) with the
+Arduino firmware in `firmware/esp32c6-csi-arduino` (Arduino-ESP32 3.3.12,
+ESP-IDF v5.5.5). The board associates with a 2.4 GHz AP (channel 10), all
+four CSI setup calls return `ESP_OK`, and AP CSI arrives at about 21 frames/s
+while the firmware pings the gateway. A 10-minute capture had 0 malformed
+lines, 0 sequence gaps, 0 queue drops and `csiPackets` rising 10221 → 23343.
+Chrome Web Serial on `localhost` received the live board: firmware/protocol,
+Wi-Fi state, RSSI, packet rate, packet age, parse errors 0, calibration
+UNCALIBRATED → CALIBRATING → NO PRESENCE, and reconnect with the stored
+baseline (READY). **Physical state separation is not validated**: the only
+movement data came from an occupied office without ground truth (see
+Validation limits). The production flag stays off. Simulation is labeled and
+cannot contribute to the camera display.
+
+## Architecture
+
+```text
+2.4 GHz AP -> ESP32-C6 STA + promiscuous RX -> ESP-IDF CSI callback
+  -> AP-BSSID filter -> 8 amplitude bins -> bounded FreeRTOS queue
+  -> JSON Lines over USB Serial/JTAG -> Web Serial -> strict v1 parser
+  -> rolling statistics + empty-room baseline -> experimental state
+```
+
+The callback only performs bounded work. Phase is ignored. Neither firmware
+nor web sends sensing telemetry to the server. Wi-Fi sensing remains behind
+`NEXT_PUBLIC_VISIONAI_WIFI_SENSING=true`; camera alerts are unchanged. The
+existing camera display may mention a CSI candidate outside the camera view,
+but CSI never creates a danger alert. Simulation is excluded from camera
+fusion. The production feature flag stays off pending physical validation.
+
+## Official source and ESP32-C6 constraints
+
+- [ESP-IDF v5.5.5 ESP32-C6 Wi-Fi guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32c6/api-guides/wifi.html#wi-fi-channel-state-information-configure):
+  enable `CONFIG_ESP_WIFI_CSI_ENABLED`, register
+  `esp_wifi_set_csi_rx_cb`, configure `esp_wifi_set_csi_config`, then
+  `esp_wifi_set_csi(true)`. CSI callback runs on the Wi-Fi task; disconnected
+  STA receives no packets and connected STA receives AP frames. Promiscuous
+  mode permits more reception but can reduce Wi-Fi throughput.
+- [ESP-IDF v5.5.5 ESP32-C6 Wi-Fi API](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32c6/api-reference/network/esp_wifi.html):
+  `wifi_csi_info_t` provides RX metadata, source MAC, a transient `buf`,
+  `len`, and `first_word_invalid`. The buffer must be consumed or copied
+  before callback return. Channel follows the AP when the STA associates;
+  the firmware does not force a channel.
+- [Espressif v5.5.5 C6 CSI configuration type](https://github.com/espressif/esp-idf/blob/v5.5.5/components/esp_wifi/include/esp_wifi_he_types.h):
+  ESP32-C6 uses `wifi_csi_acquire_config_t` for `wifi_csi_config_t`, with
+  separate legacy, HT20/40, and HE flags. The Arduino firmware enables
+  legacy, HT20/40 and all HE flags and locks each report to one CSI length;
+  on the test router every AP frame was HE SU (`csiLen` 512). The ESP-IDF
+  firmware still selects only `acquire_csi_legacy=1` and is expected to see
+  no AP CSI from a Wi-Fi 6 router; it has not been run with credentials.
+- [Espressif ESP-CSI example and data format](https://github.com/espressif/esp-csi/blob/master/examples/get-started/README.md):
+  raw CSI stores signed I/Q components per subcarrier, imaginary then real.
+  This project squares and sums each pair, so component order does not affect
+  amplitude. It skips the first four bytes when `first_word_invalid` is set.
+- [ESP-CSI receiver example](https://github.com/espressif/esp-csi/blob/master/examples/get-started/csi_recv_router/main/app_main.c)
+  lists ESP32-C6 support. Its historical setup and packet format are reference
+  material; this firmware uses the installed v5.5.5 headers.
+
+CSI packet rate depends on AP traffic, PHY rate, channel, power saving, and
+placement. A connected station with no AP traffic may report zero CSI
+packets, which is why the Arduino firmware pings the gateway 20 times/s. One AP, one channel, one CSI mode, and stable device positions
+are required for a meaningful baseline. The 4 MB ESP32-C6FH4 has one Wi-Fi
+radio and 2.4 GHz only. Wi-Fi association requires a 2.4 GHz network.
+
+## Setup and credentials
+
+Validated path: [Arduino firmware](../firmware/esp32c6-csi-arduino/README.md).
+Put the SSID and password in `wifi_secrets.h` next to the sketch; Git
+ignores it. ESP-IDF path: [firmware README](../firmware/esp32-c6-wifi-sensing/README.md),
+SSID and password via `idf.py menuconfig`; local `sdkconfig` is ignored.
+No Wi-Fi secret belongs in the web app or JSON telemetry. If the board has no
+credentials, it can boot and report `wifi: unconfigured`, but AP CSI is
+intentionally suppressed. The repository has no credential to infer.
+
+## Serial protocol v1
+
+115200 baud, UTF-8 JSON Lines. ESP-IDF boot logs may appear on the same USB
+stream; the browser ignores non-JSON lines. Data lines are strictly parsed,
+limited to 2048 bytes, and carry a monotonically increasing `seq`.
+`hello` starts a new sequence epoch.
+
+```json
+{"type":"hello","protocolVersion":1,"seq":1,"timeMs":0,"chip":"ESP32-C6","firmwareVersion":"0.1.0","bins":8}
+{"type":"status","protocolVersion":1,"seq":2,"timeMs":1000,"wifi":"connected","rssi":-51,"channel":6,"csiEnabled":true,"firmwareVersion":"0.1.0","csiPackets":100,"dropped":0}
+{"type":"csi_features","protocolVersion":1,"seq":3,"timeMs":1200,"csiPackets":120,"windowPackets":20,"dropped":0,"rssi":-52,"channel":6,"csiLen":128,"amplitude":[350,410,390,450,420,380,360,320]}
+```
+
+`timeMs` is monotonic device uptime. `amplitude` holds eight unsigned
+mean squared I/Q bin values averaged across packets in the report window.
+Raw CSI and MAC addresses are not sent. `csiPackets` counts callback frames
+from the selected AP; `dropped` counts full queue drops. The UI displays
+packet rate, firmware/protocol, status, RSSI, channel, packet age, parse
+errors, and duplicates. It discards duplicate or stale sequence numbers and
+clears the partial line decoder on reconnect.
+
+## Calibration and states
+
+Connect live hardware, leave the room empty, and select **Calibrate empty
+room** for 20 seconds. At least 30 CSI feature reports are needed. The web
+stores the resulting amplitude baseline in localStorage for at most 24 hours.
+A channel, CSI length, or bin count change invalidates it. Recalibrate after
+moving the AP or board.
+
+The browser takes log amplitude per bin. Presence compares an exponential
+moving average (weight 0.25 per report, about 0.8 s) with the baseline bins;
+motion is the rolling median (15 reports, about 3 s) of frame-to-frame
+change. Both use the median over bins so one bin cannot dominate.
+Thresholds come from the empty room itself: calibration replays its frames
+through the same statistics and stores their 95th percentiles
+(`presenceNoise`, `motionNoise`). Presence fires above 1.5× and motion above
+1.25× those values. Measured HE CSI on this board is noisy (frame-to-frame
+median ≈ 0.07–0.15 in log amplitude), and fixed thresholds made the earlier
+engine never leave NO PRESENCE on real data. Baselines are stored under
+`visionai.csi.baseline.v2`; v1 entries are ignored.
+
+States are `UNCALIBRATED`, `CALIBRATING`, `NO PRESENCE`, `PRESENCE`,
+`MOTION`, `HIGH MOTION`, and `SIGNAL LOST`. `READY` indicates a restored
+baseline before the first new CSI report. Five positive reports enter
+presence; ten negative reports leave it; motion above the threshold also
+counts as a positive report. A 5-second CSI gap becomes signal lost. These
+are experimental heuristics, not a validated human detector. Phase, fall
+detection, fighting, and identity are not supported.
+
+`scripts/replay-wifi-csi.ts <capture.log> [--calibrate-from=<s>]` replays a
+recorded serial capture through the same parser and engine.
+
+The panel's simulation has empty, entering, standing, walking, sudden
+movement, and lost-signal scenarios. Its data is labeled `SIMULATION`, uses
+no board, and is excluded from camera fusion.
+
+## Hardware validation plan
+
+After a credentialed firmware build and flash: verify boot `hello`,
+`wifi: connected`, `csiEnabled: true`, rising `csiPackets`, nonzero
+`windowPackets`, and browser parse error count zero. Close the CLI serial
+monitor before Web Serial. Unplug/replug, reconnect through the UI, and
+confirm stale data disappears. With the AP and ESP32 fixed, collect:
+
+1. Empty room 20–30 seconds for baseline.
+2. Stand between AP and board.
+3. Walk across the path.
+4. Stand still.
+5. Leave the sensing region.
+
+Record variance, motion score, presence confidence, packet rate, and RSSI
+for each interval. Do not tune thresholds from simulation or treat a single
+run as validation. Low separation means more placement or data work.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| COM3 missing | USB data cable, Windows Device Manager, and USB Serial/JTAG driver. Re-run `python -m esptool --port COM3 chip-id`. |
+| COM busy | Close `idf.py monitor`, another browser tab, or any serial terminal. Only one process can hold the port. |
+| Browser permission denied | Use Chrome/Edge on HTTPS or localhost and select the port through Web Serial. Browser refresh requires reconnect. |
+| Wi-Fi unconfigured or disconnected | ESP-IDF: ignored local `sdkconfig`. Arduino: ignored `wifi_secrets.h`. The boot `# scan` line says whether the SSID is visible on 2.4 GHz; `reason=201` is NO_AP_FOUND. A dual-band router's 2.4 GHz radio was intermittently absent during testing. Firmware retries without reboot. |
+| No CSI packets | Verify association, channel, AP traffic and `csiEnabled`. The `#` diagnostic line counts callbacks, non-AP frames and AP frames by `cur_bb_format`. A Wi-Fi 6 AP sends HE SU (format 4) to the ESP32-C6: `acquire_csi_su` must be on. Legacy + HT20 alone gave zero AP CSI on the test router. |
+| Low rate or poor signal | Move AP/board, reduce interference, ensure line of sight, inspect RSSI and drops. Promiscuous reception can affect throughput. |
+| Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
+| Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
+
+## Measured on the real board, 2026-10-01
+
+| Check | Result |
+| --- | --- |
+| Arduino upload to COM3 | No BOOT button needed; basic sketch printed `ESP32-C6 OK` / `running` |
+| Wi-Fi | Connected, channel 10, RSSI −47…−72 dBm over 10 minutes |
+| CSI setup | `esp_wifi_set_csi_rx_cb`, `set_csi_config`, `set_promiscuous`, `set_csi` all `ESP_OK` |
+| CSI format | AP frames all `RX_BB_FORMAT_HE_SU`, `csiLen` 512; 0 legacy/HT frames from the AP |
+| Rate | ≈ 21 AP CSI frames/s (20 Hz gateway ping); 5 reports/s; 0 drops |
+| 10-minute capture | 2984 reports, 0 malformed, 0 sequence gaps |
+| Web Serial (Chrome 154, localhost) | Live board; parse errors 0; calibration and reconnect worked |
+
+Opening the port from the browser can reset the board through USB-Serial/JTAG
+DTR/RTS; it reboots and reassociates in about 10 seconds.
+
+## Validation limits
+
+The movement protocol above has not been run. The board sat in an occupied
+office, so there was no empty room and no labeled ground truth. A 10-minute
+capture logged host mouse/keyboard idle time as a weak proxy: frame-to-frame
+change was higher while the operator was active (median 0.087, p90 0.19)
+than after 60 s of inactivity (median 0.070, p90 0.16); the quietest minute
+was 0.052 / 0.113 and the busiest 0.112 / 0.324. Calibrated on a quiet
+minute, the engine reported presence in 70–84 % of the active minutes and
+6–22 % of the quiet ones, but also 68–71 % in two minutes without operator
+input, which may be other people. The firmware `amplitudeVariance` did not
+separate active from idle. CSI responds to activity; whether it separates
+empty, standing, walking and leaving is unmeasured. Do not enable the
+production flag or claim presence accuracy from these numbers.

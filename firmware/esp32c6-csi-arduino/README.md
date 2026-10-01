@@ -13,13 +13,15 @@ the sketch still builds, boots and reports `wifi: unconfigured`.
 ## Build and upload
 
 Arduino IDE: open `esp32c6-csi-arduino.ino`, select **ESP32C6 Dev Module**,
-**Tools → USB CDC On Boot → Enabled**, port COM3, then Upload.
+**Tools → USB CDC On Boot → Enabled**, **Tools → Partition Scheme → Minimal
+SPIFFS (1.9MB APP with OTA)** (the HTTPS uplink makes the image 1.2 MB), port
+COM3, then Upload.
 
 The bundled CLI does the same:
 
 ```powershell
 $cli = "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
-& $cli compile --upload -p COM3 --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc firmware\esp32c6-csi-arduino
+& $cli compile --upload -p COM3 --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=min_spiffs firmware\esp32c6-csi-arduino
 ```
 
 **USB CDC On Boot must be Enabled.** Otherwise `Serial` is UART0 on the GPIO
@@ -57,6 +59,16 @@ can hold COM3.
   frames to the board. Without traffic a connected station can see zero CSI.
 - The Wi-Fi callback only bins I/Q power and queues it. Reports leave
   `loop()` at most 5 times per second.
+
+## Running from a charger (Wi-Fi uplink)
+
+With the board on USB, press **Ghép nối Wi‑Fi** in the dashboard once. The
+board stores the server URL, its device id and token in NVS and replies
+`{"type":"paired",…}`. Afterwards it needs only power: it posts to the server
+over HTTPS (verified with the ESP-IDF certificate bundle), every 2 s while a
+dashboard is watching and a status every 15 s otherwise. `{"cmd":"unpair"}`
+over serial clears the pairing. The `# uplink` diagnostic line shows
+paired/active, interval, success and failure counts and the last HTTP status.
 
 ## Serial output (115200 baud, JSON Lines)
 

@@ -10,6 +10,9 @@ or from the desk reached MOTION. Other people's walking and a motionless person 
 Calibration is automatic: it starts on connect and refines itself to a recurring quiet level,
 so the Calibrate button is optional. Presence holds for 2 minutes after the last motion
 (occupancy); a motionless person was not separable from an empty desk (best feature AUC 0.76–0.79).
+Firmware 0.6.0 can run from a phone charger: after a one-time pairing over USB it posts to
+`/api/wifi-sensing/ingest` with a per-device token (hash stored in Turso), and the dashboard
+reads it back without USB. Measured end to end against a LAN dev server.
 The work that lived only in an uncommitted copy (`Documents\ChatGPT\New project 3\du-an`)
 is now in the repository: the strict serial protocol v1 parser, the calibration engine,
 the ESP-IDF firmware, and a new Arduino firmware in `firmware/esp32c6-csi-arduino`.

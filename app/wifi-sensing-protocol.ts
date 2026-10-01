@@ -107,13 +107,25 @@ export class SerialLineDecoder {
   reset() { this.decoder = new TextDecoder(); this.pending = ''; this.discard = false; }
 }
 
+/** Board uptime going back by more than this means the board rebooted. */
+const REBOOT_TIME_STEP_MS = 5_000;
+
 export class PacketSequence {
   private last: number | null = null;
+  private lastTimeMs: number | null = null;
   accept(packet: WifiProtocolPacket): boolean {
-    if (packet.type === 'hello') { this.last = packet.seq; return true; }
+    // A reboot restarts both counters. Over the network the board's hello is
+    // usually never seen, so a large step back in uptime starts a new epoch too.
+    const rebooted = this.lastTimeMs !== null && packet.timeMs + REBOOT_TIME_STEP_MS < this.lastTimeMs;
+    if (packet.type === 'hello' || rebooted) {
+      this.last = packet.seq;
+      this.lastTimeMs = packet.timeMs;
+      return true;
+    }
     if (this.last !== null && packet.seq <= this.last) return false;
     this.last = packet.seq;
+    this.lastTimeMs = packet.timeMs;
     return true;
   }
-  reset() { this.last = null; }
+  reset() { this.last = null; this.lastTimeMs = null; }
 }

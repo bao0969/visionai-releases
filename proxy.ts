@@ -34,6 +34,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Health must stay public so an external uptime monitor can detect a broken
   // app/database even when no browser session exists. The route itself exposes
-  // only coarse readiness state and a short commit SHA.
-  matcher: ['/((?!_next/static|_next/image|favicon.svg|og.png|login|api/auth/login|api/auth/session|api/health).*)'],
+  // only coarse readiness state and a short commit SHA. The Wi-Fi sensing ingest
+  // route is called by a paired ESP32-C6, not a browser, and authenticates each
+  // request with its own device token instead of a session.
+  matcher: ['/((?!_next/static|_next/image|favicon.svg|og.png|login|api/auth/login|api/auth/session|api/health|api/wifi-sensing/ingest).*)'],
 };

@@ -128,3 +128,15 @@ test('jitterSlow is optional and bounded like jitter', () => {
   assert.equal(ok.kind === 'packet' && ok.packet.type === 'csi_features' && ok.packet.jitterSlow, 0.21);
   assert.equal(parseWifiProtocolLine(line.replace('0.21', '3')).kind, 'error');
 });
+
+test('a reboot seen only as uptime going back starts a new sequence epoch', () => {
+  const sequence = new PacketSequence();
+  const late = parseWifiProtocolLine(arduinoStatus.replace('"seq":2,"timeMs":1312', '"seq":900,"timeMs":180000'));
+  const replay = parseWifiProtocolLine(arduinoStatus.replace('"seq":2,"timeMs":1312', '"seq":899,"timeMs":179800'));
+  const rebooted = parseWifiProtocolLine(arduinoStatus);
+  assert.ok(late.kind === 'packet' && replay.kind === 'packet' && rebooted.kind === 'packet');
+  if (late.kind !== 'packet' || replay.kind !== 'packet' || rebooted.kind !== 'packet') return;
+  assert.equal(sequence.accept(late.packet), true);
+  assert.equal(sequence.accept(replay.packet), false, 'a stale duplicate is still dropped');
+  assert.equal(sequence.accept(rebooted.packet), true, 'seq 2 after uptime 180 s -> 1.3 s is a reboot');
+});

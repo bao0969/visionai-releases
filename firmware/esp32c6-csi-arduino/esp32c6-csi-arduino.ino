@@ -6,8 +6,11 @@
 // it never infers presence. Lines starting with '#' are diagnostics that the
 // web parser ignores.
 
+#include <Preferences.h>
 #include <WiFi.h>
 
+#include "esp_crt_bundle.h"
+#include "esp_http_client.h"
 #include "esp_idf_version.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -28,7 +31,7 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.5.0";
+constexpr const char *kFirmwareVersion = "0.6.0";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
@@ -132,6 +135,8 @@ uint8_t rawFormat[2];
 constexpr int kLenSlots = 6;
 uint16_t lenSeen[kLenSlots] = {0};
 uint32_t lenCount[kLenSlots] = {0};
+
+void uplinkEnqueue(const char *line, bool isStatus);
 
 void emitLine(const char *line) {
   Serial.write(line, strlen(line));
@@ -468,6 +473,7 @@ void reportFeatures(uint32_t nowMs) {
   if (length > 0 && length + 3 < static_cast<int>(sizeof(line))) {
     snprintf(line + length, sizeof(line) - length, "]}");
     emitLine(line);
+    uplinkEnqueue(line, false);
   }
 }
 
@@ -497,6 +503,7 @@ void reportStatus(uint32_t nowMs) {
       static_cast<unsigned long>(__atomic_load_n(&csiDropped, __ATOMIC_RELAXED)),
       static_cast<unsigned long>(statusPps));
   emitLine(line);
+  uplinkEnqueue(line, true);
 }
 
 void reportLengths() {
@@ -541,6 +548,264 @@ void reportScan() {
   WiFi.scanDelete();
 }
 
+// ---------------------------------------------------------------------------
+// Network uplink. Once paired, the board posts its status and csi_features
+// lines to the VisionAI server, so it can run on a phone charger anywhere.
+// Pairing arrives once over USB from the signed-in dashboard as
+//   {"cmd":"pair","url":"https://…/api/wifi-sensing/ingest","device":"esp-…","token":"…"}
+// and is stored in NVS. The token is never printed. HTTPS is verified against
+// the ESP-IDF Mozilla certificate bundle. Posts run in their own task so a slow
+// network never delays CSI reporting; the server answers how often to post
+// (2 s while a dashboard watches, 30 s otherwise, status only).
+// ---------------------------------------------------------------------------
+constexpr size_t kUplinkLineBytes = 480;
+constexpr int kUplinkQueueDepth = 40;
+constexpr int kUplinkMaxLines = 30;
+struct UplinkLine { char text[kUplinkLineBytes]; };
+
+QueueHandle_t uplinkQueue = nullptr;
+portMUX_TYPE uplinkLock = portMUX_INITIALIZER_UNLOCKED;
+char uplinkUrl[200] = "";
+char uplinkDevice[24] = "";
+char uplinkToken[48] = "";
+char uplinkLatestStatus[kUplinkLineBytes] = "";
+volatile bool uplinkPaired = false;
+volatile bool uplinkActive = false;
+volatile bool uplinkWake = false;  // post on the next tick instead of waiting out the interval
+volatile uint32_t uplinkIntervalMs = 15000;
+volatile uint32_t uplinkOk = 0;
+volatile uint32_t uplinkFail = 0;
+volatile int uplinkLastHttp = 0;
+char serialCommand[512];
+size_t serialCommandLength = 0;
+
+void uplinkEnqueue(const char *line, bool isStatus) {
+  if (!uplinkPaired || !uplinkQueue || strlen(line) >= kUplinkLineBytes) return;
+  if (isStatus) {
+    portENTER_CRITICAL(&uplinkLock);
+    strncpy(uplinkLatestStatus, line, sizeof(uplinkLatestStatus) - 1);
+    portEXIT_CRITICAL(&uplinkLock);
+  }
+  UplinkLine item;
+  strncpy(item.text, line, sizeof(item.text) - 1);
+  item.text[sizeof(item.text) - 1] = '\0';
+  if (xQueueSend(uplinkQueue, &item, 0) != pdTRUE) {
+    UplinkLine dropped;  // full: drop the oldest, keep the newest
+    xQueueReceive(uplinkQueue, &dropped, 0);
+    xQueueSend(uplinkQueue, &item, 0);
+  }
+}
+
+// Appends `line` as a JSON string (the lines are JSON already, so only quotes
+// and backslashes need escaping). Returns false when the body is full.
+bool appendJsonString(char *body, size_t capacity, size_t &used, const char *line) {
+  if (used + 1 >= capacity) return false;
+  body[used++] = '"';
+  for (const char *c = line; *c; ++c) {
+    if (used + 3 >= capacity) return false;
+    if (*c == '"' || *c == '\\') body[used++] = '\\';
+    body[used++] = *c;
+  }
+  body[used++] = '"';
+  body[used] = '\0';
+  return true;
+}
+
+char uplinkResponse[256];
+size_t uplinkResponseLength = 0;
+
+esp_err_t uplinkHttpEvent(esp_http_client_event_t *event) {
+  if (event->event_id == HTTP_EVENT_ON_DATA && event->data_len > 0) {
+    const size_t room = sizeof(uplinkResponse) - 1 - uplinkResponseLength;
+    const size_t take = static_cast<size_t>(event->data_len) < room ? event->data_len : room;
+    memcpy(uplinkResponse + uplinkResponseLength, event->data, take);
+    uplinkResponseLength += take;
+    uplinkResponse[uplinkResponseLength] = '\0';
+  }
+  return ESP_OK;
+}
+
+void uplinkTask(void *) {
+  static char body[16384];
+  static char authorization[64];
+  esp_http_client_handle_t client = nullptr;
+  uint32_t lastPostMs = 0;
+  for (;;) {
+    // Short ticks, so pairing and interval changes take effect at once.
+    vTaskDelay(pdMS_TO_TICKS(200));
+    if (!uplinkPaired || !wifiConnected) continue;
+    if (!uplinkWake && millis() - lastPostMs < uplinkIntervalMs) continue;
+    uplinkWake = false;
+    lastPostMs = millis();
+    size_t used = snprintf(body, sizeof(body), "{\"lines\":[");
+    int lines = 0;
+    UplinkLine item;
+    if (uplinkActive) {
+      while (lines < kUplinkMaxLines && xQueueReceive(uplinkQueue, &item, 0) == pdTRUE) {
+        if (lines && used + 1 < sizeof(body)) body[used++] = ',';
+        if (!appendJsonString(body, sizeof(body), used, item.text)) break;
+        ++lines;
+      }
+    } else {
+      // Nobody watching: drop the backlog and send only the newest status.
+      while (xQueueReceive(uplinkQueue, &item, 0) == pdTRUE) {}
+      char status[kUplinkLineBytes];
+      portENTER_CRITICAL(&uplinkLock);
+      strncpy(status, uplinkLatestStatus, sizeof(status) - 1);
+      status[sizeof(status) - 1] = '\0';
+      portEXIT_CRITICAL(&uplinkLock);
+      if (status[0] && appendJsonString(body, sizeof(body), used, status)) ++lines;
+    }
+    if (used + 3 >= sizeof(body)) continue;
+    body[used++] = ']';
+    body[used++] = '}';
+    body[used] = '\0';
+    snprintf(authorization, sizeof(authorization), "Bearer %s", uplinkToken);
+    esp_err_t result = ESP_FAIL;
+    // Two tries: a kept-alive connection the server has since closed fails once,
+    // and a fresh connection then succeeds.
+    for (int attempt = 0; attempt < 2 && result != ESP_OK; ++attempt) {
+      if (!client) {
+        esp_http_client_config_t config = {};
+        config.url = uplinkUrl;
+        config.method = HTTP_METHOD_POST;
+        config.timeout_ms = 8000;
+        config.crt_bundle_attach = esp_crt_bundle_attach;
+        config.keep_alive_enable = true;
+        config.event_handler = uplinkHttpEvent;
+        client = esp_http_client_init(&config);
+        if (!client) break;
+      }
+      esp_http_client_set_url(client, uplinkUrl);
+      esp_http_client_set_method(client, HTTP_METHOD_POST);
+      esp_http_client_set_header(client, "Content-Type", "application/json");
+      esp_http_client_set_header(client, "X-Device-Id", uplinkDevice);
+      esp_http_client_set_header(client, "Authorization", authorization);
+      esp_http_client_set_post_field(client, body, static_cast<int>(used));
+      uplinkResponseLength = 0;
+      uplinkResponse[0] = '\0';
+      result = esp_http_client_perform(client);
+      if (result != ESP_OK) {
+        esp_http_client_cleanup(client);  // a broken connection is not reused
+        client = nullptr;
+      }
+    }
+    const int http = result == ESP_OK ? esp_http_client_get_status_code(client) : -1;
+    uplinkLastHttp = http;
+    if (http == 202) {
+      __atomic_fetch_add(&uplinkOk, 1, __ATOMIC_RELAXED);
+      uplinkActive = strstr(uplinkResponse, "\"active\":true") != nullptr;
+      const char *interval = strstr(uplinkResponse, "\"intervalMs\":");
+      if (interval) {
+        const long value = strtol(interval + 13, nullptr, 10);
+        if (value >= 1000 && value <= 60000) uplinkIntervalMs = static_cast<uint32_t>(value);
+      }
+    } else {
+      __atomic_fetch_add(&uplinkFail, 1, __ATOMIC_RELAXED);
+      if (http == 401) uplinkIntervalMs = 60000;  // revoked or wrong token: back off
+    }
+  }
+}
+
+void uplinkLoad() {
+  Preferences prefs;
+  if (!prefs.begin("visionai", true)) return;
+  prefs.getString("url", uplinkUrl, sizeof(uplinkUrl));
+  prefs.getString("device", uplinkDevice, sizeof(uplinkDevice));
+  prefs.getString("token", uplinkToken, sizeof(uplinkToken));
+  prefs.end();
+  uplinkPaired = uplinkUrl[0] && uplinkDevice[0] && uplinkToken[0];
+  uplinkWake = uplinkPaired;  // report in right after boot
+}
+
+// Copies the string value of `key` from a flat JSON object into out.
+bool jsonString(const char *json, const char *key, char *out, size_t capacity) {
+  char pattern[24];
+  snprintf(pattern, sizeof(pattern), "\"%s\":\"", key);
+  const char *start = strstr(json, pattern);
+  if (!start) return false;
+  start += strlen(pattern);
+  const char *end = strchr(start, '"');
+  if (!end || static_cast<size_t>(end - start) >= capacity) return false;
+  memcpy(out, start, end - start);
+  out[end - start] = '\0';
+  return true;
+}
+
+bool validPairing(const char *url, const char *device, const char *token) {
+  const bool urlOk = (strncmp(url, "https://", 8) == 0 || strncmp(url, "http://", 7) == 0)
+      && strstr(url, "/api/wifi-sensing/ingest") != nullptr;
+  bool deviceOk = strlen(device) == 16 && strncmp(device, "esp-", 4) == 0;
+  for (const char *c = device + 4; deviceOk && *c; ++c) deviceOk = isxdigit(static_cast<unsigned char>(*c));
+  bool tokenOk = strlen(token) == 43;
+  for (const char *c = token; tokenOk && *c; ++c) tokenOk = isalnum(static_cast<unsigned char>(*c)) || *c == '-' || *c == '_';
+  return urlOk && deviceOk && tokenOk;
+}
+
+void handleSerialCommand(const char *line) {
+  if (!strstr(line, "\"cmd\"")) return;
+  if (strstr(line, "\"cmd\":\"unpair\"")) {
+    Preferences prefs;
+    if (prefs.begin("visionai", false)) { prefs.clear(); prefs.end(); }
+    uplinkPaired = false;
+    uplinkUrl[0] = uplinkDevice[0] = uplinkToken[0] = '\0';
+    emitLine("{\"type\":\"unpaired\",\"protocolVersion\":1}");
+    return;
+  }
+  if (!strstr(line, "\"cmd\":\"pair\"")) return;
+  char url[200], device[24], token[48];
+  if (!jsonString(line, "url", url, sizeof(url)) || !jsonString(line, "device", device, sizeof(device))
+      || !jsonString(line, "token", token, sizeof(token)) || !validPairing(url, device, token)) {
+    emitLine("{\"type\":\"pair_error\",\"protocolVersion\":1}");
+    return;
+  }
+  Preferences prefs;
+  if (!prefs.begin("visionai", false)) {
+    emitLine("{\"type\":\"pair_error\",\"protocolVersion\":1}");
+    return;
+  }
+  prefs.putString("url", url);
+  prefs.putString("device", device);
+  prefs.putString("token", token);
+  prefs.end();
+  strncpy(uplinkUrl, url, sizeof(uplinkUrl) - 1);
+  strncpy(uplinkDevice, device, sizeof(uplinkDevice) - 1);
+  strncpy(uplinkToken, token, sizeof(uplinkToken) - 1);
+  uplinkIntervalMs = 2000;  // report in quickly so the dashboard sees the board
+  uplinkPaired = true;
+  uplinkWake = true;
+  char reply[96];
+  snprintf(reply, sizeof(reply), "{\"type\":\"paired\",\"protocolVersion\":1,\"device\":\"%s\"}", device);
+  emitLine(reply);
+}
+
+void readSerialCommands() {
+  while (Serial.available() > 0) {
+    const int c = Serial.read();
+    if (c < 0) break;
+    if (c == '\n' || c == '\r') {
+      if (serialCommandLength) {
+        serialCommand[serialCommandLength] = '\0';
+        handleSerialCommand(serialCommand);
+      }
+      serialCommandLength = 0;
+    } else if (serialCommandLength + 1 < sizeof(serialCommand)) {
+      serialCommand[serialCommandLength++] = static_cast<char>(c);
+    } else {
+      serialCommandLength = 0;  // overlong: discard
+    }
+  }
+}
+
+void reportUplink() {
+  char line[160];
+  snprintf(line, sizeof(line), "# uplink paired=%s device=%s active=%s interval_ms=%lu ok=%lu fail=%lu last_http=%d",
+           uplinkPaired ? "yes" : "no", uplinkPaired ? uplinkDevice : "-", uplinkActive ? "yes" : "no",
+           static_cast<unsigned long>(uplinkIntervalMs), static_cast<unsigned long>(uplinkOk),
+           static_cast<unsigned long>(uplinkFail), uplinkLastHttp);
+  emitLine(line);
+}
+
 }  // namespace
 
 void setup() {
@@ -583,6 +848,9 @@ void setup() {
     emitLine("# wifi unconfigured: copy wifi_secrets.example.h to wifi_secrets.h");
   }
   enableCsi();
+  uplinkQueue = xQueueCreate(kUplinkQueueDepth, sizeof(UplinkLine));
+  uplinkLoad();
+  if (uplinkQueue) xTaskCreate(uplinkTask, "csi_uplink", 8192, nullptr, 3, nullptr);
   lastReportMs = lastStatusMs = lastDiagnosticMs = millis();
 }
 
@@ -592,6 +860,7 @@ void loop() {
     return;
   }
   const uint32_t nowMs = millis();
+  readSerialCommands();
 #ifdef CSI_DEBUG_STREAM
   {
     static StreamFrame frame;
@@ -613,6 +882,7 @@ void loop() {
   if (nowMs - lastStatusMs >= kStatusPeriodMs) reportStatus(nowMs);
   if (nowMs - lastDiagnosticMs >= 5000) {
     reportLengths();
+    reportUplink();
     lastDiagnosticMs = nowMs;
 #ifdef CSI_DEBUG_RAW
     if (rawCaptured == 2) {

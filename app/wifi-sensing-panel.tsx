@@ -19,7 +19,7 @@
  * Presentational: no hooks, no state, no fetching. The caller owns the port.
  */
 
-import type { MockScenario, WifiConnectionStatus, WifiSourceMode } from './use-wifi-sensing';
+import type { MockScenario, PairingState, RemoteDevice, WifiConnectionStatus, WifiSourceMode } from './use-wifi-sensing';
 import type { WifiSensingSample } from './wifi-sensing';
 
 export type WifiSensingPanelProps = Readonly<{
@@ -53,6 +53,14 @@ export type WifiSensingPanelProps = Readonly<{
   onSimulation: () => void;
   onScenarioChange: (scenario: MockScenario) => void;
   onCalibrate: () => void;
+  /** Network mode: the board posts over Wi-Fi; pairing happens once over USB. */
+  pairing?: PairingState;
+  remoteDevice?: RemoteDevice | null;
+  /** Time since the server last heard from that board; computed by the hook's clock. */
+  remoteSeenAgeMs?: number | null;
+  remoteAvailable?: RemoteDevice | null;
+  onPair?: () => void;
+  onWatchRemote?: (device: RemoteDevice) => void;
 }>;
 
 export default function WifiSensingPanel({
@@ -74,12 +82,20 @@ export default function WifiSensingPanel({
   onSimulation,
   onScenarioChange,
   onCalibrate,
+  pairing = 'idle',
+  remoteDevice = null,
+  remoteSeenAgeMs = null,
+  remoteAvailable = null,
+  onPair,
+  onWatchRemote,
 }: WifiSensingPanelProps) {
+  const seenAgo = remoteSeenAgeMs === null ? 'chưa thấy' : `${Math.round(remoteSeenAgeMs / 1000)}s trước`;
   return (
     <div className={`wifi-panel wifi-${status}`}>
       <div className="wifi-heading">
         <div><p className="eyebrow">CẢM BIẾN BỔ SUNG</p><h2>Wi‑Fi Sensing</h2></div>
-        <span>{mode === 'simulation' ? 'SIMULATION' : mode === 'live' && status === 'connected' ? 'LIVE ESP32' : statusLabel}</span>
+        <span>{mode === 'simulation' ? 'SIMULATION' : mode === 'live' && status === 'connected' ? 'LIVE ESP32 · USB'
+          : mode === 'remote' && status === 'connected' ? 'LIVE ESP32 · WI‑FI' : statusLabel}</span>
       </div>
       <p className="wifi-copy">Biên độ CSI từ ESP32‑C6 qua USB Serial. &ldquo;Có người&rdquo; nghĩa là có chuyển động trong 2 phút gần nhất; người ngồi bất động hoàn toàn không đo được trực tiếp.</p>
       <div className="wifi-grid">
@@ -107,6 +123,8 @@ export default function WifiSensingPanel({
         <small>Motion score · 60 mẫu gần nhất</small>
       </div>
       {metrics.busyCalibration && <p className="wifi-error">Lúc hiệu chuẩn có chuyển động gần ESP32, nên chuyển động thật có thể bị bỏ sót. Ngưỡng sẽ tự hạ khi có lúc yên; hoặc để yên quanh ESP32 rồi hiệu chuẩn lại.</p>}
+      {mode === 'remote' && remoteDevice && <p className="wifi-copy">Nhận qua Wi‑Fi từ board {remoteDevice.id} · board gửi lần cuối {seenAgo}. Khi chưa ai xem, board chỉ báo 15 giây một lần nên dữ liệu đầu tiên có thể chậm tới 15 giây.</p>}
+      {mode === 'live' && pairing === 'paired' && <p className="wifi-copy">Đã ghép nối Wi‑Fi. Có thể rút USB, cắm board vào cục sạc bất kỳ và đặt ở vị trí đo tốt nhất; trang sẽ tự nhận dữ liệu qua Wi‑Fi.</p>}
       {error && <p className="wifi-error">{error}</p>}
       <div className="wifi-actions">
         {status === 'connected' ? (
@@ -119,6 +137,14 @@ export default function WifiSensingPanel({
         {mode !== 'simulation' && <button type="button" disabled={!supported || status === 'connecting'} onClick={onReconnect}>Kết nối lại</button>}
         {mode !== 'simulation' && <button type="button" onClick={onSimulation}>Chạy mô phỏng</button>}
         {status === 'connected' && <button type="button" onClick={onCalibrate}>Calibrate empty room · 20s</button>}
+        {mode === 'live' && status === 'connected' && onPair && (
+          <button type="button" disabled={pairing === 'pairing'} onClick={onPair}>
+            {pairing === 'pairing' ? 'Đang ghép nối…' : pairing === 'paired' ? 'Ghép nối lại Wi‑Fi' : 'Ghép nối Wi‑Fi'}
+          </button>
+        )}
+        {mode !== 'remote' && mode !== 'live' && remoteAvailable && onWatchRemote && (
+          <button type="button" onClick={() => onWatchRemote(remoteAvailable)}>Xem qua Wi‑Fi</button>
+        )}
         <small>115200 baud · JSON từng dòng</small>
       </div>
       {mode === 'simulation' && <label>Scenario · SIMULATION{' '}

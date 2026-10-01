@@ -2678,6 +2678,12 @@ export default function Home() {
               onSimulation={() => { void wifi.startSimulation(); }}
               onScenarioChange={wifi.changeScenario}
               onCalibrate={wifi.calibrate}
+              pairing={wifi.pairing}
+              remoteDevice={wifi.remoteDevice}
+              remoteSeenAgeMs={wifi.remoteSeenAgeMs}
+              remoteAvailable={wifi.remoteAvailable}
+              onPair={() => { void wifi.pairOverUsb(); }}
+              onWatchRemote={(device) => { void wifi.startRemote(device); }}
             />
           )}
 

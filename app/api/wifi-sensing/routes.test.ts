@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NextRequest } from 'next/server.js';
+import { createSessionToken, SESSION_COOKIE } from '../../../lib/session.ts';
+import { closeWifiSensingDatabaseForTests } from '../../../lib/wifi-sensing/remote-store.ts';
+import { DELETE, GET as listDevices, POST as pair } from './devices/route.ts';
+import { POST as ingest } from './ingest/route.ts';
+import { GET as stream } from './stream/route.ts';
+
+const SECRET = 'wifi-sensing-route-test-session-secret';
+const status = '{"type":"status","protocolVersion":1,"seq":2,"timeMs":1000,"wifi":"connected","rssi":-55,"channel":10,"csiEnabled":true,"firmwareVersion":"0.6.0","csiPackets":40,"dropped":0,"pps":40}';
+const frame = '{"type":"csi_features","protocolVersion":1,"seq":3,"timeMs":1200,"csiPackets":49,"windowPackets":9,"dropped":0,"rssi":-55,"channel":10,"csiLen":512,"pps":45,"jitter":0.02,"jitterSlow":0.03,"amplitude":[1,2,3,4,5,6,7,8]}';
+
+async function withEnvironment(run: (session: string) => Promise<void>) {
+  const previous = { secret: process.env.VISIONAI_SESSION_SECRET, db: process.env.VISIONAI_WIFI_SENSING_DB, vercel: process.env.VERCEL };
+  process.env.VISIONAI_SESSION_SECRET = SECRET;
+  process.env.VISIONAI_WIFI_SENSING_DB = ':memory:';
+  delete process.env.VERCEL;
+  closeWifiSensingDatabaseForTests();
+  try {
+    await run(await createSessionToken());
+  } finally {
+    closeWifiSensingDatabaseForTests();
+    for (const [key, value] of [['VISIONAI_SESSION_SECRET', previous.secret], ['VISIONAI_WIFI_SENSING_DB', previous.db], ['VERCEL', previous.vercel]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+function browser(path: string, method: string, session?: string, origin = 'http://localhost') {
+  const headers = new Headers({ host: 'localhost', origin });
+  if (session) headers.set('cookie', `${SESSION_COOKIE}=${session}`);
+  return new NextRequest(`http://localhost${path}`, { method, headers });
+}
+
+function board(id: string, token: string, lines: string[]) {
+  const body = JSON.stringify({ lines });
+  return new NextRequest('http://localhost/api/wifi-sensing/ingest', {
+    method: 'POST',
+    headers: new Headers({
+      host: 'localhost', 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)),
+      'x-device-id': id, authorization: `Bearer ${token}`,
+    }),
+    body,
+  });
+}
+
+test('pairing and reading need a session; pairing also needs the same origin', async () => {
+  await withEnvironment(async (session) => {
+    assert.equal((await pair(browser('/api/wifi-sensing/devices', 'POST'))).status, 401);
+    assert.equal((await pair(browser('/api/wifi-sensing/devices', 'POST', session, 'https://attacker.example'))).status, 403);
+    assert.equal((await listDevices(browser('/api/wifi-sensing/devices', 'GET'))).status, 401);
+    assert.equal((await stream(browser('/api/wifi-sensing/stream?device=esp-000000000000', 'GET'))).status, 401);
+    assert.equal((await DELETE(browser('/api/wifi-sensing/devices?id=esp-000000000000', 'DELETE', session, 'https://attacker.example'))).status, 403);
+  });
+});
+
+test('a paired board posts, the dashboard reads, and a wrong token is refused', async () => {
+  await withEnvironment(async (session) => {
+    const paired = await pair(browser('/api/wifi-sensing/devices', 'POST', session));
+    assert.equal(paired.status, 201);
+    const { id, token, ingestUrl } = await paired.json() as { id: string; token: string; ingestUrl: string };
+    assert.equal(ingestUrl, 'http://localhost/api/wifi-sensing/ingest');
+
+    assert.equal((await ingest(board(id, `${token.slice(0, -1)}x`, [status]))).status, 401);
+    const first = await ingest(board(id, token, [status, frame]));
+    assert.equal(first.status, 202);
+    assert.deepEqual(await first.json(), { result: 'heartbeat', active: false, intervalMs: 15_000 });
+
+    // The dashboard starts watching; the board's next post is stored.
+    const watching = await stream(browser(`/api/wifi-sensing/stream?device=${id}&after=0`, 'GET', session));
+    assert.equal(watching.status, 200);
+    await new Promise(resolve => setTimeout(resolve, 850));
+    const second = await ingest(board(id, token, [status, frame, '# diagnostic']));
+    assert.deepEqual(await second.json(), { result: 'stored', active: true, intervalMs: 2_000 });
+
+    const read = await (await stream(browser(`/api/wifi-sensing/stream?device=${id}&after=0`, 'GET', session))).json() as {
+      batches: { lines: string[] }[]; lastStatus: string | null;
+    };
+    assert.equal(read.batches.length, 1);
+    assert.equal(read.batches[0].lines.length, 2, 'the diagnostic line is not stored');
+    assert.ok(read.lastStatus?.includes('"firmwareVersion":"0.6.0"'));
+
+    const devices = await (await listDevices(browser('/api/wifi-sensing/devices', 'GET', session))).json() as { devices: { id: string }[] };
+    assert.deepEqual(devices.devices.map(d => d.id), [id]);
+    assert.equal((await DELETE(browser(`/api/wifi-sensing/devices?id=${id}`, 'DELETE', session))).status, 200);
+    assert.equal((await ingest(board(id, token, [status]))).status, 401);
+  });
+});

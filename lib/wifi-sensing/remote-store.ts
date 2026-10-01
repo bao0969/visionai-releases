@@ -1,0 +1,255 @@
+/**
+ * Wi-Fi sensing over the network instead of USB.
+ *
+ * A paired ESP32-C6 posts its serial-protocol lines here in small batches, and
+ * the signed-in dashboard reads them back and runs the same browser engine it
+ * runs on Web Serial. The board then needs only a phone charger, so it can sit
+ * where the sensing geometry wants it rather than where the USB cable reaches.
+ *
+ * Credentials: pairing mints a random device token that the dashboard hands to
+ * the board over Web Serial once. Only its SHA-256 is stored; the token itself
+ * is never shown, logged or kept by the server. The token can post sensor
+ * lines for that one device and nothing else.
+ *
+ * Storage: batches live 10 minutes. A board only streams full batches while a
+ * dashboard has read in the last minute; otherwise it sends a sparse heartbeat,
+ * so an unwatched sensor costs a write every half minute, not every two seconds.
+ */
+
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import path from 'node:path';
+import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
+import { parseWifiProtocolLine } from '../../app/wifi-sensing-protocol.ts';
+
+export const MAX_DEVICES = 5;
+export const MAX_LINES_PER_BATCH = 30;
+export const MAX_INGEST_BYTES = 32 * 1024;
+export const BATCH_RETENTION_MS = 10 * 60 * 1000;
+/** A board may post at most this often; it is asked for every 2 s. */
+export const MIN_BATCH_INTERVAL_MS = 800;
+/** A dashboard read within this window makes the board stream full batches. */
+export const VIEWER_ACTIVE_MS = 60_000;
+/** Reads refresh `last_viewed_at` at most this often, so polling is not a write. */
+const VIEWED_WRITE_INTERVAL_MS = 20_000;
+export const ACTIVE_INTERVAL_MS = 2_000;
+export const IDLE_INTERVAL_MS = 15_000;
+const MAX_BATCHES_PER_READ = 30;
+
+const DEVICE_ID = /^esp-[0-9a-f]{12}$/;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
+export type DeviceSummary = Readonly<{
+  id: string;
+  createdAt: number;
+  lastSeenAt: number | null;
+  /** The last `status` line the board sent, already validated. */
+  lastStatus: string | null;
+}>;
+
+export type StoredBatch = Readonly<{ id: number; receivedAt: number; lines: string[] }>;
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+export async function migrateWifiSensingRemote(database: DatabaseAdapter) {
+  await database.batch([
+    { sql: `CREATE TABLE IF NOT EXISTS wifi_sensing_devices (
+      id TEXT PRIMARY KEY,
+      token_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      last_seen_at INTEGER,
+      last_batch_at INTEGER,
+      last_viewed_at INTEGER,
+      last_status TEXT
+    )` },
+    { sql: `CREATE TABLE IF NOT EXISTS wifi_sensing_batches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      device_id TEXT NOT NULL,
+      received_at INTEGER NOT NULL,
+      payload TEXT NOT NULL
+    )` },
+    { sql: 'CREATE INDEX IF NOT EXISTS idx_wifi_sensing_batches_device ON wifi_sensing_batches(device_id, id)' },
+  ]);
+}
+
+/** Creates a device and returns its token once. The oldest devices beyond the cap are removed. */
+export async function createDevice(database: DatabaseAdapter, now = Date.now()) {
+  await migrateWifiSensingRemote(database);
+  // randomBytes' ambient type differs between runtimes; normalize to Buffer before encoding (as lib/media-ticket.ts does).
+  const id = `esp-${Buffer.from(randomBytes(6)).toString('hex')}`;
+  const token = Buffer.from(randomBytes(32)).toString('base64url');
+  await database.batch([
+    { sql: 'INSERT INTO wifi_sensing_devices (id, token_hash, created_at) VALUES (?, ?, ?)', args: [id, hashToken(token), now] },
+    { sql: `DELETE FROM wifi_sensing_batches WHERE device_id IN (
+      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
+    { sql: `DELETE FROM wifi_sensing_devices WHERE id IN (
+      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
+  ]);
+  return { id, token };
+}
+
+/** True only for a well-formed id whose stored hash matches the token. */
+export async function authenticateDevice(database: DatabaseAdapter, id: string, token: string) {
+  if (!DEVICE_ID.test(id) || !TOKEN.test(token)) return false;
+  await migrateWifiSensingRemote(database);
+  const result = await database.execute({ sql: 'SELECT token_hash FROM wifi_sensing_devices WHERE id = ?', args: [id] });
+  const stored = result.rows[0]?.token_hash;
+  if (typeof stored !== 'string' || stored.length !== 64) return false;
+  return timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(hashToken(token), 'hex'));
+}
+
+export type IngestParse =
+  | Readonly<{ ok: true; lines: string[]; status: string | null }>
+  | Readonly<{ ok: false; reason: string }>;
+
+/**
+ * Accepts `{ "lines": [ ...serial protocol lines ] }`. Every line must parse as a
+ * protocol-v1 packet with the same strict parser the browser uses; logs,
+ * unknown types and anything malformed are dropped, never stored.
+ */
+export function parseIngestBody(body: unknown): IngestParse {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, reason: 'Body không đúng cấu trúc.' };
+  const keys = Object.keys(body);
+  const lines = (body as { lines?: unknown }).lines;
+  if (keys.length !== 1 || !Array.isArray(lines) || lines.length > MAX_LINES_PER_BATCH) {
+    return { ok: false, reason: 'Body phải là {"lines": [...]} với tối đa 30 dòng.' };
+  }
+  const accepted: string[] = [];
+  let status: string | null = null;
+  for (const line of lines) {
+    if (typeof line !== 'string') continue;
+    const result = parseWifiProtocolLine(line);
+    if (result.kind !== 'packet') continue;
+    const normalized = JSON.stringify(JSON.parse(line.trim()));
+    accepted.push(normalized);
+    if (result.packet.type === 'status') status = normalized;
+  }
+  return { ok: true, lines: accepted, status };
+}
+
+export type IngestOutcome = Readonly<{ result: 'stored' | 'heartbeat' | 'rate_limited'; active: boolean }>;
+
+/**
+ * Stores a batch when a dashboard is watching; otherwise only refreshes the
+ * device's last-seen time and status. Enforces the per-device post interval.
+ */
+export async function ingestBatch(
+  database: DatabaseAdapter,
+  deviceId: string,
+  parsed: Readonly<{ lines: string[]; status: string | null }>,
+  now = Date.now(),
+): Promise<IngestOutcome> {
+  await migrateWifiSensingRemote(database);
+  const device = (await database.execute({
+    sql: 'SELECT last_batch_at, last_viewed_at FROM wifi_sensing_devices WHERE id = ?',
+    args: [deviceId],
+  })).rows[0];
+  if (!device) return { result: 'rate_limited', active: false };
+  const active = typeof device.last_viewed_at === 'number' || typeof device.last_viewed_at === 'bigint'
+    ? now - Number(device.last_viewed_at) <= VIEWER_ACTIVE_MS
+    : false;
+  const lastBatchAt = device.last_batch_at === null || device.last_batch_at === undefined ? null : Number(device.last_batch_at);
+  if (lastBatchAt !== null && now - lastBatchAt < MIN_BATCH_INTERVAL_MS) return { result: 'rate_limited', active };
+  if (!active || parsed.lines.length === 0) {
+    await database.execute({
+      sql: 'UPDATE wifi_sensing_devices SET last_seen_at = ?, last_batch_at = ?, last_status = COALESCE(?, last_status) WHERE id = ?',
+      args: [now, now, parsed.status, deviceId],
+    });
+    return { result: 'heartbeat', active };
+  }
+  await database.batch([
+    { sql: 'INSERT INTO wifi_sensing_batches (device_id, received_at, payload) VALUES (?, ?, ?)', args: [deviceId, now, JSON.stringify(parsed.lines)] },
+    { sql: 'DELETE FROM wifi_sensing_batches WHERE received_at < ?', args: [now - BATCH_RETENTION_MS] },
+    {
+      sql: 'UPDATE wifi_sensing_devices SET last_seen_at = ?, last_batch_at = ?, last_status = COALESCE(?, last_status) WHERE id = ?',
+      args: [now, now, parsed.status, deviceId],
+    },
+  ]);
+  return { result: 'stored', active };
+}
+
+export async function listDevices(database: DatabaseAdapter): Promise<DeviceSummary[]> {
+  await migrateWifiSensingRemote(database);
+  const result = await database.execute({
+    sql: 'SELECT id, created_at, last_seen_at, last_status FROM wifi_sensing_devices ORDER BY COALESCE(last_seen_at, created_at) DESC',
+  });
+  return result.rows.map(row => ({
+    id: String(row.id),
+    createdAt: Number(row.created_at),
+    lastSeenAt: row.last_seen_at === null || row.last_seen_at === undefined ? null : Number(row.last_seen_at),
+    lastStatus: typeof row.last_status === 'string' ? row.last_status : null,
+  }));
+}
+
+/**
+ * Batches after the cursor, oldest first. Marks the device as watched (at most
+ * every 20 s) so the board switches to full-rate batches.
+ */
+export async function readBatches(database: DatabaseAdapter, deviceId: string, afterId: number, now = Date.now()) {
+  if (!DEVICE_ID.test(deviceId) || !Number.isSafeInteger(afterId) || afterId < 0) return null;
+  await migrateWifiSensingRemote(database);
+  const device = (await database.execute({
+    sql: 'SELECT last_seen_at, last_viewed_at, last_status FROM wifi_sensing_devices WHERE id = ?',
+    args: [deviceId],
+  })).rows[0];
+  if (!device) return null;
+  const lastViewed = device.last_viewed_at === null || device.last_viewed_at === undefined ? null : Number(device.last_viewed_at);
+  if (lastViewed === null || now - lastViewed >= VIEWED_WRITE_INTERVAL_MS) {
+    await database.execute({ sql: 'UPDATE wifi_sensing_devices SET last_viewed_at = ? WHERE id = ?', args: [now, deviceId] });
+  }
+  const rows = (await database.execute({
+    sql: `SELECT id, received_at, payload FROM wifi_sensing_batches
+      WHERE device_id = ? AND id > ? AND received_at >= ? ORDER BY id ASC LIMIT ${MAX_BATCHES_PER_READ}`,
+    args: [deviceId, afterId, now - BATCH_RETENTION_MS],
+  })).rows;
+  const batches: StoredBatch[] = [];
+  for (const row of rows) {
+    try {
+      const lines = JSON.parse(String(row.payload));
+      if (Array.isArray(lines)) batches.push({ id: Number(row.id), receivedAt: Number(row.received_at), lines: lines.filter(line => typeof line === 'string') });
+    } catch {
+      // A corrupt row is skipped; the stream must keep flowing.
+    }
+  }
+  return {
+    batches,
+    lastSeenAt: device.last_seen_at === null || device.last_seen_at === undefined ? null : Number(device.last_seen_at),
+    lastStatus: typeof device.last_status === 'string' ? device.last_status : null,
+  };
+}
+
+export async function deleteDevice(database: DatabaseAdapter, deviceId: string) {
+  if (!DEVICE_ID.test(deviceId)) return false;
+  await migrateWifiSensingRemote(database);
+  const [, removed] = await database.batch([
+    { sql: 'DELETE FROM wifi_sensing_batches WHERE device_id = ?', args: [deviceId] },
+    { sql: 'DELETE FROM wifi_sensing_devices WHERE id = ?', args: [deviceId] },
+  ]);
+  return removed.rowsAffected > 0;
+}
+
+let sharedDatabase: DatabaseAdapter | undefined;
+let sharedDatabasePromise: Promise<DatabaseAdapter> | undefined;
+
+export async function wifiSensingDatabase(): Promise<DatabaseAdapter> {
+  if (sharedDatabasePromise) return sharedDatabasePromise;
+  const attempt = (async () => {
+    const filename = process.env.VISIONAI_WIFI_SENSING_DB || path.join(process.cwd(), 'data', 'wifi-sensing.db');
+    sharedDatabase = createDatabaseAdapter({ localFilename: filename });
+    await migrateWifiSensingRemote(sharedDatabase);
+    return sharedDatabase;
+  })();
+  // Never cache a rejection: one transient outage would otherwise pin this instance.
+  sharedDatabasePromise = attempt.catch((error) => {
+    sharedDatabase?.close();
+    sharedDatabase = undefined;
+    sharedDatabasePromise = undefined;
+    throw error;
+  });
+  return sharedDatabasePromise;
+}
+
+export function closeWifiSensingDatabaseForTests() {
+  sharedDatabase?.close();
+  sharedDatabase = undefined;
+  sharedDatabasePromise = undefined;
+}

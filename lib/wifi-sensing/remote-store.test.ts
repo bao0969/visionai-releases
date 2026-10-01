@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createDatabaseAdapter } from '../db/adapter.ts';
+import {
+  ACTIVE_INTERVAL_MS,
+  authenticateDevice,
+  BATCH_RETENTION_MS,
+  createDevice,
+  deleteDevice,
+  ingestBatch,
+  listDevices,
+  MAX_DEVICES,
+  parseIngestBody,
+  readBatches,
+} from './remote-store.ts';
+
+const memory = () => createDatabaseAdapter({ localFilename: ':memory:', environment: {} });
+const status = '{"type":"status","protocolVersion":1,"seq":2,"timeMs":1000,"wifi":"connected","rssi":-55,"channel":10,"csiEnabled":true,"firmwareVersion":"0.6.0","csiPackets":40,"dropped":0,"pps":40}';
+const frame = (seq: number) => `{"type":"csi_features","protocolVersion":1,"seq":${seq},"timeMs":${seq * 200},"csiPackets":${seq * 9},"windowPackets":9,"dropped":0,"rssi":-55,"channel":10,"csiLen":512,"pps":45,"jitter":0.02,"jitterSlow":0.03,"amplitude":[1,2,3,4,5,6,7,8]}`;
+
+test('pairing returns a token once and stores only its hash', async () => {
+  const db = memory();
+  const { id, token } = await createDevice(db, 1000);
+  assert.match(id, /^esp-[0-9a-f]{12}$/);
+  assert.equal(token.length, 43);
+  const stored = (await db.execute({ sql: 'SELECT token_hash FROM wifi_sensing_devices' })).rows[0].token_hash;
+  assert.notEqual(stored, token);
+  assert.equal(String(stored).length, 64);
+  assert.equal(await authenticateDevice(db, id, token), true);
+  assert.equal(await authenticateDevice(db, id, `${token.slice(0, -1)}A`), false);
+  assert.equal(await authenticateDevice(db, 'esp-000000000000', token), false);
+  assert.equal(await authenticateDevice(db, "esp-' OR 1=1 --", token), false);
+  db.close();
+});
+
+test('only protocol-v1 packets are accepted from a board', () => {
+  const parsed = parseIngestBody({ lines: [status, frame(3), '# csi rx_cb=ESP_OK', '{bad', '{"type":"debug"}', 42] });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.lines.length, 2);
+  assert.ok(parsed.status?.includes('"type":"status"'));
+  assert.equal(parseIngestBody({ lines: Array(31).fill(frame(1)) }).ok, false);
+  assert.equal(parseIngestBody({ lines: [], extra: 1 }).ok, false);
+  assert.equal(parseIngestBody([status]).ok, false);
+});
+
+test('without a viewer the board only heartbeats; once watched, batches are stored and read in order', async () => {
+  const db = memory();
+  const { id } = await createDevice(db, 1000);
+  const body = (n: number) => {
+    const parsed = parseIngestBody({ lines: [status, frame(n)] });
+    if (!parsed.ok) throw new Error('parse');
+    return parsed;
+  };
+  assert.deepEqual(await ingestBatch(db, id, body(1), 10_000), { result: 'heartbeat', active: false });
+  assert.equal((await listDevices(db))[0].lastSeenAt, 10_000);
+  // A dashboard reads: the board becomes active on its next post.
+  const empty = await readBatches(db, id, 0, 11_000);
+  assert.equal(empty?.batches.length, 0);
+  assert.deepEqual(await ingestBatch(db, id, body(2), 12_000), { result: 'stored', active: true });
+  assert.deepEqual(await ingestBatch(db, id, body(3), 12_300), { result: 'rate_limited', active: true });
+  await ingestBatch(db, id, body(4), 12_000 + ACTIVE_INTERVAL_MS);
+  const read = await readBatches(db, id, 0, 14_500);
+  assert.equal(read?.batches.length, 2);
+  assert.ok(read?.batches[0].lines[1].includes('"seq":2'));
+  const after = await readBatches(db, id, read!.batches[0].id, 14_600);
+  assert.equal(after?.batches.length, 1);
+  assert.ok(after?.batches[0].lines[1].includes('"seq":4'));
+  // Batches expire after the retention window.
+  const later = await readBatches(db, id, 0, 14_000 + BATCH_RETENTION_MS + 1);
+  assert.equal(later?.batches.length, 0);
+  db.close();
+});
+
+test('the device count is capped and unpairing revokes the token', async () => {
+  const db = memory();
+  const devices = [];
+  for (let i = 0; i < MAX_DEVICES + 2; i++) devices.push(await createDevice(db, 1000 + i));
+  assert.equal((await listDevices(db)).length, MAX_DEVICES);
+  assert.equal(await authenticateDevice(db, devices[0].id, devices[0].token), false, 'oldest pruned');
+  const newest = devices.at(-1)!;
+  assert.equal(await deleteDevice(db, newest.id), true);
+  assert.equal(await authenticateDevice(db, newest.id, newest.token), false);
+  assert.equal(await readBatches(db, newest.id, 0), null);
+  db.close();
+});

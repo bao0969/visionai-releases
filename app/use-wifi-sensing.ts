@@ -7,11 +7,15 @@ import { PacketSequence, SerialLineDecoder, parseWifiProtocolLine, type CsiPacke
 import { operatorMessage } from './inference-error.ts';
 
 export type WifiConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
-export type WifiSourceMode = 'live' | 'simulation' | 'none';
+/** live = USB Web Serial; remote = a paired board posting over Wi-Fi to the server. */
+export type WifiSourceMode = 'live' | 'remote' | 'simulation' | 'none';
+export type PairingState = 'idle' | 'pairing' | 'paired' | 'error';
+export type RemoteDevice = { id: string; lastSeenAt: number | null };
 export type MockScenario = 'empty' | 'entering' | 'standing' | 'walking' | 'sudden' | 'lost';
 
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null;
+  writable?: WritableStream<Uint8Array> | null;
   open(options: { baudRate: number; bufferSize?: number }): Promise<void>;
   close(): Promise<void>;
 };
@@ -39,6 +43,10 @@ const initialMetrics: Metrics = { firmwareVersion: '—', protocolVersion: null,
   amplitudeMean: null, amplitudeVariance: null, busyCalibration: false, autoRefinements: 0, lastMotionAt: null };
 // v4: baselines also carry the slow-jitter noise of firmware 0.5+; older entries are ignored and the room must be recalibrated.
 const BASELINE_KEY = 'visionai.csi.baseline.v4';
+/** A board seen by the server this recently is offered (and auto-selected) over Wi-Fi. */
+const REMOTE_RECENT_MS = 120_000;
+const REMOTE_POLL_MS = 2_000;
+const PAIRING_TIMEOUT_MS = 6_000;
 
 function restoreSavedBaseline(engine: WifiSensingEngine) {
   try {
@@ -56,7 +64,8 @@ function asSample(reading: SensingReading, rssi: number, source: WifiSourceMode)
   if (reading.state === 'UNCALIBRATED' || reading.state === 'CALIBRATING' || reading.state === 'SIGNAL LOST') return null;
   return { presence: reading.presence, motion: reading.motion, confidence: reading.confidence,
     activity: reading.motion >= 0.75 ? 'active' : reading.motion >= 0.25 ? 'motion' : 'still',
-    rssi, device: source === 'live' ? 'ESP32-C6 CSI' : 'SIMULATION', receivedAt: reading.receivedAt,
+    rssi, device: source === 'live' ? 'ESP32-C6 CSI' : source === 'remote' ? 'ESP32-C6 CSI · Wi‑Fi' : 'SIMULATION',
+    receivedAt: reading.receivedAt,
     state: reading.state, signalVariance: reading.signalVariance, suddenMotion: reading.suddenMotion };
 }
 
@@ -83,6 +92,15 @@ export function useWifiSensing(enabled = true) {
   const [metrics, setMetrics] = useState<Metrics>(initialMetrics);
   const [error, setError] = useState('');
   const [clock, setClock] = useState(() => Date.now());
+  const [pairing, setPairing] = useState<PairingState>('idle');
+  const [remoteDevice, setRemoteDevice] = useState<RemoteDevice | null>(null);
+  const [remoteDevices, setRemoteDevices] = useState<RemoteDevice[]>([]);
+  const pairingAckRef = useRef<((ok: boolean) => void) | null>(null);
+  const remoteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const remoteCursorRef = useRef(0);
+  const remoteActiveRef = useRef(false);
+  const modeRef = useRef<WifiSourceMode>('none');
+  useEffect(() => { modeRef.current = mode; }, [mode]);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -108,10 +126,11 @@ export function useWifiSensing(enabled = true) {
     };
   }, [enabled]);
 
-  const updateReading = useCallback((packet: CsiPacket, source: WifiSourceMode) => {
-    const now = Date.now();
-    setClock(now);
-    if (source === 'live' && !engineRef.current.getBaseline() && !engineRef.current.isCalibrating()) {
+  const updateReading = useCallback((packet: CsiPacket, source: WifiSourceMode, at = Date.now()) => {
+    const now = at;
+    const real = source === 'live' || source === 'remote';
+    setClock(Date.now());
+    if (real && !engineRef.current.getBaseline() && !engineRef.current.isCalibrating()) {
       // Nobody has to press Calibrate: use a saved baseline, otherwise start one.
       // The engine later replaces it with any clearly quieter 20 s it sees.
       if (!baselineLoadedRef.current) {
@@ -124,7 +143,7 @@ export function useWifiSensing(enabled = true) {
     const reading = engineRef.current.ingest(packet, now);
     const baseline = engineRef.current.getBaseline();
     // Saved on creation and on every self-refinement, so a reload keeps the quietest baseline.
-    if (baseline && baseline !== previousBaseline && source === 'live') {
+    if (baseline && baseline !== previousBaseline && real) {
       try { localStorage.setItem(BASELINE_KEY, JSON.stringify(baseline)); } catch { /* storage unavailable */ }
     }
     const next = asSample(reading, packet.rssi, source);
@@ -144,7 +163,7 @@ export function useWifiSensing(enabled = true) {
       amplitudeMean: packet.amplitudeMean ?? null, amplitudeVariance: packet.amplitudeVariance ?? null }));
   }, []);
 
-  const processPacket = useCallback((packet: WifiProtocolPacket) => {
+  const processPacket = useCallback((packet: WifiProtocolPacket, source: 'live' | 'remote' = 'live', at = Date.now()) => {
     if (!sequenceRef.current.accept(packet)) {
       setMetrics(old => ({ ...old, duplicatePackets: old.duplicatePackets + 1 }));
       return;
@@ -170,7 +189,7 @@ export function useWifiSensing(enabled = true) {
         state: old.state === 'UNCALIBRATED' && engineRef.current.getBaseline() ? 'READY' : old.state }));
       if (packet.wifi !== 'connected') setSample(null);
     } else {
-      updateReading(packet, 'live');
+      updateReading(packet, source, at);
     }
   }, [updateReading]);
 
@@ -192,6 +211,9 @@ export function useWifiSensing(enabled = true) {
           const truncatedFirstLine = firstLine && result.kind === 'error';
           firstLine = false;
           if (result.kind === 'packet') processPacket(result.packet);
+          if (result.kind === 'ignored' && (result.type === 'paired' || result.type === 'pair_error')) {
+            pairingAckRef.current?.(result.type === 'paired');
+          }
           if (result.kind === 'error' && !truncatedFirstLine) setMetrics(old => ({ ...old, parseErrors: old.parseErrors + 1 }));
         }
       }
@@ -211,6 +233,10 @@ export function useWifiSensing(enabled = true) {
 
   const stop = useCallback(async () => {
     stoppingRef.current = true;
+    remoteActiveRef.current = false;
+    if (remoteTimerRef.current) { clearTimeout(remoteTimerRef.current); remoteTimerRef.current = null; }
+    setRemoteDevice(null);
+    setPairing('idle');
     if (mockTimerRef.current) { clearInterval(mockTimerRef.current); mockTimerRef.current = null; }
     try { await readerRef.current?.cancel(); } catch { /* already closed */ }
     try { await readTaskRef.current; } catch { /* reported by read loop */ }
@@ -262,6 +288,105 @@ export function useWifiSensing(enabled = true) {
     }
   }, [enabled, readPort, status, stop]);
 
+  /** Polls the server for batches a paired board posted, and feeds them to the engine. */
+  const startRemote = useCallback(async (device: RemoteDevice) => {
+    if (!enabled) return;
+    await stop();
+    stoppingRef.current = false;
+    remoteActiveRef.current = true;
+    remoteCursorRef.current = 0;
+    setRemoteDevice(device);
+    setMode('remote');
+    setStatus('connected');
+    const poll = async () => {
+      if (!remoteActiveRef.current) return;
+      try {
+        const response = await fetch(`/api/wifi-sensing/stream?device=${encodeURIComponent(device.id)}&after=${remoteCursorRef.current}`,
+          { credentials: 'same-origin', cache: 'no-store' });
+        if (response.status === 401) throw new Error('Phiên đăng nhập đã hết hạn.');
+        if (response.status === 404) throw new Error('Board này đã bị huỷ ghép nối.');
+        if (!response.ok) throw new Error('Máy chủ Wi‑Fi sensing tạm thời không trả lời.');
+        const body = await response.json() as { batches: { id: number; receivedAt: number; lines: string[] }[]; lastSeenAt: number | null };
+        if (!remoteActiveRef.current) return;
+        setRemoteDevice({ id: device.id, lastSeenAt: body.lastSeenAt });
+        for (const batch of body.batches) {
+          remoteCursorRef.current = Math.max(remoteCursorRef.current, batch.id);
+          const packets = batch.lines.map(line => parseWifiProtocolLine(line))
+            .flatMap(result => result.kind === 'packet' ? [result.packet] : []);
+          const newest = packets.reduce((max, packet) => Math.max(max, packet.timeMs), 0);
+          const arrived = Date.now();
+          // Spread a batch over the time it covers, ending now, so the engine's
+          // windows see the same spacing the board measured.
+          for (const packet of packets) processPacket(packet, 'remote', arrived - Math.max(0, newest - packet.timeMs));
+        }
+        setError('');
+      } catch (reason) {
+        setError(operatorMessage(reason, 'Không đọc được dữ liệu Wi‑Fi sensing từ máy chủ.'));
+      }
+      if (remoteActiveRef.current) remoteTimerRef.current = setTimeout(() => void poll(), REMOTE_POLL_MS);
+    };
+    void poll();
+  }, [enabled, processPacket, stop]);
+
+  const refreshRemoteDevices = useCallback(async () => {
+    try {
+      const response = await fetch('/api/wifi-sensing/devices', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) return [];
+      const body = await response.json() as { devices: RemoteDevice[] };
+      setRemoteDevices(body.devices);
+      return body.devices;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  /**
+   * Pairs the board on the USB port: the server mints a device token, and it
+   * goes straight to the board over Web Serial. It is never displayed or stored here.
+   */
+  const pairOverUsb = useCallback(async () => {
+    const port = portRef.current;
+    if (!port?.writable || modeRef.current !== 'live') return;
+    setPairing('pairing');
+    try {
+      const response = await fetch('/api/wifi-sensing/devices', { method: 'POST', credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Máy chủ không tạo được mã ghép nối.');
+      const device = await response.json() as { id: string; token: string; ingestUrl: string };
+      const acknowledged = new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => resolve(false), PAIRING_TIMEOUT_MS);
+        pairingAckRef.current = ok => { clearTimeout(timer); resolve(ok); };
+      });
+      const writer = port.writable.getWriter();
+      try {
+        const command = JSON.stringify({ cmd: 'pair', url: device.ingestUrl, device: device.id, token: device.token });
+        await writer.write(new TextEncoder().encode(`${command}\n`));
+      } finally {
+        writer.releaseLock();
+      }
+      const ok = await acknowledged;
+      pairingAckRef.current = null;
+      if (!ok) throw new Error('Board không xác nhận ghép nối. Cần firmware 0.6.0 trở lên.');
+      setPairing('paired');
+      void refreshRemoteDevices();
+    } catch (reason) {
+      pairingAckRef.current = null;
+      setPairing('error');
+      setError(operatorMessage(reason, 'Ghép nối Wi‑Fi không thành công.'));
+    }
+  }, [refreshRemoteDevices]);
+
+  // Without USB, pick up a board that is posting over Wi-Fi.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const devices = await refreshRemoteDevices();
+      const recent = devices.find(d => d.lastSeenAt !== null && Date.now() - d.lastSeenAt <= REMOTE_RECENT_MS);
+      if (!cancelled && recent && modeRef.current === 'none') void startRemote(recent);
+    }, 500);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [enabled, refreshRemoteDevices, startRemote]);
+
   const startSimulation = useCallback(async () => {
     if (!enabled) return;
     await stop();
@@ -298,13 +423,16 @@ export function useWifiSensing(enabled = true) {
     setMetrics(old => ({ ...old, state: 'CALIBRATING', calibrationProgress: 0 }));
   }, []);
 
-  const freshSample = useMemo(() => mode === 'live' && metrics.wifiState !== 'connected' ? null
+  const freshSample = useMemo(() => (mode === 'live' || mode === 'remote') && metrics.wifiState !== 'connected' ? null
     : isWifiSampleFresh(sample, clock) ? sample : null, [clock, metrics.wifiState, mode, sample]);
   return { status, mode, scenario, sample: freshSample, lastSample, history, metrics, error,
     // From state set in an effect, not navigator: the server render has no
     // navigator, and reading it here made the buttons' disabled attribute differ at hydration.
     supported: status !== 'unsupported', connect: () => connect(false), reconnect: () => connect(true),
     disconnect: stop, startSimulation, changeScenario, calibrate,
+    pairing, pairOverUsb, remoteDevice, startRemote,
+    remoteSeenAgeMs: remoteDevice?.lastSeenAt == null ? null : Math.max(0, clock - remoteDevice.lastSeenAt),
+    remoteAvailable: remoteDevices.find(d => d.lastSeenAt !== null && clock - d.lastSeenAt <= REMOTE_RECENT_MS) ?? null,
     lastPacketAgeMs: metrics.lastPacketAt === null ? null : Math.max(0, clock - metrics.lastPacketAt),
     lastMotionAgeMs: metrics.lastMotionAt === null ? null : Math.max(0, clock - metrics.lastMotionAt) };
 }

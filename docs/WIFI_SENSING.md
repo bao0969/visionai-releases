@@ -165,6 +165,45 @@ run as validation. Low separation means more placement or data work.
 | Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
 | Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
 
+## Over Wi-Fi instead of USB (firmware 0.6)
+
+The board no longer has to sit where its USB cable reaches. Once paired, it
+posts its `status` and `csi_features` lines to the VisionAI server over HTTPS
+and runs from any phone charger; the signed-in dashboard reads them back and
+runs the same engine.
+
+- **Pairing** (once, with the board on USB): *Ghép nối Wi‑Fi* asks
+  `POST /api/wifi-sensing/devices` (session + same-origin) for a device id and
+  a random 256-bit token, and writes them to the board over Web Serial as
+  `{"cmd":"pair",…}`. The board stores them in NVS and answers `paired`. The
+  server keeps only the token's SHA-256; the token is never shown or logged.
+  Up to 5 devices; unpairing (`DELETE ?id=`) revokes the token.
+- **Ingest** `POST /api/wifi-sensing/ingest` is outside the session proxy and
+  authenticates every request with `X-Device-Id` + `Authorization: Bearer`.
+  Bodies are `{"lines":[…]}` (≤ 30 lines, ≤ 32 KiB); each line must pass the
+  same strict protocol-v1 parser as the browser, everything else is dropped.
+  At most one post per 800 ms per device; 20 failed authentications per
+  minute per address are refused.
+- **Viewer-driven rate**: a dashboard read marks the device watched (written at
+  most every 20 s). Watched boards post every 2 s and their batches are kept
+  10 minutes; unwatched boards send only their latest status every 15 s, which
+  is a single row update. The response carries `active` and `intervalMs`.
+- **Dashboard**: without USB, the panel picks the most recently seen board
+  (≤ 2 min) and polls `GET /api/wifi-sensing/stream` every 2 s, spreading each
+  batch over the board's own `timeMs` so the engine sees the real spacing.
+  A board reboot is recognised by its uptime going back, since its `hello`
+  is not sent over the network.
+- **Firmware**: `esp_http_client` with the ESP-IDF Mozilla certificate bundle
+  (production is `*.vercel.app` ← WR1 ← GTS Root R1), a separate FreeRTOS task
+  so CSI reporting never waits on the network, one retry with a fresh
+  connection when a kept-alive one has been closed. Builds need the
+  *Minimal SPIFFS (1.9MB APP with OTA)* partition scheme (the image is 1.2 MB).
+
+Measured with a local server on the LAN: the dashboard found the board, the
+board switched from 15 s heartbeats to 2 s batches within one heartbeat, and
+26 posts succeeded with no failures while the panel showed 40–65 frames/s,
+packet age ≤ 1.6 s and 0 parse errors.
+
 ## A motionless person: what was tried, and occupancy instead
 
 On the 45-minute recording, 20 s windows where the operator sat without input

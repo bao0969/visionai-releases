@@ -25,12 +25,14 @@ type Metrics = {
   suddenMotion: boolean;
   /** Firmware window features (Arduino firmware 0.2+); null when the firmware does not send them. */
   amplitudeMean: number | null; amplitudeVariance: number | null;
+  /** The baseline looks calibrated while something moved; motion will be under-reported. */
+  busyCalibration: boolean;
 };
 const initialMetrics: Metrics = { firmwareVersion: '—', protocolVersion: null, wifiState: 'unknown',
   csiEnabled: false, csiPackets: 0, packetRate: 0, dropped: 0, parseErrors: 0,
   duplicatePackets: 0, rssi: null, channel: null, lastPacketAt: null, state: 'UNCALIBRATED',
   calibrationProgress: 0, motionIntensity: 0, signalVariance: 0, suddenMotion: false,
-  amplitudeMean: null, amplitudeVariance: null };
+  amplitudeMean: null, amplitudeVariance: null, busyCalibration: false };
 // v3: baselines record their motion source (firmware jitter or amplitude change); older entries are ignored and the room must be recalibrated.
 const BASELINE_KEY = 'visionai.csi.baseline.v3';
 
@@ -121,6 +123,7 @@ export function useWifiSensing(enabled = true) {
     setMetrics(old => ({ ...old, csiPackets: packet.csiPackets, packetRate, dropped: packet.dropped,
       rssi: packet.rssi, channel: packet.channel, lastPacketAt: now, state: reading.state,
       calibrationProgress: reading.calibrationProgress, motionIntensity: reading.motionIntensity,
+      busyCalibration: engineRef.current.calibrationLooksBusy(),
       signalVariance: reading.signalVariance, suddenMotion: reading.suddenMotion,
       amplitudeMean: packet.amplitudeMean ?? null, amplitudeVariance: packet.amplitudeVariance ?? null }));
   }, []);
@@ -159,6 +162,9 @@ export function useWifiSensing(enabled = true) {
     if (!port.readable) throw new Error('Cổng Serial không có luồng dữ liệu.');
     const reader = port.readable.getReader();
     readerRef.current = reader;
+    // The port opens mid-stream, so the first line is usually the tail of a
+    // line the board started before we listened. It is not corruption.
+    let firstLine = true;
     try {
       while (!stoppingRef.current) {
         const { value, done } = await reader.read();
@@ -167,8 +173,10 @@ export function useWifiSensing(enabled = true) {
         if (decoded.overflow) setMetrics(old => ({ ...old, parseErrors: old.parseErrors + decoded.overflow }));
         for (const line of decoded.lines) {
           const result = parseWifiProtocolLine(line);
+          const truncatedFirstLine = firstLine && result.kind === 'error';
+          firstLine = false;
           if (result.kind === 'packet') processPacket(result.packet);
-          if (result.kind === 'error') setMetrics(old => ({ ...old, parseErrors: old.parseErrors + 1 }));
+          if (result.kind === 'error' && !truncatedFirstLine) setMetrics(old => ({ ...old, parseErrors: old.parseErrors + 1 }));
         }
       }
     } finally {

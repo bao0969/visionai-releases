@@ -28,7 +28,7 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.3.0";
+constexpr const char *kFirmwareVersion = "0.4.0";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
@@ -43,7 +43,7 @@ constexpr unsigned kMaxPairs = 384;            // HE20 CSI is 256 I/Q pairs; roo
 struct CsiFeature {
   uint16_t amplitude[kBins];
   float mean;
-  float jitter;  // 1 - Pearson r against the previous AP frame; -1 when not comparable
+  float jitter;  // 1 - Pearson r against the AP frame kJitterLag frames earlier; -1 when not comparable
   int8_t rssi;
   uint8_t channel;
   uint16_t csiLen;
@@ -83,9 +83,29 @@ uint32_t lastReconnectMs = 0;
 uint32_t statusPps = 0;
 CsiFeature window[kWindowCapacity];
 
-// Previous AP frame's per-subcarrier power, owned by the Wi-Fi task (csiCallback).
-uint16_t previousPower[kMaxPairs] = {0};
-unsigned previousPairs = 0;
+// Per-subcarrier power of the last kJitterLag AP frames, a ring owned by the
+// Wi-Fi task (csiCallback). Jitter compares a frame with the one kJitterLag
+// frames earlier (about 150 ms at 20 frames/s): on a labeled hand-wave
+// recording lag 3 separated waving from stillness better than lag 1.
+constexpr unsigned kJitterLag = 3;
+uint16_t powerHistory[kJitterLag][kMaxPairs] = {};
+uint16_t currentPower[kMaxPairs] = {};
+unsigned historyPairs = 0;
+unsigned historyCount = 0;
+unsigned historyHead = 0;  // slot holding the oldest frame once the ring is full
+
+#ifdef CSI_DEBUG_STREAM
+// Debug build only (-DCSI_DEBUG_STREAM): every AP frame's trusted per-subcarrier
+// power as a '#' line, for offline feature analysis of labeled recordings.
+constexpr unsigned kStreamPairs = 192;
+struct StreamFrame {
+  uint32_t timeMs;
+  int8_t rssi;
+  uint16_t count;
+  uint16_t power[kStreamPairs];
+};
+QueueHandle_t streamQueue = nullptr;
+#endif
 
 #ifdef CSI_DEBUG_RAW
 // Debug build only (-DCSI_DEBUG_RAW): raw CSI bytes of two consecutive AP frames.
@@ -146,13 +166,18 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   uint32_t sum[kBins] = {0};
   uint16_t count[kBins] = {0};
   uint32_t total = 0;
-  // Pearson correlation of per-subcarrier power with the previous AP frame of the
-  // same length. Correlation ignores the frame's overall gain, so AGC steps do not
-  // register; a body moving through the path changes the shape and lowers it.
-  // Only the Wi-Fi task touches previousPower, so it needs no lock.
+  // Pearson correlation of per-subcarrier power with the AP frame kJitterLag
+  // frames earlier. Correlation ignores the frame's overall gain, so AGC steps do
+  // not register; a body moving near the path changes the shape and lowers it.
+  // Only the Wi-Fi task touches the ring, so it needs no lock.
   const unsigned trusted = trustedPairCount(pairs);
   const unsigned usable = trusted < kMaxPairs ? trusted : kMaxPairs;
-  const bool comparable = previousPairs == usable;
+  if (historyPairs != usable) {
+    historyPairs = usable;
+    historyCount = historyHead = 0;
+  }
+  const bool comparable = historyCount == kJitterLag;
+  const uint16_t *reference = powerHistory[historyHead];
   int64_t sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
   unsigned index = 0;  // position among trusted pairs
   for (unsigned pair = 0; pair < pairs; ++pair) {
@@ -166,14 +191,17 @@ void csiCallback(void *, wifi_csi_info_t *info) {
     total += power;
     if (index < usable) {
       if (comparable) {
-        const int64_t x = power, y = previousPower[index];
+        const int64_t x = power, y = reference[index];
         sumX += x; sumY += y; sumXX += x * x; sumYY += y * y; sumXY += x * y;
       }
-      previousPower[index] = static_cast<uint16_t>(power > 65535 ? 65535 : power);
+      currentPower[index] = static_cast<uint16_t>(power > 65535 ? 65535 : power);
     }
     ++index;
   }
-  previousPairs = usable;
+  // The current frame replaces the oldest; the next oldest becomes the reference.
+  memcpy(powerHistory[historyHead], currentPower, usable * sizeof(uint16_t));
+  historyHead = (historyHead + 1) % kJitterLag;
+  if (historyCount < kJitterLag) ++historyCount;
 #ifdef CSI_DEBUG_RAW
   // Copy two consecutive frames' raw bytes when loop() asks; loop() prints them.
   if (rawRequest && rawCaptured < 2 && info->len <= sizeof(rawFrames[0])) {
@@ -207,6 +235,16 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   if (xQueueSend(featureQueue, &feature, 0) != pdTRUE) {
     __atomic_fetch_add(&csiDropped, 1, __ATOMIC_RELAXED);
   }
+#ifdef CSI_DEBUG_STREAM
+  if (streamQueue) {
+    StreamFrame frame;
+    frame.timeMs = millis();
+    frame.rssi = info->rx_ctrl.rssi;
+    frame.count = usable < kStreamPairs ? usable : kStreamPairs;
+    memcpy(frame.power, currentPower, frame.count * sizeof(uint16_t));
+    xQueueSend(streamQueue, &frame, 0);
+  }
+#endif
 }
 
 void stopPing() {
@@ -492,6 +530,9 @@ void setup() {
       kFirmwareVersion, kBins, ESP_ARDUINO_VERSION_STR, esp_get_idf_version());
   emitLine(hello);
 
+#ifdef CSI_DEBUG_STREAM
+  streamQueue = xQueueCreate(48, sizeof(StreamFrame));
+#endif
   featureQueue = xQueueCreate(kQueueDepth, sizeof(CsiFeature));
   if (!featureQueue) {
     emitLine("# csi queue allocation failed");
@@ -519,6 +560,19 @@ void loop() {
     return;
   }
   const uint32_t nowMs = millis();
+#ifdef CSI_DEBUG_STREAM
+  {
+    static StreamFrame frame;
+    static char line[1400];
+    while (streamQueue && xQueueReceive(streamQueue, &frame, 0) == pdTRUE) {
+      int length = snprintf(line, sizeof(line), "# f t=%lu r=%d p=", static_cast<unsigned long>(frame.timeMs), frame.rssi);
+      for (unsigned i = 0; i < frame.count && length > 0 && length < static_cast<int>(sizeof(line)) - 8; ++i) {
+        length += snprintf(line + length, sizeof(line) - length, i ? ",%u" : "%u", frame.power[i]);
+      }
+      emitLine(line);
+    }
+  }
+#endif
   if (csiReapply) {
     csiReapply = false;
     enableCsi();

@@ -9,9 +9,10 @@ export type SensingState = 'UNCALIBRATED' | 'CALIBRATING' | 'READY' | 'NO PRESEN
  */
 export type MotionSource = 'jitter' | 'amplitude';
 /**
- * Empty-room reference. `presenceNoise` and `motionNoise` are the 95th
- * percentiles of the presence and motion statistics measured on the empty room
- * itself, so thresholds scale with whatever noise this AP, board and room have.
+ * Empty-room reference, so thresholds scale with whatever noise this AP, board
+ * and room have. `presenceNoise` is the 95th percentile of the presence
+ * statistic during calibration; `motionNoise` is the median of the rolling
+ * motion level, which a few seconds of movement during calibration barely shift.
  */
 export type Baseline = {
   channel: number; csiLen: number; bins: number[]; motionSource: MotionSource;
@@ -34,7 +35,16 @@ const SMOOTHING = 0.25;
 const MOTION_WINDOW = 15;
 /** Margins over the empty-room 95th percentile. */
 const PRESENCE_MARGIN = 1.5;
-const MOTION_MARGIN: Record<MotionSource, number> = { jitter: 1.1, amplitude: 1.25 };
+// Jitter: replaying a labeled hand-wave recording through this engine, 1.5x the
+// calibration median detected 16/16 waving phases whichever still phase was used
+// to calibrate; a 95th-percentile rule detected 8/16 because brief movement in the
+// calibration window inflated it. MOTION starts at 1.375x the threshold.
+const MOTION_MARGIN: Record<MotionSource, number> = { jitter: 1.5, amplitude: 1.25 };
+/**
+ * Calibration medians measured 0.01-0.04 when the area was still and about 0.2
+ * while the operator moved. Above this the UI asks for a quieter recalibration.
+ */
+export const BUSY_CALIBRATION_JITTER = 0.08;
 /**
  * Amplitude deviation from the baseline drifts with AGC and the room over
  * minutes; on the board it flagged presence through quiet stretches. With
@@ -119,6 +129,12 @@ export class WifiSensingEngine {
     return this.current;
   }
 
+  /** True when the stored baseline was probably calibrated while something moved. */
+  calibrationLooksBusy() {
+    return Boolean(this.baseline && this.baseline.motionSource === 'jitter'
+      && this.baseline.motionNoise > BUSY_CALIBRATION_JITTER);
+  }
+
   /** Thresholds the live statistics are compared with. */
   thresholds() {
     if (!this.baseline) return null;
@@ -142,7 +158,7 @@ export class WifiSensingEngine {
     this.baseline = {
       bins, channel: packet.channel, csiLen: packet.csiLen, createdAt: now, motionSource: sourceOf(packet),
       presenceNoise: quantile(presenceStats, 0.95),
-      motionNoise: quantile(rolling, 0.95),
+      motionNoise: median(rolling),
     };
     this.calibrationStart = 0;
     this.calibration = [];

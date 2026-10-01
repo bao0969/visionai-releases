@@ -161,6 +161,35 @@ run as validation. Low separation means more placement or data work.
 | Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
 | Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
 
+## Firmware 0.4: hand-wave detection validated on a labeled recording
+
+The operator followed an on-screen schedule: 20 s still, then four rounds of
+20 s waving a hand 10–20 cm over the board and 20 s still. A debug build
+(`-DCSI_DEBUG_STREAM`) streamed every frame's 187 trusted subcarrier powers
+(5379 frames, 21.6/s, none dropped). Offline, per-second AUC for waving vs
+still was 0.86 for log-power temporal spread and 0.835 for lag-3 jitter, 0.81
+for lag-1 jitter. Firmware 0.4.0 therefore compares each frame with the one
+three frames earlier (about 150 ms).
+
+`scripts/score-wifi-csi.ts` replays reports through the real parser and
+engine, calibrating on each still phase in turn. Reports were emulated from
+the streamed frames; on a separate 35 s capture the emulated jitter matched
+the firmware's own per report (r = 0.992, median difference 0.0006).
+
+| Calibration rule | Waving phases detected | Still phases mostly quiet |
+| --- | --- | --- |
+| p95 of rolling motion × 1.5 | 8/16 | 12/12 |
+| **median of rolling motion × 1.5 (shipped)** | **16/16** | **12/12** |
+
+Each row covers four calibrations (one per genuinely still phase) × four
+waving phases. Per-report accuracy is 0.74–0.79; the still phase right after
+a wave reads MOTION 17–47 % of the time while the hand withdraws. The first
+"still" phase, when the operator was getting ready, read MOTION 100 % and
+calibrating on it raises the busy-calibration warning
+(`BUSY_CALIBRATION_JITTER`). This validates near-field hand motion at one
+desk, one AP, one board position. Walking-through-the-room, standing still
+and presence at a distance are not validated.
+
 ## Firmware 0.3: stale CSI bytes and gain-independent motion
 
 Raw dumps of HE SU CSI (`-DCSI_DEBUG_RAW`) showed that pairs from about 196

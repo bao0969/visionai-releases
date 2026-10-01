@@ -41,6 +41,7 @@ export type WifiSensingPanelProps = Readonly<{
     channel: number | null; state: string; calibrationProgress: number;
     motionIntensity: number; signalVariance: number; suddenMotion: boolean;
     amplitudeMean: number | null; amplitudeVariance: number | null;
+    busyCalibration: boolean;
   };
   lastPacketAgeMs: number | null;
   history: number[];
@@ -101,6 +102,7 @@ export default function WifiSensingPanel({
         </svg>
         <small>Motion score · 60 mẫu gần nhất</small>
       </div>
+      {metrics.busyCalibration && <p className="wifi-error">Lúc hiệu chuẩn có chuyển động gần ESP32, nên chuyển động thật có thể bị bỏ sót. Hãy để yên vùng quanh ESP32 rồi hiệu chuẩn lại.</p>}
       {error && <p className="wifi-error">{error}</p>}
       <div className="wifi-actions">
         {status === 'connected' ? (

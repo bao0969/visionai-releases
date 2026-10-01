@@ -118,3 +118,11 @@ test('a baseline built on one motion source is dropped when the other arrives', 
   assert.equal(engine.ingest(packet(300), 40000).state, 'UNCALIBRATED');
   assert.equal(engine.getBaseline(), null);
 });
+
+test('a calibration taken while something moved is flagged as busy', () => {
+  assert.equal(calibratedOnJitter().calibrationLooksBusy(), false);
+  const busy = new WifiSensingEngine();
+  busy.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) busy.ingest(jitterPacket(i + 1, 0.25 + 0.05 * noise(i)), 1000 + i * 200);
+  assert.equal(busy.calibrationLooksBusy(), true);
+});

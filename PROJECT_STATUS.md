@@ -15,8 +15,10 @@ Chrome Web Serial on localhost displayed the live board, calibrated, and reconne
 restored baseline. The calibration engine was rewritten because its fixed multipliers never
 left NO PRESENCE on real HE CSI; thresholds now come from the empty-room 95th percentiles.
 
-Not validated: whether CSI separates empty, standing, walking and leaving. The board was in
-an occupied office with no labeled ground truth. Details and numbers are in
+Firmware 0.4.0 detects a hand waving over the board: on a labeled recording replayed through
+the real engine, 16/16 waving phases were detected and still phases stayed mostly quiet,
+whichever still phase was used for calibration. Not validated: walking, standing still or
+presence at room scale. Details and numbers are in
 `docs/WIFI_SENSING.md`. Opening the port from a browser can reset the board (DTR/RTS); it
 reassociates in about 10 s.
 

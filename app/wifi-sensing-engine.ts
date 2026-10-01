@@ -24,6 +24,8 @@ export type SensingReading = {
   state: SensingState; presence: boolean; confidence: number; motion: number;
   motionIntensity: number; suddenMotion: boolean; signalVariance: number;
   calibrationProgress: number; receivedAt: number;
+  /** When motion (or a strong static change) was last seen; null before any. */
+  lastMotionAt: number | null;
 };
 
 export const CALIBRATION_MS = 20_000;
@@ -59,8 +61,15 @@ const SLOW_MOTION_MARGIN = 3;
  * jitter available, deviation counts only when it is this many times the threshold.
  */
 const JITTER_MODE_DEVIATION_FACTOR = 3;
-/** Reports without a positive before presence clears: 10 s for jitter (presence = recent motion), 2 s otherwise. */
-const LEAVE_REPORTS: Record<MotionSource, number> = { jitter: 50, amplitude: 10 };
+/**
+ * How long presence holds after the last positive report. With jitter, presence
+ * is occupancy: a seated person who moves at least every two minutes (typing,
+ * reaching, shifting) stays present, like an office occupancy sensor. A truly
+ * motionless person was not separable on the board: the best still-presence
+ * feature (sub-1 Hz drift) reached AUC 0.76 seated vs away, breathing-band
+ * power 0.63, static channel shape 0.62. Amplitude-only firmware keeps 2 s.
+ */
+export const PRESENCE_HOLD_MS: Record<MotionSource, number> = { jitter: 120_000, amplitude: 2_000 };
 const MIN_PRESENCE_THRESHOLD = 0.02;
 /** Floors per motion source: below these the room is quieter than the measurement can resolve. */
 const MIN_MOTION_THRESHOLD: Record<MotionSource, number> = { jitter: 0.005, amplitude: 0.01 };
@@ -119,7 +128,7 @@ export class WifiSensingEngine {
   private recentMotion: number[] = [];
   private recentSlow: number[] = [];
   private presentVotes = 0;
-  private absentVotes = 0;
+  private lastPositiveAt: number | null = null;
   private present = false;
   private lastAt = 0;
   private current: SensingReading | null = null;
@@ -151,7 +160,8 @@ export class WifiSensingEngine {
     this.recentMotion = [];
     this.recentSlow = [];
     this.present = false;
-    this.presentVotes = this.absentVotes = 0;
+    this.presentVotes = 0;
+    this.lastPositiveAt = null;
     this.current = null;
   }
   resetSignal() {
@@ -267,7 +277,8 @@ export class WifiSensingEngine {
       || this.baseline.bins.length !== current.length || this.mismatchedReports >= SOURCE_CHANGE_REPORTS)) {
       this.baseline = null;
       this.present = false;
-      this.presentVotes = this.absentVotes = 0;
+      this.presentVotes = 0;
+      this.lastPositiveAt = null;
       this.mismatchedReports = 0;
     }
     const source = this.baseline?.motionSource ?? sourceOf(packet);
@@ -300,14 +311,14 @@ export class WifiSensingEngine {
       } else {
         return this.current = { state: 'CALIBRATING', presence: false, confidence: 0, motion: 0,
           motionIntensity: motionLevel, suddenMotion: false, signalVariance: delta,
-          calibrationProgress: progress, receivedAt: now };
+          calibrationProgress: progress, receivedAt: now, lastMotionAt: null };
       }
     }
     const limits = this.thresholds();
     if (!limits || !this.baseline) {
       return this.current = { state: 'UNCALIBRATED', presence: false, confidence: 0, motion: 0,
         motionIntensity: motionLevel, suddenMotion: false, signalVariance: delta,
-        calibrationProgress: 0, receivedAt: now };
+        calibrationProgress: 0, receivedAt: now, lastMotionAt: null };
     }
     this.refineWindow.push({ vector: current, jitter: packet.jitter ?? null, delta: previous ? delta : null, slow: slowSample });
     if (this.refineWindow.length > REFINE_WINDOW_REPORTS) this.refineWindow.shift();
@@ -319,15 +330,17 @@ export class WifiSensingEngine {
     const deviationLimit = source === 'jitter' ? limits.presence * JITTER_MODE_DEVIATION_FACTOR : limits.presence;
     const candidate = deviation > deviationLimit || motion >= 0.25;
     this.presentVotes = candidate ? Math.min(10, this.presentVotes + 1) : 0;
-    this.absentVotes = candidate ? 0 : Math.min(LEAVE_REPORTS[source], this.absentVotes + 1);
     if (this.presentVotes >= 5) this.present = true;
-    if (this.absentVotes >= LEAVE_REPORTS[source]) this.present = false;
+    if (candidate && this.present) this.lastPositiveAt = now;
+    if (this.present && this.lastPositiveAt !== null && now - this.lastPositiveAt > PRESENCE_HOLD_MS[source]) {
+      this.present = false;
+    }
     const confidence = Math.max(clamp((deviation - deviationLimit) / (deviationLimit * 2)), motion);
     const suddenMotion = (sample ?? 0) > limits.motion * 4;
     const state: SensingState = !this.present ? 'NO PRESENCE'
       : motion >= 0.75 ? 'HIGH MOTION' : motion >= 0.25 ? 'MOTION' : 'PRESENCE';
     return this.current = { state, presence: this.present, confidence, motion,
       motionIntensity: motionLevel, suddenMotion, signalVariance: deviation,
-      calibrationProgress: 1, receivedAt: now };
+      calibrationProgress: 1, receivedAt: now, lastMotionAt: this.lastPositiveAt };
   }
 }

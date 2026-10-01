@@ -2670,6 +2670,7 @@ export default function Home() {
               scenario={wifi.scenario}
               metrics={wifi.metrics}
               lastPacketAgeMs={wifi.lastPacketAgeMs}
+              lastMotionAgeMs={wifi.lastMotionAgeMs}
               history={wifi.history}
               onConnect={() => { void wifi.connect(); }}
               onReconnect={() => { void wifi.reconnect(); }}

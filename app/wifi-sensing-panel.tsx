@@ -44,6 +44,8 @@ export type WifiSensingPanelProps = Readonly<{
     busyCalibration: boolean; autoRefinements: number;
   };
   lastPacketAgeMs: number | null;
+  /** Time since the last motion counted toward presence; presence holds 2 min after it. */
+  lastMotionAgeMs?: number | null;
   history: number[];
   onConnect: () => void;
   onReconnect: () => void;
@@ -64,6 +66,7 @@ export default function WifiSensingPanel({
   scenario,
   metrics,
   lastPacketAgeMs,
+  lastMotionAgeMs = null,
   history,
   onConnect,
   onReconnect,
@@ -78,10 +81,11 @@ export default function WifiSensingPanel({
         <div><p className="eyebrow">CẢM BIẾN BỔ SUNG</p><h2>Wi‑Fi Sensing</h2></div>
         <span>{mode === 'simulation' ? 'SIMULATION' : mode === 'live' && status === 'connected' ? 'LIVE ESP32' : statusLabel}</span>
       </div>
-      <p className="wifi-copy">Biên độ CSI từ ESP32‑C6 qua USB Serial. Hiện diện là tín hiệu thử nghiệm sau hiệu chuẩn phòng trống, chưa phải nhận diện người.</p>
+      <p className="wifi-copy">Biên độ CSI từ ESP32‑C6 qua USB Serial. &ldquo;Có người&rdquo; nghĩa là có chuyển động trong 2 phút gần nhất; người ngồi bất động hoàn toàn không đo được trực tiếp.</p>
       <div className="wifi-grid">
         <div><span>TRẠNG THÁI</span><strong>{metrics.state}</strong></div>
-        <div><span>HIỆN DIỆN ƯỚC TÍNH</span><strong>{sample ? sample.presence ? 'Có tín hiệu' : 'Không có tín hiệu' : '—'}</strong></div>
+        <div><span>HIỆN DIỆN ƯỚC TÍNH</span><strong>{sample ? sample.presence ? 'Có người' : 'Không thấy chuyển động' : '—'}</strong></div>
+        <div><span>CHUYỂN ĐỘNG GẦN NHẤT</span><strong>{lastMotionAgeMs === null ? '—' : lastMotionAgeMs < 60_000 ? `${Math.round(lastMotionAgeMs / 1000)}s trước` : `${Math.floor(lastMotionAgeMs / 60_000)} phút ${Math.round((lastMotionAgeMs % 60_000) / 1000)}s trước`}</strong></div>
         <div><span>CHUYỂN ĐỘNG</span><strong>{sample ? `${Math.round(sample.motion * 100)}%` : '—'}</strong></div>
         <div><span>ĐỘ TIN CẬY THỬ NGHIỆM</span><strong>{sample ? `${Math.round(sample.confidence * 100)}%` : '—'}</strong></div>
         <div><span>WI‑FI</span><strong>{metrics.wifiState}</strong></div>

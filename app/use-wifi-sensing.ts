@@ -29,12 +29,14 @@ type Metrics = {
   busyCalibration: boolean;
   /** Times a quieter 20 s replaced the baseline automatically. */
   autoRefinements: number;
+  /** Wall-clock time of the last motion the engine counted toward presence. */
+  lastMotionAt: number | null;
 };
 const initialMetrics: Metrics = { firmwareVersion: '—', protocolVersion: null, wifiState: 'unknown',
   csiEnabled: false, csiPackets: 0, packetRate: 0, dropped: 0, parseErrors: 0,
   duplicatePackets: 0, rssi: null, channel: null, lastPacketAt: null, state: 'UNCALIBRATED',
   calibrationProgress: 0, motionIntensity: 0, signalVariance: 0, suddenMotion: false,
-  amplitudeMean: null, amplitudeVariance: null, busyCalibration: false, autoRefinements: 0 };
+  amplitudeMean: null, amplitudeVariance: null, busyCalibration: false, autoRefinements: 0, lastMotionAt: null };
 // v4: baselines also carry the slow-jitter noise of firmware 0.5+; older entries are ignored and the room must be recalibrated.
 const BASELINE_KEY = 'visionai.csi.baseline.v4';
 
@@ -137,6 +139,7 @@ export function useWifiSensing(enabled = true) {
       calibrationProgress: reading.calibrationProgress, motionIntensity: reading.motionIntensity,
       busyCalibration: engineRef.current.calibrationLooksBusy(),
       autoRefinements: engineRef.current.autoRefinements(),
+      lastMotionAt: reading.lastMotionAt,
       signalVariance: reading.signalVariance, suddenMotion: reading.suddenMotion,
       amplitudeMean: packet.amplitudeMean ?? null, amplitudeVariance: packet.amplitudeVariance ?? null }));
   }, []);
@@ -302,5 +305,6 @@ export function useWifiSensing(enabled = true) {
     // navigator, and reading it here made the buttons' disabled attribute differ at hydration.
     supported: status !== 'unsupported', connect: () => connect(false), reconnect: () => connect(true),
     disconnect: stop, startSimulation, changeScenario, calibrate,
-    lastPacketAgeMs: metrics.lastPacketAt === null ? null : Math.max(0, clock - metrics.lastPacketAt) };
+    lastPacketAgeMs: metrics.lastPacketAt === null ? null : Math.max(0, clock - metrics.lastPacketAt),
+    lastMotionAgeMs: metrics.lastMotionAt === null ? null : Math.max(0, clock - metrics.lastMotionAt) };
 }

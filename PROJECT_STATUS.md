@@ -8,7 +8,8 @@ showed MOTION while a hand waved over it. The other stability-mode modules stay 
 Firmware 0.5.0 adds a 300 ms jitter for walking: on a 45-minute office recording 17/19 walks to
 or from the desk reached MOTION. Other people's walking and a motionless person are unvalidated.
 Calibration is automatic: it starts on connect and refines itself to a recurring quiet level,
-so the Calibrate button is optional.
+so the Calibrate button is optional. Presence holds for 2 minutes after the last motion
+(occupancy); a motionless person was not separable from an empty desk (best feature AUC 0.76–0.79).
 The work that lived only in an uncommitted copy (`Documents\ChatGPT\New project 3\du-an`)
 is now in the repository: the strict serial protocol v1 parser, the calibration engine,
 the ESP-IDF firmware, and a new Arduino firmware in `firmware/esp32c6-csi-arduino`.

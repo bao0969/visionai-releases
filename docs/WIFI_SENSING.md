@@ -165,6 +165,31 @@ run as validation. Low separation means more placement or data work.
 | Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
 | Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
 
+## A motionless person: what was tried, and occupancy instead
+
+On the 45-minute recording, 20 s windows where the operator sat without input
+(idle 8–90 s) were compared with windows where the operator had been gone for
+over 3 minutes. Per-window separation (AUC, 0.5 = chance):
+
+| Feature | AUC |
+| --- | --- |
+| Sub-1 Hz drift of log subcarrier power (std of 1 s means) | 0.76–0.79 |
+| Breathing band (0.15–0.5 Hz) share of 0.05–2 Hz power | 0.63 |
+| Breathing peak on the first principal component | 0.56 |
+| Static channel shape vs the "away" profile | 0.62 (drifted 0.06–0.30 while away) |
+
+40 s and 60 s windows did not improve on 20 s. With the board on the desk and
+the router across an occupied office, a truly motionless person is not
+detectable here; the "away" windows also had other people moving (the engine
+saw motion within 10 s of 100 % of them).
+
+Presence is therefore occupancy: it holds for 2 minutes after the last motion
+(`PRESENCE_HOLD_MS`), like an office occupancy sensor, and the panel shows how
+long ago that motion was. A seated person who types, reaches or shifts at least
+every two minutes stays present. Better still-presence needs a different
+setup: the seated person between router and board (the body then shadows the
+direct path), and an empty-room recording to calibrate against.
+
 ## Self-calibration (no button needed)
 
 On the board, a calibration taken while people moved nearby raised the busy

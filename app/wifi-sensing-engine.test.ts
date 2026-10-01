@@ -137,8 +137,37 @@ test('slow jitter alone reports walking-scale motion', () => {
   // A body walking past: the 300 ms decorrelation rises, the 150 ms one barely moves.
   for (let i = 0; i < 20; i++) engine.ingest(roomPacket(200 + i, 0.035, 0.4), 30000 + i * 200);
   assert.match(engine.getReading(34000)?.state ?? '', /MOTION/);
+  // Still afterwards: occupancy holds presence for two minutes, then clears.
   for (let i = 0; i < 80; i++) engine.ingest(roomPacket(220 + i, 0.03, 0.04), 34200 + i * 200);
-  assert.equal(engine.getReading(50000)?.state, 'NO PRESENCE');
+  assert.equal(engine.getReading(50000)?.state, 'PRESENCE');
+  for (let i = 0; i < 700; i++) engine.ingest(roomPacket(300 + i, 0.03, 0.04), 50200 + i * 200);
+  assert.equal(engine.getReading(190000)?.state, 'NO PRESENCE');
+});
+
+test('a seated person who moves now and then stays present; presence clears 2 min after the last motion', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.03 + 0.01 * noise(i), 0.04 + 0.01 * noise(i + 50)), 1000 + i * 200);
+  let t = 30000;
+  let seq = 200;
+  const run = (seconds: number, jitter: number, slow: number) => {
+    for (let i = 0; i < seconds * 5; i++) engine.ingest(roomPacket(seq++, jitter, slow), (t += 200));
+  };
+  // Ten minutes at a desk: still for 90 s, then a few seconds of fidgeting, repeated.
+  let alwaysPresent = true;
+  for (let round = 0; round < 6; round++) {
+    run(4, 0.3, 0.4);
+    for (let i = 0; i < 90 * 5; i++) {
+      engine.ingest(roomPacket(seq++, 0.03, 0.04), (t += 200));
+      if (round > 0 && !engine.getReading(t)?.presence) alwaysPresent = false;
+    }
+  }
+  assert.ok(alwaysPresent, 'presence dropped while the person was only still for 90 s');
+  const lastMotion = engine.getReading(t)?.lastMotionAt ?? 0;
+  // The 3 s rolling median keeps motion up ~1.5 s after the fidget ends.
+  assert.ok(t - lastMotion >= 85_000 && t - lastMotion < 95_000, `last motion ${t - lastMotion} ms ago`);
+  run(40, 0.03, 0.04);
+  assert.equal(engine.getReading(t)?.state, 'NO PRESENCE');
 });
 
 test('a calibration taken while something moved is flagged as busy', () => {

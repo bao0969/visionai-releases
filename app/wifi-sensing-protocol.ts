@@ -18,8 +18,10 @@ export type CsiPacket = {
   rssi: number; channel: number; csiLen: number; amplitude: number[];
   /** Optional window features from the Arduino firmware: frames/s, mean and temporal variance of per-frame power. */
   pps?: number; amplitudeMean?: number; amplitudeVariance?: number;
-  /** Firmware 0.3+: mean of 1 - Pearson r between consecutive AP frames' subcarrier power. Gain-independent. */
+  /** Firmware 0.3+: mean of 1 - Pearson r between AP frames' subcarrier power ~150 ms apart. Gain-independent. */
   jitter?: number;
+  /** Firmware 0.5+: the same ~300 ms apart; slower body motion such as walking shows here. */
+  jitterSlow?: number;
 };
 export type WifiProtocolPacket = HelloPacket | StatusPacket | CsiPacket;
 export type PacketParseResult = { kind: 'packet'; packet: WifiProtocolPacket }
@@ -66,7 +68,8 @@ export function parseWifiProtocolLine(line: string): PacketParseResult {
       || p.amplitude.length < 4 || p.amplitude.length > 64
       || !p.amplitude.every((n: unknown) => integer(n) && (n as number) <= 65535)
       || !optionalMetric(p.pps) || !optionalMetric(p.amplitudeMean) || !optionalMetric(p.amplitudeVariance)
-      || (p.jitter !== undefined && !(optionalMetric(p.jitter) && (p.jitter as number) <= 2))) {
+      || (p.jitter !== undefined && !(optionalMetric(p.jitter) && (p.jitter as number) <= 2))
+      || (p.jitterSlow !== undefined && !(optionalMetric(p.jitterSlow) && (p.jitterSlow as number) <= 2))) {
       return { kind: 'error', reason: 'invalid CSI features' };
     }
     return { kind: 'packet', packet: p as CsiPacket };

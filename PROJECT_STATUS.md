@@ -5,6 +5,8 @@
 Wi-Fi Sensing is behind `NEXT_PUBLIC_VISIONAI_WIFI_SENSING`. The owner enabled it in Vercel
 Production on 2026-10-01 and redeployed `72024a3`; on `visionai-vn.vercel.app` the live board
 showed MOTION while a hand waved over it. The other stability-mode modules stay off.
+Firmware 0.5.0 adds a 300 ms jitter for walking: on a 45-minute office recording 17/19 walks to
+or from the desk reached MOTION. Other people's walking and a motionless person are unvalidated.
 The work that lived only in an uncommitted copy (`Documents\ChatGPT\New project 3\du-an`)
 is now in the repository: the strict serial protocol v1 parser, the calibration engine,
 the ESP-IDF firmware, and a new Arduino firmware in `firmware/esp32c6-csi-arduino`.

@@ -113,10 +113,32 @@ test('firmware jitter drives motion when present and calibrates its own threshol
   assert.match(engine.getReading(38200)?.state ?? '', /MOTION/);
 });
 
-test('a baseline built on one motion source is dropped when the other arrives', () => {
+test('a report missing jitter keeps the baseline; ~5 s of other firmware drops it', () => {
   const engine = calibratedOnJitter();
-  assert.equal(engine.ingest(packet(300), 40000).state, 'UNCALIBRATED');
+  // One report without jitter happens after a gap in AP frames.
+  assert.notEqual(engine.ingest(packet(300), 40000).state, 'UNCALIBRATED');
+  assert.ok(engine.getBaseline());
+  engine.ingest(jitterPacket(301, 0.012), 40200);
+  for (let i = 0; i < 24; i++) engine.ingest(packet(302 + i), 40400 + i * 200);
+  assert.ok(engine.getBaseline(), 'still kept after 24 reports');
+  assert.equal(engine.ingest(packet(330), 46000).state, 'UNCALIBRATED');
   assert.equal(engine.getBaseline(), null);
+});
+
+function roomPacket(seq: number, jitter: number, slow: number): CsiPacket {
+  return { ...packet(seq), jitter, jitterSlow: slow };
+}
+
+test('slow jitter alone reports walking-scale motion', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.03 + 0.01 * noise(i), 0.04 + 0.01 * noise(i + 50)), 1000 + i * 200);
+  assert.ok(engine.thresholds()?.slowMotion);
+  // A body walking past: the 300 ms decorrelation rises, the 150 ms one barely moves.
+  for (let i = 0; i < 20; i++) engine.ingest(roomPacket(200 + i, 0.035, 0.4), 30000 + i * 200);
+  assert.match(engine.getReading(34000)?.state ?? '', /MOTION/);
+  for (let i = 0; i < 80; i++) engine.ingest(roomPacket(220 + i, 0.03, 0.04), 34200 + i * 200);
+  assert.equal(engine.getReading(50000)?.state, 'NO PRESENCE');
 });
 
 test('a calibration taken while something moved is flagged as busy', () => {

@@ -165,6 +165,38 @@ run as validation. Low separation means more placement or data work.
 | Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
 | Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
 
+## Firmware 0.5: walking to and from the desk
+
+Board on the operator's desk, router across the office. A 45-minute stream
+(122 172 frames, 45/s with a 25 ms gateway ping) was recorded while the
+operator worked normally. Labels came from mouse/keyboard idle time: 19
+LEAVE/RETURN events (input stops for ≥ 90 s, or resumes after it), with
+walking windows of 3 s before to 20 s after a LEAVE and 25 s before to 5 s after a RETURN.
+Contrast against the typing level grew with lag: 3-s peaks were 3.7–20× at
+300 ms on 17 of 19 events; the other two (1.1×, 1.6×) look like a mouse touch
+rather than a walk.
+
+Firmware 0.5.0 sends `jitterSlow` (newest frame ≥ 300 ms older) next to
+`jitter` (≥ 150 ms), from a 24-frame time-stamped ring; a reference older than
+four lags is skipped. On a separate capture the firmware matched the
+recomputation from its own streamed frames (r 0.991 and 0.985). The engine
+calibrates both and reports MOTION when either crosses its threshold.
+
+Replayed through the engine, calibrated on the quietest 20 s: 17/19 walking
+windows reached MOTION at every slow margin from 1.5 to 3; the shipped margin
+3 reports MOTION 42 % of the time while the operator is seated at the desk
+(the operator is a moving body next to the board) and 68 % while away (the
+office was occupied; this is unlabeled). Hand-wave detection stays 16/16.
+
+The replay also exposed a bug: one report without `jitter` (after a gap in
+AP frames) dropped the whole calibration. The baseline now survives up to 25
+reports (~5 s) without its motion fields.
+
+Limits: walking was measured near the desk/board path in one office, labeled
+by the operator's own leaving and returning. Other people's walking was not
+labeled, so false-alarm rates in an occupied room are unknown; an empty-room
+recording would measure them. Presence of a motionless person is not detected.
+
 ## Firmware 0.4: hand-wave detection validated on a labeled recording
 
 The operator followed an on-screen schedule: 20 s still, then four rounds of

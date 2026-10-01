@@ -121,3 +121,10 @@ test('jitter is optional, and when present must lie in 0..2', () => {
   assert.equal(parseWifiProtocolLine(withJitter.replace('0.0123', '2.5')).kind, 'error');
   assert.equal(parseWifiProtocolLine(withJitter.replace('0.0123', '-0.1')).kind, 'error');
 });
+
+test('jitterSlow is optional and bounded like jitter', () => {
+  const line = arduinoFrame.replace('"amplitude":', '"jitter":0.03,"jitterSlow":0.21,"amplitude":');
+  const ok = parseWifiProtocolLine(line);
+  assert.equal(ok.kind === 'packet' && ok.packet.type === 'csi_features' && ok.packet.jitterSlow, 0.21);
+  assert.equal(parseWifiProtocolLine(line.replace('0.21', '3')).kind, 'error');
+});

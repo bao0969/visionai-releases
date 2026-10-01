@@ -28,11 +28,16 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.4.0";
+constexpr const char *kFirmwareVersion = "0.5.0";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
-constexpr uint32_t kPingIntervalMs = 50;       // 20 small ICMP requests/s so the AP keeps sending frames
+#ifndef SENSING_PING_INTERVAL_MS
+#define SENSING_PING_INTERVAL_MS 25
+#endif
+// Small ICMP requests to the gateway so the AP keeps sending frames: 40/s by
+// default, about 45 CSI frames/s, so a 300 ms lag still has a fresh reference.
+constexpr uint32_t kPingIntervalMs = SENSING_PING_INTERVAL_MS;
 constexpr uint32_t kReconnectPeriodMs = 10000;
 constexpr uint32_t kFormatSwitchWindows = 10;  // windows without the locked CSI length before switching
 constexpr int kQueueDepth = 128;
@@ -43,7 +48,8 @@ constexpr unsigned kMaxPairs = 384;            // HE20 CSI is 256 I/Q pairs; roo
 struct CsiFeature {
   uint16_t amplitude[kBins];
   float mean;
-  float jitter;  // 1 - Pearson r against the AP frame kJitterLag frames earlier; -1 when not comparable
+  float jitter;      // 1 - Pearson r against the frame ~150 ms earlier; -1 when not comparable
+  float jitterSlow;  // same against the frame ~300 ms earlier
   int8_t rssi;
   uint8_t channel;
   uint16_t csiLen;
@@ -83,16 +89,21 @@ uint32_t lastReconnectMs = 0;
 uint32_t statusPps = 0;
 CsiFeature window[kWindowCapacity];
 
-// Per-subcarrier power of the last kJitterLag AP frames, a ring owned by the
-// Wi-Fi task (csiCallback). Jitter compares a frame with the one kJitterLag
-// frames earlier (about 150 ms at 20 frames/s): on a labeled hand-wave
-// recording lag 3 separated waving from stillness better than lag 1.
-constexpr unsigned kJitterLag = 3;
-uint16_t powerHistory[kJitterLag][kMaxPairs] = {};
+// Per-subcarrier power of recent AP frames with their arrival times, a ring
+// owned by the Wi-Fi task (csiCallback), so it needs no lock. Each frame is
+// compared with the newest frame at least kFastLagMs and kSlowLagMs older.
+// Labeled recordings on the board: ~150 ms separated a hand waving over the
+// board best; ~300 ms gave walking to and from the desk the most contrast
+// (4-13x the typing level) because a walking body changes the channel slower.
+constexpr uint32_t kFastLagMs = 150;
+constexpr uint32_t kSlowLagMs = 300;
+constexpr unsigned kRingFrames = 24;  // > 300 ms at the ~45 frames/s a 25 ms ping produces
+uint16_t powerRing[kRingFrames][kMaxPairs] = {};
+uint32_t ringTimeMs[kRingFrames] = {};
 uint16_t currentPower[kMaxPairs] = {};
-unsigned historyPairs = 0;
-unsigned historyCount = 0;
-unsigned historyHead = 0;  // slot holding the oldest frame once the ring is full
+unsigned ringPairs = 0;
+unsigned ringCount = 0;
+unsigned ringNext = 0;  // slot the next frame is written to
 
 #ifdef CSI_DEBUG_STREAM
 // Debug build only (-DCSI_DEBUG_STREAM): every AP frame's trusted per-subcarrier
@@ -142,6 +153,34 @@ unsigned trustedPairCount(unsigned pairs) {
   return pairs == 256 ? (126 - 6 + 1) + (195 - 130 + 1) : pairs;
 }
 
+// Newest ring slot at least lagMs older than nowMs, or -1. A reference more than
+// four lags old means frames stopped for a while; comparing across that gap
+// would report the gap, not motion.
+int ringReference(uint32_t nowMs, uint32_t lagMs) {
+  for (unsigned back = 1; back <= ringCount; ++back) {
+    const unsigned slot = (ringNext + kRingFrames - back) % kRingFrames;
+    const uint32_t age = nowMs - ringTimeMs[slot];
+    if (age >= lagMs) return age <= 4 * lagMs ? static_cast<int>(slot) : -1;
+  }
+  return -1;
+}
+
+// 1 - Pearson r of two per-subcarrier power vectors. Correlation ignores the
+// frames' overall gain, so AGC steps do not register; a body moving near the
+// path changes the shape and lowers it. -1 when either vector is flat.
+float decorrelation(const uint16_t *x, const uint16_t *y, unsigned n) {
+  int64_t sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
+  for (unsigned i = 0; i < n; ++i) {
+    const int64_t a = x[i], b = y[i];
+    sumX += a; sumY += b; sumXX += a * a; sumYY += b * b; sumXY += a * b;
+  }
+  const double covariance = sumXY - sumX * static_cast<double>(sumY) / n;
+  const double varianceX = sumXX - sumX * static_cast<double>(sumX) / n;
+  const double varianceY = sumYY - sumY * static_cast<double>(sumY) / n;
+  if (varianceX <= 0 || varianceY <= 0) return -1.0f;
+  return static_cast<float>(1.0 - covariance / sqrt(varianceX * varianceY));
+}
+
 // Runs in the Wi-Fi task: bounded arithmetic and a non-blocking queue write only.
 void csiCallback(void *, wifi_csi_info_t *info) {
   __atomic_fetch_add(&csiCallbacks, 1, __ATOMIC_RELAXED);
@@ -166,19 +205,12 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   uint32_t sum[kBins] = {0};
   uint16_t count[kBins] = {0};
   uint32_t total = 0;
-  // Pearson correlation of per-subcarrier power with the AP frame kJitterLag
-  // frames earlier. Correlation ignores the frame's overall gain, so AGC steps do
-  // not register; a body moving near the path changes the shape and lowers it.
-  // Only the Wi-Fi task touches the ring, so it needs no lock.
   const unsigned trusted = trustedPairCount(pairs);
   const unsigned usable = trusted < kMaxPairs ? trusted : kMaxPairs;
-  if (historyPairs != usable) {
-    historyPairs = usable;
-    historyCount = historyHead = 0;
+  if (ringPairs != usable) {
+    ringPairs = usable;
+    ringCount = ringNext = 0;
   }
-  const bool comparable = historyCount == kJitterLag;
-  const uint16_t *reference = powerHistory[historyHead];
-  int64_t sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
   unsigned index = 0;  // position among trusted pairs
   for (unsigned pair = 0; pair < pairs; ++pair) {
     if (!isTrustedPair(pair, pairs)) continue;
@@ -189,19 +221,12 @@ void csiCallback(void *, wifi_csi_info_t *info) {
     sum[bin] += power;
     ++count[bin];
     total += power;
-    if (index < usable) {
-      if (comparable) {
-        const int64_t x = power, y = reference[index];
-        sumX += x; sumY += y; sumXX += x * x; sumYY += y * y; sumXY += x * y;
-      }
-      currentPower[index] = static_cast<uint16_t>(power > 65535 ? 65535 : power);
-    }
+    if (index < usable) currentPower[index] = static_cast<uint16_t>(power > 65535 ? 65535 : power);
     ++index;
   }
-  // The current frame replaces the oldest; the next oldest becomes the reference.
-  memcpy(powerHistory[historyHead], currentPower, usable * sizeof(uint16_t));
-  historyHead = (historyHead + 1) % kJitterLag;
-  if (historyCount < kJitterLag) ++historyCount;
+  const uint32_t nowMs = millis();
+  const int fastReference = ringReference(nowMs, kFastLagMs);
+  const int slowReference = ringReference(nowMs, kSlowLagMs);
 #ifdef CSI_DEBUG_RAW
   // Copy two consecutive frames' raw bytes when loop() asks; loop() prints them.
   if (rawRequest && rawCaptured < 2 && info->len <= sizeof(rawFrames[0])) {
@@ -213,16 +238,12 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   }
 #endif
   CsiFeature feature;
-  feature.jitter = -1.0f;
-  if (comparable) {
-    const double n = usable;
-    const double covariance = sumXY - sumX * static_cast<double>(sumY) / n;
-    const double varianceX = sumXX - sumX * static_cast<double>(sumX) / n;
-    const double varianceY = sumYY - sumY * static_cast<double>(sumY) / n;
-    if (varianceX > 0 && varianceY > 0) {
-      feature.jitter = static_cast<float>(1.0 - covariance / sqrt(varianceX * varianceY));
-    }
-  }
+  feature.jitter = fastReference < 0 ? -1.0f : decorrelation(currentPower, powerRing[fastReference], usable);
+  feature.jitterSlow = slowReference < 0 ? -1.0f : decorrelation(currentPower, powerRing[slowReference], usable);
+  memcpy(powerRing[ringNext], currentPower, usable * sizeof(uint16_t));
+  ringTimeMs[ringNext] = nowMs;
+  ringNext = (ringNext + 1) % kRingFrames;
+  if (ringCount < kRingFrames) ++ringCount;
   for (int bin = 0; bin < kBins; ++bin) {
     // Mean squared I/Q amplitude per bin; avoids a square root in the Wi-Fi task.
     feature.amplitude[bin] = count[bin] ? static_cast<uint16_t>(sum[bin] / count[bin]) : 0;
@@ -394,13 +415,17 @@ void reportFeatures(uint32_t nowMs) {
   double meanSquares = 0;
   uint32_t used = 0;
   uint8_t channel = 0;
-  double jitterSum = 0;
-  uint32_t jitterCount = 0;
+  double jitterSum = 0, jitterSlowSum = 0;
+  uint32_t jitterCount = 0, jitterSlowCount = 0;
   for (int i = 0; i < packets; ++i) {
     if (window[i].csiLen != len) continue;
     if (window[i].jitter >= 0) {
       jitterSum += window[i].jitter;
       ++jitterCount;
+    }
+    if (window[i].jitterSlow >= 0) {
+      jitterSlowSum += window[i].jitterSlow;
+      ++jitterSlowCount;
     }
     for (int bin = 0; bin < kBins; ++bin) sums[bin] += window[i].amplitude[bin];
     rssiSum += window[i].rssi;
@@ -415,8 +440,15 @@ void reportFeatures(uint32_t nowMs) {
   const double amplitudeVariance = used > 1 ? fmax(0.0, meanSquares / used - amplitudeMean * amplitudeMean) : 0.0;
   const uint32_t pps = elapsedMs ? (used * 1000 + elapsedMs / 2) / elapsedMs : 0;
   // Mean frame-to-frame decorrelation in this window; omitted when no frame had a comparable predecessor.
-  char jitterField[32] = "";
-  if (jitterCount) snprintf(jitterField, sizeof(jitterField), "\"jitter\":%.5f,", jitterSum / jitterCount);
+  char jitterField[64] = "";
+  int jitterLength = 0;
+  if (jitterCount) {
+    jitterLength = snprintf(jitterField, sizeof(jitterField), "\"jitter\":%.5f,", jitterSum / jitterCount);
+  }
+  if (jitterSlowCount && jitterLength >= 0 && jitterLength < static_cast<int>(sizeof(jitterField))) {
+    snprintf(jitterField + jitterLength, sizeof(jitterField) - jitterLength, "\"jitterSlow\":%.5f,",
+             jitterSlowSum / jitterSlowCount);
+  }
 
   char line[512];
   int length = snprintf(line, sizeof(line),

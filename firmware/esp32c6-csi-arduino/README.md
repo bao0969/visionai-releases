@@ -1,0 +1,72 @@
+# ESP32-C6 Wi-Fi CSI receiver (Arduino)
+
+Arduino-ESP32 port of `../esp32-c6-wifi-sensing` (ESP-IDF). Same serial
+protocol v1, plus optional window features. Target: ESP32-C6FH4 (4 MB),
+board package **esp32 by Espressif Systems 3.3.12** (ESP-IDF 5.5).
+
+## Wi-Fi credentials
+
+Copy `wifi_secrets.example.h` to `wifi_secrets.h` in this folder and fill in a
+**2.4 GHz** SSID and password. `wifi_secrets.h` is ignored by Git. Without it
+the sketch still builds, boots and reports `wifi: unconfigured`.
+
+## Build and upload
+
+Arduino IDE: open `esp32c6-csi-arduino.ino`, select **ESP32C6 Dev Module**,
+**Tools → USB CDC On Boot → Enabled**, port COM3, then Upload.
+
+The bundled CLI does the same:
+
+```powershell
+$cli = "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
+& $cli compile --upload -p COM3 --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc firmware\esp32c6-csi-arduino
+```
+
+**USB CDC On Boot must be Enabled.** Otherwise `Serial` is UART0 on the GPIO
+pins and nothing appears on the USB port.
+
+Close the Serial Monitor before connecting from the browser; only one program
+can hold COM3.
+
+## What it does
+
+- STA mode, power save off, auto-reconnect plus a forced re-association every
+  10 s while disconnected.
+- CSI with promiscuous RX, keeping only frames whose source MAC is the
+  associated AP. ESP32-C6 uses `wifi_csi_acquire_config_t`; the sketch
+  enables legacy, HT20/40 and every HE flag, as Espressif's
+  `csi_recv_router` example does. A Wi-Fi 6 router talks HE SU to the C6:
+  on the test AP every frame was HE SU with `csiLen` 512, and legacy + HT20
+  alone produced zero AP CSI. Formats have different CSI lengths, so each
+  report aggregates one locked length and only switches after ten report
+  windows without it.
+- CSI is re-applied after every `GOT_IP`, matching the ESP-CSI examples,
+  which configure CSI on a connected station.
+- Pings the gateway 20 times per second (32-byte ICMP) so the AP keeps sending
+  frames to the board. Without traffic a connected station can see zero CSI.
+- The Wi-Fi callback only bins I/Q power and queues it. Reports leave
+  `loop()` at most 5 times per second.
+
+## Serial output (115200 baud, JSON Lines)
+
+```json
+{"type":"hello","protocolVersion":1,"seq":1,"timeMs":312,"chip":"ESP32-C6","firmwareVersion":"0.2.0","firmware":"arduino-csi","bins":8,"core":"3.3.12","idf":"v5.5.x"}
+{"type":"status","protocolVersion":1,"seq":9,"timeMs":4312,"wifi":"connected","rssi":-48,"channel":6,"csiEnabled":true,"firmwareVersion":"0.2.0","csiPackets":57,"dropped":0,"pps":31}
+{"type":"csi_features","protocolVersion":1,"seq":10,"timeMs":4512,"csiPackets":63,"windowPackets":6,"dropped":0,"rssi":-48,"channel":6,"csiLen":128,"pps":30,"amplitudeMean":212.4,"amplitudeVariance":38.9,"amplitude":[120,180,240,260,250,230,190,140]}
+```
+
+- `amplitude`: mean squared I/Q power in 8 subcarrier bins, averaged over the window.
+- `amplitudeMean`: mean per-frame power. `amplitudeVariance`: variance of the
+  per-frame power across the frames in one window, a motion-related feature.
+- `pps`: AP CSI frames per second.
+
+Lines beginning with `#` are diagnostics that the web parser ignores: a boot
+scan (`configured_ssid channel=… rssi=…` or `not found on 2.4 GHz`, never
+the SSID itself), and every 5 s the four CSI API results, IP, gateway ping
+replies/timeouts, total CSI callbacks, non-AP frames, AP frames by
+`rx_ctrl.cur_bb_format` (0 11b, 1 11g, 2 HT, 3 VHT, 4 HE SU, 5 HE MU, 6 HE
+ER SU, 7 HE TB) and CSI length counts.
+
+Opening the port (Arduino Serial Monitor, browser) may reset the board via
+the USB-Serial/JTAG DTR/RTS lines; it reassociates in about 10 s. The firmware never reports presence; the
+browser engine derives an experimental state after empty-room calibration.

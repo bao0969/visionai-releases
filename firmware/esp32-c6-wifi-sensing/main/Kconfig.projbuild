@@ -1,0 +1,12 @@
+menu "VisionAI Wi-Fi Sensing"
+    config SENSING_WIFI_SSID
+        string "2.4 GHz Wi-Fi SSID (stored only in local sdkconfig)"
+        default ""
+    config SENSING_WIFI_PASSWORD
+        string "Wi-Fi password (stored only in local sdkconfig)"
+        default ""
+    config SENSING_REPORT_HZ
+        int "CSI feature reports per second"
+        range 1 10
+        default 5
+endmenu

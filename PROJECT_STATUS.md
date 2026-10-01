@@ -2,7 +2,9 @@
 
 ## ESP32-C6 Wi-Fi CSI on the real board (2026-10-01)
 
-Wi-Fi Sensing remains behind `NEXT_PUBLIC_VISIONAI_WIFI_SENSING` and **off in production**.
+Wi-Fi Sensing is behind `NEXT_PUBLIC_VISIONAI_WIFI_SENSING`. The owner enabled it in Vercel
+Production on 2026-10-01 and redeployed `72024a3`; on `visionai-vn.vercel.app` the live board
+showed MOTION while a hand waved over it. The other stability-mode modules stay off.
 The work that lived only in an uncommitted copy (`Documents\ChatGPT\New project 3\du-an`)
 is now in the repository: the strict serial protocol v1 parser, the calibration engine,
 the ESP-IDF firmware, and a new Arduino firmware in `firmware/esp32c6-csi-arduino`.
@@ -581,7 +583,7 @@ Working and verified in production:
 ### Stability mode, 2026-09-21
 
 Five optional modules are now opt-in and default off: Active Learning, Model Lab, Video Search,
-Voice/PTZ and Wi-Fi Sensing. With their flags absent, they do not mount, call APIs, start timers,
+Voice/PTZ and Wi-Fi Sensing (Wi-Fi Sensing re-enabled in production 2026-10-01). With their flags absent, they do not mount, call APIs, start timers,
 import legacy events or collect inference samples. The dashboard states exactly what is disabled.
 Core camera/Imou, the three published model entries, alerts and bounded telemetry remain enabled.
 The server routes stay authenticated and deployed so no stored data is deleted. Re-enable one at

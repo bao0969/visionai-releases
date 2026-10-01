@@ -11,8 +11,11 @@ Wi-Fi state, RSSI, packet rate, packet age, parse errors 0, calibration
 UNCALIBRATED → CALIBRATING → NO PRESENCE, and reconnect with the stored
 baseline (READY). **Physical state separation is not validated**: the only
 movement data came from an occupied office without ground truth (see
-Validation limits). The production flag stays off. Simulation is labeled and
-cannot contribute to the camera display.
+Validation limits). Simulation is labeled and cannot contribute to the camera display.
+
+Update: firmware 0.4.0 and the median calibration rule detect a hand waving
+over the board (see the 0.4 section). The production flag was enabled on
+2026-10-01 and the owner saw MOTION on `visionai-vn.vercel.app` while waving.
 
 ## Architecture
 
@@ -28,7 +31,8 @@ nor web sends sensing telemetry to the server. Wi-Fi sensing remains behind
 `NEXT_PUBLIC_VISIONAI_WIFI_SENSING=true`; camera alerts are unchanged. The
 existing camera display may mention a CSI candidate outside the camera view,
 but CSI never creates a danger alert. Simulation is excluded from camera
-fusion. The production feature flag stays off pending physical validation.
+fusion. The production flag is on since 2026-10-01; detection is validated
+for near-field hand motion only.
 
 ## Official source and ESP32-C6 constraints
 
@@ -237,5 +241,5 @@ minute, the engine reported presence in 70–84 % of the active minutes and
 6–22 % of the quiet ones, but also 68–71 % in two minutes without operator
 input, which may be other people. The firmware `amplitudeVariance` did not
 separate active from idle. CSI responds to activity; whether it separates
-empty, standing, walking and leaving is unmeasured. Do not enable the
-production flag or claim presence accuracy from these numbers.
+empty, standing, walking and leaving is unmeasured. Do not claim room
+presence accuracy from these numbers.

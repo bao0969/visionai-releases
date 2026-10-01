@@ -36,7 +36,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | VisionAI Mobile view/voice PTZ | ✅ native app | ✅ opt-in Electron HTTPS/HLS gateway + native STT | n/a | ✅ parser/guard/typecheck; device test pending | ❌ | 🚫 gateway off by default |
 | Imou | ✅ | ✅ | n/a vendor API | ✅ unit | ❌ | ✅ |
 | runtime telemetry | ✅ diagnostics | ✅ bounded ingest | n/a | ✅ unit + E2E | ❌ | ✅ |
-| Wi-Fi Sensing | 🚫 hidden | ✅ dormant | ⚠️ amplitude heuristic, ESP32-C6 CSI | ✅ unit + live board (CSI, Web Serial); movement unvalidated | ❌ | 🚫 stability mode |
+| Wi-Fi Sensing | ✅ | ✅ | ⚠️ CSI jitter heuristic, no learned model | ✅ unit + labeled replay (hand wave 16/16) + live board | ❌ | ⚠️ enabled; hand motion near board only |
 | Active Learning review queue | 🚫 hidden | ✅ dormant | 🚫 no candidate loaded | ✅ unit + route | ❌ | 🚫 stability mode |
 | Model Lab | 🚫 hidden | ✅ dormant | 🚫 no candidate loaded | ✅ unit + route | ❌ | 🚫 stability mode |
 
@@ -68,8 +68,9 @@ is running"; there is no gait or speed model anywhere in the repository.
 **RTSP and PTZ** run in the Electron desktop app, which spawns FFmpeg locally. They are not
 available in the hosted web deployment, which is why Production reads ⚠️ rather than ✅.
 
-**Stability mode** keeps Active Learning, Model Lab, Video Search, Voice/PTZ and Wi-Fi Sensing out
-of the production dashboard by default. Their authenticated code and stored data remain available,
+**Stability mode** keeps Active Learning, Model Lab, Video Search and Voice/PTZ out of the
+production dashboard by default (Wi-Fi Sensing was re-enabled on 2026-10-01; it needs an ESP32-C6
+on the operator's USB port and reports hand-scale motion, not room presence). Their authenticated code and stored data remain available,
 but they do not mount or make background requests. Each can be re-enabled independently after a
 camera soak; see `docs/operations/stability-mode.md`.
 

@@ -93,6 +93,21 @@ type CalibrationFrame = { vector: number[]; jitter: number | null; delta: number
  * after a gap in AP frames; dropping the calibration for that wiped it on replay.
  */
 const SOURCE_CHANGE_REPORTS = 25;
+/**
+ * Self-correcting calibration. A busy operator cannot wait for a still room, so
+ * after the first calibration the engine evaluates the latest 20 s every 5 s and
+ * keeps those candidates for 10 minutes. It adopts the candidate at the 25th
+ * percentile of motion level when that is clearly quieter than the baseline. The
+ * single quietest window was tried first: on the board it pulled thresholds to a
+ * freak lull and then reported HIGH MOTION for minutes. Busier windows are never
+ * adopted, so thresholds only fall, toward a level that recurs.
+ */
+const REFINE_WINDOW_REPORTS = 100;
+const REFINE_EVERY_REPORTS = 25;
+const REFINE_IMPROVEMENT = 0.8;
+const REFINE_HISTORY = 120;
+const REFINE_MIN_HISTORY = 12;
+const REFINE_PERCENTILE = 0.25;
 
 /** Experimental CSI detector. Calibration never implies human identity. */
 export class WifiSensingEngine {
@@ -109,6 +124,10 @@ export class WifiSensingEngine {
   private lastAt = 0;
   private current: SensingReading | null = null;
   private mismatchedReports = 0;
+  private refineWindow: CalibrationFrame[] = [];
+  private refineHistory: Baseline[] = [];
+  private reportsSinceRefine = 0;
+  private refinements = 0;
 
   getBaseline() { return this.baseline; }
   restoreBaseline(value: Baseline | null, now = Date.now()) {
@@ -151,6 +170,10 @@ export class WifiSensingEngine {
     return this.current;
   }
 
+  isCalibrating() { return this.calibrationStart !== 0; }
+  /** How many times a quieter 20 s replaced the baseline since it was set. */
+  autoRefinements() { return this.refinements; }
+
   /** True when the stored baseline was probably calibrated while something moved. */
   calibrationLooksBusy() {
     return Boolean(this.baseline && this.baseline.motionSource === 'jitter'
@@ -170,32 +193,69 @@ export class WifiSensingEngine {
   }
 
   private finishCalibration(packet: CsiPacket, now: number) {
-    // Replay the calibration frames through the same smoothing and motion
-    // statistics used live, so the percentiles describe exactly what is compared later.
+    this.baseline = this.computeBaseline(this.calibration, packet, now);
+    this.calibrationStart = 0;
+    this.calibration = [];
+    this.refineWindow = [];
+    this.refineHistory = [];
+    this.reportsSinceRefine = 0;
+    this.refinements = 0;
+  }
+
+  /** Adopt the latest 20 s as the baseline when it is clearly quieter. */
+  private refine(packet: CsiPacket, now: number) {
+    if (!this.baseline || this.refineWindow.length < REFINE_WINDOW_REPORTS
+      || ++this.reportsSinceRefine < REFINE_EVERY_REPORTS) return;
+    this.reportsSinceRefine = 0;
+    const latest = this.computeBaseline(this.refineWindow, packet, now);
+    const current = this.baseline;
+    if (latest.motionSource !== current.motionSource
+      || (latest.slowMotionNoise === null) !== (current.slowMotionNoise === null)) return;
+    this.refineHistory.push(latest);
+    if (this.refineHistory.length > REFINE_HISTORY) this.refineHistory.shift();
+    if (this.refineHistory.length < REFINE_MIN_HISTORY) return;
+    // Rank windows by their louder channel relative to the current baseline.
+    const loudness = (b: Baseline) => Math.max(b.motionNoise / current.motionNoise,
+      b.slowMotionNoise !== null && current.slowMotionNoise ? b.slowMotionNoise / current.slowMotionNoise : 0);
+    const ranked = [...this.refineHistory].sort((a, b) => loudness(a) - loudness(b));
+    const candidate = { ...ranked[Math.floor(REFINE_PERCENTILE * (ranked.length - 1))], createdAt: now };
+    const fastQuieter = candidate.motionNoise < current.motionNoise * REFINE_IMPROVEMENT;
+    const slowQuieter = candidate.slowMotionNoise !== null && current.slowMotionNoise !== null
+      && candidate.slowMotionNoise < current.slowMotionNoise * REFINE_IMPROVEMENT;
+    const fastNotWorse = candidate.motionNoise <= current.motionNoise;
+    const slowNotWorse = candidate.slowMotionNoise === null || current.slowMotionNoise === null
+      || candidate.slowMotionNoise <= current.slowMotionNoise;
+    if ((fastQuieter || slowQuieter) && fastNotWorse && slowNotWorse) {
+      this.baseline = candidate;
+      this.refinements++;
+    }
+  }
+
+  private computeBaseline(frames: CalibrationFrame[], packet: CsiPacket, now: number): Baseline {
+    // Replay the frames through the same smoothing and motion statistics used
+    // live, so the baseline describes exactly what is compared later.
     const smoothedFrames: number[][] = [];
-    for (const frame of this.calibration) smoothedFrames.push(smooth(smoothedFrames.at(-1) ?? null, frame.vector));
+    for (const frame of frames) smoothedFrames.push(smooth(smoothedFrames.at(-1) ?? null, frame.vector));
     const settled = smoothedFrames.slice(Math.min(5, smoothedFrames.length - 1));
     const bins = settled[0].map((_, i) => median(settled.map(frame => frame[i])));
     const presenceStats = settled.map(frame => difference(frame, bins));
     // The source is what most calibration reports carried, not whatever the last one had.
-    const withJitter = this.calibration.filter(frame => frame.jitter !== null).length;
-    const motionSource: MotionSource = withJitter * 2 >= this.calibration.length ? 'jitter' : 'amplitude';
-    const motionSamples = this.calibration.flatMap(frame => {
+    const withJitter = frames.filter(frame => frame.jitter !== null).length;
+    const motionSource: MotionSource = withJitter * 2 >= frames.length ? 'jitter' : 'amplitude';
+    const motionSamples = frames.flatMap(frame => {
       const value = motionSource === 'jitter' ? frame.jitter : frame.delta;
       return value === null ? [] : [value];
     });
     const rolling = rollingMedians(motionSamples).slice(Math.min(MOTION_WINDOW - 1, Math.max(0, motionSamples.length - 1)));
-    const slowSamples = this.calibration.flatMap(frame => frame.slow === null ? [] : [frame.slow]);
-    const slowPresent = slowSamples.length * 2 >= this.calibration.length;
+    const slowSamples = frames.flatMap(frame => frame.slow === null ? [] : [frame.slow]);
+    const slowPresent = slowSamples.length * 2 >= frames.length;
     const slowRolling = rollingMedians(slowSamples).slice(Math.min(MOTION_WINDOW - 1, Math.max(0, slowSamples.length - 1)));
-    this.baseline = {
+    return {
       bins, channel: packet.channel, csiLen: packet.csiLen, createdAt: now, motionSource,
       presenceNoise: quantile(presenceStats, 0.95),
       motionNoise: median(rolling),
       slowMotionNoise: slowPresent && slowRolling.length ? median(slowRolling) : null,
     };
-    this.calibrationStart = 0;
-    this.calibration = [];
   }
 
   ingest(packet: CsiPacket, now = Date.now()): SensingReading {
@@ -249,6 +309,9 @@ export class WifiSensingEngine {
         motionIntensity: motionLevel, suddenMotion: false, signalVariance: delta,
         calibrationProgress: 0, receivedAt: now };
     }
+    this.refineWindow.push({ vector: current, jitter: packet.jitter ?? null, delta: previous ? delta : null, slow: slowSample });
+    if (this.refineWindow.length > REFINE_WINDOW_REPORTS) this.refineWindow.shift();
+    this.refine(packet, now);
     const deviation = difference(this.smoothed, this.baseline.bins);
     // Hand-scale motion shows in the fast jitter, walking in the slow one; either counts.
     const motion = Math.max(motionScore(motionLevel, limits.motion),

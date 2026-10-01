@@ -41,7 +41,7 @@ export type WifiSensingPanelProps = Readonly<{
     channel: number | null; state: string; calibrationProgress: number;
     motionIntensity: number; signalVariance: number; suddenMotion: boolean;
     amplitudeMean: number | null; amplitudeVariance: number | null;
-    busyCalibration: boolean;
+    busyCalibration: boolean; autoRefinements: number;
   };
   lastPacketAgeMs: number | null;
   history: number[];
@@ -94,7 +94,7 @@ export default function WifiSensingPanel({
         <div><span>BIẾN THIÊN / CƯỜNG ĐỘ</span><strong>{metrics.signalVariance.toFixed(3)} / {metrics.motionIntensity.toFixed(3)}</strong></div>
         <div><span>BIÊN ĐỘ TB / PHƯƠNG SAI</span><strong>{metrics.amplitudeMean === null ? '—' : metrics.amplitudeMean.toFixed(1)} / {metrics.amplitudeVariance === null ? '—' : metrics.amplitudeVariance.toFixed(1)}</strong></div>
       </div>
-      <p className="wifi-copy">Hiệu chuẩn: {Math.round(metrics.calibrationProgress * 100)}% · {metrics.suddenMotion ? 'Có biến động đột ngột' : 'Không có biến động đột ngột'} · {sample?.device || lastSample?.device || 'ESP32-C6'}</p>
+      <p className="wifi-copy">Hiệu chuẩn: {Math.round(metrics.calibrationProgress * 100)}%{metrics.autoRefinements ? ` · tự tinh chỉnh ${metrics.autoRefinements} lần` : ''} · {metrics.suddenMotion ? 'Có biến động đột ngột' : 'Không có biến động đột ngột'} · {sample?.device || lastSample?.device || 'ESP32-C6'}</p>
       <div aria-label="Motion score over recent samples" role="img">
         <svg viewBox="0 0 300 60" width="100%" height="60" preserveAspectRatio="none">
           <polyline fill="none" stroke="currentColor" strokeWidth="2"
@@ -102,7 +102,7 @@ export default function WifiSensingPanel({
         </svg>
         <small>Motion score · 60 mẫu gần nhất</small>
       </div>
-      {metrics.busyCalibration && <p className="wifi-error">Lúc hiệu chuẩn có chuyển động gần ESP32, nên chuyển động thật có thể bị bỏ sót. Hãy để yên vùng quanh ESP32 rồi hiệu chuẩn lại.</p>}
+      {metrics.busyCalibration && <p className="wifi-error">Lúc hiệu chuẩn có chuyển động gần ESP32, nên chuyển động thật có thể bị bỏ sót. Ngưỡng sẽ tự hạ khi có lúc yên; hoặc để yên quanh ESP32 rồi hiệu chuẩn lại.</p>}
       {error && <p className="wifi-error">{error}</p>}
       <div className="wifi-actions">
         {status === 'connected' ? (

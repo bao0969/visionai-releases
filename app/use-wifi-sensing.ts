@@ -27,12 +27,14 @@ type Metrics = {
   amplitudeMean: number | null; amplitudeVariance: number | null;
   /** The baseline looks calibrated while something moved; motion will be under-reported. */
   busyCalibration: boolean;
+  /** Times a quieter 20 s replaced the baseline automatically. */
+  autoRefinements: number;
 };
 const initialMetrics: Metrics = { firmwareVersion: '—', protocolVersion: null, wifiState: 'unknown',
   csiEnabled: false, csiPackets: 0, packetRate: 0, dropped: 0, parseErrors: 0,
   duplicatePackets: 0, rssi: null, channel: null, lastPacketAt: null, state: 'UNCALIBRATED',
   calibrationProgress: 0, motionIntensity: 0, signalVariance: 0, suddenMotion: false,
-  amplitudeMean: null, amplitudeVariance: null, busyCalibration: false };
+  amplitudeMean: null, amplitudeVariance: null, busyCalibration: false, autoRefinements: 0 };
 // v4: baselines also carry the slow-jitter noise of firmware 0.5+; older entries are ignored and the room must be recalibrated.
 const BASELINE_KEY = 'visionai.csi.baseline.v4';
 
@@ -107,10 +109,20 @@ export function useWifiSensing(enabled = true) {
   const updateReading = useCallback((packet: CsiPacket, source: WifiSourceMode) => {
     const now = Date.now();
     setClock(now);
+    if (source === 'live' && !engineRef.current.getBaseline() && !engineRef.current.isCalibrating()) {
+      // Nobody has to press Calibrate: use a saved baseline, otherwise start one.
+      // The engine later replaces it with any clearly quieter 20 s it sees.
+      if (!baselineLoadedRef.current) {
+        restoreSavedBaseline(engineRef.current);
+        baselineLoadedRef.current = true;
+      }
+      if (!engineRef.current.getBaseline()) engineRef.current.startCalibration(now);
+    }
     const previousBaseline = engineRef.current.getBaseline();
     const reading = engineRef.current.ingest(packet, now);
     const baseline = engineRef.current.getBaseline();
-    if (!previousBaseline && baseline && source === 'live') {
+    // Saved on creation and on every self-refinement, so a reload keeps the quietest baseline.
+    if (baseline && baseline !== previousBaseline && source === 'live') {
       try { localStorage.setItem(BASELINE_KEY, JSON.stringify(baseline)); } catch { /* storage unavailable */ }
     }
     const next = asSample(reading, packet.rssi, source);
@@ -124,6 +136,7 @@ export function useWifiSensing(enabled = true) {
       rssi: packet.rssi, channel: packet.channel, lastPacketAt: now, state: reading.state,
       calibrationProgress: reading.calibrationProgress, motionIntensity: reading.motionIntensity,
       busyCalibration: engineRef.current.calibrationLooksBusy(),
+      autoRefinements: engineRef.current.autoRefinements(),
       signalVariance: reading.signalVariance, suddenMotion: reading.suddenMotion,
       amplitudeMean: packet.amplitudeMean ?? null, amplitudeVariance: packet.amplitudeVariance ?? null }));
   }, []);

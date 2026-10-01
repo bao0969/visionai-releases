@@ -165,6 +165,25 @@ run as validation. Low separation means more placement or data work.
 | Baseline invalid | Recalibrate after channel, placement, or CSI format change. |
 | Unsupported browser | Use current Chrome or Edge with Web Serial. Simulation remains available. |
 
+## Self-calibration (no button needed)
+
+On the board, a calibration taken while people moved nearby raised the busy
+warning, and an operator who is busy cannot wait for a still room. The app now
+starts calibrating on the first CSI report when no saved baseline exists, and
+afterwards evaluates the latest 20 s every 5 s, keeping 10 minutes of these
+candidates. It adopts the candidate at the 25th percentile of motion level
+when that is clearly (20 %) quieter than the baseline, and saves it. It never
+adopts a busier one, so thresholds only fall.
+
+Adopting the single quietest window was tried first. Live on the board it
+followed a freak lull (motion level 0.007) and then reported HIGH MOTION
+continuously for two minutes; the percentile rule replaced it. On the 45-minute
+replay, calibrating deliberately on the busiest 20 s converged to the same
+thresholds as calibrating on the quietest (17/19 and 18/19 walks detected).
+Live, the busy warning cleared after two refinements and states alternated
+between NO PRESENCE, PRESENCE and short MOTION bursts. A recording shorter
+than about a minute after calibration cannot refine (it needs 12 candidates).
+
 ## Firmware 0.5: walking to and from the desk
 
 Board on the operator's desk, router across the office. A 45-minute stream

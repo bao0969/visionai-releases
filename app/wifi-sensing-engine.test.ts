@@ -148,3 +148,37 @@ test('a calibration taken while something moved is flagged as busy', () => {
   for (let i = 0; i <= 100; i++) busy.ingest(jitterPacket(i + 1, 0.25 + 0.05 * noise(i)), 1000 + i * 200);
   assert.equal(busy.calibrationLooksBusy(), true);
 });
+
+test('a busy calibration refines itself once the area goes quiet, and never gets busier', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  // Someone moves during calibration.
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.25 + 0.05 * noise(i), 0.3 + 0.05 * noise(i + 9)), 1000 + i * 200);
+  assert.equal(engine.calibrationLooksBusy(), true);
+  const busyThreshold = engine.thresholds()?.motion ?? 0;
+  // An even busier stretch must not raise the thresholds.
+  for (let i = 0; i < 150; i++) engine.ingest(roomPacket(200 + i, 0.5, 0.6), 22000 + i * 200);
+  assert.equal(engine.thresholds()?.motion, busyThreshold);
+  assert.equal(engine.autoRefinements(), 0);
+  // Then the room is still for a minute and a half (refinement needs a minute of history).
+  for (let i = 0; i < 450; i++) engine.ingest(roomPacket(400 + i, 0.02 + 0.005 * noise(i), 0.03 + 0.005 * noise(i + 3)), 52000 + i * 200);
+  assert.ok(engine.autoRefinements() >= 1);
+  assert.equal(engine.calibrationLooksBusy(), false);
+  assert.ok((engine.thresholds()?.motion ?? 1) < busyThreshold / 3);
+  // Motion of the earlier "busy" size is now reported.
+  for (let i = 0; i < 20; i++) engine.ingest(roomPacket(900 + i, 0.25, 0.3), 145000 + i * 200);
+  assert.match(engine.getReading(149000)?.state ?? '', /MOTION/);
+});
+
+test('one freak lull does not drag the thresholds down', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.04 + 0.01 * noise(i), 0.05 + 0.01 * noise(i + 9)), 1000 + i * 200);
+  const before = engine.thresholds()?.motion ?? 0;
+  // Five minutes at the calibrated level with a single 20 s lull ten times quieter.
+  for (let i = 0; i < 1500; i++) {
+    const lull = i >= 700 && i < 800;
+    engine.ingest(roomPacket(200 + i, lull ? 0.004 : 0.04 + 0.01 * noise(i), lull ? 0.005 : 0.05 + 0.01 * noise(i + 4)), 22000 + i * 200);
+  }
+  assert.ok((engine.thresholds()?.motion ?? 0) > before * 0.5, `threshold fell from ${before} to ${engine.thresholds()?.motion}`);
+});

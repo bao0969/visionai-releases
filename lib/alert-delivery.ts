@@ -192,8 +192,14 @@ export type AlertDeliveryReport = Readonly<{
 /** Deliver one alert to history, the search index and (for danger) push.
  *
  * History and indexing run sequentially so a single expired session produces one
- * readable failure rather than three. None of them may throw: a storage problem
- * must not stop on-device detection, which is why the result is reported instead.
+ * readable failure per store rather than a burst. None of them may throw: a
+ * storage problem must not stop on-device detection, which is why the result is
+ * reported instead.
+ *
+ * The push for a danger alert starts first and runs alongside them. It used to
+ * wait for both writes, each a round trip to the database (about 0.9s from the
+ * Singapore functions to Turso, measured) plus up to 4.6s of retries, so the
+ * one message meant to reach someone at once was the last thing sent.
  */
 /** Absent rather than false when there is no clip: a recorded `false` would
  * claim the camera was asked and had nothing, which is a different statement
@@ -215,6 +221,15 @@ export async function deliverAlert(
 ): Promise<AlertDeliveryReport> {
   const key = payload.id;
   const results: DeliveryResult[] = [];
+
+  const notification = payload.level === 'danger'
+    ? deliverJson(env, 'notification', '/api/alerts/notify', {
+      label: payload.label,
+      level: payload.level,
+      time: payload.time,
+      image: payload.image,
+    }, key)
+    : null;
 
   results.push(await deliverJson(env, 'alert_history', '/api/alerts', {
     id: payload.id,
@@ -251,14 +266,7 @@ export async function deliverAlert(
     snapshot: payload.image,
   }, key));
 
-  if (payload.level === 'danger') {
-    results.push(await deliverJson(env, 'notification', '/api/alerts/notify', {
-      label: payload.label,
-      level: payload.level,
-      time: payload.time,
-      image: payload.image,
-    }, key));
-  }
+  if (notification) results.push(await notification);
 
   const required = results.filter((result) => result.target !== 'notification');
   return { idempotencyKey: key, results, synced: required.every((result) => result.ok) };

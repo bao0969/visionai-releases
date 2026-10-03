@@ -138,7 +138,8 @@ test('cảnh báo mức warning gửi lịch sử và chỉ mục, không gửi 
 });
 
 test('cảnh báo nguy hiểm gửi thêm push nhưng push lỗi không làm mất trạng thái đã lưu', async () => {
-  const { environment } = env([ok(), ok(), fail(500)], []);
+  // The push is started first, so it receives the first response.
+  const { environment } = env([fail(500), ok()], []);
   const report = await deliverAlert(environment, payload({ level: 'danger' }));
   assert.equal(report.synced, true, 'push là best-effort');
   assert.equal(report.results.find((result) => result.target === 'notification')?.ok, false);
@@ -178,7 +179,8 @@ test('mọi lần gửi của một sự kiện dùng chung một khóa idempote
   await deliverAlert(environment, payload({ level: 'danger' }));
   const keys = new Set(calls.map((call) => call.headers['Idempotency-Key']));
   assert.deepEqual([...keys], ['evt_abc_def']);
-  assert.equal(JSON.parse(calls[0].body).id, 'evt_abc_def', 'id bản ghi chính là khóa, nên lưu lại là ghi đè');
+  const history = calls.find((call) => call.url === '/api/alerts');
+  assert.equal(JSON.parse(history?.body ?? '{}').id, 'evt_abc_def', 'id bản ghi chính là khóa, nên lưu lại là ghi đè');
 });
 
 // --- clip đi kèm cảnh báo: ghi nhận là CÓ, nhưng byte không lên máy chủ ---
@@ -240,8 +242,32 @@ test('clip không làm thay đổi việc gửi lịch sử hay push', async () 
   assert.equal(report.synced, true);
   assert.deepEqual(
     calls.map((call) => call.url),
-    ['/api/alerts', '/api/video-events/ingest', '/api/alerts/notify'],
+    ['/api/alerts/notify', '/api/alerts', '/api/video-events/ingest'],
   );
-  const history = JSON.parse(calls[0].body) as Record<string, unknown>;
+  const history = JSON.parse(calls[1].body) as Record<string, unknown>;
   assert.equal('clip' in history, false, 'lịch sử cảnh báo không nhận thêm trường nào');
+});
+
+test('push của cảnh báo nguy hiểm không chờ hai lần ghi cơ sở dữ liệu', async () => {
+  const started: string[] = [];
+  let releaseHistory: () => void = () => {};
+  const environment: DeliveryEnvironment = {
+    retryDelaysMs: [],
+    sleep: async () => {},
+    fetch: (url) => {
+      started.push(url);
+      if (url === '/api/alerts') {
+        return new Promise((resolve) => { releaseHistory = () => resolve(ok()); });
+      }
+      return Promise.resolve(ok());
+    },
+  };
+  const delivery = deliverAlert(environment, payload({ level: 'danger' }));
+  await Promise.resolve();
+  // History is still in flight; the push has already gone.
+  assert.deepEqual(started, ['/api/alerts/notify', '/api/alerts']);
+  releaseHistory();
+  const report = await delivery;
+  assert.equal(report.synced, true);
+  assert.deepEqual(report.results.map((result) => result.target), ['alert_history', 'video_index', 'notification']);
 });

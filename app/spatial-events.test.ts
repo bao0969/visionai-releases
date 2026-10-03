@@ -117,3 +117,32 @@ test('an exit resets confirmation so a later entry becomes a distinct event', ()
   assert.equal(result.events.length, 1);
   assert.equal(result.events[0].trackId, 1);
 });
+
+// The decision engine looks intruders up by the posture tracker's id, and every
+// other alert names people by it. The intrusion tracker used to number people on
+// its own, so its "người #1" could be the person everything else called #7.
+test('a person carrying a track id keeps that id in intrusion events', () => {
+  const withId = (box: typeof inside, trackId: number) => ({ ...box, trackId });
+  let state = createIntrusionTrackerState();
+  state = updateIntrusionTracks(state, [withId(outside, 7)], DEFAULT_INTRUSION_POLYGON, 1000, 1000, 0).state;
+  state = updateIntrusionTracks(state, [withId(inside, 7)], DEFAULT_INTRUSION_POLYGON, 1000, 1000, 100).state;
+  const result = updateIntrusionTracks(state, [withId(jitteredInside, 7)], DEFAULT_INTRUSION_POLYGON, 1000, 1000, 901);
+  assert.deepEqual(result.events.map((event) => event.trackId), [7]);
+  assert.deepEqual(result.activeTrackIds, [7]);
+});
+
+test('identity comes from the track id, not from box overlap', () => {
+  const far = { x1: 600, y1: 100, x2: 700, y2: 500 };
+  let state = createIntrusionTrackerState();
+  // Same person (id 3) jumps across the frame between two scans: still one track.
+  state = updateIntrusionTracks(state, [{ ...inside, trackId: 3 }], DEFAULT_INTRUSION_POLYGON, 1000, 1000, 0).state;
+  let result = updateIntrusionTracks(state, [{ ...far, trackId: 3 }], DEFAULT_INTRUSION_POLYGON, 1000, 1000, 400);
+  assert.deepEqual(result.state.tracks.map((track) => track.id), [3]);
+  // A different person (id 4) in the old place does not inherit id 3's dwell;
+  // id 3 has been inside for 1.6s and is the only one confirmed.
+  result = updateIntrusionTracks(result.state, [{ ...jitteredInside, trackId: 4 }, { ...far, trackId: 3 }],
+    DEFAULT_INTRUSION_POLYGON, 1000, 1000, 1_600);
+  assert.deepEqual(result.events.map((event) => event.trackId), [3]);
+  assert.deepEqual(result.activeTrackIds, [3]);
+  assert.deepEqual(result.state.tracks.map((track) => track.id).sort(), [3, 4]);
+});

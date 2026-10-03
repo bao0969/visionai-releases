@@ -315,9 +315,24 @@ function validateOptions(options: IntrusionOptions) {
   }
 }
 
+/** A person box, optionally carrying the identity the posture tracker gave it.
+ *
+ * The decision engine looks people up by that identity, and every other alert
+ * names people by it. An intrusion tracker numbering people on its own produced
+ * "Xâm nhập · người #3" for someone every other readout called #7, and attached
+ * whichever person happened to hold id 3 in the other numbering to the event's
+ * confidence. When `trackId` is present it is the identity here too. */
+export type IntrusionDetection = PersonBox & Readonly<{ trackId?: number }>;
+
+function externalId(detection: IntrusionDetection) {
+  return Number.isInteger(detection.trackId) && (detection.trackId as number) >= 0
+    ? detection.trackId as number
+    : null;
+}
+
 export function updateIntrusionTracks(
   previousState: IntrusionTrackerState,
-  detections: readonly PersonBox[],
+  detections: readonly IntrusionDetection[],
   polygon: readonly NormalizedPoint[],
   frameWidth: number,
   frameHeight: number,
@@ -339,8 +354,18 @@ export function updateIntrusionTracks(
     .filter((track) => now - track.lastSeenAt <= options.trackTtlMs)
     .map((track) => ({ ...track }));
   const associations: Array<{ trackIndex: number; detectionIndex: number; iou: number }> = [];
+  const externalIds = new Set(usableDetections.map(externalId).filter((id): id is number => id !== null));
   tracks.forEach((track, trackIndex) => {
     usableDetections.forEach((detection, detectionIndex) => {
+      const id = externalId(detection);
+      if (id !== null) {
+        // Identity is given: the same id is the same person, whatever the overlap.
+        if (id === track.id) associations.push({ trackIndex, detectionIndex, iou: Number.POSITIVE_INFINITY });
+        return;
+      }
+      // A track that belongs to an identified person this frame is not
+      // available to an anonymous box.
+      if (externalIds.has(track.id)) return;
       const iou = boxIou(track.box, detection);
       if (iou >= options.minimumIou) associations.push({ trackIndex, detectionIndex, iou });
     });
@@ -395,13 +420,14 @@ export function updateIntrusionTracks(
     }
   }
 
-  let nextTrackId = previousState.nextTrackId;
+  let nextTrackId = Math.max(previousState.nextTrackId, ...[...externalIds].map((id) => id + 1));
   usableDetections.forEach((box, detectionIndex) => {
     if (matchedDetections.has(detectionIndex)) return;
     const point = footpoint(box, frameWidth, frameHeight);
     const inside = pointInPolygon(point, checkedPolygon.polygon);
+    const given = externalId(box);
     tracks.push({
-      id: nextTrackId,
+      id: given ?? nextTrackId,
       box,
       firstSeenAt: now,
       lastSeenAt: now,
@@ -411,7 +437,7 @@ export function updateIntrusionTracks(
       insideObservations: inside ? 1 : 0,
       confirmed: false,
     });
-    nextTrackId += 1;
+    if (given === null) nextTrackId += 1;
   });
 
   const state: IntrusionTrackerState = {

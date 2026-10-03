@@ -35,8 +35,29 @@ of large, clearly visible knives, not a dependable "người cầm dao" alarm.
 Phone threshold stays 0.22 (Sohas: 79% recall on held phones, but purses/cards
 trigger it; raising it costs the small-phone recall an office camera depends on).
 
-Verified locally: `tsc`, 928 web tests, 100 Python tests, lint, model manifest
+Verified locally: `tsc`, 929 web tests, 100 Python tests, lint, model manifest
 gate, secret gate, `next build`, isolated E2E smoke (9 checks).
+
+**Same day, outside recognition:**
+
+- *Security.* The CI audit started failing on advisories published 2026-10-02/03,
+  including a critical Next.js RCE in `next/og` (GHSA-vcvr-r3jv-pc5j). Next is
+  now 16.3.8; fast-uri, undici and brace-expansion are pinned to patched releases
+  by range-scoped overrides in both workspaces. Two advisories have no patched
+  release and are ignored by GHSA id only, each with its single dev-time path
+  written beside it (`pnpm-workspace.yaml`, `electron/pnpm-workspace.yaml`).
+- *Flaky test.* `lib/wifi-sensing/remote-store.test.ts` forged a token by
+  writing 'A' over a last character that is 'A' one time in sixteen; it now
+  always changes a character. Six further full local runs: no other failures.
+- *Danger push latency.* A knife alert's Telegram push no longer waits for the
+  two database writes; it starts first and runs alongside them.
+- *Deploy/CI.* `6445589` passed both `VisionAI CI` and `verify` and served
+  `/api/health` with database `ok`. On that deployment, an injected camera frame
+  in the authenticated dashboard read "Đứng (theo khớp xương)" 40/40 samples with
+  the pose worker at p50 78ms, so the worker runs under Vercel's build and CSP.
+  The live Imou camera could not be checked: Imou itself returned "Device no
+  response… error code 12012"; the dashboard reported it as an unusable frame
+  (camera-quality warnings 14:28–14:33, history only, no push).
 
 ## ESP32-C6 Wi-Fi CSI on the real board (2026-10-01)
 

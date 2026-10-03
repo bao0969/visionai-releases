@@ -27,7 +27,12 @@ test('pairing returns a token once and stores only its hash', async () => {
   assert.notEqual(stored, token);
   assert.equal(String(stored).length, 64);
   assert.equal(await authenticateDevice(db, id, token), true);
-  assert.equal(await authenticateDevice(db, id, `${token.slice(0, -1)}A`), false);
+  // Always a different character: the last character of a 32-byte base64url
+  // token takes one of only 16 values, so overwriting it with a fixed 'A' left
+  // the token unchanged in about one run in sixteen and failed CI at random.
+  const tampered = `${token.slice(0, -1)}${token.endsWith('A') ? 'E' : 'A'}`;
+  assert.notEqual(tampered, token);
+  assert.equal(await authenticateDevice(db, id, tampered), false);
   assert.equal(await authenticateDevice(db, 'esp-000000000000', token), false);
   assert.equal(await authenticateDevice(db, "esp-' OR 1=1 --", token), false);
   db.close();

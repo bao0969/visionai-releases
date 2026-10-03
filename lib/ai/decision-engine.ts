@@ -415,8 +415,13 @@ export function evaluateFrame(
   const phoneObservations = new Map<number, HoldObservation>();
   for (const person of observation.people) {
     // Someone whose posture we have not resolved is not evidence that they are
-    // not sitting with a phone.
-    phoneObservations.set(person.trackId, person.posture === 'unknown' ? 'unknown' : 'negative');
+    // not sitting with a phone. Nor is one frame in which the detector missed
+    // the phone of someone still sitting: the COCO phone class finds roughly
+    // three phones in four per frame on held-object footage (OD-WeaponDetection
+    // Sohas), so a miss bridges for `unknownGraceMs` (uncredited) instead of
+    // restarting the 1.5s run. Standing up is real evidence and still ends it.
+    const missedWhileSitting = person.posture === 'sitting' && state.phoneHold.tracks.has(person.trackId);
+    phoneObservations.set(person.trackId, person.posture === 'unknown' || missedWhileSitting ? 'unknown' : 'negative');
   }
   const phoneByTrack = new Map<number, PhoneObservation>();
   for (const phone of observation.phones) {

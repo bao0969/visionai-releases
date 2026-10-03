@@ -247,6 +247,54 @@ test('dao khác trên cùng một người không kế thừa timer của dao c�
   assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), []);
 });
 
+// --- A missed phone frame is not a put-down phone ---------------------------
+// The phone class misses roughly one held phone in four per frame. Treating each
+// miss as "no phone" restarted the 1.5s run, so a phone held for several seconds
+// could fail to confirm on a detector that saw it most of the time.
+
+test('một khung bỏ sót điện thoại không xóa tiến độ người đang ngồi', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const { events } = drive([
+    frame(0, 1, { people, phones }),
+    frame(500, 2, { people, phones }),
+    frame(800, 3, { people }),
+    frame(1_000, 4, { people, phones }),
+    frame(1_500, 5, { people, phones }),
+    frame(2_100, 6, { people, phones }),
+  ]);
+  const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone');
+  assert.equal(phoneEvents.length, 1);
+  // 500ms credited, 500ms bridged and not credited, then 1,100ms more.
+  assert.equal(phoneEvents[0].frameId, 6);
+});
+
+test('đứng dậy vẫn kết thúc chuỗi điện thoại ngay', () => {
+  const phones = [heldPhone(1)];
+  const { events } = drive([
+    frame(0, 1, { people: [sitting(1)], phones }),
+    frame(700, 2, { people: [sitting(1)], phones }),
+    frame(900, 3, { people: [standing(1)], phones }),
+    frame(1_000, 4, { people: [sitting(1)], phones }),
+    frame(1_600, 5, { people: [sitting(1)], phones }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'sitting_phone'), []);
+});
+
+test('bỏ sót điện thoại lâu hơn thời gian ân hạn thì chuỗi kết thúc', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const { events } = drive([
+    frame(0, 1, { people, phones }),
+    frame(1_000, 2, { people, phones }),
+    frame(1_100, 3, { people }),
+    frame(1_600, 4, { people }),
+    frame(1_700, 5, { people, phones }),
+    frame(2_000, 6, { people, phones }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'sitting_phone'), []);
+});
+
 // --- Knife identity follows the knife, not a pixel grid ---------------------
 // The evidence key is a box quantised to 24px cells. A held knife moves with the
 // hand, so its key changed between scans and every change restarted the run:

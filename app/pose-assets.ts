@@ -5,8 +5,9 @@
  * ONNX detectors — tensor shape, class list, threshold — and every published
  * entry in it counts toward the dashboard's "MODEL x/y" and feeds the alert
  * path. The pose model is none of those things: it is a MediaPipe `.task`
- * bundle running in shadow, and nothing it says reaches an alert. Keeping it
- * here keeps the ONNX contract honest and the model count truthful.
+ * bundle whose verdicts refine posture through lib/ai/posture-fusion.ts and
+ * never alert on their own. Keeping it here keeps the ONNX contract honest and
+ * the model count truthful.
  *
  * `scripts/check-model-manifest.ts` verifies every asset below against disk, so
  * the hashes cannot drift from the bytes that ship.

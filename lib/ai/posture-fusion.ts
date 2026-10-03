@@ -19,14 +19,23 @@ import type { PosePostureVerdict } from './pose-posture.ts';
 
 export type PostureClaim = 'sitting' | 'standing' | 'unknown';
 
-/** A pose verdict about one tracked person, stamped with the capture time of
- * the frame it was measured on. */
-export type TrackPoseVerdict = Readonly<{ verdict: PosePostureVerdict; observedAt: number }>;
+type Box = Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
 
-/** Pose is sampled at most once a second (POSE_MIN_INTERVAL_MS). A verdict
- * older than two and a half samples describes someone who may have stood up or
- * sat down since; past this the box answers alone. */
-export const POSE_VERDICT_MAX_AGE_MS = 2_500;
+/** A pose verdict about one tracked person, stamped with the capture time of
+ * the frame it was measured on and the person box it was measured in. */
+export type TrackPoseVerdict = Readonly<{ verdict: PosePostureVerdict; observedAt: number; box?: Box }>;
+
+/** Pose is sampled about once a second, and on a slow CPU a run plus its
+ * back-off can stretch the gap to about three seconds (measured: ~390ms per
+ * batch on a busy office PC). Past this age the box answers alone. A verdict
+ * younger than this can still be dropped early: see POSE_SHAPE_CHANGE_RATIO. */
+export const POSE_VERDICT_MAX_AGE_MS = 3_500;
+
+/** Standing up or sitting down changes the person box's height by far more
+ * than this; walking, turning or gesturing mostly does not. A verdict measured
+ * on a box whose height has since changed by more than this share describes a
+ * posture the person may have left, so it is not used. */
+export const POSE_SHAPE_CHANGE_RATIO = 0.2;
 
 export type PostureSource =
   /** No usable pose verdict: the box heuristic, as before pose existed. */
@@ -51,12 +60,24 @@ export function freshPoseVerdict(
   return sample.verdict;
 }
 
+/** Whether the person still has the shape the verdict was measured on. */
+export function sameBodyShape(then: Box | undefined, now: Box | undefined): boolean {
+  if (!then || !now) return true;
+  const before = then.y2 - then.y1;
+  const after = now.y2 - now.y1;
+  if (!(before > 0) || !(after > 0)) return false;
+  return Math.abs(after - before) / before <= POSE_SHAPE_CHANGE_RATIO;
+}
+
 export function fusePosture(
   box: PostureClaim,
   pose: TrackPoseVerdict | null | undefined,
   now: number,
+  /** The person box this frame. When given, a verdict measured on a markedly
+   * different box shape is ignored. */
+  currentBox?: Box,
 ): FusedPosture {
-  const verdict = freshPoseVerdict(pose, now);
+  const verdict = pose && sameBodyShape(pose.box, currentBox) ? freshPoseVerdict(pose, now) : null;
   if (!verdict) return { posture: box, source: 'box' };
   if (verdict.posture !== 'unknown') return { posture: verdict.posture, source: 'pose' };
   if (verdict.reason === 'torso-not-upright') return { posture: 'unknown', source: 'pose-not-upright' };

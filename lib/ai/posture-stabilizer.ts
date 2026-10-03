@@ -84,7 +84,7 @@ export function stabilizePostureDetections<T extends PostureDetection>(
   const people = detections.map((input, index) => {
     const trackId = tracker.tracks[index].trackId;
     const boxPosture = rawPosture(input);
-    const fused = fusePosture(boxPosture, poseFor?.(trackId, index) ?? null, now);
+    const fused = fusePosture(boxPosture, poseFor?.(trackId, index) ?? null, now, input);
     const raw = fused.posture;
     const item = { ...input, boxPosture, postureSource: fused.source };
     // Missing body evidence invalidates the old posture vote for this track.
@@ -115,6 +115,9 @@ export function stabilizePostureDetections<T extends PostureDetection>(
       posture: nextState.confirmed,
       classId: nextState.confirmed === 'standing' ? 1 : 0,
       label: LABELS[nextState.confirmed],
+      // The vote kept an earlier claim over this frame's. Name the source that
+      // agrees with what is shown, not the one that was outvoted.
+      postureSource: nextState.confirmed === boxPosture ? 'box' as const : 'pose' as const,
     };
   });
 

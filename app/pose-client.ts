@@ -196,12 +196,17 @@ export class PoseClient {
     if (this.latencies.length > LATENCY_WINDOW) this.latencies.shift();
     if (message.latencyMs > POSE_COMPUTE_BUDGET_MS) {
       this.overBudgetFrames += 1;
-      this.nextAllowedAtMs = this.nowMs() + POSE_OVER_BUDGET_BACKOFF_MS;
+      // Back off in proportion to the overrun, so a CPU that needs 400ms gets a
+      // rest of 800ms rather than five seconds. A fixed five seconds let every
+      // verdict expire before the next one, and posture flickered between pose
+      // and box on an ordinary office PC. A badly overloaded CPU still waits
+      // the full five seconds.
+      this.nextAllowedAtMs = this.nowMs() + Math.min(POSE_OVER_BUDGET_BACKOFF_MS, 2 * message.latencyMs);
     }
 
     const pairs: PoseComparisonPair[] = pending.targets.map((target, index) => {
       if (!message.found[index]) {
-        return { trackId: target.trackId, heuristic: target.heuristic,
+        return { trackId: target.trackId, heuristic: target.heuristic, box: target.box,
           pose: { posture: 'unknown' as const, reason: 'no-pose-found' as const, kneeDrop: null } };
       }
       const landmarks: PoseLandmark[] = [];
@@ -209,7 +214,7 @@ export class PoseClient {
         const at = index * perPose + j * POSE_LANDMARK_STRIDE;
         landmarks.push({ x: message.landmarks[at], y: message.landmarks[at + 1], visibility: message.landmarks[at + 2] });
       }
-      return { trackId: target.trackId, heuristic: target.heuristic,
+      return { trackId: target.trackId, heuristic: target.heuristic, box: target.box,
         pose: classifyPosePosture(landmarks, pending.frame, target.box) };
     });
     this.tally = addTallies(this.tally, tallyPoseShadow(pairs));
@@ -222,7 +227,7 @@ export class PoseClient {
       if (pair.trackId === null) continue;
       // Re-insert so iteration order is oldest first for the bound below.
       this.verdicts.delete(pair.trackId);
-      this.verdicts.set(pair.trackId, { verdict: pair.pose, observedAt });
+      this.verdicts.set(pair.trackId, { verdict: pair.pose, observedAt, box: pair.box });
     }
     for (const [trackId, sample] of this.verdicts) {
       const expired = observedAt - sample.observedAt > POSE_VERDICT_MAX_AGE_MS;

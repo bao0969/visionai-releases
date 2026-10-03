@@ -34,8 +34,10 @@ export const POSE_RESULT_MAX_AGE_MS = 1_500;
 export const POSE_FRAME_TIMEOUT_MS = 1_500;
 export const POSE_INIT_TIMEOUT_MS = 15_000;
 export const POSE_MAX_TRACK_SUMMARIES = 64;
-/** Shadow-only CPU guard, not a posture threshold or a production latency claim. */
+/** CPU guard for the pose worker, not a posture threshold or a production latency claim. */
 export const POSE_COMPUTE_BUDGET_MS = 300;
+/** Upper bound on the back-off after an over-budget run; the actual wait is
+ * twice the run's latency, capped here. */
 export const POSE_OVER_BUDGET_BACKOFF_MS = 5_000;
 
 export type PoseTarget = Readonly<{
@@ -137,6 +139,8 @@ export type PoseComparisonPair = Readonly<{
   trackId: number | null;
   heuristic: HeuristicPosture;
   pose: PosePostureVerdict;
+  /** The person box the verdict was measured in. */
+  box?: Box;
 }>;
 
 /** Counts observations, not people or accuracy. IDs are scoped to one uninterrupted camera run. */

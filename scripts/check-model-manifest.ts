@@ -188,7 +188,7 @@ function main() {
   const publishedKeys = entries.filter(([, entry]) => entry.published !== false).map(([key]) => key);
   console.log(
     `Model manifest gate passed (${entries.length} entries; ${publishedCount} published and verified against disk: ${
-      publishedKeys.join(', ')}; shadow assets verified: ${POSE_ASSETS.map((asset) => asset.key).join(', ')}).`,
+      publishedKeys.join(', ')}; pose assets verified: ${POSE_ASSETS.map((asset) => asset.key).join(', ')}).`,
   );
 }
 

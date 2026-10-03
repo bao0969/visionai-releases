@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PoseClient } from './pose-client.ts';
+import { POSE_VERDICT_MAX_AGE_MS } from '../lib/ai/posture-fusion.ts';
 import type { PoseWorkerResponse } from './pose-protocol.ts';
 
 class FakePoseWorker {
@@ -184,11 +185,57 @@ test('a fresh pose verdict is served by track id, then expires and is cleared on
       landmarks: standingLandmarks(), found: new Uint8Array([1]),
     });
     assert.equal(client.verdictFor(4, now)?.verdict.posture, 'standing');
+    assert.deepEqual(client.verdictFor(4, now)?.box, { x1: 110, y1: 95, x2: 190, y2: 360 },
+      'the box it was measured in travels with the verdict');
     assert.equal(client.verdictFor(5, now), null, 'other tracks have no verdict');
     assert.match(client.describe(), /heuristic Ngồi→pose Đứng 1/);
-    assert.equal(client.verdictFor(4, captureTime + 2_501), null, 'stale verdicts are not served');
+    assert.equal(client.verdictFor(4, captureTime + POSE_VERDICT_MAX_AGE_MS + 1), null, 'stale verdicts are not served');
     client.resetObservations();
     assert.equal(client.verdictFor(4, now), null, 'a reset forgets track verdicts');
+  } finally {
+    client.stop();
+    if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);
+    else Reflect.deleteProperty(globalThis, 'Worker');
+    if (originalBitmap) Object.defineProperty(globalThis, 'createImageBitmap', originalBitmap);
+    else Reflect.deleteProperty(globalThis, 'createImageBitmap');
+  }
+});
+
+test('an over-budget pose run backs off in proportion to its latency', async (t) => {
+  const originalWorker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  const originalBitmap = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
+  Object.defineProperty(globalThis, 'Worker', { configurable: true, value: FakePoseWorker });
+  Object.defineProperty(globalThis, 'createImageBitmap', {
+    configurable: true, value: async () => ({ close() {} }) as unknown as ImageBitmap,
+  });
+  FakePoseWorker.instances = [];
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 100_000;
+  const client = new PoseClient(() => 1, () => now);
+  const target = [{ index: 0, trackId: 4, heuristic: 'sitting' as const,
+    box: { x1: 110, y1: 95, x2: 190, y2: 360 }, crop: { x: 0, y: 0, width: 360, height: 360 } }];
+  let sent = 0;
+  try {
+    client.start();
+    const worker = FakePoseWorker.instances[0];
+    worker.postMessage = () => { sent += 1; };
+    worker.emit({ type: 'ready', backend: 'cpu', modelBytes: 100 });
+    const offer = (frameId: number) => client.offer({} as CanvasImageSource,
+      { generation: 1, frameId, captureTime: now, width: 640, height: 480 }, target);
+    offer(1);
+    await Promise.resolve(); await Promise.resolve();
+    now += 400;
+    worker.emit({ type: 'result', generation: 1, frameId: 1, captureTime: now - 400, latencyMs: 400,
+      landmarks: standingLandmarks(), found: new Uint8Array([1]) });
+    // 400ms over a 300ms budget: rest for 800ms, not five seconds.
+    now += 700;
+    offer(2);
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(sent, 1, 'still resting 700ms after the result');
+    now += 150;
+    offer(3);
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(sent, 2, 'runs again once 2x latency has passed');
   } finally {
     client.stop();
     if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);

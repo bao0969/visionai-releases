@@ -11,5 +11,21 @@ allowBuilds:
 
 # electron-builder 26.15.3 permits this patched release, but its lockfile
 # otherwise retains 4.3.1 (GHSA-2883-xcg3-v3hh).
+# The rest are patched releases for advisories published 2026-10-02/03 in
+# build-time dependencies; each range is the advisory's vulnerable range.
 overrides:
   js-yaml: 4.3.2
+  fast-uri@>=3.0.0 <3.1.7: ^3.1.8            # GHSA-qw65-cvwx-89v3, GHSA-58mr-gqgx-xq4g
+  undici@>=7.0.0 <7.29.1: ^7.29.1            # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3
+  undici@>=6.7.0 <6.28.1: ^6.28.1            # GHSA-rfgv-xxqx-mfg5, 6.x line
+  brace-expansion@<1.1.20: ^1.1.20           # GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p
+  brace-expansion@>=2.0.0 <2.1.6: ^2.1.6     # same two advisories, 2.x line
+  brace-expansion@>=4.0.0 <5.0.11: ^5.0.11   # same two advisories, 5.x line
+
+auditConfig:
+  ignoreGhsas:
+    # http-cache-semantics <=4.2.0 has no patched release. Its only path is
+    # electron-builder > app-builder-lib > @electron/get > got >
+    # cacheable-request, which downloads Electron binaries while packaging and
+    # is not part of the shipped app. Revisit when a fix is published.
+    - GHSA-ch52-4w7c-c8xp

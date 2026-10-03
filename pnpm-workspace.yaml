@@ -4,3 +4,20 @@ allowBuilds:
   protobufjs: true
   unrs-resolver: true
   workerd: true
+
+# Patched releases for advisories published 2026-10-02/03 in transitive
+# dependencies (build, lint and Cloudflare dev tooling). Each range is the
+# advisory's vulnerable range, so nothing outside it is moved.
+overrides:
+  fast-uri@>=3.0.0 <3.1.7: ^3.1.8            # GHSA-qw65-cvwx-89v3, GHSA-58mr-gqgx-xq4g
+  undici@>=7.0.0 <7.29.1: ^7.29.1            # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3
+  brace-expansion@<1.1.20: ^1.1.20           # GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p
+  brace-expansion@>=4.0.0 <5.0.11: ^5.0.11   # same two advisories, 5.x line
+
+auditConfig:
+  ignoreGhsas:
+    # braces <=3.0.3 has no patched release. Its only path is
+    # eslint-config-next > @next/eslint-plugin-next > fast-glob > micromatch,
+    # which expands this repository's own lint globs at development time and
+    # never ships or sees user input. Revisit when braces publishes a fix.
+    - GHSA-vfj7-8cjw-p6xm

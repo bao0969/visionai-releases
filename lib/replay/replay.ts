@@ -45,6 +45,7 @@ import {
   type PostureStabilizerState,
 } from '../ai/posture-stabilizer.ts';
 import type { FrameQualityReason } from '../../app/behavior.ts';
+import type { PosePostureVerdict } from '../ai/pose-posture.ts';
 
 export type ReplayBox = Readonly<{ bbox: readonly [number, number, number, number]; score: number }>;
 export type ReplayPerson = ReplayBox & Readonly<{
@@ -54,6 +55,9 @@ export type ReplayPerson = ReplayBox & Readonly<{
   /** Optional ground-truth identity, so ID switches can be counted against it
    * rather than guessed from geometry. */
   truthTrackId?: string;
+  /** Optional pose verdict measured on this frame. Fused with `posture` by the
+   * same lib/ai/posture-fusion.ts rule the live loop uses. */
+  pose?: PosePostureVerdict;
 }>;
 
 export type ReplayFrame = Readonly<{
@@ -179,7 +183,11 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
       group: 'posture',
       posture: person.posture,
     }));
-    const stabilized = stabilizePostureDetections(stabilizer, peopleDetections, frame.timestampMs);
+    const stabilized = stabilizePostureDetections(stabilizer, peopleDetections, frame.timestampMs,
+      (_trackId, index) => {
+        const pose = frame.people[index]?.pose;
+        return pose ? { verdict: pose, observedAt: frame.timestampMs } : null;
+      });
     stabilizer = stabilized.state;
     const people = stabilized.people;
     const trackIds = people.map((person) => person.trackId as number);

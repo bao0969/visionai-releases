@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PoseShadowClient } from './pose-client.ts';
+import { PoseClient } from './pose-client.ts';
 import type { PoseWorkerResponse } from './pose-protocol.ts';
 
 class FakePoseWorker {
@@ -33,7 +33,7 @@ test('pose worker retries after cooldown and stops after bounded failures', (t) 
   FakePoseWorker.instances = [];
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 100_000;
-  const client = new PoseShadowClient(() => 1, () => now);
+  const client = new PoseClient(() => 1, () => now);
   try {
     client.start();
     FakePoseWorker.instances[0].emit({ type: 'error', phase: 'init', message: 'first' });
@@ -68,7 +68,7 @@ test('stopping pose during cooldown cancels the delayed restart', (t) => {
   FakePoseWorker.instances = [];
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 100_000;
-  const client = new PoseShadowClient(() => 1, () => now);
+  const client = new PoseClient(() => 1, () => now);
   try {
     client.start();
     FakePoseWorker.instances[0].emit({ type: 'error', phase: 'init', message: 'first' });
@@ -91,7 +91,7 @@ test('an init timeout terminates the blocked worker and frees its slot', (t) => 
   FakePoseWorker.instances = [];
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 100_000;
-  const client = new PoseShadowClient(() => 1, () => now);
+  const client = new PoseClient(() => 1, () => now);
   try {
     client.start();
     now += 15_000;
@@ -118,7 +118,7 @@ test('a frame bitmap that never resolves cannot hold the pose slot forever', (t)
   FakePoseWorker.instances = [];
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 100_000;
-  const client = new PoseShadowClient(() => 1, () => now);
+  const client = new PoseClient(() => 1, () => now);
   try {
     client.start();
     FakePoseWorker.instances[0].emit({ type: 'ready', backend: 'cpu', modelBytes: 100 });
@@ -132,6 +132,63 @@ test('a frame bitmap that never resolves cannot hold the pose slot forever', (t)
     assert.equal(FakePoseWorker.instances[0].terminated, true);
     assert.equal(FakePoseWorker.instances.length, 2);
     assert.match(client.describe(), /timeout 1/);
+  } finally {
+    client.stop();
+    if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);
+    else Reflect.deleteProperty(globalThis, 'Worker');
+    if (originalBitmap) Object.defineProperty(globalThis, 'createImageBitmap', originalBitmap);
+    else Reflect.deleteProperty(globalThis, 'createImageBitmap');
+  }
+});
+
+function standingLandmarks(): Float32Array {
+  // BlazePose 33-point layout, frame pixels: shoulders 11/12, hips 23/24,
+  // knees 25/26, ankles 27/28. Upright torso, vertical straight legs.
+  const points = new Float32Array(33 * 3);
+  const set = (index: number, x: number, y: number) => {
+    points[index * 3] = x; points[index * 3 + 1] = y; points[index * 3 + 2] = 0.99;
+  };
+  for (let index = 0; index < 33; index += 1) set(index, 150, 110);
+  set(11, 135, 130); set(12, 165, 130);
+  set(23, 140, 210); set(24, 160, 210);
+  set(25, 140, 280); set(26, 160, 280);
+  set(27, 140, 345); set(28, 160, 345);
+  return points;
+}
+
+test('a fresh pose verdict is served by track id, then expires and is cleared on reset', async (t) => {
+  const originalWorker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  const originalBitmap = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
+  Object.defineProperty(globalThis, 'Worker', { configurable: true, value: FakePoseWorker });
+  Object.defineProperty(globalThis, 'createImageBitmap', {
+    configurable: true, value: async () => ({ close() {} }) as unknown as ImageBitmap,
+  });
+  FakePoseWorker.instances = [];
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 100_000;
+  const client = new PoseClient(() => 1, () => now);
+  try {
+    client.start();
+    const worker = FakePoseWorker.instances[0];
+    worker.emit({ type: 'ready', backend: 'cpu', modelBytes: 100 });
+    const captureTime = now;
+    client.offer({} as CanvasImageSource,
+      { generation: 1, frameId: 7, captureTime, width: 640, height: 480 },
+      [{ index: 0, trackId: 4, heuristic: 'sitting',
+        box: { x1: 110, y1: 95, x2: 190, y2: 360 },
+        crop: { x: 0, y: 0, width: 360, height: 360 } }]);
+    assert.equal(client.verdictFor(4, now), null, 'nothing before the worker answers');
+    now += 200;
+    worker.emit({
+      type: 'result', generation: 1, frameId: 7, captureTime, latencyMs: 120,
+      landmarks: standingLandmarks(), found: new Uint8Array([1]),
+    });
+    assert.equal(client.verdictFor(4, now)?.verdict.posture, 'standing');
+    assert.equal(client.verdictFor(5, now), null, 'other tracks have no verdict');
+    assert.match(client.describe(), /heuristic Ngồi→pose Đứng 1/);
+    assert.equal(client.verdictFor(4, captureTime + 2_501), null, 'stale verdicts are not served');
+    client.resetObservations();
+    assert.equal(client.verdictFor(4, now), null, 'a reset forgets track verdicts');
   } finally {
     client.stop();
     if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);

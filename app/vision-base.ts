@@ -19,6 +19,11 @@ export type Detection = {
    * existed; anything deciding an alert must read this field, because "we could
    * not tell" is not the same claim as "sitting". */
   posture?: PostureClaim;
+  /** Set by the posture stabilizer: what the box heuristic alone said. */
+  boxPosture?: PostureClaim;
+  /** Set by the posture stabilizer: which source decided the raw claim
+   * (lib/ai/posture-fusion.ts). */
+  postureSource?: 'box' | 'pose' | 'pose-not-upright';
 };
 
 export type PostureClaim = 'sitting' | 'standing' | 'unknown';

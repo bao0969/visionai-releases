@@ -105,8 +105,8 @@ test('comparison stays separate for multiple tracks and a new ID after a switch'
 
 test('the diagnostics line says what the worker is doing before it has data', () => {
   const base = { tally: EMPTY_TALLY, p50LatencyMs: null, lastError: null };
-  assert.equal(describePoseShadow({ ...base, status: 'unavailable' }), 'Không chạy · shadow, không ảnh hưởng cảnh báo');
-  assert.equal(describePoseShadow({ ...base, status: 'loading' }), 'Đang tải model pose… · shadow, không ảnh hưởng cảnh báo');
+  assert.equal(describePoseShadow({ ...base, status: 'unavailable' }), 'Không chạy · ưu tiên khi còn mới · không có thì dùng hộp');
+  assert.equal(describePoseShadow({ ...base, status: 'loading' }), 'Đang tải model pose… · ưu tiên khi còn mới · không có thì dùng hộp');
   assert.match(describePoseShadow({ ...base, status: 'loading', retryInMs: 12_000 }), /Chờ thử lại pose 12s/);
   assert.match(describePoseShadow({ ...base, status: 'failed', lastError: 'x' }), /Lỗi · x/);
   assert.match(describePoseShadow({ ...base, status: 'ready' }), /chưa có người/);
@@ -124,5 +124,5 @@ test('the diagnostics line leads with the disagreement that was reported', () =>
   assert.match(line, /heuristic Ngồi→pose Đứng 1/);
   assert.match(line, /chủ yếu không thấy chân/);
   assert.match(line, /p50 42ms/);
-  assert.match(line, /shadow, không ảnh hưởng cảnh báo/);
+  assert.match(line, /ưu tiên khi còn mới · không có thì dùng hộp/);
 });

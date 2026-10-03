@@ -42,7 +42,7 @@ import {
 // differently from the live loop.
 import { KnifeWorkerClient, type KnifeDiagnostics } from './knife-client';
 import { describeKnifeState } from './knife-worker-policy';
-import { PoseShadowClient } from './pose-client';
+import { PoseClient } from './pose-client';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
@@ -417,10 +417,10 @@ export default function Home() {
    * WebGPU runtime: measured, that corrupts the shared heap and kills every
    * other detector. See app/knife-worker.ts. */
   const knifeClientRef = useRef<KnifeWorkerClient | null>(null);
-  /** MediaPipe pose in its own CPU worker, in shadow: it is compared with the
-   * box heuristic and shown in diagnostics, and nothing it says reaches an
-   * alert. See app/pose-client.ts. */
-  const poseClientRef = useRef<PoseShadowClient | null>(null);
+  /** MediaPipe pose in its own CPU worker. Its fresh verdict about a tracked
+   * person is preferred over the box heuristic (lib/ai/posture-fusion.ts); with
+   * no fresh verdict the box decides. See app/pose-client.ts. */
+  const poseClientRef = useRef<PoseClient | null>(null);
   /** Whether the worker produced a result for the frame just scored. Drives the
    * difference between "no knife found" and "nobody looked". */
   const knifeAssessedRef = useRef(false);
@@ -1832,8 +1832,8 @@ export default function Home() {
         knifeClientRef.current.start();
       }
       poseClientRef.current?.stop();
-      if (RUNTIME_FEATURES.poseShadow) {
-        poseClientRef.current = new PoseShadowClient(() => runGenerationRef.current, monotonicNow);
+      if (RUNTIME_FEATURES.posePosture) {
+        poseClientRef.current = new PoseClient(() => runGenerationRef.current, monotonicNow);
         poseClientRef.current.start();
       }
       void loadOptionalModels(preferWebGpu, generation);
@@ -2154,7 +2154,12 @@ export default function Home() {
       // From here the frame contributes evidence, so a later reset has something
       // real to throw away again.
       trackersClearedRef.current = false;
-      const stabilized = stabilizePostureDetections(postureStabilizerRef.current, deduped, sample.captureTime);
+      // Joints decide where the pose worker has a fresh verdict for that track;
+      // everywhere else the box heuristic does, as it always has.
+      const stabilized = stabilizePostureDetections(
+        postureStabilizerRef.current, deduped, sample.captureTime,
+        (trackId) => poseClientRef.current?.verdictFor(trackId, sample.captureTime) ?? null,
+      );
       postureStabilizerRef.current = stabilized.state;
       cachedPostureRef.current = stabilized.people;
 
@@ -2187,17 +2192,20 @@ export default function Home() {
       const phones = phoneDetections.length ? phoneDetections : freshFallback;
       const people = cachedPostureRef.current;
 
-      // --- Pose, in shadow --------------------------------------------------
-      // Offered with the posture each person is being shown with right now, so
-      // the comparison is two answers about the same pixels. Its verdict goes
-      // to diagnostics only; `people` below is untouched.
+      // --- Pose ---------------------------------------------------------------
+      // Offered with what the box heuristic alone said about each person, so the
+      // diagnostics compare two answers about the same pixels. The verdict comes
+      // back through verdictFor() above, on a later frame, and only while fresh.
       poseClientRef.current?.offer(frameCanvas, {
         generation,
         frameId: sample.frameId,
         captureTime: sample.captureTime,
         width: frameWidth,
         height: frameHeight,
-      }, selectPoseTargets(people, { width: frameWidth, height: frameHeight }));
+      }, selectPoseTargets(
+        people.map((person) => ({ ...person, posture: person.boxPosture ?? person.posture })),
+        { width: frameWidth, height: frameHeight },
+      ));
 
       // --- Standalone knife detector, in its own WASM worker ---------------
       // Offered, not awaited: the detector takes ~500-600ms and this loop runs
@@ -2440,7 +2448,9 @@ export default function Home() {
     }
     const best = [...people].sort((a, b) => b.score - a.score)[0];
     const posture = postureOf(best);
-    const label = posture === 'unknown' ? 'Chưa rõ tư thế' : best.label;
+    const label = posture === 'unknown'
+      ? best.postureSource === 'pose-not-upright' ? 'Chưa rõ tư thế (thân không thẳng)' : 'Chưa rõ tư thế'
+      : `${best.label}${best.postureSource === 'pose' ? ' (theo khớp xương)' : ''}`;
     const agreement = best.trackId === undefined
       ? null
       : postureAgreement(postureStabilizerRef.current, best.trackId);

@@ -83,7 +83,7 @@ export default function SystemStatePanel({
       <h2>{headline}</h2>
       <p className="status-copy">{detail}</p>
       <div className="metric"><span><i className="dot posture" />Tư thế</span><strong>{postureState}</strong></div>
-      <div className="metric"><span><i className="dot posture" />Tư thế · pose (shadow, không cảnh báo)</span><strong>{poseShadowState}</strong></div>
+      <div className="metric"><span><i className="dot posture" />Tư thế · pose (khớp xương, so với hộp)</span><strong>{poseShadowState}</strong></div>
       <div className="metric"><span><i className="dot phone" />Điện thoại</span><strong>{phoneState}</strong></div>
       <div className="metric"><span><i className="dot danger" />Nguy hiểm</span><strong>{dangerState}</strong></div>
       <div className="metric"><span><i className="dot danger" />Dao (chưa kiểm chứng camera thật)</span><strong>{knifeState}</strong></div>

@@ -220,3 +220,20 @@ test('confusion matrix chấm nhãn đã ổn định, không phải nhãn thô 
   assert.equal(report.posture.confusion!.standing.sitting, 0);
   assert.equal(report.posture.confusion!.standing.standing, 6);
 });
+
+test('replay áp dụng verdict pose giống production: người đứng giang tay không bị cảnh báo ngồi cầm điện thoại', () => {
+  const standingPose = { posture: 'standing' as const, reason: 'standing-legs-extended' as const, kneeDrop: 0.9 };
+  const boxOnly = replayClip(clip({
+    frames: 20, stepMs: 200,
+    people: () => [person(100, 'sitting')],
+    phones: () => [heldPhone(100)],
+  }));
+  const withPose = replayClip(clip({
+    frames: 20, stepMs: 200,
+    people: () => [person(100, 'sitting', { pose: standingPose })],
+    phones: () => [heldPhone(100)],
+  }));
+  assert.equal(boxOnly.events.filter((event) => event.behavior === 'sitting_phone').length, 1);
+  assert.deepEqual(withPose.events.filter((event) => event.behavior === 'sitting_phone'), []);
+  assert.equal(withPose.frames.at(-1)?.stabilizedPostures[0], 'standing');
+});

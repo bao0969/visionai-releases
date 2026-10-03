@@ -196,3 +196,25 @@ test('mô tả track đọc được, và không có track thì nói rõ', () =>
   }
   assert.match(describePostureTracks(state), /3\/3 sitting→sitting/);
 });
+
+test('verdict pose theo track được bỏ phiếu như một quan sát tư thế', () => {
+  let state = createPostureStabilizerState();
+  // The box keeps saying sitting (classId 0); pose says standing for track 1.
+  const standingPose = (observedAt: number) => ({
+    verdict: { posture: 'standing' as const, reason: 'standing-legs-extended' as const, kneeDrop: 0.9 },
+    observedAt,
+  });
+  let result = stabilizePostureDetections(state, [person(10, 100, 0)], 0);
+  state = result.state;
+  assert.equal(result.people[0].posture, 'sitting');
+  for (let i = 1; i <= 4; i += 1) {
+    result = stabilizePostureDetections(state, [person(10, 100, 0)], i * 100, (trackId) =>
+      trackId === 1 ? standingPose(i * 100) : null);
+    state = result.state;
+  }
+  assert.equal(result.people[0].posture, 'standing');
+  assert.equal(result.people[0].classId, 1);
+  assert.equal(result.people[0].label, 'Đứng');
+  assert.equal(result.people[0].boxPosture, 'sitting', 'what the box alone said is kept for diagnostics');
+  assert.equal(result.people[0].postureSource, 'pose');
+});

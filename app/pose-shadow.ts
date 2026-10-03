@@ -1,11 +1,10 @@
 /**
- * Pose in shadow: which people to send, how to crop them, and how the answer
- * compares with the posture the dashboard is actually showing.
+ * Pose: which people to send, how to crop them, and how the answer compares
+ * with the box heuristic on the same frame.
  *
- * Shadow means exactly this and no more: the pose verdict is counted and
- * displayed in diagnostics. It never changes a label, a box, an alert or a
- * Telegram message. Promotion is a separate, deliberate change made after the
- * comparison has been measured.
+ * The comparison is diagnostics. The verdict itself reaches posture through one
+ * route only: PoseClient.verdictFor() -> stabilizePostureDetections() ->
+ * lib/ai/posture-fusion.ts, which prefers a fresh decided verdict over the box.
  *
  * Kept free of workers and the DOM so every rule here is testable.
  */
@@ -240,7 +239,9 @@ export function describePoseShadow(input: Readonly<{
     input.staleResults ? `kết quả cũ bỏ ${input.staleResults}` : null,
     input.overBudgetFrames ? `vượt ngân sách ${input.overBudgetFrames}` : null,
   ].filter(Boolean).join(' · ');
-  const isolation = 'shadow, không ảnh hưởng cảnh báo';
+  // Says how the verdict is used, so a stalled worker is read as "posture is
+  // box-only right now", not as a fault in the alerts.
+  const isolation = 'ưu tiên khi còn mới · không có thì dùng hộp';
   if (input.status === 'unavailable') return `Không chạy · ${isolation}`;
   if (input.status === 'loading') {
     const phase = input.retryInMs === null || input.retryInMs === undefined

@@ -4,7 +4,9 @@ export type RuntimeFeatures = Readonly<{
   videoSearch: boolean;
   voiceAi: boolean;
   wifiSensing: boolean;
-  poseShadow: boolean;
+  /** Joint-based posture from the pose worker, preferred over the box heuristic
+   * while fresh. On unless explicitly switched off; see lib/ai/posture-fusion.ts. */
+  posePosture: boolean;
 }>;
 
 type RuntimeFeatureEnvironment = Readonly<{
@@ -13,17 +15,26 @@ type RuntimeFeatureEnvironment = Readonly<{
   videoSearch?: string;
   voiceAi?: string;
   wifiSensing?: string;
-  poseShadow?: string;
+  posePosture?: string;
 }>;
 
 function enabled(value: string | undefined): boolean {
   return /^(1|true|yes|on)$/i.test(value?.trim() ?? '');
 }
 
+function disabled(value: string | undefined): boolean {
+  return /^(0|false|no|off)$/i.test(value?.trim() ?? '');
+}
+
 /**
  * Optional modules are fail-closed. They add databases, device APIs or network
  * calls but are not needed for the live camera/inference path, so a missing or
  * misspelled deployment flag keeps them out of the dashboard entirely.
+ *
+ * Pose posture is the exception, because it is part of the inference path, not
+ * a module beside it: it only reads same-origin, hash-pinned assets, runs in its
+ * own worker, and any failure leaves posture to the box heuristic. It is on
+ * unless the flag says off in so many words.
  */
 export function runtimeFeaturesFromEnvironment(environment: RuntimeFeatureEnvironment): RuntimeFeatures {
   return Object.freeze({
@@ -32,7 +43,7 @@ export function runtimeFeaturesFromEnvironment(environment: RuntimeFeatureEnviro
     videoSearch: enabled(environment.videoSearch),
     voiceAi: enabled(environment.voiceAi),
     wifiSensing: enabled(environment.wifiSensing),
-    poseShadow: enabled(environment.poseShadow),
+    posePosture: !disabled(environment.posePosture),
   });
 }
 
@@ -42,7 +53,7 @@ export const RUNTIME_FEATURES = runtimeFeaturesFromEnvironment({
   videoSearch: process.env.NEXT_PUBLIC_VISIONAI_VIDEO_SEARCH,
   voiceAi: process.env.NEXT_PUBLIC_VISIONAI_VOICE_AI,
   wifiSensing: process.env.NEXT_PUBLIC_VISIONAI_WIFI_SENSING,
-  poseShadow: process.env.NEXT_PUBLIC_VISIONAI_POSE_SHADOW,
+  posePosture: process.env.NEXT_PUBLIC_VISIONAI_POSE_POSTURE,
 });
 
 export const DISABLED_RUNTIME_FEATURE_LABELS = Object.freeze([
@@ -51,7 +62,7 @@ export const DISABLED_RUNTIME_FEATURE_LABELS = Object.freeze([
   ['videoSearch', 'Video Search'],
   ['voiceAi', 'Voice/PTZ'],
   ['wifiSensing', 'Wi-Fi Sensing'],
-  ['poseShadow', 'Pose shadow'],
+  ['posePosture', 'Pose tư thế'],
 ] as const)
   .filter(([key]) => !RUNTIME_FEATURES[key])
   .map(([, label]) => label);

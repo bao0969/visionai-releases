@@ -2,6 +2,7 @@ import type { PersonTrackerState } from './person-tracker.ts';
 import { createPersonTracker, trackedIds, updatePersonTracker } from './person-tracker.ts';
 import type { PostureState, TemporalPostureState } from './temporal-state.ts';
 import { createPostureState, updatePostureState } from './temporal-state.ts';
+import { fusePosture, type PostureSource, type TrackPoseVerdict } from './posture-fusion.ts';
 
 /** Minimal shape this module needs from app/vision.ts's `Detection`, kept
  * decoupled so lib/ai does not import from app/. `classId` follows the same
@@ -13,7 +14,17 @@ export type PostureDetection = Readonly<{
   /** Three-state posture claim from `inferCoarsePosture`. Absent on detections
    * produced before the field existed, which fall back to the classId encoding. */
   posture?: 'sitting' | 'standing' | 'unknown';
+  /** Set on the output: what the box heuristic alone said this frame, before
+   * pose and smoothing. Diagnostics compare pose against this. */
+  boxPosture?: 'sitting' | 'standing' | 'unknown';
+  /** Set on the output: which source decided this frame's raw claim. */
+  postureSource?: PostureSource;
 }>;
+
+/** Pose verdict for a track, or null when pose has nothing fresh about them.
+ * `index` is the person's position in this frame's detections, for callers
+ * (the replay harness) whose verdicts arrive with the frame rather than by id. */
+export type PoseLookup = (trackId: number, index: number) => TrackPoseVerdict | null;
 
 export type PostureStabilizerState = Readonly<{
   tracker: PersonTrackerState;
@@ -55,6 +66,10 @@ export function stabilizePostureDetections<T extends PostureDetection>(
   previous: PostureStabilizerState,
   detections: readonly T[],
   now: number,
+  /** Joint-based verdicts by track. When it has a fresh decided verdict for a
+   * person, that verdict is this frame's raw claim instead of the box's (see
+   * lib/ai/posture-fusion.ts); the vote below smooths both the same way. */
+  poseFor?: PoseLookup,
 ): { state: PostureStabilizerState; people: T[] } {
   const boxes = detections.map((item) => ({
     x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, score: item.score,
@@ -66,9 +81,12 @@ export function stabilizePostureDetections<T extends PostureDetection>(
   const liveTrackIds = trackedIds(tracker);
   const postures = new Map(previous.postures);
 
-  const people = detections.map((item, index) => {
+  const people = detections.map((input, index) => {
     const trackId = tracker.tracks[index].trackId;
-    const raw = rawPosture(item);
+    const boxPosture = rawPosture(input);
+    const fused = fusePosture(boxPosture, poseFor?.(trackId, index) ?? null, now);
+    const raw = fused.posture;
+    const item = { ...input, boxPosture, postureSource: fused.source };
     // Missing body evidence invalidates the old posture vote for this track.
     // Otherwise a confirmed sitting vote can overwrite a current unknown box.
     const priorState = raw === 'unknown'
@@ -86,9 +104,11 @@ export function stabilizePostureDetections<T extends PostureDetection>(
     }
 
     if (nextState.confirmed !== 'standing' && nextState.confirmed !== 'sitting') {
-      return { ...item, trackId, posture: raw };
+      return { ...item, trackId, posture: raw, classId: raw === 'standing' ? 1 : 0, label: LABELS[raw] };
     }
-    if (nextState.confirmed === raw) return { ...item, trackId, posture: raw };
+    if (nextState.confirmed === raw) {
+      return { ...item, trackId, posture: raw, classId: raw === 'standing' ? 1 : 0, label: LABELS[raw] };
+    }
     return {
       ...item,
       trackId,

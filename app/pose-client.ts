@@ -1,11 +1,14 @@
 'use client';
 
 /**
- * The page's side of the pose worker — shadow only.
+ * The page's side of the pose worker.
  *
- * It measures and counts. It returns nothing the alert path reads: no label,
- * no box, no verdict the decision engine sees. The only output is a tally for
- * the diagnostics panel.
+ * Two outputs. `verdictFor()` hands the posture stabilizer the newest joint-based
+ * verdict for a tracked person, which lib/ai/posture-fusion.ts prefers over the
+ * box heuristic while it is fresh. Everything else is a tally of pose against
+ * the box heuristic for the diagnostics panel. A worker that is loading, failed,
+ * slow or restarting simply has no fresh verdicts, and posture falls back to
+ * the box exactly as before pose existed.
  *
  * Reuses the knife worker's send and restart rules (planKnifeFrame,
  * planKnifeRestart) with pose's own interval. They were written generically and
@@ -13,6 +16,7 @@
  */
 
 import { classifyPosePosture, type PoseLandmark } from '../lib/ai/pose-posture.ts';
+import { POSE_VERDICT_MAX_AGE_MS, freshPoseVerdict, type TrackPoseVerdict } from '../lib/ai/posture-fusion.ts';
 import { POSE_MODEL, POSE_RUNTIME } from './pose-assets.ts';
 import {
   POSE_LANDMARK_COUNT,
@@ -48,8 +52,11 @@ type Pending = Readonly<{
 }>;
 
 const LATENCY_WINDOW = 40;
+/** Verdicts are kept per track id; bounded so a long run with many passers-by
+ * cannot grow the map without limit. */
+const MAX_TRACK_VERDICTS = 64;
 
-export class PoseShadowClient {
+export class PoseClient {
   private worker: Worker | null = null;
   private status: KnifeWorkerStatus = 'unavailable';
   private inFlight = false;
@@ -61,6 +68,7 @@ export class PoseShadowClient {
   private tally: PoseShadowTally = EMPTY_TALLY;
   private latencies: number[] = [];
   private trackComparisons = new Map<number, PoseTrackComparison>();
+  private verdicts = new Map<number, TrackPoseVerdict>();
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAtMs = 0;
@@ -206,7 +214,28 @@ export class PoseShadowClient {
     });
     this.tally = addTallies(this.tally, tallyPoseShadow(pairs));
     this.trackComparisons = addTrackComparisons(this.trackComparisons, pairs, message.latencyMs);
+    this.rememberVerdicts(pairs, pending.captureTime);
   };
+
+  private rememberVerdicts(pairs: readonly PoseComparisonPair[], observedAt: number) {
+    for (const pair of pairs) {
+      if (pair.trackId === null) continue;
+      // Re-insert so iteration order is oldest first for the bound below.
+      this.verdicts.delete(pair.trackId);
+      this.verdicts.set(pair.trackId, { verdict: pair.pose, observedAt });
+    }
+    for (const [trackId, sample] of this.verdicts) {
+      const expired = observedAt - sample.observedAt > POSE_VERDICT_MAX_AGE_MS;
+      if (expired || this.verdicts.size > MAX_TRACK_VERDICTS) this.verdicts.delete(trackId);
+    }
+  }
+
+  /** The newest verdict about this person if it is still fresh at `nowMs`,
+   * otherwise null — and null means the box heuristic decides. */
+  verdictFor(trackId: number, nowMs: number): TrackPoseVerdict | null {
+    const sample = this.verdicts.get(trackId);
+    return sample && freshPoseVerdict(sample, nowMs) ? sample : null;
+  }
 
   private onWorkerError = (event: ErrorEvent) => {
     this.recordError(event.message || 'Worker pose lỗi.');
@@ -324,6 +353,9 @@ export class PoseShadowClient {
     this.invalidated = true;
     this.tally = EMPTY_TALLY;
     this.trackComparisons.clear();
+    // Track ids are about to be reissued; a verdict about the old #3 must not
+    // decide the posture of the next person to be called #3.
+    this.verdicts.clear();
     this.latencies = [];
   }
 
@@ -351,5 +383,6 @@ export class PoseShadowClient {
     this.inFlight = false;
     this.pending = null;
     this.lastSentAtMs = 0;
+    this.verdicts.clear();
   }
 }

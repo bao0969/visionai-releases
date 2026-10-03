@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Reviewed 2026-09-28 against `5289228` plus local shadow changes. Companion to `PROJECT_STATUS.md`,
+Reviewed 2026-10-03 (recognition audit, `reports/recognition-audit-20261003.md`); previously 2026-09-28. Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -13,10 +13,10 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 |---|---|---|---|---|---|---|
 | person | ✅ | ✅ | ✅ COCO cls 0 | ✅ unit | ❌ | ✅ |
 | phone | ✅ | ✅ | ✅ COCO cls 67 | ✅ unit | ❌ | ✅ |
-| knife | ✅ | ✅ | ✅ knife-v1 | ✅ unit + stock benchmark | ❌ | ✅ |
-| sitting | ✅ | ✅ | ⚠️ derived from person box | ✅ unit | ❌ | ✅ |
-| standing | ✅ | ✅ | ⚠️ derived from person box | ✅ unit | ❌ | ✅ |
-| pose posture candidate | 🚫 default off | ✅ shadow diagnostics | ✅ MediaPipe Full, hash verified locally | ✅ logic only | ❌ | 🚫 no alert path |
+| knife | ✅ | ✅ | ⚠️ knife-v1: finds large knives; 1/42 held knives on Sohas surveillance frames | ✅ unit + stock + Sohas/Knife_detection | ❌ | ⚠️ alert logic correct, model blind at CCTV scale |
+| sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
+| standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
+| pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
 | fall | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌ |
 | running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
@@ -42,15 +42,21 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 
 ## What the ⚠️ marks actually mean
 
-**Posture (sitting/standing)** is not a trained posture classifier. It is inferred from the
-geometry of the COCO person box (`inferCoarsePosture`), then smoothed by
-`lib/ai/posture-stabilizer.ts`. It reports `unknown` rather than guessing when the box shape is
-ambiguous — `postureOf()` preserves that third state precisely so an alert cannot treat "could not
+**Posture (sitting/standing)** is not a trained posture classifier. Where the MediaPipe pose
+worker has a fresh verdict for a tracked person (hips, knees and thigh angle visible), that
+verdict is the claim; otherwise it is inferred from the geometry of the COCO person box
+(`inferCoarsePosture`). Both are smoothed by `lib/ai/posture-stabilizer.ts`, and the rule is
+`lib/ai/posture-fusion.ts`. It reports `unknown` rather than guessing when neither source can
+tell — `postureOf()` preserves that third state precisely so an alert cannot treat "could not
 tell" as "sitting".
 
-The optional pose worker compares keypoint posture with the displayed heuristic on the same
-frame and by track. It is disabled by default. Its disagreement counts are not accuracy metrics;
-there are no independently labeled CCTV examples. The candidate cannot change the rows above.
+Measured on POLAR test (eye-level stock photos, not CCTV): standing read as sitting 20.9% → 9.0%,
+sitting found 64.6% → 77.9%. A high-mounted camera is unmeasured; the diagnostics line counts
+box-sitting/pose-standing disagreements so it can be watched on the real camera.
+
+**Knife** alert logic was fixed on 2026-10-03, but the knife-v1 model finds almost no knives held
+by people at surveillance scale (OD-WeaponDetection Sohas: 1/42 test, 3/127 train). Treat the
+row as "large, clearly visible knife", and see the report for the retraining plan.
 
 **Intrusion, crowd and camera_quality** are rules over person detections — a region test, a count
 threshold, and a frame-quality heuristic. They are honest, useful, and not machine learning. Do not

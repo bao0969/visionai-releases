@@ -1,4 +1,4 @@
-# Trạng thái đo lường — cập nhật pose shadow 28/09/2026
+# Trạng thái đo lường — cập nhật kiểm toán nhận diện 03/10/2026
 
 Tài liệu này trả lời đúng một câu hỏi: **hiện tại chúng ta biết gì về độ chính xác,
 và biết nhờ bằng chứng nào.** Nó được cập nhật cùng lúc với code, không phải sau.
@@ -14,16 +14,19 @@ hồi.
 
 | Phạm vi | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Kiểm thử software (TS + Python) | Có | 869 test web qua ngày 28/09/2026; 100 test Python và 2 subtest trong lần đo trước. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
+| Kiểm thử software (TS + Python) | Có | 928 test web và 100 test Python (2 subtest) ngày 03/10/2026. Đây là kiểm thử logic, **không phải** đo độ chính xác camera. |
 | E2E production-style cô lập | Có | 9 check: login page, redirect bảo vệ, sai/đúng mật khẩu, session, stability mode, dashboard, diagnostics, logout. Đây vẫn **không phải** benchmark camera thật. |
 | Camera Imou production | Một phần | 28/09: chạy web trực tiếp hơn 1 giờ trên `7e87dcf`, tab hiện, 15.398 khung mới/chấm, 613 lượt kiểm tra khung đứng hình, 478 không dùng được, 21 reset `STREAM_STALLED` và 15 lần `PLAYBACK_SUSPENDED` khi làm mới HLS. P95 suy luận 116 ms ở cửa sổ cuối. Một người đứng bị bàn che chân vẫn bị gắn `sitting`. Sau đó bản `6f54a36` chạy trực tiếp khoảng 6 phút: 1.972 khung mới/chấm, 0 lượt đứng hình, 30 không dùng được và một reset khi HLS làm mới URL định kỳ. Nhánh xử lý các lần đứng hình ngắn liên tiếp chưa phát sinh trong phiên ngắn này. Không có nhãn ground truth hoặc benchmark accuracy CCTV. Xem `PROJECT_STATUS.md`. |
 | Parity decode TS ↔ Python | Có | `tests/fixtures/coco-decode-parity.json` sinh từ `app/vision.ts`; cả hai phía đều assert vào nó. |
 | Knife detector trên ảnh stock | Có, nhưng hạn chế | `reports/knife-model-benchmark.md`: P 0.668 / R 0.596 / mAP50 0.625 trên 162 ảnh held-out **stock photography**, 0 footage CCTV. |
+| Knife detector trên dao cầm tay (ngoài miền huấn luyện) | Có — **kết quả xấu** | OD-WeaponDetection: Sohas (khung kiểu camera giám sát) tìm được 1/42 ảnh test và 3/127 ảnh train có dao ở ngưỡng 0.45; Knife_detection (ảnh chụp) 8,2%. Cắt vùng quanh người, lớp `knife` của COCO và đổi ngưỡng đều không giúp. Cần huấn luyện lại (đang tạm dừng). `reports/recognition-audit-20261003.md`. |
 | Benchmark knife "synthetic" | **Đã thu hồi** | 35/39 ảnh `final_test` trùng dữ liệu huấn luyện. Xem phần "Báo cáo lịch sử" bên dưới. Không được trích dẫn. |
 | Hành vi (sitting_phone, crowd, intrusion, knife_holder) | **Chưa đo** | Công cụ đã có (`lib/replay` + `scripts/replay-benchmark.ts`); thiếu dữ liệu có ground truth. |
+| Điện thoại cầm tay (COCO lớp 67) | Có, ngoài miền văn phòng | Sohas: recall 79% (test) ở ngưỡng 0.22 nhưng ví/thẻ/súng cầm tay cũng tạo hộp điện thoại; ngưỡng giữ 0.22 vì điện thoại nhỏ mất recall nhanh nhất khi nâng ngưỡng. |
+| Tư thế trên ảnh ngang tầm mắt (POLAR) | Có, **không phải CCTV** | Test 6.740 người, qua đúng detector/crop/hàm production: chỉ hộp → pose rồi hộp: ngồi được nhận 64,6% → 77,9%; đứng bị đọc thành ngồi 20,9% → 9,0%; chính xác trên phần quyết định 78,6% → 91,0%. Camera đặt cao chưa đo. |
 | Tư thế trên camera thật | **Chưa đo** | Confusion matrix đã có trong report của replay, nhưng cần nhãn tư thế từng khung hình. |
-| ROI crop (app/roi.ts) | **Chưa đo** | Hình học đã có test. Lợi ích về độ chính xác chưa đo nên mặc định tắt. |
-| Pose keypoint | **Có ứng viên shadow, chưa đo CCTV** | `app/pose-assets.ts` khai báo MediaPipe Full cùng nguồn, giấy phép và SHA-256; `pnpm run models:verify` xác minh artefact tại checkout này. Worker trong `app/pose-client.ts` chỉ ghi chẩn đoán và mặc định tắt. `lib/ai/pose-shadow.ts` là harness tổng quát độc lập, không được nối vào vòng suy luận. |
+| ROI crop (app/roi.ts) | Có, cho dao — **không giúp** | Chạy knife-v1 trên vùng thân trên quanh người (Sohas): 0–2/127 dao train, 1–2/42 dao test. Không nối vào production. Với điện thoại chưa đo. |
+| Pose keypoint | **Đang dùng cho tư thế, chưa đo CCTV** | MediaPipe Full (`app/pose-assets.ts`, hash kiểm bởi `pnpm run models:verify`) chạy mặc định; verdict mới thay cho hộp qua `lib/ai/posture-fusion.ts`. Tắt bằng `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off`. Xem [`pose-shadow-mode.md`](./pose-shadow-mode.md). |
 | Lens distortion / camera profile | **Chưa calibrate** | `lib/ai/camera-profile.ts` chỉ áp ngưỡng riêng khi có bằng chứng calibration. |
 
 So sánh pose shadow theo track đếm đồng thuận, bất đồng hai hướng, lúc pose cho

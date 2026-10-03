@@ -1,5 +1,43 @@
 # VisionAI Project Status
 
+## Recognition audit: posture from joints, knife and phone fixes (2026-10-03)
+
+Full numbers, datasets and reproduction: `reports/recognition-audit-20261003.md`.
+
+**Posture now uses body joints when the pose model can see them.** MediaPipe Pose
+(the pinned asset that used to run in shadow) is on by default; a fresh decided
+pose verdict for a tracked person replaces the box heuristic's claim, a torso
+tilted past upright reads `unknown`, and everything else — including legs hidden
+behind a desk — is still the box's call (`lib/ai/posture-fusion.ts`). Measured on
+POLAR test through the production detector, crop and functions (rule chosen on
+val): sitting found 64.6% → 77.9%, standing read as sitting 20.9% → 9.0%, accuracy
+on decided sit/stand 78.6% → 91.0%. POLAR is eye-level stock photography; a
+high-mounted camera can make a seated person facing it look like standing, which
+is unmeasured. Switch: `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off`. The production
+build was driven in Chrome with an injected camera frame: the standing-with-arm-up
+case that production labelled "Ngồi" read "Đứng (theo khớp xương)" 57/60 samples.
+
+**Alert-logic defects fixed:** knife confirmation counted one worker scan as two
+sightings; a held knife lost its confirmation whenever it crossed a 24px grid
+line; one missed knife scan or one missed phone frame restarted the run; intrusion
+events named people with a separate numbering from every other alert. All five
+have regression tests that fail on the previous code.
+
+**Knife-v1 does not see knives held at surveillance scale.** On OD-WeaponDetection
+(not in its training data) it finds 1/42 and 3/127 held knives in Sohas
+surveillance frames and 8.2% of Knife_detection photos at the production
+threshold, while reproducing its published Open Images benchmark exactly. Person
+crops, the COCO `knife` class and threshold changes did not help. The knife
+*pipeline* is correct; the *model* needs retraining on CCTV-style data, which
+stays paused until VPS capacity exists. Until then the knife row is a detector
+of large, clearly visible knives, not a dependable "người cầm dao" alarm.
+
+Phone threshold stays 0.22 (Sohas: 79% recall on held phones, but purses/cards
+trigger it; raising it costs the small-phone recall an office camera depends on).
+
+Verified locally: `tsc`, 928 web tests, 100 Python tests, lint, model manifest
+gate, secret gate, `next build`, isolated E2E smoke (9 checks).
+
 ## ESP32-C6 Wi-Fi CSI on the real board (2026-10-01)
 
 Wi-Fi Sensing is behind `NEXT_PUBLIC_VISIONAI_WIFI_SENSING`. The owner enabled it in Vercel
@@ -599,17 +637,12 @@ a time using `docs/operations/stability-mode.md`, only after its camera soak pas
 
 ## Shadow features
 
-Pose Landmarker Full is present as a pinned, SHA-256-declared MediaPipe asset in
-`app/pose-assets.ts`. The worker and comparison path exist, but pose shadow now
-defaults **off** and runs only with `NEXT_PUBLIC_VISIONAI_POSE_SHADOW=on` in a
-separate test build. Its output is diagnostics only; no pose verdict reaches a
-production posture label or alert. See `docs/pose-shadow-mode.md`. There is no
-real-CCTV posture benchmark or approval to promote it. Fall V2 is not wired into
-the application at all (see below).
-The local Claude review exercised one stock sitting photo only; standing,
-`unknown` and Imou live posture remain unverified. The follow-up fixes worker
-cooldown and square shadow crops, so the older 9/9 agreement and 162 ms sample
-must not be read as results for this checkout or as CCTV accuracy.
+Pose Landmarker Full is a pinned, SHA-256-declared MediaPipe asset in
+`app/pose-assets.ts`. **Superseded 2026-10-03:** it is no longer shadow-only. Its
+fresh verdicts refine posture through `lib/ai/posture-fusion.ts` (see the top
+section and `docs/pose-shadow-mode.md`); the box-vs-pose comparison remains in
+diagnostics. There is still no real-CCTV posture benchmark. Fall V2 is not wired
+into the application at all (see below).
 
 ## Disabled features (fail-closed, by design)
 

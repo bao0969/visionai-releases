@@ -1,69 +1,63 @@
-# Pose shadow: đánh giá tư thế mà không đổi cảnh báo
+# Pose: tư thế theo khớp xương (trước đây là shadow)
 
-Trạng thái 28/09/2026: `sitting` và `standing` trong production vẫn đến từ
-`inferCoarsePosture()` (tỉ lệ hộp người) và phiếu theo track. Bbox chỉ chứa hình
-dáng nhìn thấy được, nên người ngồi thẳng, người đứng bị cắt chân, người cúi và
-góc CCTV từ trên cao dễ trùng tỉ lệ. Hộp quá hẹp trả `unknown`; phiếu theo track
-giảm nhấp nháy nhưng không biến một quan sát sai lặp lại thành bằng chứng đúng.
-Một khung mới trả `unknown` hiện hủy phiếu tư thế cũ của cùng track; người chạm
-mép ảnh cũng trả `unknown`. Điều này bảo vệ `sitting_phone` khỏi nhãn ngồi cũ
-khi thân người bị cắt. Người đứng sau bàn nhưng hộp vẫn nằm trọn trong ảnh có
-thể tiếp tục bị nhầm là ngồi; cần dữ liệu có nhãn và pose để xử lý ca này.
+Cập nhật 03/10/2026. Từ bản này, pose **không còn chỉ là shadow**: verdict của
+MediaPipe Pose Landmarker Full được dùng để quyết định ngồi/đứng khi nó nhìn thấy
+khớp xương. Tên tệp giữ nguyên để các liên kết cũ không gãy.
 
-`app/pose-assets.ts` khai báo MediaPipe Pose Landmarker Full, nguồn, Apache-2.0
-và SHA-256. Worker CPU riêng xác minh hash model trước khi chạy. Lệnh
-`pnpm run models:verify` đã xác minh ba artefact pose tại checkout này; các
-checkout khác vẫn phải chạy gate đó trước khi thử shadow. Không lấy model khác
-hoặc thay ngưỡng production.
+## Luật quyết định (`lib/ai/posture-fusion.ts`)
 
-Shadow **mặc định tắt**. Chỉ một bản build thử nghiệm với
-`NEXT_PUBLIC_VISIONAI_POSE_SHADOW=on` mới tạo worker. Cờ này không phải cờ
-promotion. Worker nhận tối đa 6 crop mỗi lần và không quá một lần/giây. Timeout
-khởi tạo 15 giây, timeout mỗi khung 1,5 giây; vượt ngân sách CPU shadow 300 ms
-thì lùi 5 giây. Timeout chấm dứt worker, lỗi được đếm, kết quả quá cũ hoặc sai
-phiên camera bị bỏ. Khi stream gián đoạn, thống kê và identity theo track được
-xoá để không ghép hai người khác nhau. Các giá trị này là giới hạn tài nguyên
-thử nghiệm, không phải ngưỡng nhận diện hay kết quả đo camera.
+Với mỗi người đang được theo dõi (trackId):
 
-Worker lỗi lần thứ hai trong khoảng cooldown sẽ chờ 30 giây rồi thử lại một lần;
-sau tối đa hai lần khởi động lại thì báo lỗi. Dừng camera hủy lịch thử lại. Crop
-cho MediaPipe là hình vuông chứa hộp người, được dịch vào trong khung ở các mép;
-hộp không thể nằm trọn trong một crop vuông sẽ không gửi cho worker. Đây là thay
-đổi hình học đầu vào của **ứng viên shadow** và cần kiểm tra lại trên footage
-thật; nó không chứng minh cảnh báo MediaPipe đã biến mất hoặc tăng độ chính xác.
+1. Có verdict pose **còn mới** (≤ 3,5 giây, và hộp người không đổi chiều cao quá
+   20% so với lúc đo) và pose đã quyết định `sitting`/`standing` → dùng pose.
+2. Pose thấy thân người nghiêng quá thẳng đứng (`torso-not-upright`: nằm, cúi gập)
+   → `unknown` (không phải ngồi, dù hộp thấp và rộng).
+3. Mọi trường hợp khác — không có pose, pose cũ, không thấy chân (bị bàn che),
+   hai bên chân mâu thuẫn… → hộp quyết định như trước (`inferCoarsePosture`).
 
-Diagnostics ghi số lượt so sánh, đồng thuận, hai hướng bất đồng, số `unknown`
-của production được pose phân loại, số pose vẫn `unknown`, và độ trễ p50/max.
-Thống kê theo track chỉ giữ tối đa 64 ID trong bộ nhớ của phiên camera hiện tại;
-UI hiển thị ba ID gần nhất. Chúng là **số quan sát**, không phải số người duy
-nhất và không phải độ chính xác. ID switch có thể tách một người thành hai
-track; không thể xác định switch thật chỉ bằng hai dự đoán. Mọi đầu ra shadow
-chỉ đi đến diagnostics. `sitting_phone`, `knife_holder`, intrusion, crowd,
-tracking production và Telegram vẫn đọc dữ liệu cũ.
-Độ trễ hiển thị là thời gian xử lý cả batch crop trong worker (tạo crop và
-`detect()`), không phải độ trễ riêng cho một người hay thời gian từ camera đến
-cảnh báo.
+Kết quả được đưa vào phiếu bầu theo track của `lib/ai/posture-stabilizer.ts`, nên
+hai nguồn được làm mượt giống nhau. Nhãn trên dashboard ghi "(theo khớp xương)"
+khi tư thế đang hiển thị đến từ pose.
 
-Báo cáo rà soát Claude chạy một ảnh stock người ngồi và thấy shadow đồng thuận
-9/9 lượt với heuristic, p50 162 ms trong môi trường thử trước thay đổi crop.
-Đây là smoke test trên **một ảnh**, không phải benchmark CCTV hay số đo của
-bản hiện tại. Ảnh đứng và `unknown` chưa được xác minh ở trình duyệt. Imou
-local trả 502 khi thiếu các biến cấu hình Imou; vì vậy chưa có kết quả pose từ
-camera Imou trong phiên đó. Một lần `/api/telemetry` trả 429 là phản hồi rate
-limit của telemetry, không phải lỗi tư thế; chưa có bằng chứng quy lỗi cho pose.
+## Vì sao, và đo trên gì
 
-`lib/ai/pose-shadow.ts` là harness tổng quát độc lập với UI; nó không chạy trong
-vòng camera. `app/pose-client.ts` là đường shadow thực tế khi bật cờ. Test với
-tọa độ khớp xương tự tạo kiểm tra logic hình học, timeout, sự kiện cũ và tách
-track. Test đó **không** là benchmark CCTV. Mô tả POLAR trong
-`lib/ai/pose-posture.ts` là ảnh stock mắt ngang, không thay thế CCTV.
+Đo trên POLAR (ảnh stock ngang tầm mắt, CC BY 4.0) bằng đúng detector người,
+crop pose và các hàm TypeScript của production; chọn luật trên val, chấm một lần
+trên test (6.740 người):
 
-Trước khi cân nhắc ứng viên cần footage được phép dùng từ đúng camera triển
-khai, nhãn độc lập cho ngồi, đứng, cúi, chuyển tư thế, người bị che/cắt, người
-xa và `unknown`; nhiều người giao cắt và mất dấu; ngày/đêm, góc trên cao và
-camera gián đoạn. Chia theo video/buổi quay trước khi đánh giá, có tập cảnh
-bình thường nhiều giờ để đo false alarm/giờ. Đo confusion matrix theo từng
-nhóm, coverage của `unknown`, ID switch, thời gian p50/p95, CPU, bộ nhớ và FPS
-production trên thiết bị thật. Chỉ dùng nhãn ground truth để gọi bất kỳ số nào
-là accuracy. Workstream dữ liệu/model/ngưỡng vẫn tạm dừng theo
-`PROJECT_STATUS.md` cho đến khi người dùng cho phép tiếp tục sau khi có VPS.
+| | chỉ hộp (trước) | pose rồi hộp (nay) |
+|---|---|---|
+| người ngồi được nhận là ngồi | 64,6% | **77,9%** |
+| người đứng bị đọc thành ngồi | 20,9% | **9,0%** |
+| hành động khác (cúi, ngồi xổm, nằm…) bị đọc thành ngồi | 63,4% | **47,3%** |
+| độ chính xác trên phần đã quyết định | 78,6% | **91,0%** |
+
+Chi tiết và cách tái lập: `reports/recognition-audit-20261003.md`.
+
+**Chưa đo:** camera đặt cao nhìn xuống. Người ngồi quay mặt về camera có thể bị
+co ngắn đùi trong ảnh và bị pose đọc thành đứng. Dòng chẩn đoán "heuristic
+Ngồi→pose Đứng" đếm đúng loại bất đồng này; nếu nó tăng bất thường trên camera
+thật, đặt `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` rồi deploy lại để quay về chỉ
+dùng hộp.
+
+## Tài nguyên và an toàn
+
+`app/pose-assets.ts` khai báo model, nguồn, giấy phép Apache-2.0 và SHA-256;
+`pnpm run models:verify` kiểm tra cả ba tệp. Worker CPU riêng (`app/pose-worker.ts`)
+xác minh hash trước khi chạy, nhận tối đa 6 crop vuông mỗi lần, không quá một
+lần/giây. Lần chạy vượt 300 ms thì nghỉ gấp đôi độ trễ (tối đa 5 giây). Timeout
+khởi tạo 15 giây, mỗi khung 1,5 giây; lỗi được đếm, worker tự khởi động lại tối
+đa hai lần. Worker lỗi, chậm hoặc đang tải thì không có verdict mới, và tư thế
+quay về hộp — đúng hành vi trước khi có pose. Mọi reset tracker (gián đoạn luồng,
+ảnh kém chất lượng, đổi camera) xoá verdict theo track để không ghép nhầm người.
+
+Đo trên máy văn phòng này với bản build production trong Chrome: ~200–390 ms
+mỗi lượt pose. Đây là độ trễ của worker, không phải độ trễ cảnh báo.
+
+## Vẫn cần
+
+Footage được phép dùng từ đúng camera triển khai, có nhãn độc lập cho ngồi,
+đứng, cúi, chuyển tư thế, người bị che/cắt, người xa và `unknown`; chia theo
+video/buổi quay; đo confusion matrix, tỉ lệ cảnh báo sai mỗi giờ và độ trễ trên
+thiết bị thật. Đến lúc đó, mọi con số trên là số đo trên ảnh stock, không phải độ
+chính xác camera.

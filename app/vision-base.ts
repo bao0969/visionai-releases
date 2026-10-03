@@ -511,6 +511,50 @@ export function confirmSpatialDetections(
   ));
 }
 
+/** Spatial confirmation for a detector that answers less often than it is read.
+ *
+ * The knife worker produces one scan every ~800ms and the detection loop reads
+ * the newest one every ~90ms. Comparing "this read" with "the previous read"
+ * compared a scan with itself from the second read on, so one scan confirmed its
+ * own boxes and a single false detection stood as a confirmed knife for over a
+ * second. Confirmation here only moves when `frameId` changes.
+ *
+ * A box is confirmed when the same object (same class family, IoU at or above
+ * `minimumIou`) was also found in one of the `lookback` scans before it: two
+ * sightings within three scans. Requiring the immediately previous scan instead
+ * threw away every run that contained one miss, which for a detector that finds
+ * roughly 56-60% of knives is most runs. */
+export type ScanConfirmationState = Readonly<{
+  frameId: number | null;
+  /** Most recent scan first. */
+  recent: readonly (readonly Detection[])[];
+  confirmed: readonly Detection[];
+}>;
+
+export function createScanConfirmationState(): ScanConfirmationState {
+  return { frameId: null, recent: [], confirmed: [] };
+}
+
+export function confirmAcrossScans(
+  state: ScanConfirmationState,
+  /** Null when no scan describes the current frame: nothing is confirmed and the
+   * history is dropped, because "not assessed" is not a sighting or a miss. */
+  scan: Readonly<{ frameId: number; detections: readonly Detection[] }> | null,
+  minimumIou = 0.22,
+  lookback = 2,
+): ScanConfirmationState {
+  if (!scan) return state.frameId === null && !state.recent.length ? state : createScanConfirmationState();
+  if (scan.frameId === state.frameId) return state;
+  const confirmed = scan.detections.filter((candidate) => state.recent.some(
+    (previous) => confirmSpatialDetections([...previous], [candidate], minimumIou).length > 0,
+  ));
+  return {
+    frameId: scan.frameId,
+    recent: [scan.detections, ...state.recent].slice(0, Math.max(1, lookback)),
+    confirmed,
+  };
+}
+
 /** Prevent a newly appeared object from inheriting the timer of an old object
  * that happened to have the same class. Equivalent labels may still match. */
 export function sameDangerEvidence(

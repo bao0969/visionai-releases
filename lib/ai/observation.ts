@@ -76,6 +76,7 @@ export function describeKnives(
           : 'visible_only',
       ownerTrackId: trackId ?? null,
       evidenceKey: item.evidenceKey || objectEvidenceKey(item.object, 'knife'),
+      box: { x1: item.object.x1, y1: item.object.y1, x2: item.object.x2, y2: item.object.y2 },
     };
   });
 }

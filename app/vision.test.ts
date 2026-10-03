@@ -4,8 +4,10 @@ import {
   associateKnivesToPeople,
   associatePhonesToPeople,
   classifyPhoneUse,
+  confirmAcrossScans,
   confirmSpatialDetections,
   createModelSession,
+  createScanConfirmationState,
   dangerEvidenceKey,
   decodeDetections,
   deduplicatePeople,
@@ -260,6 +262,49 @@ test('ứng viên nguy hiểm phải khớp cùng vật thể ở hai lần qué
   const unrelatedKnife = detection([500, 120, 580, 280], 3, 'weapon', 0.91, 'Dao');
   const wrongClass = detection([104, 103, 185, 265], 8, 'weapon', 0.91, 'Cầm vũ khí');
   assert.deepEqual(confirmSpatialDetections([first], [sameKnife, unrelatedKnife, wrongClass]), [sameKnife]);
+});
+
+// The knife worker answers every ~800ms and the loop reads its newest scan every
+// ~90ms. Confirming "this read" against "the previous read" let one scan confirm
+// itself from its second read on.
+test('một lần quét đọc lại nhiều lần không tự xác nhận chính nó', () => {
+  const knife = detection([100, 100, 180, 260], 0, 'knife', 0.8, 'Dao');
+  let state = createScanConfirmationState();
+  state = confirmAcrossScans(state, { frameId: 10, detections: [knife] });
+  assert.deepEqual(state.confirmed, []);
+  for (let read = 0; read < 8; read += 1) {
+    state = confirmAcrossScans(state, { frameId: 10, detections: [knife] });
+    assert.deepEqual(state.confirmed, [], `lần đọc lại ${read + 1} vẫn là cùng một lần quét`);
+  }
+  const again = detection([104, 103, 184, 263], 0, 'knife', 0.78, 'Dao');
+  state = confirmAcrossScans(state, { frameId: 11, detections: [again] });
+  assert.deepEqual(state.confirmed, [again], 'lần quét thứ hai ở cùng vị trí mới xác nhận');
+});
+
+test('hai lần thấy trong ba lần quét: một lần bỏ sót ở giữa vẫn xác nhận', () => {
+  const knife = (x: number) => detection([x, 100, x + 80, 260], 0, 'knife', 0.8, 'Dao');
+  let state = createScanConfirmationState();
+  state = confirmAcrossScans(state, { frameId: 1, detections: [knife(100)] });
+  state = confirmAcrossScans(state, { frameId: 2, detections: [] });
+  state = confirmAcrossScans(state, { frameId: 3, detections: [knife(104)] });
+  assert.equal(state.confirmed.length, 1);
+  // Two misses in a row: the sighting before them is too old to pair with.
+  state = confirmAcrossScans(state, { frameId: 4, detections: [] });
+  state = confirmAcrossScans(state, { frameId: 5, detections: [] });
+  state = confirmAcrossScans(state, { frameId: 6, detections: [knife(104)] });
+  assert.deepEqual(state.confirmed, []);
+});
+
+test('không có lần quét nào cho khung hình này thì không còn gì được xác nhận', () => {
+  const knife = detection([100, 100, 180, 260], 0, 'knife', 0.8, 'Dao');
+  let state = createScanConfirmationState();
+  state = confirmAcrossScans(state, { frameId: 1, detections: [knife] });
+  state = confirmAcrossScans(state, { frameId: 2, detections: [knife] });
+  assert.equal(state.confirmed.length, 1);
+  state = confirmAcrossScans(state, null);
+  assert.deepEqual(state.confirmed, []);
+  state = confirmAcrossScans(state, { frameId: 3, detections: [knife] });
+  assert.deepEqual(state.confirmed, [], 'lịch sử trước khoảng không đánh giá không được dùng');
 });
 
 test('nhãn gần nghĩa được phép dao động nhưng vẫn phải khớp đúng vị trí', () => {

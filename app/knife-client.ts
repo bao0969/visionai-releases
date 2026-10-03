@@ -242,6 +242,14 @@ export class KnifeWorkerClient {
    * produced one recently enough to describe it. Null is not "no knife": the
    * caller must report it as "not assessed". */
   freshDetections(nowMs: number, generation: number): Detection[] | null {
+    return this.freshResult(nowMs, generation)?.detections ?? null;
+  }
+
+  /** The same answer as `freshDetections`, with the frame it describes. The
+   * detection loop reads it every ~90ms while the worker answers every ~800ms,
+   * so the frame id is how a caller tells a new scan from the same scan read
+   * again — rules that count scans must not count one scan several times. */
+  freshResult(nowMs: number, generation: number): AcceptedResult | null {
     const accepted = this.accepted;
     if (!accepted) return null;
     const verdict = judgeKnifeResult({
@@ -251,7 +259,7 @@ export class KnifeWorkerClient {
       nowMs,
     });
     if (verdict !== 'accept') return null;
-    return accepted.detections;
+    return accepted;
   }
 
   statusNow(): KnifeWorkerStatus { return this.status; }

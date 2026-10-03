@@ -247,6 +247,97 @@ test('dao khác trên cùng một người không kế thừa timer của dao c�
   assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), []);
 });
 
+// --- Knife identity follows the knife, not a pixel grid ---------------------
+// The evidence key is a box quantised to 24px cells. A held knife moves with the
+// hand, so its key changed between scans and every change restarted the run:
+// a knife held for seconds could never reach knifeConfirmMs, and each change
+// that did confirm opened a new incident.
+
+const knifeAt = (ownerTrackId: number, x: number, y: number, score = 0.7) => ({
+  score,
+  association: 'held_candidate' as const,
+  ownerTrackId,
+  evidenceKey: `knife:${Math.round(x / 24)},${Math.round(y / 24)}`,
+  box: { x1: x, y1: y, x2: x + 30, y2: y + 60 },
+});
+
+test('dao di chuyển theo tay vẫn là cùng một dao và được xác nhận', () => {
+  const people = [standing(1)];
+  const { events } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(400, 2, { people, knives: [knifeAt(1, 113, 211)] }),
+    frame(800, 3, { people, knives: [knifeAt(1, 127, 226)] }),
+    frame(1_300, 4, { people, knives: [knifeAt(1, 140, 239)] }),
+  ]);
+  const knifeEvents = events.filter((event) => event.behavior === 'knife_holder');
+  assert.equal(knifeEvents.length, 1, 'khóa lưới đổi nhưng vẫn là một dao, đủ 1200ms thì phải báo');
+  assert.match(knifeEvents[0].incidentKey, /knife:4,8$/, 'incident giữ định danh lần đầu thấy dao');
+});
+
+test('dao ở vị trí khác hẳn trên cùng người không kế thừa timer', () => {
+  const people = [standing(1)];
+  const { events } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 100)] }),
+    frame(600, 2, { people, knives: [knifeAt(1, 100, 100)] }),
+    frame(1_000, 3, { people, knives: [knifeAt(1, 700, 400)] }),
+    frame(1_400, 4, { people, knives: [knifeAt(1, 700, 400)] }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), []);
+});
+
+test('một lần quét bỏ sót dao không xóa tiến độ, nhưng thời gian bỏ sót không được cộng', () => {
+  const people = [standing(1)];
+  const { events, decisions } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(700, 2, { people, knives: [knifeAt(1, 102, 202)] }),
+    frame(1_000, 3, { people, knives: [] }),
+    frame(1_600, 4, { people, knives: [knifeAt(1, 104, 204)] }),
+    frame(2_100, 5, { people, knives: [knifeAt(1, 106, 206)] }),
+  ]);
+  assert.equal(decisions[3].behaviors.knife_holder.confirmed, false, '700ms + 0ms bắc cầu chưa đủ 1200ms');
+  const knifeEvents = events.filter((event) => event.behavior === 'knife_holder');
+  assert.equal(knifeEvents.length, 1);
+  assert.equal(knifeEvents[0].frameId, 5);
+});
+
+test('bỏ sót dao lâu hơn thời gian ân hạn thì chuỗi kết thúc', () => {
+  const people = [standing(1)];
+  const { events } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(700, 2, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_000, 3, { people, knives: [] }),
+    frame(2_100, 4, { people, knives: [] }),
+    frame(2_200, 5, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(2_900, 6, { people, knives: [knifeAt(1, 100, 200)] }),
+  ]);
+  assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), [],
+    'sau khi chuỗi đứt phải tích lại từ đầu: 700ms mới, chưa đủ ngưỡng');
+});
+
+test('dao đã xác nhận vẫn là tiêu đề khi một lần quét bỏ sót', () => {
+  const people = [standing(1)];
+  const { decisions } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_300, 2, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_700, 3, { people, knives: [] }),
+  ]);
+  assert.equal(decisions[1].behaviors.knife_holder.confirmed, true);
+  assert.equal(decisions[2].headline, 'knife_holder');
+  assert.equal(decisions[2].level, 'danger');
+  assert.match(decisions[2].behaviors.knife_holder.detail, /chưa thấy lại dao/);
+});
+
+test('hai dao trên cùng người: dao tiếp nối chuỗi được ưu tiên', () => {
+  const people = [standing(1)];
+  const { events } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(700, 2, { people, knives: [knifeAt(1, 100, 200, 0.6), knifeAt(1, 800, 500, 0.9)] }),
+    frame(1_300, 3, { people, knives: [knifeAt(1, 100, 200, 0.6), knifeAt(1, 800, 500, 0.9)] }),
+  ]);
+  assert.equal(events.filter((event) => event.behavior === 'knife_holder').length, 1,
+    'dao thứ hai tự tin hơn không được xóa tiến độ của dao đang theo dõi');
+});
+
 // --- Cooldown / reminder ----------------------------------------------------
 
 test('điều kiện vẫn đúng thì chỉ nhắc lại sau incidentReminderMs', () => {

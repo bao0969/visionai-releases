@@ -61,13 +61,20 @@ export type PhoneObservation = Readonly<{
   ownerTrackId: number | null;
 }>;
 
+export type ObjectBox = Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
+
 export type KnifeObservation = Readonly<{
   score: number;
   association: ObjectAssociation;
   ownerTrackId: number | null;
-  /** Stable identity for the object across frames, so a new knife cannot inherit
-   * an older one's confirmation timer. */
+  /** Identity for the object when it is first seen, so a new knife cannot
+   * inherit an older one's confirmation timer. */
   evidenceKey: string;
+  /** Where the knife is in frame pixels. When present, continuity is judged
+   * from position rather than by comparing `evidenceKey` strings: a quantised
+   * box changes whenever a held knife moves a few pixels across a grid line,
+   * which restarted the confirmation and opened a fresh incident each time. */
+  box?: ObjectBox;
 }>;
 
 export type FrameObservation = Readonly<{
@@ -103,7 +110,18 @@ export type DecisionOptions = Readonly<{
   incidentReminderMs: number;
   incidentClearMs: number;
   unknownGraceMs?: number;
+  /** How long a knife run survives scans that did not see the knife. Defaults to
+   * DEFAULT_KNIFE_MISS_GRACE_MS. */
+  knifeMissGraceMs?: number;
 }>;
+
+/** The knife detector answers about once every 700-800ms and finds roughly 56-60%
+ * of knives it is shown (reports/knife-model-benchmark.md). Treating one missed
+ * scan as proof the knife was put down restarted the run so often that a knife
+ * held for several seconds could stay unconfirmed. One scan's worth of grace
+ * bridges a single miss; two misses in a row still end the run. The bridged time
+ * is never credited as hold time. */
+export const DEFAULT_KNIFE_MISS_GRACE_MS = 1_000;
 
 export const DEFAULT_DECISION_OPTIONS: DecisionOptions = Object.freeze({
   phoneConfirmMs: 1_500,
@@ -167,10 +185,14 @@ export type FrameDecision = Readonly<{
 
 type IncidentRecord = { openedAt: number; lastAlertAt: number; lastSeenAt: number };
 
+/** The knife a person's open run is about: the key it was first seen under, and
+ * where it was last seen. */
+export type KnifeEvidence = Readonly<{ key: string; box: ObjectBox | null }>;
+
 export type DecisionState = Readonly<{
   phoneHold: HoldTrackerState;
   knifeHold: HoldTrackerState;
-  knifeEvidence: ReadonlyMap<number, string>;
+  knifeEvidence: ReadonlyMap<number, KnifeEvidence>;
   /** Null, not 0: a monotonic clock legitimately reads 0 on the first frame, and
    * a falsy check there restarted both timers on every frame. */
   crowdSince: number | null;
@@ -286,20 +308,41 @@ export function evaluateFrame(
   const peopleById = new Map(observation.people.map((person) => [person.trackId, person]));
 
   // --- Knife holding (own pipeline, never nested in another behaviour) ------
-  const knifeObservations = new Map<number, HoldObservation>();
-  const knifeEvidence = new Map<number, string>();
-  for (const person of observation.people) knifeObservations.set(person.trackId, 'negative');
+  // One knife per person: the one that continues that person's open run if
+  // there is one, otherwise the most confident. Two candidates on one person
+  // used to be processed in turn, so a second box could overwrite the first
+  // one's verdict.
+  const heldKnifeByTrack = new Map<number, KnifeObservation>();
   for (const knife of observation.knives) {
     if (knife.association !== 'held_candidate' || knife.ownerTrackId === null) continue;
-    const previousKey = state.knifeEvidence.get(knife.ownerTrackId);
-    // A different knife on the same person starts a new run instead of
-    // inheriting the confirmation progress of the object that left.
-    if (previousKey !== undefined && previousKey !== knife.evidenceKey) {
-      knifeObservations.set(knife.ownerTrackId, 'negative');
-    } else {
-      knifeObservations.set(knife.ownerTrackId, 'positive');
+    const current = heldKnifeByTrack.get(knife.ownerTrackId);
+    if (!current) { heldKnifeByTrack.set(knife.ownerTrackId, knife); continue; }
+    const previous = state.knifeEvidence.get(knife.ownerTrackId);
+    const continues = (item: KnifeObservation) => previous !== undefined && sameKnife(previous, item);
+    if ((continues(knife) && !continues(current)) || (continues(knife) === continues(current) && knife.score > current.score)) {
+      heldKnifeByTrack.set(knife.ownerTrackId, knife);
     }
-    knifeEvidence.set(knife.ownerTrackId, knife.evidenceKey);
+  }
+
+  const knifeObservations = new Map<number, HoldObservation>();
+  const knifeEvidence = new Map<number, KnifeEvidence>();
+  for (const person of observation.people) {
+    // A scan that did not find the knife a person was holding is weak evidence
+    // that they put it down: the detector misses ~40% of knives it is shown.
+    // Their open run is bridged for `knifeMissGraceMs` instead of discarded.
+    knifeObservations.set(person.trackId, state.knifeHold.tracks.has(person.trackId) ? 'unknown' : 'negative');
+  }
+  for (const [trackId, knife] of heldKnifeByTrack) {
+    const previous = state.knifeEvidence.get(trackId);
+    if (previous && !sameKnife(previous, knife)) {
+      // A different knife on the same person starts a new run instead of
+      // inheriting the confirmation progress of the object that left.
+      knifeObservations.set(trackId, 'negative');
+      knifeEvidence.set(trackId, { key: knife.evidenceKey, box: knife.box ?? null });
+      continue;
+    }
+    knifeObservations.set(trackId, 'positive');
+    knifeEvidence.set(trackId, { key: previous?.key ?? knife.evidenceKey, box: knife.box ?? previous?.box ?? null });
   }
   for (const [trackId, observationState] of knifeObservations) {
     // People we cannot see this frame carry no evidence either way.
@@ -307,16 +350,21 @@ export function evaluateFrame(
   }
   const knifeUpdate = updateHoldTracker(state.knifeHold, knifeObservations, now, {
     confirmMs: options.knifeConfirmMs,
-    unknownGraceMs: options.unknownGraceMs,
+    unknownGraceMs: options.knifeMissGraceMs ?? DEFAULT_KNIFE_MISS_GRACE_MS,
   });
+  // Keep the identity of a run that is being bridged, so the knife that comes
+  // back is recognised as the same one and its incident is not reopened.
+  for (const trackId of knifeUpdate.entries.keys()) {
+    const previous = state.knifeEvidence.get(trackId);
+    if (!knifeEvidence.has(trackId) && previous) knifeEvidence.set(trackId, previous);
+  }
   state = { ...state, knifeHold: knifeUpdate.state, knifeEvidence };
 
-  const knifeHolders = observation.knives.filter(
-    (knife) => knife.association === 'held_candidate' && knife.ownerTrackId !== null,
-  );
+  const knifeHolders = [...heldKnifeByTrack.values()];
   for (const knife of knifeHolders) {
     const trackId = knife.ownerTrackId as number;
     const entry = knifeUpdate.entries.get(trackId);
+    const evidenceKey = knifeEvidence.get(trackId)?.key ?? knife.evidenceKey;
     const emitted = recordIncident(state, {
       behavior: 'knife_holder',
       cameraId: observation.cameraId,
@@ -326,7 +374,7 @@ export function evaluateFrame(
       confidence: knife.score,
       confidenceBasis: 'knife_detection_score',
       reason: `dao gắn với người #${trackId} liên tục ${Math.round(entry?.heldMs ?? 0)}ms (ngưỡng ${options.knifeConfirmMs}ms)`,
-      evidenceKey: knife.evidenceKey,
+      evidenceKey,
       observation,
       now,
       confirmed: Boolean(entry?.confirmed),
@@ -441,7 +489,9 @@ export function evaluateFrame(
   // --- Headline (display priority only; nothing above was gated by it) -----
   const intrusionActive = observation.intrusionTrackIds.length > 0;
   const phonePending = phoneUpdate.entries.size > 0;
-  const headline: FrameDecision['headline'] = knifeHolders.length
+  // A confirmed knife run that is bridging one missed scan is still the incident
+  // the operator is looking at; it must not drop to a lower headline and back.
+  const headline: FrameDecision['headline'] = knifeHolders.length || knifeConfirmed
     ? 'knife_holder'
     : intrusionActive
       ? 'intrusion'
@@ -468,9 +518,11 @@ export function evaluateFrame(
           pending: knifeHolders.length > 0 && !knifeConfirmed,
           detail: knifeHolders.length
             ? `${knifeHolders.length} trường hợp dao gắn với người`
-            : observation.knives.length
-              ? `${observation.knives.length} vật thể dao trong khung hình · chưa gắn với người`
-              : 'Không phát hiện',
+            : knifeConfirmed
+              ? 'Đang theo dõi người cầm dao · lần quét này chưa thấy lại dao'
+              : observation.knives.length
+                ? `${observation.knives.length} vật thể dao trong khung hình · chưa gắn với người`
+                : 'Không phát hiện',
         },
         intrusion: {
           confirmed: intrusionActive,
@@ -496,6 +548,30 @@ export function evaluateFrame(
       skipped: null,
     },
   };
+}
+
+/** Whether a held-knife observation is the knife a person's open run is about.
+ *
+ * Judged from position when both boxes are known. The owner is already the same
+ * tracked person, so the only thing to rule out is a *different* object in a
+ * different place; a knife moving with the hand between two scans ~0.8s apart is
+ * the same knife. "Same place" is therefore generous: overlapping boxes, or
+ * centres within twice the larger box's diagonal. Without boxes (older callers,
+ * hand-written observations) it falls back to comparing keys. */
+export function sameKnife(previous: KnifeEvidence, knife: KnifeObservation): boolean {
+  const current = knife.box;
+  if (!previous.box || !current) return previous.key === knife.evidenceKey;
+  const a = previous.box;
+  const overlapX = Math.min(a.x2, current.x2) - Math.max(a.x1, current.x1);
+  const overlapY = Math.min(a.y2, current.y2) - Math.max(a.y1, current.y1);
+  if (overlapX > 0 && overlapY > 0) return true;
+  const diagonal = (box: ObjectBox) => Math.hypot(box.x2 - box.x1, box.y2 - box.y1);
+  const reach = 2 * Math.max(diagonal(a), diagonal(current));
+  const distance = Math.hypot(
+    (a.x1 + a.x2) / 2 - (current.x1 + current.x2) / 2,
+    (a.y1 + a.y2) / 2 - (current.y1 + current.y2) / 2,
+  );
+  return distance <= reach;
 }
 
 /** Discard everything time-based. Used when the frame cannot be trusted, not as

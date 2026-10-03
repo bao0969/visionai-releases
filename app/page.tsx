@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type * as Ort from 'onnxruntime-web';
 import {
+  confirmAcrossScans,
   confirmSpatialDetections,
   createModelSession,
+  createScanConfirmationState,
   decodeDetections,
   fetchModelBytes,
   probeSessionShape,
@@ -180,7 +182,7 @@ const EVIDENCE_COLLECTION_KEY = 'visionai-evidence-collection-v1';
 /** Identifies the exact decision configuration an event was produced under, so a
  * metric can never be attributed to thresholds that were not in force. Bump it
  * whenever any threshold or confirmation window below changes. */
-const DECISION_CONFIG_VERSION = '2026-09-13-r1';
+const DECISION_CONFIG_VERSION = '2026-10-03-r1';
 // Surveillance is worth little if it shows the past, so trade smoothness for
 // recency: tolerate a few seconds of drift, then jump back to within one
 // segment of the live edge.
@@ -409,9 +411,8 @@ export default function Home() {
   const cachedFallbackRef = useRef<Detection[]>([]);
   const previousFallbackRef = useRef<Detection[]>([]);
   const fallbackScanAtRef = useRef(0);
-  const cachedKnifeRef = useRef<Detection[]>([]);
-  const previousKnifeRef = useRef<Detection[]>([]);
-  const knifeScanAtRef = useRef(0);
+  /** Knife boxes confirmed across worker scans; see confirmAcrossScans(). */
+  const knifeScanRef = useRef(createScanConfirmationState());
   /** The knife detector, in its own WASM worker. Never loaded into the page's
    * WebGPU runtime: measured, that corrupts the shared heap and kills every
    * other detector. See app/knife-worker.ts. */
@@ -1206,9 +1207,7 @@ export default function Home() {
     cachedFallbackRef.current = [];
     previousFallbackRef.current = [];
     fallbackScanAtRef.current = 0;
-    cachedKnifeRef.current = [];
-    previousKnifeRef.current = [];
-    knifeScanAtRef.current = 0;
+    knifeScanRef.current = createScanConfirmationState();
     qualityGrayRef.current = null;
 
     lastFrameStartedRef.current = 0;
@@ -1267,9 +1266,9 @@ export default function Home() {
     cachedFallbackRef.current = [];
     previousFallbackRef.current = [];
     fallbackScanAtRef.current = 0;
-    cachedKnifeRef.current = [];
-    previousKnifeRef.current = [];
-    knifeScanAtRef.current = 0;
+    // Keep the id of the scan already read, so that scan - which describes the
+    // video before this reset - cannot become the first sighting of the next run.
+    knifeScanRef.current = { ...createScanConfirmationState(), frameId: knifeScanRef.current.frameId };
     qualityGrayRef.current = null;
     return true;
   }
@@ -2217,24 +2216,15 @@ export default function Home() {
       // null means the worker has not answered about a frame this recent. That
       // is "not assessed", and applyDecision() reports it as such — never as an
       // all-clear from a detector that did not look.
-      const workerKnives = knifeClient?.freshDetections(sample.captureTime, generation) ?? null;
-      knifeAssessedRef.current = workerKnives !== null;
-      const knifeCandidates = workerKnives === null ? [] : filterKnifeDetections(workerKnives);
-      if (workerKnives !== null) {
-        // Two consecutive sightings before a knife counts as present, which is
-        // the rule the in-process detector already used.
-        cachedKnifeRef.current = confirmSpatialDetections(previousKnifeRef.current, knifeCandidates, 0.22);
-        previousKnifeRef.current = knifeCandidates;
-        knifeScanAtRef.current = sample.captureTime;
-      } else {
-        cachedKnifeRef.current = [];
-        previousKnifeRef.current = [];
-        knifeScanAtRef.current = 0;
-      }
-      const freshKnives = freshSpatialDetections(
-        cachedKnifeRef.current, knifeScanAtRef.current, sample.captureTime, 1_500,
-      );
-      if (freshKnives.length !== cachedKnifeRef.current.length) cachedKnifeRef.current = freshKnives;
+      const knifeScan = knifeClient?.freshResult(sample.captureTime, generation) ?? null;
+      knifeAssessedRef.current = knifeScan !== null;
+      // A knife counts as present once two scans within three have found it in
+      // the same place. Counted per worker scan, not per read of the newest one.
+      knifeScanRef.current = confirmAcrossScans(knifeScanRef.current, knifeScan && {
+        frameId: knifeScan.frameId,
+        detections: filterKnifeDetections(knifeScan.detections),
+      }, 0.22);
+      const freshKnives = [...knifeScanRef.current.confirmed];
 
       // --- Intrusion zone ---------------------------------------------------
       let intrusionTrackIds: readonly number[] = [];

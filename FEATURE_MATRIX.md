@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Reviewed 2026-10-03 (recognition audit, `reports/recognition-audit-20261003.md`); previously 2026-09-28. Companion to `PROJECT_STATUS.md`,
+Reviewed 2026-10-04 (knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -13,7 +13,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 |---|---|---|---|---|---|---|
 | person | ✅ | ✅ | ✅ COCO cls 0 | ✅ unit | ❌ | ✅ |
 | phone | ✅ | ✅ | ✅ COCO cls 67 | ✅ unit | ❌ | ✅ |
-| knife | ✅ | ✅ | ⚠️ knife-v1: finds large knives; 1/42 held knives on Sohas surveillance frames | ✅ unit + stock + Sohas/Knife_detection | ❌ | ⚠️ alert logic correct, model blind at CCTV scale |
+| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ released for owner's camera test; real-camera accuracy unmeasured |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
@@ -54,9 +54,11 @@ Measured on POLAR test (eye-level stock photos, not CCTV): standing read as sitt
 sitting found 64.6% → 77.9%. A high-mounted camera is unmeasured; the diagnostics line counts
 box-sitting/pose-standing disagreements so it can be watched on the real camera.
 
-**Knife** alert logic was fixed on 2026-10-03, but the knife-v1 model finds almost no knives held
-by people at surveillance scale (OD-WeaponDetection Sohas: 1/42 test, 3/127 train). Treat the
-row as "large, clearly visible knife", and see the report for the retraining plan.
+**Knife** now uses knife-v2, deployed at the owner's request before physical-camera validation.
+On public held-out data at the validation-chosen threshold 0.20, it finds 34.2% of knife
+images (lab 98.7%, web 26.2%) and raises a false knife on 2.1% of negatives. The lab is one
+room, not a general CCTV result. See `reports/knife-v2-evaluation-20261004.md`; the deployment
+camera still needs testing. Confirmation and person association remain necessary for an alert.
 
 **Intrusion, crowd and camera_quality** are rules over person detections — a region test, a count
 threshold, and a frame-quality heuristic. They are honest, useful, and not machine learning. Do not

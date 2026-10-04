@@ -1,5 +1,29 @@
 # VisionAI Project Status
 
+## knife-v2 release for the owner's camera test (2026-10-04)
+
+The owner requested deploying the trained candidate now and testing the physical
+camera later. `public/models/knife/model.onnx` is the Kaggle run 355148631 export
+(12,204,781 bytes, SHA-256 `e664c528720a3c8a85c0caff76877023dfc6185c0bec155ff2934d439ba50d81`).
+The manifest uses the validation-chosen threshold 0.20. The dashboard now passes
+that threshold through its second knife filter; the old fixed 0.45 cutoff would
+otherwise discard valid v2 detections after decoding. The asset version is bumped
+to prevent loading cached v1 weights. The isolated WASM worker, two-scan
+confirmation and person association remain in use.
+
+This is a release for a camera test, **not a deployment-camera accuracy result**.
+No physical camera or golden set was available. The public-data numbers and their
+limitations in `reports/knife-v2-evaluation-20261004.md` still apply. Data attribution
+ships at `public/models/knife/ATTRIBUTION.md`; commercial model licensing remains
+undecided. Rollback: restore `public/models/knife/model.onnx` and its manifest entry
+from `593c0c7`, then bump `MODEL_ASSET_VERSION` again before redeploying.
+
+Local release checks: 931 web tests, typecheck, lint, model manifest/integrity
+gate, secret gate, Next.js production build, and nine isolated HTTP E2E checks
+passed. The real v2 graph ran five times in the WASM provider with finite
+`[1,5,5376]` output (210-282 ms on this Windows machine). Two new regression
+tests failed before the filter fix and passed afterward.
+
 ## knife-v2 trained on Kaggle, not promoted (2026-10-04)
 
 Full numbers and caveats: `reports/knife-v2-evaluation-20261004.md`; how to rerun: `docs/knife-v2-training.md`.

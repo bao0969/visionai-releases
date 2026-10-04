@@ -1084,13 +1084,13 @@
   },
   "knife": {
     "url": "/models/knife/model.onnx",
-    "bytes": 12204797,
-    "sha256": "547df468efabefc0c892feab7c20351fb5777aafea5608eb18658755f29b70c6",
+    "bytes": 12204781,
+    "sha256": "e664c528720a3c8a85c0caff76877023dfc6185c0bec155ff2934d439ba50d81",
     "externalData": [],
     "classes": [
       "Dao"
     ],
-    "threshold": 0.45,
+    "threshold": 0.2,
     "inputSize": 512,
     "published": true,
     "inputShape": [

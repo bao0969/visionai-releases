@@ -2230,7 +2230,7 @@ export default function Home() {
       // the same place. Counted per worker scan, not per read of the newest one.
       knifeScanRef.current = confirmAcrossScans(knifeScanRef.current, knifeScan && {
         frameId: knifeScan.frameId,
-        detections: filterKnifeDetections(knifeScan.detections),
+        detections: filterKnifeDetections(knifeScan.detections, manifestRef.current?.knife?.threshold),
       }, 0.22);
       const freshKnives = [...knifeScanRef.current.confirmed];
 

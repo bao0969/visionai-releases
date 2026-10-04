@@ -14,6 +14,7 @@ import {
   intersectionOverSmaller,
   intersectionOverUnion,
   filterDangerousDetections,
+  filterKnifeDetections,
   freshSpatialDetections,
   InferenceTimeoutError,
   inferCoarsePosture,
@@ -27,6 +28,7 @@ import {
   withInferenceTimeout,
   type Detection,
   type ModelKey,
+  type ManifestEntry,
   type OrtSession,
 } from './vision.ts';
 
@@ -48,6 +50,32 @@ function detection(
   const [x1, y1, x2, y2] = box;
   return { x1, y1, x2, y2, classId, group, score, label };
 }
+
+test('dao v2 ở score 0.32 đi qua decode, lọc và xác nhận bằng ngưỡng manifest 0.20', () => {
+  const spec: ManifestEntry = {
+    url: '/models/knife/model.onnx', externalData: [], classes: ['Dao'],
+    threshold: 0.20, inputSize: 512,
+  };
+  const decoded = decodeDetections({
+    data: new Float32Array([160, 200, 30, 80, 0.32]), dims: [1, 5, 1],
+    scale: 1, padX: 0, padY: 0, sourceWidth: 512, sourceHeight: 512,
+  }, spec, 'knife');
+  assert.equal(decoded.length, 1);
+  const filtered = filterKnifeDetections(decoded, spec.threshold);
+  assert.equal(filtered.length, 1, 'không lọc lần hai ở ngưỡng v1 0.45');
+  let scans = confirmAcrossScans(createScanConfirmationState(), { frameId: 1, detections: filtered });
+  assert.equal(scans.confirmed.length, 0, 'một scan vẫn chưa xác nhận');
+  scans = confirmAcrossScans(scans, { frameId: 2, detections: filtered });
+  assert.equal(scans.confirmed.length, 1);
+});
+
+test('lọc dao giữ ngưỡng v1 khi không truyền manifest và loại score dưới ngưỡng v2', () => {
+  const low = detection([100, 100, 130, 180], 0, 'knife', 0.19, 'Dao');
+  const v2 = detection([200, 100, 230, 180], 0, 'knife', 0.32, 'Dao');
+  const v1 = detection([300, 100, 330, 180], 0, 'knife', 0.60, 'Dao');
+  assert.deepEqual(filterKnifeDetections([low, v2, v1]), [v1]);
+  assert.deepEqual(filterKnifeDetections([low, v2, v1], 0.20), [v2, v1]);
+});
 
 test('mỗi điện thoại chỉ được ghép với người phù hợp nhất', () => {
   const people = [

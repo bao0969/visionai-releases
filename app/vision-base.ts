@@ -56,7 +56,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-08-28-r6-knife';
+export const MODEL_ASSET_VERSION = '2026-10-04-knife-v2';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -1010,28 +1010,22 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
 // This is deliberately a SEPARATE pipeline from the disconnected 9-class
 // `weapon` model (see reports/security-behavior-callpath-audit.md — that
 // model's binary has never existed on disk, so its "Dao" class has never
-// fired in production). The knife-only model was trained and benchmarked in
-// this session; see HANDOFF_TRAINING.md and reports/knife-model-benchmark.md
-// for the full training/eval record. Test-set benchmark (162 held-out
-// images, never seen in train/val): precision 0.668, recall 0.596, mAP50
-// 0.625 (Ultralytics `val()`); operating threshold 0.45 chosen from a
-// precision/recall sweep on that same test set (see
-// reports/knife-model-benchmark.md), trading some recall for materially
-// fewer false alarms on common confusers (phone/bottle/scissors/fork/spoon).
-//
-// IMPORTANT: this dataset is 100% stock Open-Images-style photography with
-// zero real CCTV/office footage. Real-camera accuracy on the deployed Imou
-// feed is UNMEASURED. Do not remove this comment without adding a real
-// camera-footage benchmark to replace the caveat.
+// fired in production). knife-v2 uses Open Images and recording-disjoint
+// OD-WeaponDetection frames; its threshold 0.20 was chosen on validation.
+// See reports/knife-v2-evaluation-20261004.md for the held-out public-data
+// measurements. Real-camera accuracy on the deployed Imou feed is UNMEASURED;
+// this release is for the owner's camera test, not a CCTV accuracy claim.
 
 /** "A knife is visible somewhere in frame." This is NOT the same claim as
  * "a person is holding a knife" — see personsHoldingKnife() below. Keeping
  * these as two separate functions (rather than one combined heuristic) is
  * intentional so callers cannot accidentally conflate the two concepts. */
-export function filterKnifeDetections(knives: Detection[]) {
-  return knives.filter((item) => item.score >= (KNIFE_THRESHOLD ?? 0.45));
+export function filterKnifeDetections(knives: Detection[], threshold = KNIFE_THRESHOLD) {
+  return knives.filter((item) => item.score >= threshold);
 }
 
+// Legacy fallback only. The dashboard passes the loaded model's manifest
+// threshold so a v2 detection is not discarded by a second v1 cutoff.
 export const KNIFE_THRESHOLD = 0.45;
 
 export type KnifeHolder = {

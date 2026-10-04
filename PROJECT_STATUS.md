@@ -1,5 +1,13 @@
 # VisionAI Project Status
 
+## knife-v2 trained on Kaggle, not promoted (2026-10-04)
+
+Full numbers and caveats: `reports/knife-v2-evaluation-20261004.md`; how to rerun: `docs/knife-v2-training.md`.
+
+Training resumed on a free Kaggle T4 instead of a VPS. knife-v2 (YOLOv8n, 512, drop-in `[1,5,5376]`) was trained on Open Images (v1's selection) plus OD-WeaponDetection held-object frames, split by recording because the publisher's own split leaks frames of one recording into train and test. On the held-out test split, through the dashboard pipeline, at v2's val-chosen threshold 0.20 vs v1 at 0.45: knife images found 5.5% -> 34.2% (lab 2.7% -> 98.7%, web 1.2% -> 26.2%, Open Images 64.5% -> 62.9%), knives under 0.5% of the frame 0% -> 86.5%, negatives with a false knife 4.8% -> 2.1% (no false knife on any held phone, purse, card, bill or pistol). Gate `CANDIDATE_BETTER`.
+
+The lab figure is one room; the web slice is the more general and is still low. **The model is not in production**: no weight was committed and `public/models/manifest.json` is unchanged until a golden set from the deployment camera is scored. OD-WeaponDetection is CC BY-SA 4.0; its effect on shipping the weights is undecided. The trained ONNX and `manifest-knife-entry.json` are in the Kaggle run's output.
+
 ## Recognition audit: posture from joints, knife and phone fixes (2026-10-03)
 
 Full numbers, datasets and reproduction: `reports/recognition-audit-20261003.md`.

@@ -1,5 +1,18 @@
 # VisionAI Project Status
 
+## HLS diagnostic counters (2026-10-05)
+
+The dashboard performance line records fragment arrivals, seconds since the last
+buffered fragment, and fatal/nonfatal errors grouped into fixed network/media/other
+categories. Payload URLs, response bodies and arbitrary error strings are never
+retained. Counters reset when a new HLS player is created. This adds observations
+without changing playback or recovery policy; it does not establish the cause of
+the recurring physical-camera buffer gaps or improve model accuracy.
+
+Local verification: 959 web tests, typecheck, targeted lint and Next build pass.
+Production measurement of these counters is pending deployment and a deliberate
+reload; the existing camera session remains running until then.
+
 ## Knife: why the witnessed holds were missed, person crops, per-gate diagnostics (2026-10-05)
 
 **The two witnessed misses are a model failure, not a pipeline one.** On the

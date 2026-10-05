@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createHlsDiagnostics, describeHlsDiagnostics, recordHlsIssue } from './hls-diagnostics';
 import type * as Ort from 'onnxruntime-web';
 import {
   confirmAcrossScans,
@@ -393,6 +394,7 @@ export default function Home() {
   /** Shared by both ways a stream dies — a fatal player error and a stall the
    * player never reports — so one outage cannot spend the budget twice. */
   const hlsRecoveryAttemptRef = useRef(0);
+  const hlsDiagnosticsRef = useRef(createHlsDiagnostics());
   const hlsRecoveryPendingRef = useRef(false);
   const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1761,6 +1763,7 @@ export default function Home() {
             backBufferLength: 10,
           });
           hlsRef.current = player;
+          hlsDiagnosticsRef.current = createHlsDiagnostics();
           // Startup failures reject the promise below; failures after it has
           // settled are the ones that used to vanish, so they go to the
           // reconnection path instead.
@@ -1768,6 +1771,9 @@ export default function Home() {
           hlsRecoveryAttemptRef.current = 0;
           hlsRecoveryPendingRef.current = false;
           player.on(Hls.Events.FRAG_BUFFERED, () => {
+            if (generation !== runGenerationRef.current) return;
+            hlsDiagnosticsRef.current.fragments += 1;
+            hlsDiagnosticsRef.current.lastFragmentAt = monotonicNow();
             if (hlsRecoveryAttemptRef.current === 0 || generation !== runGenerationRef.current) return;
             // Video is flowing again: the next outage starts its own budget and
             // the operator stops reading an error that no longer applies.
@@ -1787,6 +1793,8 @@ export default function Home() {
             });
             player.on(Hls.Events.ERROR, (_event, data) => {
               const issue = data as { fatal?: boolean; details?: string; type?: string; response?: { code?: number } };
+              if (generation !== runGenerationRef.current) return;
+              recordHlsIssue(hlsDiagnosticsRef.current, issue);
               if (!issue.fatal) return;
               if (manifestSettled) {
                 requestImouRecovery(hlsFatalKind(issue.type), generation);
@@ -2026,7 +2034,8 @@ export default function Home() {
       // from everything above. Without these numbers "no knife alert" cannot be
       // told apart from "the detector never ran".
       + ` · dao ${describeKnifeDiagnostics(knifeClientRef.current?.diagnostics() ?? null)}`
-      + ` · ${describeKnifeFunnel(knifeFunnelRef.current)}`,
+      + ` · ${describeKnifeFunnel(knifeFunnelRef.current)}`
+      + (hlsRef.current ? ` · ${describeHlsDiagnostics(hlsDiagnosticsRef.current, now)}` : ''),
     );
     setPoseShadowState(poseClientRef.current?.describe() ?? 'Không chạy');
   }

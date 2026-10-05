@@ -9,8 +9,14 @@ retained. Counters reset when a new HLS player is created. This adds observation
 without changing playback or recovery policy; it does not establish the cause of
 the recurring physical-camera buffer gaps or improve model accuracy.
 
-Local verification: 959 web tests, typecheck, targeted lint and Next build pass.
-Production measurement of these counters is pending deployment and a deliberate
+The coarse counters deployed as 0f9c4a5. Initial samples show nonfatal media
+events while fragments arrive, but this category includes buffering recovery;
+it is not proof of decoder failure. Added an allowlist of stalled/nudge/seek-hole,
+append and parsing counters to distinguish these events without retaining raw
+details. Playback policy remains unchanged.
+
+Local verification: 960 web tests, typecheck, targeted lint and Next build pass.
+Production measurement of detailed counters is pending deployment and a deliberate
 reload; the existing camera session remains running until then.
 
 ## Knife: why the witnessed holds were missed, person crops, per-gate diagnostics (2026-10-05)

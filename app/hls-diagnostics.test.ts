@@ -4,10 +4,18 @@ import { createHlsDiagnostics, describeHlsDiagnostics, recordHlsIssue } from './
 
 test('unknown error payload cannot leak URLs into diagnostics', () => {
   const state = createHlsDiagnostics();
-  recordHlsIssue(state, { type: 'https://private.example/?token=secret' });
+  recordHlsIssue(state, { type: 'https://private.example/?token=secret', details: 'https://private.example/?token=secret' });
   assert.equal(state.other, 1);
   assert.equal(state.nonfatal, 1);
   assert.ok(!describeHlsDiagnostics(state, 0).includes('secret'));
+});
+test('buffer recovery events are distinguished from append and parsing failures', () => {
+  const state = createHlsDiagnostics();
+  for (const details of ['bufferStalledError', 'bufferNudgeOnStall', 'bufferSeekOverHole', 'bufferAppendError', 'bufferAppendingError', 'fragParsingError', 'unknown']) {
+    recordHlsIssue(state, { type: 'mediaError', details });
+  }
+  assert.deepEqual([state.stalled, state.nudged, state.seekHole, state.append, state.parsing, state.detailOther], [1, 1, 1, 2, 1, 1]);
+  assert.equal(state.nonfatal, 7);
 });
 test('fatal and nonfatal categories remain separately counted', () => {
   const state = createHlsDiagnostics();

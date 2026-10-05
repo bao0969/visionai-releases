@@ -31,6 +31,28 @@ Verified locally: 935 web tests, 121 Python tests, `tsc`, lint, secret and model
 gates, `next build`, E2E smoke (9 checks), Electron compile and test typecheck,
 `pnpm audit` (web and Electron) clean at high.
 
+## Imou hour test and follow-up fixes (2026-10-05)
+
+The owner resumed camera-data work. The 08:24:24–09:24:30 ICT session
+remained open for 3606 seconds but did not deliver continuous decoded video:
+the dashboard counted 80 temporal resets (65 STREAM_STALLED, 15
+PLAYBACK_SUSPENDED). These are application counters, not a measured uptime.
+Two witnessed knife holds were missed by the deployed knife-v2. There is no
+deployment-camera precision/recall benchmark and no new fine-tuning yet.
+
+HLS catch-up now uses the player's segment-aware liveSyncPosition, only when
+buffered and more than six seconds ahead of playback, instead of seeking to
+buffered end minus two seconds. Three regression cases cover safe holdback,
+real delay and unavailable/unbuffered sync targets. This change still needs
+a new physical-camera run; it is not a proven fix for every Imou outage.
+
+The camera panel also offers an explicit raw JPEG download without AI boxes,
+including frames with no alert, rejecting stale or unavailable video. The
+existing alert-only collection misses false negatives. Downloaded frames still
+need human labels and recording-level splits before training. No footage is
+uploaded by this control. Local validation: 934 web tests, typecheck, lint and
+Next production build pass. Model weights and detection thresholds are unchanged.
+
 ## knife-v2 release for the owner's camera test (2026-10-04)
 
 The owner requested deploying the trained candidate now and testing the physical

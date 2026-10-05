@@ -146,6 +146,7 @@ import {
   STREAM_STALL_RECOVERY_MS,
   type HlsFatalKind,
 } from './hls-recovery';
+import { hlsCatchUpPosition } from './live-edge-policy';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -159,6 +160,7 @@ type FrameResult = Readonly<{
   fullFrame?: string;
 }>;
 type HlsInstance = {
+  readonly liveSyncPosition?: number | null;
   loadSource(url: string): void;
   attachMedia(media: HTMLMediaElement): void;
   destroy(): void;
@@ -474,6 +476,7 @@ export default function Home() {
   // the store? Those look identical in the list, and showing "chưa có cảnh báo"
   // over a broken backend tells the operator the opposite of the truth.
   const [historyNotice, setHistoryNotice] = useState('');
+  const [captureNotice, setCaptureNotice] = useState('');
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
@@ -873,6 +876,27 @@ export default function Home() {
       // losing the image must never break the alert itself.
       return undefined;
     }
+  }
+
+  function downloadReviewFrame() {
+    const video = videoRef.current;
+    const frame = frameCanvasRef.current;
+    const capturedAt = lastFrameAtRef.current;
+    if (!running || !video || video.paused || video.seeking || video.readyState < 2
+      || !frame || !capturedAt || Date.now() - capturedAt > 1000) {
+      setCaptureNotice('Chưa có khung hình mới. Chờ camera có hình rồi thử lại.');
+      return;
+    }
+    const image = renderFrameImage(frame, [], frame.width, 0.95);
+    if (!image) {
+      setCaptureNotice('Không thể lưu ảnh gốc từ luồng camera này.');
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = image;
+    link.download = `camera-review-${new Date(capturedAt).toISOString().replace(/[:.]/g, '-')}.jpg`;
+    link.click();
+    setCaptureNotice('Đã yêu cầu tải ảnh gốc không có khung AI. Ảnh cần được gán nhãn trước khi huấn luyện.');
   }
 
   function activeCameraIdentity() {
@@ -1370,17 +1394,24 @@ export default function Home() {
     void rtsp?.stop();
   }
 
-  /** hls.js only nudges playback rate while it is already near the live edge.
-   * Once the tab has stalled long enough to fall further behind than that, the
-   * gap is permanent: the player keeps decoding old segments and the operator
-   * watches a scene that ended half a minute ago. Re-seeking to the newest
-   * buffered moment is the only way back, so poll for the drift and jump. */
+  /** Catch up a delayed HLS player to its own segment-aware sync position.
+   * Buffered end minus two seconds can be ahead of that position and discard
+   * the holdback needed for the next relay segment. RTSP retains its separate
+   * buffered-edge policy below. */
   function startLiveEdgeWatchdog(video: HTMLVideoElement) {
     if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
     liveEdgeTimerRef.current = window.setInterval(() => {
       if (video.seeking || video.readyState < 2 || video.paused) return;
       const buffered = video.buffered;
       if (!buffered.length) return;
+      const player = hlsRef.current;
+      if (player) {
+        const ranges = Array.from({ length: buffered.length }, (_, index) =>
+          [buffered.start(index), buffered.end(index)] as const);
+        const target = hlsCatchUpPosition(video.currentTime, player.liveSyncPosition, ranges, LIVE_EDGE_MAX_DRIFT_S);
+        if (target !== null) video.currentTime = target;
+        return;
+      }
       const edge = buffered.end(buffered.length - 1);
       if (edge - video.currentTime <= LIVE_EDGE_MAX_DRIFT_S) return;
       video.currentTime = Math.max(edge - LIVE_EDGE_TARGET_S, buffered.start(0));
@@ -1705,8 +1736,8 @@ export default function Home() {
             lowLatencyMode: false,
             liveSyncDurationCount: 2,
             liveMaxLatencyDurationCount: 6,
-            // Anything above 1 lets the player quietly consume the backlog
-            // instead of carrying it forever; 1.5x stays imperceptible.
+            // This cap only applies if lowLatencyMode is enabled. In plain
+            // HLS, the watchdog above uses the player's liveSyncPosition.
             maxLiveSyncPlaybackRate: 1.5,
             maxBufferLength: 8,
             backBufferLength: 10,
@@ -2605,6 +2636,12 @@ export default function Home() {
             fps={fps}
             onStopCamera={() => stopCamera()}
           />
+          {running && (
+            <div>
+              <button type="button" onClick={downloadReviewFrame}>Lưu ảnh gốc để gán nhãn</button>
+              {captureNotice && <p role="status">{captureNotice}</p>}
+            </div>
+          )}
           {error && <div className="error-banner">{error}</div>}
           {isDesktop && videoSource === 'rtsp' && (
             <RtspCameraPanel

@@ -1,5 +1,36 @@
 # VisionAI Project Status
 
+## Full review: three defects fixed (2026-10-05)
+
+A review of the server routes, auth/session, media proxy, Wi-Fi sensing, the
+detection loop, Electron and the mobile gateway found no auth, CSRF or secret
+exposure problem in the web app. Fixed:
+
+- *Electron camera address.* The camera list sent to the remote web renderer
+  kept the URL path, and some DVR/NVR firmwares put the login there
+  (`/user=admin&password=…`, `/user=admin_password=…`). The address is now
+  redacted, and the shared redactor treats `/`, `;` and `_` as the start of a
+  credential pair as well as `?` and `&`.
+- *Wi-Fi sensing over Wi-Fi.* Reopening the dashboard within ten minutes
+  replayed the previous viewing's stored batches as live data (into automatic
+  calibration and the two-minute presence hold), and two batches fetched in one
+  poll were both stamped as ending "now", so time ran backwards between them.
+  Batches older than 10 s before the board's last post are skipped and a poll is
+  laid out on one timeline (`scheduleRemoteBatches`).
+- *CSI and camera fusion.* Only the USB mode reached the camera fusion; a board
+  posting over Wi-Fi never produced the "CSI gợi ý hiện diện ngoài khung" hint.
+
+Also: Wi-Fi sensing tables are migrated once per connection instead of on every
+ingest and poll (two to three fewer Turso round trips per request).
+
+Checked, not changed: `notify` rate limit and Wi-Fi ingest failure limit are per
+serverless instance; alert writes use `INSERT OR REPLACE`, so a retried
+delivery after operator feedback would clear that feedback.
+
+Verified locally: 935 web tests, 121 Python tests, `tsc`, lint, secret and model
+gates, `next build`, E2E smoke (9 checks), Electron compile and test typecheck,
+`pnpm audit` (web and Electron) clean at high.
+
 ## knife-v2 release for the owner's camera test (2026-10-04)
 
 The owner requested deploying the trained candidate now and testing the physical

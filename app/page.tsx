@@ -14,6 +14,7 @@ import {
   releaseSessions,
   deduplicatePeople,
   drawDetections,
+  drawKnifeCandidates,
   filterKnifeDetections,
   freshSpatialDetections,
   InferenceTimeoutError,
@@ -42,6 +43,13 @@ import {
 // differently from the live loop.
 import { KnifeWorkerClient, type KnifeDiagnostics } from './knife-client';
 import { describeKnifeState } from './knife-worker-policy';
+import { planKnifeRegions } from './knife-regions';
+import {
+  createKnifeFunnel,
+  describeKnifeFunnel,
+  describeLastKnifeScan,
+  recordKnifeScan,
+} from './knife-funnel';
 import { PoseClient } from './pose-client';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
@@ -311,7 +319,8 @@ function describeKnifeDiagnostics(diagnostics: KnifeDiagnostics | null): string 
   const latency = diagnostics.p50LatencyMs === null
     ? 'chưa đo'
     : `p50 ${diagnostics.p50LatencyMs}ms/p95 ${diagnostics.p95LatencyMs}ms`;
-  return `${diagnostics.backend ?? '?'} · chạy ${diagnostics.inferences} · ${latency}`
+  const perRun = diagnostics.p50RunMs === null ? '' : ` (${diagnostics.lastRegions} vùng, ${diagnostics.p50RunMs}ms/vùng)`;
+  return `${diagnostics.backend ?? '?'} · chạy ${diagnostics.inferences} · ${latency}${perRun}`
     + ` · bỏ ${diagnostics.droppedBusy} · cũ ${diagnostics.staleGeneration + diagnostics.staleFrame}`
     + ` · lỗi ${diagnostics.errors}/restart ${diagnostics.restarts}`;
 }
@@ -419,6 +428,12 @@ export default function Home() {
    * WebGPU runtime: measured, that corrupts the shared heap and kills every
    * other detector. See app/knife-worker.ts. */
   const knifeClientRef = useRef<KnifeWorkerClient | null>(null);
+  /** The video at its own resolution, drawn only on frames the knife worker
+   * will take. The scored frame is capped at 960 px wide; person crops for the
+   * knife scan are cut from this instead when the stream is larger. */
+  const knifeSourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** Which knife gate each scan of this run reached; see app/knife-funnel.ts. */
+  const knifeFunnelRef = useRef(createKnifeFunnel());
   /** MediaPipe pose in its own CPU worker. Its fresh verdict about a tracked
    * person is preferred over the box heuristic (lib/ai/posture-fusion.ts); with
    * no fresh verdict the box decides. See app/pose-client.ts. */
@@ -1236,6 +1251,7 @@ export default function Home() {
     previousFallbackRef.current = [];
     fallbackScanAtRef.current = 0;
     knifeScanRef.current = createScanConfirmationState();
+    knifeFunnelRef.current = createKnifeFunnel();
     qualityGrayRef.current = null;
 
     lastFrameStartedRef.current = 0;
@@ -1919,7 +1935,10 @@ export default function Home() {
     setKnifeState(describeKnifeState({
       status: knifeClientRef.current?.statusNow() ?? 'unavailable',
       hasFreshResult: knifeAssessedRef.current,
-      detectionDetail: decision.behaviors.knife_holder.detail,
+      detectionDetail: [
+        decision.behaviors.knife_holder.detail,
+        describeLastKnifeScan(knifeFunnelRef.current),
+      ].filter(Boolean).join(' · '),
     }));
     setPhoneState(decision.behaviors.sitting_phone.detail);
     setIntrusionState(decision.behaviors.intrusion.detail);
@@ -2006,7 +2025,8 @@ export default function Home() {
       // The knife detector runs in another realm, so its health is invisible
       // from everything above. Without these numbers "no knife alert" cannot be
       // told apart from "the detector never ran".
-      + ` · dao ${describeKnifeDiagnostics(knifeClientRef.current?.diagnostics() ?? null)}`,
+      + ` · dao ${describeKnifeDiagnostics(knifeClientRef.current?.diagnostics() ?? null)}`
+      + ` · ${describeKnifeFunnel(knifeFunnelRef.current)}`,
     );
     setPoseShadowState(poseClientRef.current?.describe() ?? 'Không chạy');
   }
@@ -2123,6 +2143,22 @@ export default function Home() {
       const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true });
       if (!frameContext) throw new Error('Không khởi tạo được vùng vẽ camera.');
       frameContext.drawImage(video, 0, 0, frameWidth, frameHeight);
+      // Same instant, full resolution, and only when the knife worker will take
+      // this frame: its person crops then get the stream's real pixels instead
+      // of the 960 px copy. At or below 960 px the scored frame already is that.
+      let knifeSource: HTMLCanvasElement = frameCanvas;
+      const nativeWidth = Math.min(1920, video.videoWidth || frameWidth);
+      if (nativeWidth > frameWidth && knifeClientRef.current?.readyForFrame()) {
+        const nativeHeight = Math.round(nativeWidth * frameHeight / frameWidth);
+        const nativeCanvas = knifeSourceCanvasRef.current || document.createElement('canvas');
+        knifeSourceCanvasRef.current = nativeCanvas;
+        if (nativeCanvas.width !== nativeWidth || nativeCanvas.height !== nativeHeight) {
+          nativeCanvas.width = nativeWidth;
+          nativeCanvas.height = nativeHeight;
+        }
+        nativeCanvas.getContext('2d')?.drawImage(video, 0, 0, nativeWidth, nativeHeight);
+        knifeSource = nativeCanvas;
+      }
       cycleRef.current += 1;
       stageTimingRef.current.capture = monotonicNow() - captureStarted;
 
@@ -2247,15 +2283,34 @@ export default function Home() {
       // every ~100ms. The client drops the frame when a run is still out, so
       // the newest frame always wins and no queue can form. Nothing here can
       // slow or fail the WebGPU pipeline above.
+      // It looks at each person's reach region rather than the whole frame:
+      // on this camera a held knife is 10-20 px in a whole-frame scan, where
+      // knife-v2 misses a large share of them (app/knife-regions.ts).
       const knifeClient = knifeClientRef.current;
-      knifeClient?.offer(frameCanvas, {
-        generation,
-        frameId: sample.frameId,
-        mediaTime: sample.mediaTime,
-        captureTime: sample.captureTime,
-        sourceWidth: frameWidth,
-        sourceHeight: frameHeight,
-      });
+      const knifeManifest = manifestRef.current?.knife;
+      if (knifeClient && knifeManifest && knifeClient.readyForFrame()) {
+        const sourceWidth = knifeSource.width;
+        const sourceHeight = knifeSource.height;
+        knifeClient.offer(knifeSource, {
+          generation,
+          frameId: sample.frameId,
+          mediaTime: sample.mediaTime,
+          captureTime: sample.captureTime,
+          sourceWidth,
+          sourceHeight,
+          frameWidth,
+          frameHeight,
+        }, planKnifeRegions({
+          people,
+          frameWidth,
+          frameHeight,
+          sourceWidth,
+          sourceHeight,
+          inputSize: knifeManifest.inputSize,
+          maxRegions: knifeClient.regionBudget(),
+          rotation: knifeClient.scanCount(),
+        }));
+      }
       // null means the worker has not answered about a frame this recent. That
       // is "not assessed", and applyDecision() reports it as such — never as an
       // all-clear from a detector that did not look.
@@ -2263,11 +2318,26 @@ export default function Home() {
       knifeAssessedRef.current = knifeScan !== null;
       // A knife counts as present once two scans within three have found it in
       // the same place. Counted per worker scan, not per read of the newest one.
+      const knifeCandidates = knifeScan
+        ? filterKnifeDetections(knifeScan.detections, manifestRef.current?.knife?.threshold)
+        : [];
       knifeScanRef.current = confirmAcrossScans(knifeScanRef.current, knifeScan && {
         frameId: knifeScan.frameId,
-        detections: filterKnifeDetections(knifeScan.detections, manifestRef.current?.knife?.threshold),
+        detections: knifeCandidates,
       }, 0.22);
       const freshKnives = [...knifeScanRef.current.confirmed];
+      const knifeObservations = describeKnives(freshKnives, people);
+      if (knifeScan) {
+        knifeFunnelRef.current = recordKnifeScan(knifeFunnelRef.current, {
+          frameId: knifeScan.frameId,
+          maxScore: knifeScan.maxScore,
+          regions: knifeScan.regions,
+          candidates: knifeCandidates.length,
+          confirmed: freshKnives.length,
+          held: knifeObservations.filter((item) => item.association === 'held_candidate').length,
+        });
+      }
+      const unconfirmedKnives = knifeCandidates.filter((item) => !freshKnives.includes(item));
 
       // --- Intrusion zone ---------------------------------------------------
       let intrusionTrackIds: readonly number[] = [];
@@ -2299,7 +2369,7 @@ export default function Home() {
         quality: { compromised: false, reason: 'ok' },
         people: describePeople(people, postureStabilizerRef.current),
         phones: describePhones(phones, people),
-        knives: describeKnives(freshKnives, people),
+        knives: knifeObservations,
         intrusionTrackIds,
         intrusionEntries,
       }), DEFAULT_DECISION_OPTIONS);
@@ -2321,6 +2391,7 @@ export default function Home() {
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
       drawDetections(context, [...overlay]);
+      drawKnifeCandidates(context, unconfirmedKnives);
       overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);

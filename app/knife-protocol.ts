@@ -9,6 +9,19 @@
  * from a real one.
  */
 
+import type { ScanRegion } from './knife-regions';
+
+/** One model run of a scan: the region it looked at (in bitmap pixels), its raw
+ * output, and the letterbox geometry needed to decode it. */
+export type KnifeRegionOutput = Readonly<{
+  region: ScanRegion;
+  data: Float32Array;
+  dims: readonly number[];
+  scale: number;
+  padX: number;
+  padY: number;
+}>;
+
 export type KnifeWorkerRequest =
   | Readonly<{
     type: 'init';
@@ -25,8 +38,15 @@ export type KnifeWorkerRequest =
     frameId: number;
     mediaTime: number;
     captureTime: number;
+    /** The bitmap's size. */
     sourceWidth: number;
     sourceHeight: number;
+    /** The dashboard frame's size; detections are reported in these pixels. */
+    frameWidth: number;
+    frameHeight: number;
+    /** What to score, in bitmap pixels; see app/knife-regions.ts. One model
+     * run per region. */
+    regions: readonly ScanRegion[];
     /** Transferred, not copied. The worker closes it. */
     bitmap: ImageBitmap;
   }>
@@ -40,17 +60,16 @@ export type KnifeWorkerResponse =
     frameId: number;
     mediaTime: number;
     captureTime: number;
+    /** Whole scan, every region. */
     latencyMs: number;
-    /** The model's raw output. Decoded on the page by decodeDetections(), the
-     * same function the WebGPU models go through, so there is exactly one
-     * decoder in the system. */
-    data: Float32Array;
-    dims: readonly number[];
-    scale: number;
-    padX: number;
-    padY: number;
+    /** The model's raw output per region. Decoded on the page by
+     * decodeDetections(), the same function the WebGPU models go through, so
+     * there is exactly one decoder in the system. */
+    outputs: readonly KnifeRegionOutput[];
     sourceWidth: number;
     sourceHeight: number;
+    frameWidth: number;
+    frameHeight: number;
   }>
   | Readonly<{
     type: 'error';

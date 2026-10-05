@@ -28,6 +28,7 @@ import {
   pixelsToTensor,
 } from './vision-base';
 import type {
+  KnifeRegionOutput,
   KnifeWorkerRequest,
   KnifeWorkerResponse,
 } from './knife-protocol';
@@ -92,26 +93,38 @@ async function runFrame(request: Extract<KnifeWorkerRequest, { type: 'frame' }>)
   try {
     if (!session || !ort || !context) throw new Error('Worker dao chưa sẵn sàng.');
     const startedAt = performance.now();
-    const { scale, drawWidth, drawHeight, padX, padY } =
-      letterboxGeometry(inputSize, request.sourceWidth, request.sourceHeight);
-    context.fillStyle = LETTERBOX_FILL;
-    context.fillRect(0, 0, inputSize, inputSize);
-    context.drawImage(
-      bitmap, 0, 0, request.sourceWidth, request.sourceHeight,
-      padX, padY, drawWidth, drawHeight,
-    );
-    const input = pixelsToTensor(context.getImageData(0, 0, inputSize, inputSize).data, inputSize);
-
     const inputName = session.inputNames[0];
     const outputName = session.outputNames[0];
-    const output = await session.run({
-      [inputName]: new ort.Tensor('float32', input, [1, 3, inputSize, inputSize]),
-    });
-    const tensor = output[outputName];
-    // Copied out of ORT's own buffer before transfer: the session reuses its
-    // output allocation, and handing that away would detach memory the runtime
-    // still owns — the failure mode that corrupted the main runtime once already.
-    const data = new Float32Array(tensor.data as Float32Array);
+    const outputs: KnifeRegionOutput[] = [];
+    // One run per region, in order. A region is letterboxed exactly as a whole
+    // frame would be, so decodeDetections() maps its boxes back into region
+    // pixels and the page adds the region's offset.
+    for (const region of request.regions) {
+      const { scale, drawWidth, drawHeight, padX, padY } =
+        letterboxGeometry(inputSize, region.width, region.height);
+      context.fillStyle = LETTERBOX_FILL;
+      context.fillRect(0, 0, inputSize, inputSize);
+      context.drawImage(
+        bitmap, region.x, region.y, region.width, region.height,
+        padX, padY, drawWidth, drawHeight,
+      );
+      const input = pixelsToTensor(context.getImageData(0, 0, inputSize, inputSize).data, inputSize);
+      const output = await session.run({
+        [inputName]: new ort.Tensor('float32', input, [1, 3, inputSize, inputSize]),
+      });
+      const tensor = output[outputName];
+      // Copied out of ORT's own buffer before transfer: the session reuses its
+      // output allocation, and handing that away would detach memory the runtime
+      // still owns — the failure mode that corrupted the main runtime once already.
+      outputs.push({
+        region,
+        data: new Float32Array(tensor.data as Float32Array),
+        dims: tensor.dims.map(Number),
+        scale,
+        padX,
+        padY,
+      });
+    }
 
     post({
       type: 'result',
@@ -120,14 +133,12 @@ async function runFrame(request: Extract<KnifeWorkerRequest, { type: 'frame' }>)
       mediaTime: request.mediaTime,
       captureTime: request.captureTime,
       latencyMs: performance.now() - startedAt,
-      data,
-      dims: tensor.dims.map(Number),
-      scale,
-      padX,
-      padY,
+      outputs,
       sourceWidth: request.sourceWidth,
       sourceHeight: request.sourceHeight,
-    }, [data.buffer]);
+      frameWidth: request.frameWidth,
+      frameHeight: request.frameHeight,
+    }, outputs.map((item) => item.data.buffer));
   } catch (reason) {
     post({
       type: 'error',

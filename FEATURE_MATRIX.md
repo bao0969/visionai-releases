@@ -13,7 +13,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 |---|---|---|---|---|---|---|
 | person | ✅ | ✅ | ✅ COCO cls 0 | ✅ unit | ❌ | ✅ |
 | phone | ✅ | ✅ | ✅ COCO cls 67 | ✅ unit | ❌ | ✅ |
-| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ released for owner's camera test; real-camera accuracy unmeasured |
+| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); needs camera data |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
@@ -59,6 +59,11 @@ On public held-out data at the validation-chosen threshold 0.20, it finds 34.2% 
 images (lab 98.7%, web 26.2%) and raises a false knife on 2.1% of negatives. The lab is one
 room, not a general CCTV result. See `reports/knife-v2-evaluation-20261004.md`; the deployment
 camera still needs testing. Confirmation and person association remain necessary for an alert.
+On 2026-10-05 it missed both knife holds witnessed on the office camera: the knife was large and
+plainly visible, and knife-v2 scored it 0.01-0.05 (COCO's knife class 0.007-0.012). Since then the
+worker also scans person crops (helps small, distant knives; lab frames pulled back 3x went from
+25/57 to 52/57) and the dashboard names the gate each scan stopped at, with its best score.
+Neither fixes a model that does not recognise this knife; that needs labelled camera frames.
 
 **Intrusion, crowd and camera_quality** are rules over person detections — a region test, a count
 threshold, and a frame-quality heuristic. They are honest, useful, and not machine learning. Do not

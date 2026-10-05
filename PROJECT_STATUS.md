@@ -1,5 +1,50 @@
 # VisionAI Project Status
 
+## Knife: why the witnessed holds were missed, person crops, per-gate diagnostics (2026-10-05)
+
+**The two witnessed misses are a model failure, not a pipeline one.** On the
+video area of both overlay screenshots of the holds the knife is large and
+clearly visible, held upright at about 25-30% of the frame height. knife-v2
+scores it 0.01-0.05 against its 0.20 threshold on the whole frame, on crops
+around the hand, flipped and rotated; COCO's own `knife` class scores
+0.007-0.012. No threshold or confirmation change can recover a 0.02. This
+matches v2's public test: knives >= 2% of the frame were found in only 24.1% of
+images. The four raw Imou frames (no confirmed knife) score <= 0.03 in every
+region. The `results.zip` downloaded on 2026-10-05 is the deployed knife-v2
+(same SHA-256), not a newer model. Fixing the misses needs labelled frames of
+knives held at this camera: data work, not code. The screenshots are overlay
+captures, not raw frames, and are not ground truth.
+
+**Person crops (`app/knife-regions.ts`).** The knife worker now scans each
+person's reach region (upscaled at most 1.6x) instead of only the whole frame,
+and adds the whole frame when the machine has a run to spare; with nobody, or a
+person filling the frame, it scans the whole frame as before. The run count
+follows the measured per-run latency so a scan stays inside the 1.5 s result
+age. On knife-v2's lab test frames pulled back 3x and re-encoded as a 640-wide
+stream (knife ~11 px), with the production COCO person detector: 25/57 found
+whole-frame, 52/57 in the crop, no new false knife on 73 negatives. Crops
+upscaled 3.2x found only 28/57, hence the 1.6x limit. This helps a small,
+distant knife. On the deployed office camera people are 250-470 px tall, so it
+mostly falls back to the whole frame and changes nothing for the misses above.
+The lab frames are one room: no camera accuracy claim follows.
+
+**Per-gate diagnostics (`app/knife-funnel.ts`).** The knife row ends with the
+last scan's gate and highest score, e.g. "lần quét cuối: không thấy (điểm 0.02,
+1 vùng)". The performance line counts scans -> candidates -> confirmed in 2/3
+scans -> attached to a person, with the run's best score. Unconfirmed
+single-scan boxes are drawn dashed ("Dao? 0.23") on the live overlay only,
+never into alert evidence.
+
+**Imou HD is opt-in:** `IMOU_STREAM_QUALITY=hd` selects stream 0; the default
+stays the SD sub-stream. Not measured: the extra bandwidth proxied through
+`/api/imou/media`, and whether the main stream is H.265.
+
+Verified locally: 956 web tests, `tsc`, lint, model and secret gates,
+`next build`. In Chrome against `next start` with an injected camera frame, the
+real WASM worker scanned 2 regions at ~200 ms each, found the pulled-back lab
+knife at 0.76 (missed by the whole-frame scan) and raised the alert; the
+witnessed-hold frame read "không thấy (điểm 0.02, 1 vùng)".
+
 ## Full review: three defects fixed (2026-10-05)
 
 A review of the server routes, auth/session, media proxy, Wi-Fi sensing, the

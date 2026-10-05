@@ -610,7 +610,9 @@ export function overlapRatio(a: Detection, b: Detection) {
   return smaller > 0 ? intersection / smaller : 0;
 }
 
-function nonMaxSuppression(candidates: Detection[], threshold = 0.45, maxDetections = 40) {
+/** Exported for the knife worker's multi-region scans: a knife inside two
+ * overlapping crops is found twice and must count once. */
+export function nonMaxSuppression(candidates: Detection[], threshold = 0.45, maxDetections = 40) {
   const kept: Detection[] = [];
   const sorted = candidates.sort((a, b) => b.score - a.score).slice(0, 240);
   for (const candidate of sorted) {
@@ -775,6 +777,28 @@ export function decodeDetections(
   }
 
   return nonMaxSuppression(candidates);
+}
+
+/** The highest class score anywhere in a raw output, above the threshold or not.
+ *
+ * Diagnostics only. "The model saw nothing" and "the model gave it 0.15 against
+ * a 0.20 threshold" are different problems with different fixes, and the
+ * decoder discards everything below threshold before anyone can tell them apart. */
+export function maxClassScore(raw: Pick<RawInference, 'data' | 'dims'>, classCount: number): number {
+  const { data, dims } = raw;
+  if (dims.length !== 3 || classCount < 1) return 0;
+  const channelFirst = dims[1] === classCount + 4;
+  const attributes = channelFirst ? dims[1] : dims[2];
+  const points = channelFirst ? dims[2] : dims[1];
+  let best = 0;
+  for (let point = 0; point < points; point += 1) {
+    for (let classIndex = 0; classIndex < classCount; classIndex += 1) {
+      const attribute = classIndex + 4;
+      const value = channelFirst ? data[attribute * points + point] : data[point * attributes + attribute];
+      if (value > best) best = value;
+    }
+  }
+  return best;
 }
 
 export async function runModel(
@@ -1003,6 +1027,31 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
     context.fillStyle = '#06101c';
     context.fillText(item.label, item.x1 + 8, top + 5);
   }
+}
+
+/** Knife boxes a single scan found that have not (yet) been confirmed across
+ * scans. Drawn dashed on the live overlay only — never into an alert's evidence
+ * frame — so a camera test can see what the model sees before the confirmation
+ * window, the association and the hold timer have had their say. */
+export function drawKnifeCandidates(context: CanvasRenderingContext2D, candidates: readonly Detection[]) {
+  if (!candidates.length) return;
+  context.save();
+  context.font = '700 12px Arial';
+  context.textBaseline = 'top';
+  context.setLineDash([6, 4]);
+  context.lineWidth = 2;
+  context.strokeStyle = '#ff8a3d';
+  for (const item of candidates) {
+    context.strokeRect(item.x1, item.y1, item.x2 - item.x1, item.y2 - item.y1);
+    const label = `Dao? ${item.score.toFixed(2)}`;
+    const labelWidth = context.measureText(label).width + 10;
+    const top = Math.max(0, item.y1 - 19);
+    context.fillStyle = 'rgba(6, 16, 28, 0.75)';
+    context.fillRect(item.x1, top, labelWidth, 17);
+    context.fillStyle = '#ff8a3d';
+    context.fillText(label, item.x1 + 5, top + 3);
+  }
+  context.restore();
 }
 
 // --- Standalone knife-only detector (public/models/knife/model.onnx) ---

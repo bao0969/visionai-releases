@@ -105,19 +105,32 @@ async function getToken() {
   return data.accessToken;
 }
 
+/** Imou's stream ids: 0 is the main (HD) stream, 1 the sub (SD) stream.
+ *
+ * SD (640x480 on the deployed camera) stays the default. HD gives the knife
+ * scan's person crops real pixels, but it is opt-in with
+ * `IMOU_STREAM_QUALITY=hd` because nothing about it has been measured on this
+ * camera: every segment is proxied through /api/imou/media (several times the
+ * transfer), and a main stream encoded as H.265 will not play in most
+ * browsers. */
+export function imouStreamId(quality = process.env.IMOU_STREAM_QUALITY): 0 | 1 {
+  return quality?.trim().toLowerCase() === 'hd' ? 0 : 1;
+}
+
 export async function getImouLiveUrl() {
   const { deviceId } = config();
   const token = await getToken();
   const liveParams = { token, deviceId, channelId: '0' };
+  const streamId = imouStreamId();
   const findStream = (data: LiveData) => (
-    data.streams?.find((item) => item.streamId === 1 && item.hls?.startsWith('https://'))
+    data.streams?.find((item) => item.streamId === streamId && item.hls?.startsWith('https://'))
     || data.streams?.find((item) => item.hls?.startsWith('https://'))
   );
 
   try {
     await callImou<Record<string, never>>(
       'bindDeviceLive',
-      { ...liveParams, streamId: 1, liveMode: 'proxy' },
+      { ...liveParams, streamId, liveMode: 'proxy' },
       false,
     );
   } catch (error) {

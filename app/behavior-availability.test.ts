@@ -81,7 +81,9 @@ test('dừng camera hoặc bật thất bại không được để lại số �
 test('historical schema và standalone knife path vẫn còn', () => {
   // The standalone knife detector still exists; it moved out of the page's ORT
   // session set and into its own worker, so these are its landmarks now.
-  assert.match(pageSource, /knifeClient\?\.offer\(frameCanvas/);
+  // It is offered the frame captured with this sample (or the same instant at
+  // the stream's own resolution) plus the regions to scan.
+  assert.match(pageSource, /knifeClient\.offer\(knifeSource,[\s\S]{0,400}planKnifeRegions\(/);
   assert.match(pageSource, /filterKnifeDetections\(/);
   // The alert label moved out of the page when the decision logic was extracted
   // into lib/ai/decision-engine.ts so live and replay share one implementation.

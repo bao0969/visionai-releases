@@ -477,6 +477,7 @@ export default function Home() {
   // over a broken backend tells the operator the opposite of the truth.
   const [historyNotice, setHistoryNotice] = useState('');
   const [captureNotice, setCaptureNotice] = useState('');
+  const [reviewDownload, setReviewDownload] = useState<{ url: string; name: string } | null>(null);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
@@ -879,6 +880,7 @@ export default function Home() {
   }
 
   function downloadReviewFrame() {
+    setReviewDownload(null);
     const video = videoRef.current;
     const frame = frameCanvasRef.current;
     const capturedAt = lastFrameAtRef.current;
@@ -892,11 +894,11 @@ export default function Home() {
       setCaptureNotice('Không thể lưu ảnh gốc từ luồng camera này.');
       return;
     }
-    const link = document.createElement('a');
-    link.href = image;
-    link.download = `camera-review-${new Date(capturedAt).toISOString().replace(/[:.]/g, '-')}.jpg`;
-    link.click();
-    setCaptureNotice('Đã yêu cầu tải ảnh gốc không có khung AI. Ảnh cần được gán nhãn trước khi huấn luyện.');
+    setReviewDownload({
+      url: image,
+      name: `camera-review-${new Date(capturedAt).toISOString().replace(/[:.]/g, '-')}.jpg`,
+    });
+    setCaptureNotice('Ảnh gốc đã sẵn sàng. Tải về và gán nhãn trước khi huấn luyện.');
   }
 
   function activeCameraIdentity() {
@@ -2639,6 +2641,7 @@ export default function Home() {
           {running && (
             <div>
               <button type="button" onClick={downloadReviewFrame}>Lưu ảnh gốc để gán nhãn</button>
+              {reviewDownload && <a href={reviewDownload.url} download={reviewDownload.name}>Tải ảnh gốc vừa chụp</a>}
               {captureNotice && <p role="status">{captureNotice}</p>}
             </div>
           )}

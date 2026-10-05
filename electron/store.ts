@@ -2,6 +2,7 @@ import { app, safeStorage } from 'electron';
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { redactCredentials } from './stream-sessions';
 
 export type CameraSource = 'rtsp' | 'onvif';
 
@@ -170,7 +171,9 @@ export function summarize(camera: StoredCamera): CameraSummary {
     name: camera.name,
     source: camera.source,
     transcode: camera.transcode,
-    address: `${parsed.protocol}//${parsed.host}${parsed.pathname}`,
+    // The renderer is the remote web app. Dropping userinfo and the query is not
+    // enough: some DVR firmwares put the login in the path itself.
+    address: redactCredentials(`${parsed.protocol}//${parsed.host}${parsed.pathname}`),
   };
 }
 

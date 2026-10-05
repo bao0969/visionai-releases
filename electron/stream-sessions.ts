@@ -142,8 +142,12 @@ const MIN_REDACTABLE_LENGTH = 4;
  * `@` and are covered by the same expression.
  */
 const URL_USERINFO = /([a-z][a-z0-9+.-]*:\/\/)[^/\s]*@/gi;
+/** Not only `?`/`&`: many DVR/NVR firmwares (XMEye, some Dahua OEMs) take the
+ * login in the path, as `/user=admin&password=x&channel=1` or
+ * `/user=admin_password=x_channel=1_stream=0.sdp`, so `/`, `;` and `_` start a
+ * credential pair too. Over-striking an error message costs nothing. */
 const SECRET_QUERY_PARAM =
-  /((?:[?&])(?:password|passwd|pwd|pass|token|auth|secret|key|apikey|api_key|access_token|user|username|login)=)[^&\s]*/gi;
+  /((?:[?&;/_])(?:password|passwd|pwd|pass|token|auth|secret|key|apikey|api_key|access_token|user|username|login)=)[^&\s]*/gi;
 
 export function redactCredentials(
   text: string,

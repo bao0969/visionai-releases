@@ -70,6 +70,24 @@ test('tham số đăng nhập trong query string cũng bị che', () => {
   );
 });
 
+test('đăng nhập nằm trong path kiểu DVR/NVR cũng bị che', () => {
+  // Địa chỉ camera hiển thị trên giao diện web (store.ts summarize) giữ path,
+  // nên mật khẩu kiểu XMEye/Dahua OEM trong path không được lọt sang renderer.
+  for (const address of [
+    'rtsp://192.168.1.10:554/user=admin&password=matkhau&channel=1&stream=0.sdp',
+    'rtsp://192.168.1.10:554/user=admin_password=matkhau_channel=1_stream=0.sdp',
+    'rtsp://192.168.1.10/live;user=admin;pwd=matkhau',
+  ]) {
+    const redacted = redactCredentials(address);
+    assert.doesNotMatch(redacted, /matkhau|admin/, redacted);
+    assert.ok(redacted.startsWith('rtsp://192.168.1.10'), redacted);
+  }
+  assert.equal(
+    redactCredentials('rtsp://10.0.0.5:554/Streaming/Channels/101'),
+    'rtsp://10.0.0.5:554/Streaming/Channels/101',
+  );
+});
+
 test('redactedErrorMessage lùi về chuỗi dự phòng thay vì in ra thứ lạ', () => {
   assert.equal(redactedErrorMessage({ nope: true }, 'lỗi khởi chạy'), 'lỗi khởi chạy');
   assert.equal(redactedErrorMessage(new Error('   '), 'lỗi khởi chạy'), '   ');

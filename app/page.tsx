@@ -650,7 +650,9 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    wifiSampleRef.current = wifi.mode === 'live' ? wifi.sample : null;
+    // A board posting over Wi-Fi is the same real sensor as one on USB; only the
+    // simulation must never reach the camera fusion.
+    wifiSampleRef.current = wifi.mode === 'live' || wifi.mode === 'remote' ? wifi.sample : null;
   }, [wifi.mode, wifi.sample]);
 
   useEffect(() => {

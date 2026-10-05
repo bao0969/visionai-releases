@@ -129,3 +129,46 @@ export class PacketSequence {
   }
   reset() { this.last = null; this.lastTimeMs = null; }
 }
+
+/** A stored batch this much older than the board's last post is backlog from an
+ * earlier viewing (batches live ten minutes on the server), not live data. */
+export const REMOTE_BACKLOG_MS = 10_000;
+/** Largest uptime gap one packet may put between itself and the next when a
+ * poll is laid out on this clock; anything bigger is a reboot or a hole. */
+const MAX_REMOTE_STEP_MS = 5_000;
+
+export type RemoteBatch = Readonly<{ id: number; receivedAt: number; lines: readonly string[] }>;
+export type ScheduledPacket = Readonly<{ packet: WifiProtocolPacket; at: number }>;
+
+/**
+ * Lays one poll of server batches out on this browser's clock.
+ *
+ * The newest packet lands at `arrivedAt` and each earlier one sits back by the
+ * uptime the board measured between them, across the whole poll rather than per
+ * batch: per batch, two batches fetched together both "ended now" and time ran
+ * backwards between them. Batches stored long before the board's last post
+ * (`lastSeenAt`, the server's clock like `receivedAt`) are skipped, so reopening
+ * the dashboard does not replay the previous viewing as if it were happening.
+ */
+export function scheduleRemoteBatches(
+  batches: readonly RemoteBatch[],
+  lastSeenAt: number | null,
+  arrivedAt: number,
+  notBefore = Number.NEGATIVE_INFINITY,
+): ScheduledPacket[] {
+  const reference = lastSeenAt ?? Math.max(...batches.map(batch => batch.receivedAt));
+  const packets = batches
+    .filter(batch => reference - batch.receivedAt <= REMOTE_BACKLOG_MS)
+    .flatMap(batch => batch.lines.map(line => parseWifiProtocolLine(line)))
+    .flatMap(result => result.kind === 'packet' ? [result.packet] : []);
+  const scheduled: ScheduledPacket[] = [];
+  let at = arrivedAt;
+  for (let index = packets.length - 1; index >= 0; index -= 1) {
+    if (index < packets.length - 1) {
+      const step = packets[index + 1].timeMs - packets[index].timeMs;
+      at -= Math.min(Math.max(step, 0), MAX_REMOTE_STEP_MS);
+    }
+    scheduled.push({ packet: packets[index], at: Math.max(at, notBefore) });
+  }
+  return scheduled.reverse();
+}

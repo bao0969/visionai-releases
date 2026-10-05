@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isWifiSampleFresh, type WifiSensingSample } from './wifi-sensing';
 import { WifiSensingEngine, type Baseline, type SensingReading, type SensingState } from './wifi-sensing-engine';
-import { PacketSequence, SerialLineDecoder, parseWifiProtocolLine, type CsiPacket, type WifiProtocolPacket } from './wifi-sensing-protocol';
+import {
+  PacketSequence, SerialLineDecoder, parseWifiProtocolLine, scheduleRemoteBatches, type CsiPacket, type WifiProtocolPacket,
+} from './wifi-sensing-protocol';
 import { operatorMessage } from './inference-error.ts';
 
 export type WifiConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -98,6 +100,7 @@ export function useWifiSensing(enabled = true) {
   const pairingAckRef = useRef<((ok: boolean) => void) | null>(null);
   const remoteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remoteCursorRef = useRef(0);
+  const remoteLastAtRef = useRef(Number.NEGATIVE_INFINITY);
   const remoteActiveRef = useRef(false);
   const modeRef = useRef<WifiSourceMode>('none');
   useEffect(() => { modeRef.current = mode; }, [mode]);
@@ -295,6 +298,7 @@ export function useWifiSensing(enabled = true) {
     stoppingRef.current = false;
     remoteActiveRef.current = true;
     remoteCursorRef.current = 0;
+    remoteLastAtRef.current = Number.NEGATIVE_INFINITY;
     setRemoteDevice(device);
     setMode('remote');
     setStatus('connected');
@@ -309,15 +313,12 @@ export function useWifiSensing(enabled = true) {
         const body = await response.json() as { batches: { id: number; receivedAt: number; lines: string[] }[]; lastSeenAt: number | null };
         if (!remoteActiveRef.current) return;
         setRemoteDevice({ id: device.id, lastSeenAt: body.lastSeenAt });
-        for (const batch of body.batches) {
-          remoteCursorRef.current = Math.max(remoteCursorRef.current, batch.id);
-          const packets = batch.lines.map(line => parseWifiProtocolLine(line))
-            .flatMap(result => result.kind === 'packet' ? [result.packet] : []);
-          const newest = packets.reduce((max, packet) => Math.max(max, packet.timeMs), 0);
-          const arrived = Date.now();
-          // Spread a batch over the time it covers, ending now, so the engine's
-          // windows see the same spacing the board measured.
-          for (const packet of packets) processPacket(packet, 'remote', arrived - Math.max(0, newest - packet.timeMs));
+        for (const batch of body.batches) remoteCursorRef.current = Math.max(remoteCursorRef.current, batch.id);
+        // Spread the poll over the time it covers, ending now, so the engine's
+        // windows see the same spacing the board measured; backlog is skipped.
+        for (const { packet, at } of scheduleRemoteBatches(body.batches, body.lastSeenAt, Date.now(), remoteLastAtRef.current)) {
+          remoteLastAtRef.current = at;
+          processPacket(packet, 'remote', at);
         }
         setError('');
       } catch (reason) {

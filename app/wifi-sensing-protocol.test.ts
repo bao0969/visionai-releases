@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PacketSequence, SerialLineDecoder, parseWifiProtocolLine } from './wifi-sensing-protocol.ts';
+import {
+  PacketSequence, REMOTE_BACKLOG_MS, SerialLineDecoder, parseWifiProtocolLine, scheduleRemoteBatches,
+} from './wifi-sensing-protocol.ts';
 
 const hello = '{"type":"hello","protocolVersion":1,"seq":1,"timeMs":0,"chip":"ESP32-C6","firmwareVersion":"0.1.0","bins":8}';
 const frame = '{"type":"csi_features","protocolVersion":1,"seq":2,"timeMs":200,"csiPackets":4,"windowPackets":4,"dropped":0,"rssi":-52,"channel":6,"csiLen":128,"amplitude":[400,455,510,565,620,675,730,785]}';
@@ -139,4 +141,41 @@ test('a reboot seen only as uptime going back starts a new sequence epoch', () =
   assert.equal(sequence.accept(late.packet), true);
   assert.equal(sequence.accept(replay.packet), false, 'a stale duplicate is still dropped');
   assert.equal(sequence.accept(rebooted.packet), true, 'seq 2 after uptime 180 s -> 1.3 s is a reboot');
+});
+
+const csiAt = (seq: number, timeMs: number) => JSON.stringify({
+  type: 'csi_features', protocolVersion: 1, seq, timeMs, csiPackets: seq, windowPackets: 4, dropped: 0,
+  rssi: -52, channel: 6, csiLen: 128, amplitude: [400, 455, 510, 565, 620, 675, 730, 785],
+});
+
+test('two remote batches in one poll keep the board spacing and never run backwards', () => {
+  const batches = [
+    { id: 1, receivedAt: 100_000, lines: [csiAt(1, 0), csiAt(2, 1_000)] },
+    { id: 2, receivedAt: 102_000, lines: [csiAt(3, 2_000), csiAt(4, 3_000)] },
+  ];
+  const stamped = scheduleRemoteBatches(batches, 102_000, 50_000);
+  assert.deepEqual(stamped.map(item => item.packet.seq), [1, 2, 3, 4]);
+  assert.deepEqual(stamped.map(item => item.at), [47_000, 48_000, 49_000, 50_000]);
+});
+
+test('reopening the dashboard does not replay the previous viewing as live data', () => {
+  const lastSeenAt = 600_000;
+  const batches = [
+    { id: 7, receivedAt: lastSeenAt - REMOTE_BACKLOG_MS - 60_000, lines: [csiAt(10, 5_000)] },
+    { id: 8, receivedAt: lastSeenAt - REMOTE_BACKLOG_MS - 58_000, lines: [csiAt(11, 7_000)] },
+    { id: 9, receivedAt: lastSeenAt, lines: [csiAt(70, 300_000)] },
+  ];
+  const stamped = scheduleRemoteBatches(batches, lastSeenAt, 1_000);
+  assert.deepEqual(stamped.map(item => item.packet.seq), [70]);
+  assert.equal(stamped[0].at, 1_000);
+});
+
+test('a reboot inside one poll and the previous poll never make time go backwards', () => {
+  const batches = [
+    { id: 1, receivedAt: 10_000, lines: [csiAt(500, 900_000), csiAt(1, 200), csiAt(2, 400)] },
+  ];
+  const stamped = scheduleRemoteBatches(batches, 10_000, 20_000, 19_900);
+  const times = stamped.map(item => item.at);
+  assert.deepEqual(times, [...times].sort((a, b) => a - b));
+  assert.ok(times.every(at => at >= 19_900 && at <= 20_000));
 });

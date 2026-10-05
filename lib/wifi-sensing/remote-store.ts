@@ -71,9 +71,21 @@ export async function migrateWifiSensingRemote(database: DatabaseAdapter) {
   ]);
 }
 
+/** Adapters whose tables are known to exist. Every request used to repeat the
+ * three CREATE ... IF NOT EXISTS statements, an extra Turso round trip on each
+ * 2 s ingest and each dashboard poll; a failed migration is not recorded, so it
+ * is retried by the next call. */
+const migrated = new WeakSet<DatabaseAdapter>();
+
+async function ensureMigrated(database: DatabaseAdapter) {
+  if (migrated.has(database)) return;
+  await migrateWifiSensingRemote(database);
+  migrated.add(database);
+}
+
 /** Creates a device and returns its token once. The oldest devices beyond the cap are removed. */
 export async function createDevice(database: DatabaseAdapter, now = Date.now()) {
-  await migrateWifiSensingRemote(database);
+  await ensureMigrated(database);
   // randomBytes' ambient type differs between runtimes; normalize to Buffer before encoding (as lib/media-ticket.ts does).
   const id = `esp-${Buffer.from(randomBytes(6)).toString('hex')}`;
   const token = Buffer.from(randomBytes(32)).toString('base64url');
@@ -90,7 +102,7 @@ export async function createDevice(database: DatabaseAdapter, now = Date.now()) 
 /** True only for a well-formed id whose stored hash matches the token. */
 export async function authenticateDevice(database: DatabaseAdapter, id: string, token: string) {
   if (!DEVICE_ID.test(id) || !TOKEN.test(token)) return false;
-  await migrateWifiSensingRemote(database);
+  await ensureMigrated(database);
   const result = await database.execute({ sql: 'SELECT token_hash FROM wifi_sensing_devices WHERE id = ?', args: [id] });
   const stored = result.rows[0]?.token_hash;
   if (typeof stored !== 'string' || stored.length !== 64) return false;
@@ -138,7 +150,7 @@ export async function ingestBatch(
   parsed: Readonly<{ lines: string[]; status: string | null }>,
   now = Date.now(),
 ): Promise<IngestOutcome> {
-  await migrateWifiSensingRemote(database);
+  await ensureMigrated(database);
   const device = (await database.execute({
     sql: 'SELECT last_batch_at, last_viewed_at FROM wifi_sensing_devices WHERE id = ?',
     args: [deviceId],
@@ -168,7 +180,7 @@ export async function ingestBatch(
 }
 
 export async function listDevices(database: DatabaseAdapter): Promise<DeviceSummary[]> {
-  await migrateWifiSensingRemote(database);
+  await ensureMigrated(database);
   const result = await database.execute({
     sql: 'SELECT id, created_at, last_seen_at, last_status FROM wifi_sensing_devices ORDER BY COALESCE(last_seen_at, created_at) DESC',
   });
@@ -186,7 +198,7 @@ export async function listDevices(database: DatabaseAdapter): Promise<DeviceSumm
  */
 export async function readBatches(database: DatabaseAdapter, deviceId: string, afterId: number, now = Date.now()) {
   if (!DEVICE_ID.test(deviceId) || !Number.isSafeInteger(afterId) || afterId < 0) return null;
-  await migrateWifiSensingRemote(database);
+  await ensureMigrated(database);
   const device = (await database.execute({
     sql: 'SELECT last_seen_at, last_viewed_at, last_status FROM wifi_sensing_devices WHERE id = ?',
     args: [deviceId],
@@ -219,7 +231,7 @@ export async function readBatches(database: DatabaseAdapter, deviceId: string, a
 
 export async function deleteDevice(database: DatabaseAdapter, deviceId: string) {
   if (!DEVICE_ID.test(deviceId)) return false;
-  await migrateWifiSensingRemote(database);
+  await ensureMigrated(database);
   const [, removed] = await database.batch([
     { sql: 'DELETE FROM wifi_sensing_batches WHERE device_id = ?', args: [deviceId] },
     { sql: 'DELETE FROM wifi_sensing_devices WHERE id = ?', args: [deviceId] },
@@ -235,7 +247,7 @@ export async function wifiSensingDatabase(): Promise<DatabaseAdapter> {
   const attempt = (async () => {
     const filename = process.env.VISIONAI_WIFI_SENSING_DB || path.join(process.cwd(), 'data', 'wifi-sensing.db');
     sharedDatabase = createDatabaseAdapter({ localFilename: filename });
-    await migrateWifiSensingRemote(sharedDatabase);
+    await ensureMigrated(sharedDatabase);
     return sharedDatabase;
   })();
   // Never cache a rejection: one transient outage would otherwise pin this instance.

@@ -13,6 +13,9 @@ overrides:
   undici@>=7.0.0 <7.29.1: ^7.29.1            # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3
   brace-expansion@<1.1.20: ^1.1.20           # GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p
   brace-expansion@>=4.0.0 <5.0.11: ^5.0.11   # same two advisories, 5.x line
+  # Published 2026-10-07: source-map-js via postcss (Next, Vite), sharp via Next's image optimizer.
+  source-map-js@>=1.0.0 <1.2.2: ^1.2.2       # GHSA-68fv-2mgg-jv7q
+  sharp@<0.35.5: ^0.35.5                     # GHSA-wq5f-xc86-pv6w (librsvg)
 
 auditConfig:
   ignoreGhsas:

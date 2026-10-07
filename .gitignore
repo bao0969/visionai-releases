@@ -74,6 +74,7 @@ training/models/*.pt
 
 # Downloaded third-party knife datasets and generated YOLO materializations.
 datasets/external/cctv-knife/
+datasets/external/coco/
 datasets/yolo-knife/
 
 # Ultralytics training run artifacts (checkpoints, TensorBoard logs, per-epoch

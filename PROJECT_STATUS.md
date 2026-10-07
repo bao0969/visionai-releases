@@ -1,5 +1,27 @@
 # VisionAI Project Status
 
+## knife-v3 fine-tune: not better, not promoted (2026-10-07)
+
+Full numbers: `reports/knife-v3-evaluation-20261007.md`. The owner resumed knife training. knife-v2's
+`best.pt` was fine-tuned on a laptop CPU (10 epochs, ~37 min each) with v2's data plus 696 Open Images
+train knife photos, 1,368 COCO images of a knife touching a person, and 1,342 COCO hard negatives
+(people with phones, cutlery, office desks). v2's splits were kept by SHA-256, test leakage check clean.
+
+On the held-out test (690 knife images, 472 without), at the same false-knife rate v3 finds about as
+many knife images as v2 (37.3% vs 38.3%): better on large knives in photos, worse on video frames
+(web 24.6% vs 31.8%) and small knives. Gate `NOT_BETTER`. On the office frames v3, like v2, scores all
+witnessed holds below 0.10. **Production keeps knife-v2; no weight, threshold or manifest change.**
+
+Also found: `imou-review-2026-10-05/frame-0004.jpg` (08:27:07) shows a third probable knife hold that
+was filed as "no knife"; and at its production threshold 0.20, v2 raises a false knife on 7% of COCO
+images of people with phones, cutlery or office objects (overall 41.6% found, 5.3% negatives with a
+false knife). `training/evaluate_knife_candidates.py` reports `at_production_threshold` at a fixed 0.45;
+read other thresholds from its sweep. Public photos do not fix the camera misses: the next step needs
+labelled frames of knives held at this camera, recorded as separate sessions.
+
+Added: `training/prepare_knife_v3_dataset.py`, `training/configs/knife-v3-cpu.yaml`,
+`tests/test_knife_v3_dataset.py`. Datasets, checkpoints and ONNX stay outside the repo.
+
 ## HLS diagnostic counters (2026-10-05)
 
 The dashboard performance line records fragment arrivals, seconds since the last

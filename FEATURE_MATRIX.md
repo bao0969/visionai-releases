@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Reviewed 2026-10-04 (knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
+Reviewed 2026-10-07 (knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -13,7 +13,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 |---|---|---|---|---|---|---|
 | person | ✅ | ✅ | ✅ COCO cls 0 | ✅ unit | ❌ | ✅ |
 | phone | ✅ | ✅ | ✅ COCO cls 67 | ✅ unit | ❌ | ✅ |
-| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); needs camera data |
+| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); a v3 fine-tune on public photos did not fix it; needs camera data |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |

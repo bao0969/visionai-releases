@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Reviewed 2026-10-07 (knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
+Reviewed 2026-10-08 (shared COCO detector YOLO26n, `reports/coco-detector-yolo26n-20261008.md`; knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -11,8 +11,8 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 
 | Feature | UI | Code | Model | Tested | Real CCTV | Production |
 |---|---|---|---|---|---|---|
-| person | ✅ | ✅ | ✅ COCO cls 0 | ✅ unit | ❌ | ✅ |
-| phone | ✅ | ✅ | ✅ COCO cls 67 | ✅ unit | ❌ | ✅ |
+| person | ✅ | ✅ | ✅ YOLO26n COCO cls 0 (since 2026-10-08) | ✅ unit + COCO val2017 | ❌ | ✅ |
+| phone | ✅ | ✅ | ✅ YOLO26n COCO cls 67, threshold 0.25 | ✅ unit + COCO val2017 + held phones (85.9%) | ❌ | ✅ |
 | knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); a v3 fine-tune on public photos did not fix it; needs camera data |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
@@ -51,7 +51,7 @@ tell — `postureOf()` preserves that third state precisely so an alert cannot t
 tell" as "sitting".
 
 Measured on POLAR test (eye-level stock photos, not CCTV): standing read as sitting 20.9% → 9.0%,
-sitting found 64.6% → 77.9%. A high-mounted camera is unmeasured; the diagnostics line counts
+sitting found 64.6% → 77.9% (YOLOv8n person boxes; with YOLO26n since 2026-10-08: 74.5% found, standing read as sitting 8.0%). A high-mounted camera is unmeasured; the diagnostics line counts
 box-sitting/pose-standing disagreements so it can be watched on the real camera.
 
 **Knife** now uses knife-v2, deployed at the owner's request before physical-camera validation.

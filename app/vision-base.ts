@@ -56,7 +56,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-10-04-knife-v2';
+export const MODEL_ASSET_VERSION = '2026-10-08-coco-yolo26n';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -132,6 +132,13 @@ export async function loadOrt(preferWebGpu = hasWebGpu()) {
  * vestigial and `normalizeManifest` replaces them. */
 export const SHARED_COCO_MODEL_URL = '/models/coco/model.onnx';
 
+/** Cell-phone threshold for the shared detector, YOLO26n since 2026-10-08
+ * (reports/coco-detector-yolo26n-20261008.md). YOLOv8n ran at 0.22. At 0.25
+ * YOLO26n finds 85.9% of phones held in OD-WeaponDetection frames against 76.2%,
+ * with a box on 35.8% of frames holding another object instead (32.3%); COCO
+ * val2017 phones 35.5% against 38.2%, with fewer false boxes. */
+export const COCO_PHONE_THRESHOLD = 0.25;
+
 /** The 80 COCO classes, in the order the detector emits them.
  *
  * Written out rather than read from `manifest.phoneFallback.classes`, which is
@@ -166,7 +173,7 @@ export function normalizeManifest(manifest: ModelManifest): ModelManifest {
   const cocoClasses = [...COCO_CLASSES];
   return {
     ...manifest,
-    phone: { ...manifest.phone, url: SHARED_COCO_MODEL_URL, externalData: [], classes: cocoClasses, threshold: 0.22 },
+    phone: { ...manifest.phone, url: SHARED_COCO_MODEL_URL, externalData: [], classes: cocoClasses, threshold: COCO_PHONE_THRESHOLD },
     posture: { ...manifest.posture, url: SHARED_COCO_MODEL_URL, externalData: [], classes: [...cocoClasses], threshold: 0.30 },
   };
 }

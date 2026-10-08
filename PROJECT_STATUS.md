@@ -1,5 +1,17 @@
 # VisionAI Project Status
 
+## Shared COCO detector is now YOLO26n (2026-10-08)
+
+Full numbers: `reports/coco-detector-yolo26n-20261008.md`. `public/models/coco/model.onnx` (people and
+phones) moved from YOLOv8n to YOLO26n, same `[1,84,8400]` tensor, phone threshold 0.22 -> 0.25.
+Dashboard pipeline: people found (COCO medium/large) 83.8% -> 84.9% with 27% fewer false person
+boxes; phones held in OD-WeaponDetection frames 76.2% -> 85.9% (frames holding another object with a
+phone box 32.3% -> 35.8%); COCO in-scene phones 38.2% -> 35.5% with fewer false boxes. POLAR posture:
+standing read as sitting 9.0% -> 8.0%, sitting found 77.9% -> 74.5%. WebGPU p50 55 -> 46 ms, outputs
+equal to CPU; ran in the dashboard on a local build. Not measured on the deployment camera (offline).
+`training/evaluate_coco_candidates.py` reruns the comparison. Rollback steps are in the report.
+
+
 ## Wi-Fi sensing scored on public multi-room recordings; two engine changes (2026-10-08)
 
 Full detail: `docs/WIFI_SENSING.md`, "Scored on public recordings". The engine had only ever been

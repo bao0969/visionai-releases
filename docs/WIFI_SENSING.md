@@ -229,6 +229,52 @@ every two minutes stays present. Better still-presence needs a different
 setup: the seated person between router and board (the body then shadows the
 direct path), and an empty-room recording to calibrate against.
 
+## Scored on public recordings from other rooms and boards (2026-10-08)
+
+Every number above comes from one office. To see whether the engine
+generalises, it was scored on the public
+[espectre dataset](https://github.com/francescopace/espectre/tree/main/data)
+(GPL-3.0; used locally for evaluation only, nothing from it ships): 120
+recordings, ESP32/S3/C3/C5/C6, four rooms, labelled `empty`, `static_presence`
+and `motion`, HT20 CSI at ~100 frames/s.
+
+- `scripts/emulate-csi-reports.py` turns each raw recording into the
+  `csi_features` lines firmware 0.6 sends (same trusted pairs, 150/300 ms lags,
+  24-frame ring, 200 ms reports; frames thinned to the board's ~45/s so the
+  slow lag exists). `tests/test_emulate_csi_reports.py` pins it to the firmware.
+- `scripts/score-wifi-csi-sessions.ts` calibrates per board and room on one
+  empty recording and scores every other recording of that board and room, plus
+  the rest of the calibration recording. Publisher `exclude` recordings are skipped.
+
+| Engine | Motion recordings read present | Still person read present | Empty: MOTION share | Empty recordings mostly "present" | Office walks (45 min replay) |
+| --- | --- | --- | --- | --- | --- |
+| before | 29/30 | 26/30 (0.84) | 0.079 | 3/18 | 19/19 |
+| **after** | **30/30** | **28/30 (0.93)** | **0.053** | 3/18 | **19/19** |
+
+What changed, and why:
+
+- **Deviation factor 3 → 2.** Per 20 s window, no jitter, drift, breathing-band
+  or principal-component feature separated a still person from an empty room,
+  either from the reports (AUC 0.43–0.63) or from the raw 100 Hz CSI
+  (0.47–0.58). Deviation of the smoothed amplitude shape from the empty-room
+  baseline did. Lowering its factor raised still-person recordings read as
+  present from 0.80 to 0.91 on the tuning split, with empty rooms unchanged.
+- **Motion thresholds can rise.** An empty C6 bedroom recorded on another day
+  than its calibration had 2.5× the jitter floor and read MOTION for all ten
+  minutes, because self-calibration could only lower thresholds. When even the
+  quietest tenth of the last five or more minutes is 1.5× louder on both lags,
+  the motion thresholds rise to it, capped at 4× the operator's calibration.
+  The empty-room shape is never raised. On the office replay this kept 19/19
+  walks and lowered MOTION while the operator was away (others moving) from
+  0.81 to 0.69.
+
+Still open: the remaining false "present" empty rooms come from the empty-room
+shape itself drifting between days (a still person and a drifted empty room
+look the same), and from single jitter spikes held for two minutes. Requiring
+longer motion before presence cut those only by costing motion recordings
+(27/30 at 5 s). Recalibrate when the room is known to be empty; the baseline
+expires after 24 hours.
+
 ## Self-calibration (no button needed)
 
 On the board, a calibration taken while people moved nearby raised the busy
@@ -237,7 +283,8 @@ starts calibrating on the first CSI report when no saved baseline exists, and
 afterwards evaluates the latest 20 s every 5 s, keeping 10 minutes of these
 candidates. It adopts the candidate at the 25th percentile of motion level
 when that is clearly (20 %) quieter than the baseline, and saves it. It never
-adopts a busier one, so thresholds only fall.
+adopts a busier window directly; since 2026-10-08 a floor that stays louder for
+minutes can raise the motion thresholds (see the public-recordings section).
 
 Adopting the single quietest window was tried first. Live on the board it
 followed a freak lull (motion level 0.007) and then reported HIGH MOTION

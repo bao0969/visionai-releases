@@ -1,5 +1,20 @@
 # VisionAI Project Status
 
+## Wi-Fi sensing scored on public multi-room recordings; two engine changes (2026-10-08)
+
+Full detail: `docs/WIFI_SENSING.md`, "Scored on public recordings". The engine had only ever been
+measured in one office. `scripts/emulate-csi-reports.py` replays raw ESP32 CSI as firmware 0.6
+reports and `scripts/score-wifi-csi-sessions.ts` scores it per board and room on the public espectre
+dataset (GPL-3.0, local evaluation only; 120 recordings, 5 ESP32 chips incl. C6, 4 rooms). Findings:
+motion is reliably separable from an empty room (AUC 0.98-0.99); a motionless person is not, by any
+jitter, drift or breathing feature, from reports or raw 100 Hz CSI (AUC 0.43-0.63); only deviation
+from the empty-room shape helps. Changes: that deviation factor 3 -> 2, and motion thresholds may now
+rise (floor 1.5x louder for 5+ minutes, cap 4x) instead of only falling. Result: motion recordings
+read present 29 -> 30/30, still person 26 -> 28/30, empty-room MOTION share 0.079 -> 0.053, office
+replay walks 19/19 kept. Empty rooms read "present" in 3/18 recordings before and after (day-to-day
+drift of the empty-room shape); recalibrate when the room is known empty.
+
+
 ## Imou camera offline; live view now says so (2026-10-08)
 
 From at least 08:29 ICT (the oldest log Vercel kept), every "Bật camera" got a live URL and two

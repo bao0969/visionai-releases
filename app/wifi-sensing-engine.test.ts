@@ -211,3 +211,45 @@ test('one freak lull does not drag the thresholds down', () => {
   }
   assert.ok((engine.thresholds()?.motion ?? 0) > before * 0.5, `threshold fell from ${before} to ${engine.thresholds()?.motion}`);
 });
+
+test('a room whose noise floor rose for minutes gets higher motion thresholds, capped, shape kept', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.01 + 0.002 * noise(i), 0.01 + 0.002 * noise(i + 9)), 1000 + i * 200);
+  const calibrated = engine.thresholds()!;
+  const shape = engine.getBaseline()!.bins;
+  // Seven minutes of an empty room 2.5x noisier than on calibration day (a public C6 recording did this).
+  for (let i = 0; i < 2100; i++) {
+    engine.ingest(roomPacket(200 + i, 0.025 + 0.004 * noise(i), 0.026 + 0.004 * noise(i + 5)), 22000 + i * 200);
+  }
+  const raised = engine.thresholds()!;
+  assert.ok(raised.motion > calibrated.motion * 1.5, `motion ${calibrated.motion} -> ${raised.motion}`);
+  assert.ok(raised.slowMotion! > calibrated.slowMotion! * 1.5);
+  assert.ok(raised.motion <= calibrated.motion * 4 + 1e-9, 'never above 4x the calibration');
+  assert.deepEqual(engine.getBaseline()!.bins, shape, 'the empty-room shape is not raised');
+  assert.doesNotMatch(engine.getReading(22000 + 2100 * 200)?.state ?? '', /MOTION/);
+});
+
+test('thresholds do not rise while quiet stretches keep recurring (a seated person who types)', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.01 + 0.002 * noise(i), 0.01 + 0.002 * noise(i + 9)), 1000 + i * 200);
+  const before = engine.thresholds()!.motion;
+  // Seven minutes alternating 30 s of typing-level motion with 30 s at the calibrated level.
+  for (let i = 0; i < 2100; i++) {
+    const typing = Math.floor(i / 150) % 2 === 0;
+    const level = typing ? 0.05 : 0.01;
+    engine.ingest(roomPacket(200 + i, level + 0.002 * noise(i), level + 0.002 * noise(i + 5)), 22000 + i * 200);
+  }
+  assert.equal(engine.thresholds()!.motion, before);
+});
+
+test('the raise is capped at 4x the calibration however loud the floor gets', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.01 + 0.002 * noise(i), 0.01 + 0.002 * noise(i + 9)), 1000 + i * 200);
+  const calibrated = engine.thresholds()!;
+  for (let i = 0; i < 4200; i++) engine.ingest(roomPacket(200 + i, 0.2 + 0.01 * noise(i), 0.2 + 0.01 * noise(i + 5)), 22000 + i * 200);
+  assert.ok(engine.thresholds()!.motion <= calibrated.motion * 4 + 1e-9);
+  assert.ok(engine.thresholds()!.motion > calibrated.motion * 3);
+});

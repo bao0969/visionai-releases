@@ -59,8 +59,15 @@ const SLOW_MOTION_MARGIN = 3;
  * Amplitude deviation from the baseline drifts with AGC and the room over
  * minutes; on the board it flagged presence through quiet stretches. With
  * jitter available, deviation counts only when it is this many times the threshold.
+ *
+ * It is also the only signal that tells a still person from an empty room. On
+ * public ESP32 recordings (espectre: 5 chips, 4 rooms, scripts/score-wifi-csi-sessions.ts)
+ * no jitter, drift or breathing feature separated them (AUC 0.43-0.63), while
+ * deviation from the empty-room shape did: lowering this factor from 3 to 2 took
+ * still-person recordings read as present from 0.80 to 0.91 (tuning split) without
+ * raising false presence in empty rooms, and kept 19/19 office walks.
  */
-const JITTER_MODE_DEVIATION_FACTOR = 3;
+const JITTER_MODE_DEVIATION_FACTOR = 2;
 /**
  * How long presence holds after the last positive report. With jitter, presence
  * is occupancy: a seated person who moves at least every two minutes (typing,
@@ -108,8 +115,8 @@ const SOURCE_CHANGE_REPORTS = 25;
  * keeps those candidates for 10 minutes. It adopts the candidate at the 25th
  * percentile of motion level when that is clearly quieter than the baseline. The
  * single quietest window was tried first: on the board it pulled thresholds to a
- * freak lull and then reported HIGH MOTION for minutes. Busier windows are never
- * adopted, so thresholds only fall, toward a level that recurs.
+ * freak lull and then reported HIGH MOTION for minutes. A busier window is never
+ * adopted here; only the slower raise below can lift the motion thresholds.
  */
 const REFINE_WINDOW_REPORTS = 100;
 const REFINE_EVERY_REPORTS = 25;
@@ -117,6 +124,21 @@ const REFINE_IMPROVEMENT = 0.8;
 const REFINE_HISTORY = 120;
 const REFINE_MIN_HISTORY = 12;
 const REFINE_PERCENTILE = 0.25;
+/**
+ * Thresholds that can only fall go wrong when the room itself gets noisier: a
+ * public C6 recording of an empty bedroom, taken on another day than its
+ * calibration, had 2.5x the jitter floor and read MOTION for all ten minutes.
+ * The motion thresholds are raised only when even the quietest tenth of the
+ * last five or more minutes is 1.5x louder than the baseline on both lags, and
+ * never above 4x the operator's calibration. A seated person who types still
+ * leaves quieter windows than that (office replay: 19/19 walks kept). The
+ * empty-room shape (`bins`, `presenceNoise`) is never raised, because a person
+ * sitting still is exactly what it must keep detecting.
+ */
+const RAISE_MIN_HISTORY = 60;
+const RAISE_PERCENTILE = 0.1;
+const RAISE_FACTOR = 1.5;
+const RAISE_CAP = 4;
 
 /** Experimental CSI detector. Calibration never implies human identity. */
 export class WifiSensingEngine {
@@ -137,6 +159,8 @@ export class WifiSensingEngine {
   private refineHistory: Baseline[] = [];
   private reportsSinceRefine = 0;
   private refinements = 0;
+  /** Motion noise of the calibration the operator made or restored; raises are capped by it. */
+  private calibratedNoise: { fast: number; slow: number | null } | null = null;
 
   getBaseline() { return this.baseline; }
   restoreBaseline(value: Baseline | null, now = Date.now()) {
@@ -149,6 +173,7 @@ export class WifiSensingEngine {
       || !Number.isInteger(value.channel) || !Number.isInteger(value.csiLen)
       || !Number.isFinite(value.createdAt) || now - value.createdAt > BASELINE_MAX_AGE_MS) return false;
     this.baseline = value;
+    this.calibratedNoise = { fast: value.motionNoise, slow: value.slowMotionNoise };
     return true;
   }
   startCalibration(now = Date.now()) {
@@ -204,6 +229,7 @@ export class WifiSensingEngine {
 
   private finishCalibration(packet: CsiPacket, now: number) {
     this.baseline = this.computeBaseline(this.calibration, packet, now);
+    this.calibratedNoise = { fast: this.baseline.motionNoise, slow: this.baseline.slowMotionNoise };
     this.calibrationStart = 0;
     this.calibration = [];
     this.refineWindow = [];
@@ -212,7 +238,8 @@ export class WifiSensingEngine {
     this.refinements = 0;
   }
 
-  /** Adopt the latest 20 s as the baseline when it is clearly quieter. */
+  /** Adopt the latest 20 s as the baseline when it is clearly quieter; raise motion
+   * thresholds when the room's own floor has risen for minutes. */
   private refine(packet: CsiPacket, now: number) {
     if (!this.baseline || this.refineWindow.length < REFINE_WINDOW_REPORTS
       || ++this.reportsSinceRefine < REFINE_EVERY_REPORTS) return;
@@ -238,7 +265,22 @@ export class WifiSensingEngine {
     if ((fastQuieter || slowQuieter) && fastNotWorse && slowNotWorse) {
       this.baseline = candidate;
       this.refinements++;
+      return;
     }
+    if (this.refineHistory.length < RAISE_MIN_HISTORY || !this.calibratedNoise) return;
+    const floor = ranked[Math.floor(RAISE_PERCENTILE * (ranked.length - 1))];
+    const fastRose = floor.motionNoise > current.motionNoise * RAISE_FACTOR;
+    const slowRose = current.slowMotionNoise === null || floor.slowMotionNoise === null
+      || floor.slowMotionNoise > current.slowMotionNoise * RAISE_FACTOR;
+    if (!fastRose || !slowRose) return;
+    const cap = this.calibratedNoise;
+    const motionNoise = Math.min(floor.motionNoise, cap.fast * RAISE_CAP);
+    const slowMotionNoise = current.slowMotionNoise === null || floor.slowMotionNoise === null
+      ? current.slowMotionNoise
+      : Math.min(floor.slowMotionNoise, (cap.slow ?? current.slowMotionNoise) * RAISE_CAP);
+    if (motionNoise <= current.motionNoise) return;
+    this.baseline = { ...current, motionNoise, slowMotionNoise, createdAt: now };
+    this.refinements++;
   }
 
   private computeBaseline(frames: CalibrationFrame[], packet: CsiPacket, now: number): Baseline {

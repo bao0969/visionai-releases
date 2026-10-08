@@ -1,5 +1,16 @@
 # VisionAI Project Status
 
+## Imou camera offline; live view now says so (2026-10-08)
+
+From at least 08:29 ICT (the oldest log Vercel kept), every "Bật camera" got a live URL and two
+playlists from Imou and then no video segment: the relay serves an empty playlist for a camera that
+is not sending. The live route now asks Imou's `deviceOnline` first and answers 503 with an operator
+sentence when the camera is offline (`onLine` 0) or asleep (4); other failures map to one sentence
+per kind and the redacted reason is logged (the catch used to drop it). The media proxy logs a
+playlist with no segments. Deployed as 5079922; at 09:08 Imou reported the camera **offline**. This
+is the camera's power or Wi-Fi, not the app: recognition on the real camera cannot be tested until it
+is back online.
+
 ## knife-v3 fine-tune: not better, not promoted (2026-10-07)
 
 Full numbers: `reports/knife-v3-evaluation-20261007.md`. The owner resumed knife training. knife-v2's

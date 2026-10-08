@@ -13,6 +13,8 @@ rise (floor 1.5x louder for 5+ minutes, cap 4x) instead of only falling. Result:
 read present 29 -> 30/30, still person 26 -> 28/30, empty-room MOTION share 0.079 -> 0.053, office
 replay walks 19/19 kept. Empty rooms read "present" in 3/18 recordings before and after (day-to-day
 drift of the empty-room shape); recalibrate when the room is known empty.
+Independent check on the BUET ESP32-S3 recordings (not used for tuning): still person 6 -> 13/36,
+empty 2/18 unchanged, walks 20/24 unchanged; every miss is on a receiver with a 7x noisier floor.
 
 
 ## Imou camera offline; live view now says so (2026-10-08)

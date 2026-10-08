@@ -268,6 +268,17 @@ What changed, and why:
   walks and lowered MOTION while the operator was away (others moving) from
   0.81 to 0.69.
 
+**Independent check** (not used for any choice above): the BUET ESP32-S3 lab
+recordings ([repository](https://github.com/Tahmid-Mahmud-Fahim/esp32-based-presence-and-motion-detection-using-wifi-csi),
+no licence stated, local evaluation only; 9 empty sessions, three people
+sitting or standing still at six positions and walking, two receivers):
+still person read present 6/36 → **13/36**, empty rooms 2/18 → 2/18, walks
+20/24 → 20/24. Every miss is on the second receiver, whose empty-room jitter
+floor is ~7× the first's and varies 2× between empty sessions; walks there are
+bursts whose 3 s median stays near the floor. A 75th-percentile motion
+statistic recovered two of those walks but doubled false presence on the
+espectre empty rooms (3 → 7/18) and lost an office walk, so the median stays.
+
 Still open: the remaining false "present" empty rooms come from the empty-room
 shape itself drifting between days (a still person and a drifted empty room
 look the same), and from single jitter spikes held for two minutes. Requiring

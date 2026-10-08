@@ -11,6 +11,12 @@ playlist with no segments. Deployed as 5079922; at 09:08 Imou reported the camer
 is the camera's power or Wi-Fi, not the app: recognition on the real camera cannot be tested until it
 is back online.
 
+The dashboard's ticket refresh then asked again every 15 s while the camera stayed offline (10 calls
+in 2 minutes) without telling the operator why. `readImouLiveAnswer` (`app/hls-recovery.ts`) now
+separates a link, a camera that is offline/asleep, and other failures: the banner shows the server's
+sentence and the refresh asks once a minute, reconnecting on its own when the camera returns
+(0b0ed36). Still offline at 09:10 ICT.
+
 ## knife-v3 fine-tune: not better, not promoted (2026-10-07)
 
 Full numbers: `reports/knife-v3-evaluation-20261007.md`. The owner resumed knife training. knife-v2's
@@ -505,7 +511,7 @@ the primary pipeline on an optional secondary one. Unavailable is not an
 all-clear: a run without a knife session reads "không đánh giá được", never
 "Không phát hiện".
 
-**Still open:** the knife detector does not run on a WebGPU machine. Making it
+**Resolved 2026-09-21 (see "The knife detector runs again, in a worker"):** this read "the knife detector does not run on a WebGPU machine". Making it
 run needs either a per-model execution provider (one ORT runtime cannot mix,
 `wasm.proxy` is fixed at init) or a knife export whose graph the WebGPU provider
 can execute.

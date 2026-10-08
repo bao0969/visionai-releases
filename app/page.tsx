@@ -148,9 +148,12 @@ import {
 import {
   createHlsStallBurstState,
   hlsFatalKind,
+  imouSourceRetryDelay,
+  IMOU_SOURCE_RETRY_MS,
   isStreamStalled,
   MAX_HLS_RECOVERY_ATTEMPTS,
   planHlsRecovery,
+  readImouLiveAnswer,
   recordHlsShortStall,
   STREAM_STALL_RECOVERY_MS,
   type HlsFatalKind,
@@ -203,7 +206,6 @@ const LIVE_EDGE_CHECK_MS = 2_000;
 // The authenticated Imou media ticket expires after five minutes. Refresh the
 // HLS source first so the player never has to wait for a 12-second stall.
 const IMOU_TICKET_REFRESH_MS = 4 * 60_000;
-const IMOU_TICKET_RETRY_MS = 15_000;
 /** How often a paused-but-playable video is re-offered to play(). The edge
  * listeners in keepPlaying() can both be spent while the element stays paused,
  * so this is the level check that gets it running again. */
@@ -394,6 +396,8 @@ export default function Home() {
   /** Shared by both ways a stream dies — a fatal player error and a stall the
    * player never reports — so one outage cannot spend the budget twice. */
   const hlsRecoveryAttemptRef = useRef(0);
+  /** The server said the camera itself is offline or asleep; refreshes back off. */
+  const imouCameraUnavailableRef = useRef(false);
   const hlsDiagnosticsRef = useRef(createHlsDiagnostics());
   const hlsRecoveryPendingRef = useRef(false);
   const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
@@ -1466,10 +1470,17 @@ export default function Home() {
   async function reloadImouSource(player: HlsInstance, generation: number): Promise<boolean> {
     try {
       const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
-      const payload = await response.json() as { hlsUrl?: string; error?: string };
-      if (!response.ok || !payload.hlsUrl) throw new Error(payload.error || 'Không lấy được luồng Imou Cloud.');
+      const answer = readImouLiveAnswer(response.status, await response.json().catch(() => null));
       if (generation !== runGenerationRef.current || hlsRef.current !== player) return false;
-      player.loadSource(payload.hlsUrl);
+      imouCameraUnavailableRef.current = answer.kind === 'camera-unavailable';
+      if (answer.kind === 'camera-unavailable') {
+        // The operator's own action is the cure here, so they get the reason,
+        // not "reconnecting".
+        setError(answer.message);
+        return false;
+      }
+      if (answer.kind !== 'ok') throw new Error(answer.message);
+      player.loadSource(answer.hlsUrl);
       player.startLoad();
       return true;
     } catch (reason) {
@@ -1486,14 +1497,14 @@ export default function Home() {
       hlsTicketTimerRef.current = null;
       if (generation !== runGenerationRef.current || !runningRef.current || hlsRef.current !== player) return;
       if (hlsRecoveryPendingRef.current || hlsRecoveryAttemptRef.current > 0) {
-        scheduleImouTicketRefresh(player, generation, IMOU_TICKET_RETRY_MS);
+        scheduleImouTicketRefresh(player, generation, IMOU_SOURCE_RETRY_MS);
         return;
       }
       void reloadImouSource(player, generation).then((loaded) => {
         // MANIFEST_PARSED schedules the next normal refresh only after the new
         // playlist loads. If fetching its URL failed, retry before expiry.
         if (!loaded && generation === runGenerationRef.current && hlsRef.current === player) {
-          scheduleImouTicketRefresh(player, generation, IMOU_TICKET_RETRY_MS);
+          scheduleImouTicketRefresh(player, generation, imouSourceRetryDelay(imouCameraUnavailableRef.current));
         }
       });
     }, delay);
@@ -1726,8 +1737,9 @@ export default function Home() {
         });
       } else {
         const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
-        const payload = await response.json() as { hlsUrl?: string; error?: string };
-        if (!response.ok || !payload.hlsUrl) throw new Error(payload.error || 'Không lấy được luồng Imou Cloud.');
+        const answer = readImouLiveAnswer(response.status, await response.json().catch(() => null));
+        if (answer.kind !== 'ok') throw new Error(answer.message);
+        imouCameraUnavailableRef.current = false;
         video.crossOrigin = 'anonymous';
         video.muted = true;
         const Hls = await loadHls();
@@ -1780,7 +1792,7 @@ export default function Home() {
             hlsRecoveryAttemptRef.current = 0;
             setError('');
           });
-          player.loadSource(payload.hlsUrl);
+          player.loadSource(answer.hlsUrl);
           player.attachMedia(video);
           await new Promise<void>((resolve, reject) => {
             const timeout = window.setTimeout(() => reject(new Error('Imou Cloud mất quá lâu để trả video.')), 20_000);
@@ -1803,12 +1815,12 @@ export default function Home() {
               window.clearTimeout(timeout);
               const suffix = [issue.details, issue.response?.code].filter(Boolean).join(' / ');
               const fallback = `Không phát được luồng Imou Cloud${suffix ? ` (${suffix})` : ''}.`;
-              void proxyFailureReason(payload.hlsUrl as string)
+              void proxyFailureReason(answer.hlsUrl)
                 .then((reason) => reject(new Error(reason || fallback)));
             });
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-          video.src = payload.hlsUrl;
+          video.src = answer.hlsUrl;
         } else {
           throw new Error('Trình duyệt không hỗ trợ phát luồng Imou.');
         }

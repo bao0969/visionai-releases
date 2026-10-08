@@ -10,6 +10,10 @@ import {
   planHlsRecovery,
   createHlsStallBurstState,
   recordHlsShortStall,
+  readImouLiveAnswer,
+  imouSourceRetryDelay,
+  IMOU_SOURCE_RETRY_MS,
+  IMOU_CAMERA_UNAVAILABLE_RETRY_MS,
 } from './hls-recovery.ts';
 
 test('lỗi mạng: thử lại nguồn cũ một lần rồi phải xin URL mới', () => {
@@ -105,4 +109,23 @@ test('đứng hình rời rạc hoặc nguồn mới tải chưa lâu không gâ
     state = result.state;
   }
   assert.equal(recordHlsShortStall(state, 190_000).refreshSource, false);
+});
+
+test('/api/imou/live: link, camera offline/ngủ và lỗi khác được tách riêng', () => {
+  assert.deepEqual(readImouLiveAnswer(200, { hlsUrl: '/api/imou/media?ticket=x' }),
+    { kind: 'ok', hlsUrl: '/api/imou/media?ticket=x' });
+  assert.deepEqual(readImouLiveAnswer(503, { error: 'Camera Imou đang offline.', camera: 'offline' }),
+    { kind: 'camera-unavailable', message: 'Camera Imou đang offline.' });
+  assert.equal(readImouLiveAnswer(503, { error: 'x', camera: 'dormant' }).kind, 'camera-unavailable');
+  assert.deepEqual(readImouLiveAnswer(502, { error: 'Không thể kết nối Imou Cloud.' }),
+    { kind: 'failed', message: 'Không thể kết nối Imou Cloud.' });
+  assert.equal(readImouLiveAnswer(503, { error: 'x' }).kind, 'failed');
+  assert.equal(readImouLiveAnswer(200, {}).kind, 'failed');
+  assert.deepEqual(readImouLiveAnswer(500, null), { kind: 'failed', message: 'Không lấy được luồng Imou Cloud.' });
+});
+
+test('camera offline thì hỏi lại mỗi phút, lỗi khác vẫn thử lại sau 15 giây', () => {
+  assert.equal(imouSourceRetryDelay(false), IMOU_SOURCE_RETRY_MS);
+  assert.equal(imouSourceRetryDelay(true), IMOU_CAMERA_UNAVAILABLE_RETRY_MS);
+  assert.ok(IMOU_CAMERA_UNAVAILABLE_RETRY_MS >= 4 * IMOU_SOURCE_RETRY_MS);
 });

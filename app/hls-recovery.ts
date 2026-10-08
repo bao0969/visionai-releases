@@ -158,3 +158,37 @@ export function isStreamStalled(frozenForMs: number, paused = false, visible = t
   if (paused || !visible) return false;
   return Number.isFinite(frozenForMs) && frozenForMs >= STREAM_STALL_RECOVERY_MS;
 }
+
+/** The answer from /api/imou/live, reduced to what the player loop acts on.
+ *
+ * A 503 naming the camera means the camera itself is off power, off Wi-Fi or
+ * asleep. On 2026-10-08 the ticket refresh treated that like any failed fetch
+ * and asked again every 15 seconds — about 5,700 calls a day against the
+ * vendor's API — while the banner never said why there was no video. */
+export type ImouLiveAnswer =
+  | Readonly<{ kind: 'ok'; hlsUrl: string }>
+  | Readonly<{ kind: 'camera-unavailable'; message: string }>
+  | Readonly<{ kind: 'failed'; message: string }>;
+
+export function readImouLiveAnswer(status: number, payload: unknown): ImouLiveAnswer {
+  const body = (payload && typeof payload === 'object' ? payload : {}) as
+    { hlsUrl?: unknown; error?: unknown; camera?: unknown };
+  const message = typeof body.error === 'string' && body.error ? body.error : 'Không lấy được luồng Imou Cloud.';
+  if (status >= 200 && status < 300 && typeof body.hlsUrl === 'string' && body.hlsUrl) {
+    return { kind: 'ok', hlsUrl: body.hlsUrl };
+  }
+  if (status === 503 && (body.camera === 'offline' || body.camera === 'dormant')) {
+    return { kind: 'camera-unavailable', message };
+  }
+  return { kind: 'failed', message };
+}
+
+/** A failed source refresh retries quickly: the ticket expires in five minutes.
+ * A camera that is off will not come back in seconds, so it is asked once a
+ * minute, which still reconnects on its own when the camera returns. */
+export const IMOU_SOURCE_RETRY_MS = 15_000;
+export const IMOU_CAMERA_UNAVAILABLE_RETRY_MS = 60_000;
+
+export function imouSourceRetryDelay(cameraUnavailable: boolean): number {
+  return cameraUnavailable ? IMOU_CAMERA_UNAVAILABLE_RETRY_MS : IMOU_SOURCE_RETRY_MS;
+}

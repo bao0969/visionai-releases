@@ -7,6 +7,7 @@ type ImouResult<T> = {
 
 type TokenData = { accessToken?: string; expireTime?: number };
 type LiveData = { streams?: Array<{ hls?: string; streamId?: number; status?: string }> };
+type OnlineData = { onLine?: string };
 
 type CachedToken = { value: string; expiresAt: number };
 let cachedToken: CachedToken | null = null;
@@ -39,6 +40,14 @@ export function validateImouMediaUrl(rawUrl: string) {
     throw new Error(`Imou trả về media trên miền không được phép: ${url.host}`);
   }
   return url;
+}
+
+/** A media or master playlist that names at least one segment or variant. */
+export function playlistHasMedia(playlist: string): boolean {
+  return playlist.split(/\r?\n/).some((line) => {
+    const value = line.trim();
+    return value !== '' && !value.startsWith('#');
+  });
 }
 
 function config() {
@@ -105,6 +114,43 @@ async function getToken() {
   return data.accessToken;
 }
 
+/** Imou's `deviceOnline` values. "4" is a battery camera asleep. */
+export type ImouDeviceState = 'online' | 'offline' | 'dormant' | 'unknown';
+
+export function imouDeviceState(onLine: unknown): ImouDeviceState {
+  if (onLine === '1' || onLine === 1) return 'online';
+  if (onLine === '0' || onLine === 0) return 'offline';
+  if (onLine === '4' || onLine === 4) return 'dormant';
+  return 'unknown';
+}
+
+/** The camera itself cannot stream, as opposed to the cloud or our config failing. */
+export class ImouCameraUnavailableError extends Error {
+  readonly state: 'offline' | 'dormant';
+
+  constructor(state: 'offline' | 'dormant') {
+    super(state === 'offline'
+      ? 'Camera Imou đang offline: kiểm tra nguồn điện và Wi-Fi của camera, rồi bật lại.'
+      : 'Camera Imou đang ở chế độ ngủ: đánh thức camera trong ứng dụng Imou Life, rồi bật lại.');
+    this.name = 'ImouCameraUnavailableError';
+    this.state = state;
+  }
+}
+
+/** One operator sentence per failure kind. Vendor text stays in the server log:
+ * it can carry account or device details, and the operator cannot act on it. */
+export function imouOperatorMessage(reason: unknown): string {
+  if (reason instanceof ImouCameraUnavailableError) return reason.message;
+  const message = reason instanceof Error ? reason.message : '';
+  if (/Chưa cấu hình|IMOU_API_BASE/.test(message)) {
+    return 'Máy chủ chưa cấu hình đầy đủ camera Imou.';
+  }
+  if (/không phản hồi|Không gọi được/.test(message)) {
+    return 'Imou Cloud không phản hồi. Thử lại sau ít phút.';
+  }
+  return 'Không thể kết nối Imou Cloud. Kiểm tra cấu hình camera trên máy chủ.';
+}
+
 /** Imou's stream ids: 0 is the main (HD) stream, 1 the sub (SD) stream.
  *
  * SD (640x480 on the deployed camera) stays the default. HD gives the knife
@@ -121,6 +167,18 @@ export async function getImouLiveUrl() {
   const { deviceId } = config();
   const token = await getToken();
   const liveParams = { token, deviceId, channelId: '0' };
+
+  // Imou hands out a live URL for a camera that is unplugged or off Wi-Fi; the
+  // player then gets a playlist with no segments and the dashboard can only say
+  // the stream stalled. Asking first turns that into the actual reason. The
+  // check is advisory: if it fails or answers something unknown, carry on.
+  let state: ImouDeviceState = 'unknown';
+  try {
+    state = imouDeviceState((await callImou<OnlineData>('deviceOnline', { token, deviceId })).onLine);
+  } catch {
+    state = 'unknown';
+  }
+  if (state === 'offline' || state === 'dormant') throw new ImouCameraUnavailableError(state);
   const streamId = imouStreamId();
   const findStream = (data: LiveData) => (
     data.streams?.find((item) => item.streamId === streamId && item.hls?.startsWith('https://'))

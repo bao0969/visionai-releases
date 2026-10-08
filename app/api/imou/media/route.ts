@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { validateImouMediaUrl } from '@/lib/imou';
+import { playlistHasMedia, validateImouMediaUrl } from '@/lib/imou';
 import { redactSecrets } from '@/lib/redact';
 import { issueMediaTicket, openMediaTicket } from '@/lib/media-ticket';
 import { readSessionToken, SESSION_COOKIE } from '@/lib/session';
@@ -88,7 +88,13 @@ export async function GET(request: NextRequest) {
     const isPlaylist = /mpegurl/i.test(contentType) || url.pathname.toLowerCase().endsWith('.m3u8');
 
     if (isPlaylist && response.ok) {
-      const playlist = rewritePlaylist(await response.text(), url, session.issuedAt);
+      const text = await response.text();
+      if (!playlistHasMedia(text)) {
+        // A camera that stopped sending still gets a valid, empty playlist from
+        // the relay; this line is how the log tells that apart from a dead node.
+        console.warn('Imou playlist has no segments: the camera is not sending video.');
+      }
+      const playlist = rewritePlaylist(text, url, session.issuedAt);
       return new Response(playlist, {
         status: response.status,
         headers: {

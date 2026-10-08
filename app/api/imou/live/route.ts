@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getImouLiveUrl, validateImouMediaUrl } from '@/lib/imou';
+import { getImouLiveUrl, ImouCameraUnavailableError, imouOperatorMessage, validateImouMediaUrl } from '@/lib/imou';
 import { issueMediaTicket } from '@/lib/media-ticket';
+import { redactSecrets } from '@/lib/redact';
 import { readSessionToken, SESSION_COOKIE } from '@/lib/session';
 
 export const runtime = 'nodejs';
@@ -30,12 +31,16 @@ export async function GET(request: NextRequest) {
       { hlsUrl: `/api/imou/media?ticket=${encodeURIComponent(ticket)}` },
       { headers },
     );
-  } catch {
+  } catch (reason) {
     // Do not echo vendor/fetch exception text to the browser. Upstream errors
-    // can include URLs, identifiers or other operational details.
+    // can include URLs, identifiers or other operational details. The redacted
+    // reason goes to the platform log: this catch used to drop it, so a failed
+    // "Bật camera" left no record of why.
+    console.error('Imou live URL failed:', redactSecrets(reason instanceof Error ? reason.message : String(reason)));
+    const unavailable = reason instanceof ImouCameraUnavailableError;
     return NextResponse.json(
-      { error: 'Không thể kết nối Imou Cloud. Kiểm tra cấu hình camera trên máy chủ.' },
-      { status: 502, headers },
+      { error: imouOperatorMessage(reason), ...(unavailable ? { camera: reason.state } : {}) },
+      { status: unavailable ? 503 : 502, headers },
     );
   }
 }

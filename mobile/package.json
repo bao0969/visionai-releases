@@ -22,5 +22,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "shell-quote": "^1.11.0",
+    "source-map-js": "^1.2.2"
+  }
 }

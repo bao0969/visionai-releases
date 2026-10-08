@@ -253,3 +253,24 @@ test('the raise is capped at 4x the calibration however loud the floor gets', ()
   assert.ok(engine.thresholds()!.motion <= calibrated.motion * 4 + 1e-9);
   assert.ok(engine.thresholds()!.motion > calibrated.motion * 3);
 });
+
+test('a raised baseline saved and restored after a reload keeps the original 4x cap', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.01 + 0.002 * noise(i), 0.01 + 0.002 * noise(i + 9)), 1000 + i * 200);
+  const calibrated = engine.thresholds()!.motion;
+  let t = 22000;
+  for (let i = 0; i < 4200; i++, t += 200) engine.ingest(roomPacket(200 + i, 0.2 + 0.01 * noise(i), 0.2 + 0.01 * noise(i + 5)), t);
+  // What the dashboard stores in localStorage, then a page reload.
+  const saved = JSON.parse(JSON.stringify(engine.getBaseline()));
+  const reloaded = new WifiSensingEngine();
+  assert.equal(reloaded.restoreBaseline(saved, t), true);
+  for (let i = 0; i < 4200; i++, t += 200) reloaded.ingest(roomPacket(5000 + i, 0.5 + 0.01 * noise(i), 0.5 + 0.01 * noise(i + 5)), t);
+  assert.ok(reloaded.thresholds()!.motion <= calibrated * 4 + 1e-9, `${reloaded.thresholds()!.motion} > 4x ${calibrated}`);
+});
+
+test('a stored baseline with a corrupt calibration reference is refused', () => {
+  const engine = calibrated();
+  const saved = { ...engine.getBaseline()!, calibratedMotionNoise: -1 };
+  assert.equal(new WifiSensingEngine().restoreBaseline(saved, saved.createdAt), false);
+});

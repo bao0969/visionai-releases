@@ -19,6 +19,10 @@ export type Baseline = {
   presenceNoise: number; motionNoise: number; createdAt: number;
   /** Firmware 0.5+: calibration median of the slow (~300 ms) jitter; null when the firmware sends none. */
   slowMotionNoise: number | null;
+  /** Motion noise of the calibration itself. Raised thresholds are capped by it, and it is
+   * stored with the baseline so a reload cannot make a raised baseline the new reference. */
+  calibratedMotionNoise?: number;
+  calibratedSlowMotionNoise?: number | null;
 };
 export type SensingReading = {
   state: SensingState; presence: boolean; confidence: number; motion: number;
@@ -159,8 +163,6 @@ export class WifiSensingEngine {
   private refineHistory: Baseline[] = [];
   private reportsSinceRefine = 0;
   private refinements = 0;
-  /** Motion noise of the calibration the operator made or restored; raises are capped by it. */
-  private calibratedNoise: { fast: number; slow: number | null } | null = null;
 
   getBaseline() { return this.baseline; }
   restoreBaseline(value: Baseline | null, now = Date.now()) {
@@ -172,8 +174,9 @@ export class WifiSensingEngine {
       || !(value.slowMotionNoise === null || (Number.isFinite(value.slowMotionNoise) && value.slowMotionNoise >= 0))
       || !Number.isInteger(value.channel) || !Number.isInteger(value.csiLen)
       || !Number.isFinite(value.createdAt) || now - value.createdAt > BASELINE_MAX_AGE_MS) return false;
+    const finiteOrNull = (n: unknown) => n === undefined || n === null || (Number.isFinite(n) && (n as number) >= 0);
+    if (!finiteOrNull(value.calibratedMotionNoise) || !finiteOrNull(value.calibratedSlowMotionNoise)) return false;
     this.baseline = value;
-    this.calibratedNoise = { fast: value.motionNoise, slow: value.slowMotionNoise };
     return true;
   }
   startCalibration(now = Date.now()) {
@@ -229,7 +232,6 @@ export class WifiSensingEngine {
 
   private finishCalibration(packet: CsiPacket, now: number) {
     this.baseline = this.computeBaseline(this.calibration, packet, now);
-    this.calibratedNoise = { fast: this.baseline.motionNoise, slow: this.baseline.slowMotionNoise };
     this.calibrationStart = 0;
     this.calibration = [];
     this.refineWindow = [];
@@ -267,19 +269,21 @@ export class WifiSensingEngine {
       this.refinements++;
       return;
     }
-    if (this.refineHistory.length < RAISE_MIN_HISTORY || !this.calibratedNoise) return;
+    if (this.refineHistory.length < RAISE_MIN_HISTORY) return;
     const floor = ranked[Math.floor(RAISE_PERCENTILE * (ranked.length - 1))];
     const fastRose = floor.motionNoise > current.motionNoise * RAISE_FACTOR;
     const slowRose = current.slowMotionNoise === null || floor.slowMotionNoise === null
       || floor.slowMotionNoise > current.slowMotionNoise * RAISE_FACTOR;
     if (!fastRose || !slowRose) return;
-    const cap = this.calibratedNoise;
-    const motionNoise = Math.min(floor.motionNoise, cap.fast * RAISE_CAP);
+    const capFast = current.calibratedMotionNoise ?? current.motionNoise;
+    const capSlow = current.calibratedSlowMotionNoise ?? current.slowMotionNoise;
+    const motionNoise = Math.min(floor.motionNoise, capFast * RAISE_CAP);
     const slowMotionNoise = current.slowMotionNoise === null || floor.slowMotionNoise === null
       ? current.slowMotionNoise
-      : Math.min(floor.slowMotionNoise, (cap.slow ?? current.slowMotionNoise) * RAISE_CAP);
+      : Math.min(floor.slowMotionNoise, (capSlow ?? current.slowMotionNoise) * RAISE_CAP);
     if (motionNoise <= current.motionNoise) return;
-    this.baseline = { ...current, motionNoise, slowMotionNoise, createdAt: now };
+    this.baseline = { ...current, motionNoise, slowMotionNoise, createdAt: now,
+      calibratedMotionNoise: capFast, calibratedSlowMotionNoise: capSlow };
     this.refinements++;
   }
 

@@ -274,3 +274,27 @@ test('a stored baseline with a corrupt calibration reference is refused', () => 
   const saved = { ...engine.getBaseline()!, calibratedMotionNoise: -1 };
   assert.equal(new WifiSensingEngine().restoreBaseline(saved, saved.createdAt), false);
 });
+
+test('a raise, then a quieter stretch, then a louder floor still stays within 4x the calibration', () => {
+  const engine = new WifiSensingEngine();
+  engine.startCalibration(1000);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.01 + 0.002 * noise(i), 0.01 + 0.002 * noise(i + 9)), 1000 + i * 200);
+  const calibrated = engine.thresholds()!.motion;
+  let t = 22000;
+  let seq = 200;
+  const phase = (level: number, reports: number) => {
+    for (let i = 0; i < reports; i++, t += 200, seq++) {
+      engine.ingest(roomPacket(seq, level + 0.05 * level * noise(seq), level + 0.05 * level * noise(seq + 5)), t);
+    }
+  };
+  phase(0.2, 4200);
+  const raised = engine.thresholds()!.motion;
+  assert.ok(raised > calibrated * 3, `first raise ${raised} vs ${calibrated}`);
+  // Quieter than the raised floor but louder than the calibration: thresholds come down.
+  phase(0.03, 4200);
+  const lowered = engine.thresholds()!.motion;
+  assert.ok(lowered < raised, `lowered ${lowered} vs raised ${raised}`);
+  phase(0.6, 6000);
+  assert.ok(engine.thresholds()!.motion <= calibrated * 4 + 1e-9,
+    `${engine.thresholds()!.motion} > 4x ${calibrated}`);
+});

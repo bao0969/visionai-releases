@@ -231,7 +231,9 @@ export class WifiSensingEngine {
   }
 
   private finishCalibration(packet: CsiPacket, now: number) {
-    this.baseline = this.computeBaseline(this.calibration, packet, now);
+    const measured = this.computeBaseline(this.calibration, packet, now);
+    this.baseline = { ...measured,
+      calibratedMotionNoise: measured.motionNoise, calibratedSlowMotionNoise: measured.slowMotionNoise };
     this.calibrationStart = 0;
     this.calibration = [];
     this.refineWindow = [];
@@ -257,7 +259,11 @@ export class WifiSensingEngine {
     const loudness = (b: Baseline) => Math.max(b.motionNoise / current.motionNoise,
       b.slowMotionNoise !== null && current.slowMotionNoise ? b.slowMotionNoise / current.slowMotionNoise : 0);
     const ranked = [...this.refineHistory].sort((a, b) => loudness(a) - loudness(b));
-    const candidate = { ...ranked[Math.floor(REFINE_PERCENTILE * (ranked.length - 1))], createdAt: now };
+    // A refinement window is measured, not calibrated: it carries the calibration's
+    // reference forward, or the next raise would be capped at 4x the lowered noise.
+    const candidate = { ...ranked[Math.floor(REFINE_PERCENTILE * (ranked.length - 1))], createdAt: now,
+      calibratedMotionNoise: current.calibratedMotionNoise ?? current.motionNoise,
+      calibratedSlowMotionNoise: current.calibratedSlowMotionNoise ?? current.slowMotionNoise };
     const fastQuieter = candidate.motionNoise < current.motionNoise * REFINE_IMPROVEMENT;
     const slowQuieter = candidate.slowMotionNoise !== null && current.slowMotionNoise !== null
       && candidate.slowMotionNoise < current.slowMotionNoise * REFINE_IMPROVEMENT;

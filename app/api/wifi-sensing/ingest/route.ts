@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { trustedClientAddress } from '../../../trusted-client-address.ts';
 import {
   ACTIVE_INTERVAL_MS,
-  authenticateDevice,
+  authenticateDeviceForIngest,
+  type DeviceIngestState,
   IDLE_INTERVAL_MS,
   ingestBatch,
   MAX_INGEST_BYTES,
@@ -54,9 +55,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'body_size' }, { status: 413, headers: noStoreHeaders });
   }
   let database;
+  let device: DeviceIngestState | null;
   try {
     database = await wifiSensingDatabase();
-    if (!await authenticateDevice(database, deviceId, token)) {
+    device = await authenticateDeviceForIngest(database, deviceId, token);
+    if (!device) {
       recordFailure(address, now);
       return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: noStoreHeaders });
     }
@@ -69,7 +72,7 @@ export async function POST(request: NextRequest) {
   const parsed = parseIngestBody(body);
   if (!parsed.ok) return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers: noStoreHeaders });
   try {
-    const outcome = await ingestBatch(database, deviceId, parsed, now);
+    const outcome = await ingestBatch(database, deviceId, parsed, now, device);
     const intervalMs = outcome.active ? ACTIVE_INTERVAL_MS : IDLE_INTERVAL_MS;
     return NextResponse.json(
       { result: outcome.result, active: outcome.active, intervalMs },

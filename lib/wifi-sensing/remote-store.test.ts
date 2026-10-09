@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDatabaseAdapter } from '../db/adapter.ts';
+import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import {
   ACTIVE_INTERVAL_MS,
   authenticateDevice,
+  authenticateDeviceForIngest,
   BATCH_RETENTION_MS,
   createDevice,
   deleteDevice,
@@ -87,5 +88,46 @@ test('the device count is capped and unpairing revokes the token', async () => {
   assert.equal(await deleteDevice(db, newest.id), true);
   assert.equal(await authenticateDevice(db, newest.id, newest.token), false);
   assert.equal(await readBatches(db, newest.id, 0), null);
+  db.close();
+});
+
+/** Counts calls that would each be one round trip to Turso. */
+function counted(db: DatabaseAdapter) {
+  const calls = { count: 0 };
+  const wrapped: DatabaseAdapter = {
+    kind: db.kind,
+    async execute(statement) { calls.count += 1; return db.execute(statement); },
+    async batch(statements) { calls.count += 1; return db.batch(statements); },
+    close() { db.close(); },
+  };
+  return { db: wrapped, calls };
+}
+
+test('a dashboard poll is one round trip and marks the device viewed at most every 20 s', async () => {
+  const { db, calls } = counted(memory());
+  const { id, token } = await createDevice(db, 1000);
+  const viewedAt = async () => Number((await db.execute({
+    sql: 'SELECT last_viewed_at FROM wifi_sensing_devices WHERE id = ?', args: [id],
+  })).rows[0].last_viewed_at);
+
+  calls.count = 0;
+  assert.deepEqual(await readBatches(db, id, 0, 10_000), { batches: [], lastSeenAt: null, lastStatus: null });
+  assert.equal(calls.count, 1);
+  assert.equal(await viewedAt(), 10_000);
+  await readBatches(db, id, 0, 25_000);
+  assert.equal(await viewedAt(), 10_000, 'within 20 s the poll is not a write');
+  await readBatches(db, id, 0, 30_000);
+  assert.equal(await viewedAt(), 30_000);
+  assert.equal(await readBatches(db, 'esp-000000000000', 0, 30_000), null);
+
+  // A watched board's post: authentication carries the state ingest needs.
+  calls.count = 0;
+  const parsed = parseIngestBody({ lines: [status, frame(1)] });
+  if (!parsed.ok) throw new Error('parse');
+  const device = await authenticateDeviceForIngest(db, id, token);
+  assert.ok(device);
+  assert.deepEqual(await ingestBatch(db, id, parsed, 31_000, device), { result: 'stored', active: true });
+  assert.equal(calls.count, 2);
+  assert.equal((await readBatches(db, id, 0, 31_500))?.batches.length, 1);
   db.close();
 });

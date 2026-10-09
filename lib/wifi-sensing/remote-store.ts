@@ -99,14 +99,33 @@ export async function createDevice(database: DatabaseAdapter, now = Date.now()) 
   return { id, token };
 }
 
+/** What ingestBatch needs to know about a device before it writes. */
+export type DeviceIngestState = Readonly<{ lastBatchAt: unknown; lastViewedAt: unknown }>;
+
+/** The device's ingest state when the id is well formed and its stored hash
+ * matches the token, else null. Read in the same query as the hash so a board
+ * post costs one round trip less. */
+export async function authenticateDeviceForIngest(
+  database: DatabaseAdapter,
+  id: string,
+  token: string,
+): Promise<DeviceIngestState | null> {
+  if (!DEVICE_ID.test(id) || !TOKEN.test(token)) return null;
+  await ensureMigrated(database);
+  const result = await database.execute({
+    sql: 'SELECT token_hash, last_batch_at, last_viewed_at FROM wifi_sensing_devices WHERE id = ?',
+    args: [id],
+  });
+  const row = result.rows[0];
+  const stored = row?.token_hash;
+  if (typeof stored !== 'string' || stored.length !== 64) return null;
+  if (!timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(hashToken(token), 'hex'))) return null;
+  return { lastBatchAt: row.last_batch_at, lastViewedAt: row.last_viewed_at };
+}
+
 /** True only for a well-formed id whose stored hash matches the token. */
 export async function authenticateDevice(database: DatabaseAdapter, id: string, token: string) {
-  if (!DEVICE_ID.test(id) || !TOKEN.test(token)) return false;
-  await ensureMigrated(database);
-  const result = await database.execute({ sql: 'SELECT token_hash FROM wifi_sensing_devices WHERE id = ?', args: [id] });
-  const stored = result.rows[0]?.token_hash;
-  if (typeof stored !== 'string' || stored.length !== 64) return false;
-  return timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(hashToken(token), 'hex'));
+  return (await authenticateDeviceForIngest(database, id, token)) !== null;
 }
 
 export type IngestParse =
@@ -149,17 +168,23 @@ export async function ingestBatch(
   deviceId: string,
   parsed: Readonly<{ lines: string[]; status: string | null }>,
   now = Date.now(),
+  /** From authenticateDeviceForIngest in the same request; read here when absent. */
+  known?: DeviceIngestState,
 ): Promise<IngestOutcome> {
   await ensureMigrated(database);
-  const device = (await database.execute({
-    sql: 'SELECT last_batch_at, last_viewed_at FROM wifi_sensing_devices WHERE id = ?',
-    args: [deviceId],
-  })).rows[0];
+  let device = known;
+  if (!device) {
+    const row = (await database.execute({
+      sql: 'SELECT last_batch_at, last_viewed_at FROM wifi_sensing_devices WHERE id = ?',
+      args: [deviceId],
+    })).rows[0];
+    device = row ? { lastBatchAt: row.last_batch_at, lastViewedAt: row.last_viewed_at } : undefined;
+  }
   if (!device) return { result: 'rate_limited', active: false };
-  const active = typeof device.last_viewed_at === 'number' || typeof device.last_viewed_at === 'bigint'
-    ? now - Number(device.last_viewed_at) <= VIEWER_ACTIVE_MS
+  const active = typeof device.lastViewedAt === 'number' || typeof device.lastViewedAt === 'bigint'
+    ? now - Number(device.lastViewedAt) <= VIEWER_ACTIVE_MS
     : false;
-  const lastBatchAt = device.last_batch_at === null || device.last_batch_at === undefined ? null : Number(device.last_batch_at);
+  const lastBatchAt = device.lastBatchAt === null || device.lastBatchAt === undefined ? null : Number(device.lastBatchAt);
   if (lastBatchAt !== null && now - lastBatchAt < MIN_BATCH_INTERVAL_MS) return { result: 'rate_limited', active };
   if (!active || parsed.lines.length === 0) {
     await database.execute({
@@ -199,20 +224,24 @@ export async function listDevices(database: DatabaseAdapter): Promise<DeviceSumm
 export async function readBatches(database: DatabaseAdapter, deviceId: string, afterId: number, now = Date.now()) {
   if (!DEVICE_ID.test(deviceId) || !Number.isSafeInteger(afterId) || afterId < 0) return null;
   await ensureMigrated(database);
-  const device = (await database.execute({
-    sql: 'SELECT last_seen_at, last_viewed_at, last_status FROM wifi_sensing_devices WHERE id = ?',
-    args: [deviceId],
-  })).rows[0];
+  // One round trip per dashboard poll instead of two or three. The UPDATE's own
+  // condition keeps it to at most one real write per VIEWED_WRITE_INTERVAL_MS.
+  const [, deviceResult, batchResult] = await database.batch([
+    {
+      sql: `UPDATE wifi_sensing_devices SET last_viewed_at = ?
+        WHERE id = ? AND (last_viewed_at IS NULL OR last_viewed_at <= ?)`,
+      args: [now, deviceId, now - VIEWED_WRITE_INTERVAL_MS],
+    },
+    { sql: 'SELECT last_seen_at, last_status FROM wifi_sensing_devices WHERE id = ?', args: [deviceId] },
+    {
+      sql: `SELECT id, received_at, payload FROM wifi_sensing_batches
+        WHERE device_id = ? AND id > ? AND received_at >= ? ORDER BY id ASC LIMIT ${MAX_BATCHES_PER_READ}`,
+      args: [deviceId, afterId, now - BATCH_RETENTION_MS],
+    },
+  ]);
+  const device = deviceResult.rows[0];
   if (!device) return null;
-  const lastViewed = device.last_viewed_at === null || device.last_viewed_at === undefined ? null : Number(device.last_viewed_at);
-  if (lastViewed === null || now - lastViewed >= VIEWED_WRITE_INTERVAL_MS) {
-    await database.execute({ sql: 'UPDATE wifi_sensing_devices SET last_viewed_at = ? WHERE id = ?', args: [now, deviceId] });
-  }
-  const rows = (await database.execute({
-    sql: `SELECT id, received_at, payload FROM wifi_sensing_batches
-      WHERE device_id = ? AND id > ? AND received_at >= ? ORDER BY id ASC LIMIT ${MAX_BATCHES_PER_READ}`,
-    args: [deviceId, afterId, now - BATCH_RETENTION_MS],
-  })).rows;
+  const rows = batchResult.rows;
   const batches: StoredBatch[] = [];
   for (const row of rows) {
     try {

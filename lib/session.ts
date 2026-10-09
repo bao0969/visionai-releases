@@ -23,16 +23,26 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+// The proxy verifies a token on every request, so the imported key is kept for
+// as long as the secret it was made from is still the configured one.
+let cachedKey: { secret: string; key: Promise<CryptoKey> } | null = null;
+
 async function getSigningKey(): Promise<CryptoKey | null> {
   const secret = process.env.VISIONAI_SESSION_SECRET;
   if (!secret || secret.length < 32) return null;
-  return crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  );
+  if (cachedKey?.secret !== secret) {
+    const key = crypto.subtle.importKey(
+      'raw',
+      encoder.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign', 'verify'],
+    );
+    cachedKey = { secret, key };
+    // A failed import is not kept: the next call tries again.
+    key.catch(() => { if (cachedKey?.key === key) cachedKey = null; });
+  }
+  return cachedKey.key;
 }
 
 /** `issuedAt` is carried in the token so a renewal cannot quietly extend the

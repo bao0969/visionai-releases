@@ -1,5 +1,17 @@
 # VisionAI Project Status
 
+## Telegram limit shared across instances; remaining items (2026-10-09)
+
+- `/api/alerts/notify` counts its 20-per-minute Telegram budget in the shared database
+  (`lib/http/shared-rate-limit.ts`, one atomic upsert), not per serverless instance; a test shows two
+  connections to one database share the budget. If the table is unreachable it falls back to the old
+  per-process count rather than dropping a confirmed alert. `scripts/doctor-turso.ts` migrates it.
+- Left per-instance on purpose: the Wi-Fi ingest auth-failure limiter. Device tokens are 256-bit, so
+  it only bounds load, and a shared count would add a round trip to every board post.
+- hls.js with SRI loads under the production origin's CSP/COEP (and a wrong hash is refused); the Imou
+  stream itself was not played: no production session here, and logging in needs the owner's password.
+- Firmware 0.6.1 is still unflashed: no board on USB, and the local toolchain is blocked (see below).
+
 ## ESP32-C6 firmware 0.6.1 (2026-10-09, not flashed)
 
 - Pairing race fixed: a serial `pair`/`unpair` rewrote the uplink URL, device id and token while the

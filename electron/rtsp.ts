@@ -41,6 +41,24 @@ export type CameraTestResult = {
   error?: string;
 };
 
+/**
+ * Copying costs no CPU and is the whole reason this is cheap enough to run
+ * several cameras at once. Latency then equals the camera's keyframe interval,
+ * so a camera set to a 1 second GOP lands near a second; HEVC has to be
+ * re-encoded because Chromium (and phones over HLS-TS) cannot decode it.
+ *
+ * The re-encode is capped at 1920 px wide and 8-bit 4:2:0: the detector never
+ * reads more than 1920 px, and a 4K 10-bit camera otherwise came out as 4K
+ * H.264 High 10 at ~50 Mbps, beyond the renderer's 8 MB queue on any stall,
+ * with no hardware decoder on a PC and no decoder at all on iOS. Measured on
+ * 8 s of 4K 10-bit HEVC: ~5.2 s -> ~2.7 s of FFmpeg time, ~50 -> ~9.4 Mbps.
+ * Shared with the mobile gateway so both outputs stay decodable.
+ */
+export const TRANSCODE_VIDEO_ARGS: readonly string[] = Object.freeze([
+  '-vf', "scale='min(1920,iw)':-2", '-pix_fmt', 'yuv420p',
+  '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-g', '30',
+]);
+
 export function args(url: string, transcode: boolean) {
   const input = [
     // TCP, because UDP loses packets on wifi and the artefacts that produces
@@ -57,13 +75,7 @@ export function args(url: string, transcode: boolean) {
     '-an',
   ];
 
-  // Copying costs no CPU and is the whole reason this is cheap enough to run
-  // several cameras at once. Latency then equals the camera's keyframe
-  // interval, so a camera set to a 1 second GOP lands near a second; HEVC has
-  // to be re-encoded because Chromium cannot decode it.
-  const video = transcode
-    ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-g', '30']
-    : ['-c:v', 'copy'];
+  const video = transcode ? TRANSCODE_VIDEO_ARGS : ['-c:v', 'copy'];
 
   return [
     ...input,

@@ -131,6 +131,23 @@ app.whenReady().then(async () => {
     assert.equal(ma.code, 0, `FFmpeg tu choi bo co: ${ma.err.trim()}`);
   });
 
+  await kiem('chuyen ma camera 4K 10-bit ra H.264 8-bit toi da 1920 px', async () => {
+    const co = rtsp.args('KHONG-DUNG', true);
+    const dauRa = co.slice(co.indexOf('-i') + 2).map((x) => (x === 'pipe:1' ? path.join(thuMucTam, 'chuyen-ma.mp4') : x));
+    const thu = ['-hide_banner', '-loglevel', 'error', '-y',
+      '-f', 'lavfi', '-i', 'testsrc2=size=3840x2160:rate=25,format=yuv420p10le', '-frames:v', 5, ...dauRa];
+    const chay = (lenh) => new Promise((r) => {
+      const p = spawn(ffmpeg, lenh.map(String), { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      let err = '';
+      p.stderr.on('data', (c) => { err += c; });
+      p.on('close', (code) => r({ code, err }));
+    });
+    const ma = await chay(thu);
+    assert.equal(ma.code, 0, `FFmpeg tu choi bo co chuyen ma: ${ma.err.trim()}`);
+    const thongTin = await chay(['-hide_banner', '-i', path.join(thuMucTam, 'chuyen-ma.mp4')]);
+    assert.match(thongTin.err, /Video: h264 .*yuv420p\(.*1920x1080/);
+  });
+
   const hong = ketQua.filter((k) => !k.dat);
   for (const k of ketQua) console.log(`${k.dat ? 'DAT ' : 'HONG'}  ${k.ten}${k.dat ? '' : ` -> ${k.loi}`}`);
   console.log(`\n${ketQua.length - hong.length}/${ketQua.length} dat`);

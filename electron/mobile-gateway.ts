@@ -11,6 +11,7 @@ import { ptzService, type PtzAmount } from './ptz';
 import { parseMobileVoiceIntent, type MobileIntent } from './mobile-voice-intent';
 import { MobileCommandConflict, MobileCommandGuard } from './mobile-command-guard';
 import { redactCredentials } from './stream-sessions';
+import { TRANSCODE_VIDEO_ARGS } from './rtsp';
 
 type View = { token: string; cameraId: string; directory: string; process: ChildProcessWithoutNullStreams; expiresAt: number; lastReadAt: number };
 const views = new Map<string, View>();
@@ -61,7 +62,7 @@ function startView(camera: StoredCamera): View {
   const playlist = join(directory, 'live.m3u8');
   const args = [
     '-nostdin', '-hide_banner', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-timeout', '5000000',
-    '-i', camera.url, '-an', ...(camera.transcode ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-g', '30'] : ['-c:v', 'copy']),
+    '-i', camera.url, '-an', ...(camera.transcode ? TRANSCODE_VIDEO_ARGS : ['-c:v', 'copy']),
     '-f', 'hls', '-hls_time', '1', '-hls_list_size', '5', '-hls_flags', 'delete_segments+omit_endlist+temp_file',
     '-hls_segment_filename', join(directory, 'segment%06d.ts'), playlist,
   ];

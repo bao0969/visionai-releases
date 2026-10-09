@@ -129,24 +129,30 @@ export class PtzService {
     if (!camera.onvifHost || !camera.onvifPort) return unsupported(oldCameraReason);
     try {
       const client = await this.connect(cameraId);
-      const options = await call(client, 'getConfigurationOptions', client.activeSource?.ptz?.token as string);
-      const spaces = spacesFrom(options);
-      const absolute = spaces.absolute as Record<string, unknown> | undefined;
-      const relative = spaces.relative as Record<string, unknown> | undefined;
-      const continuous = spaces.continuous as Record<string, unknown> | undefined;
-      const pan = hasRange(absolute?.x) || hasRange(relative?.x) || hasRange(continuous?.x);
-      const tilt = hasRange(absolute?.y) || hasRange(relative?.y) || hasRange(continuous?.y);
-      const zoom = hasRange(absolute?.zoom) || hasRange(relative?.zoom) || hasRange(continuous?.zoom);
+      const motion = await this.motionCapabilities(client);
       let presets = false;
       try { presets = normalizePresets(client, await call(client, 'getPresets')).length > 0; } catch { presets = false; }
-      return { camera_id: cameraId, ptz: pan || tilt || zoom || presets, pan, tilt, zoom, presets,
-        absolute_move: Boolean(absolute && (hasRange(absolute.x) || hasRange(absolute.y) || hasRange(absolute.zoom))),
-        relative_move: Boolean(relative && (hasRange(relative.x) || hasRange(relative.y) || hasRange(relative.zoom))),
-        continuous_move: Boolean(continuous && (hasRange(continuous.x) || hasRange(continuous.y) || hasRange(continuous.zoom))),
-        stop: true };
+      return { camera_id: cameraId, ...motion, ptz: motion.pan || motion.tilt || motion.zoom || presets, presets, stop: true };
     } catch (error) {
       return unsupported(`Không kết nối hoặc đọc được capability PTZ: ${errorMessage(error)}`);
     }
+  }
+
+  /** What the connected profile can move, read from its PTZ configuration options. */
+  private async motionCapabilities(client: PtzClient) {
+    const options = await call(client, 'getConfigurationOptions', client.activeSource?.ptz?.token as string);
+    const spaces = spacesFrom(options);
+    const absolute = spaces.absolute as Record<string, unknown> | undefined;
+    const relative = spaces.relative as Record<string, unknown> | undefined;
+    const continuous = spaces.continuous as Record<string, unknown> | undefined;
+    return {
+      pan: hasRange(absolute?.x) || hasRange(relative?.x) || hasRange(continuous?.x),
+      tilt: hasRange(absolute?.y) || hasRange(relative?.y) || hasRange(continuous?.y),
+      zoom: hasRange(absolute?.zoom) || hasRange(relative?.zoom) || hasRange(continuous?.zoom),
+      absolute_move: Boolean(absolute && (hasRange(absolute.x) || hasRange(absolute.y) || hasRange(absolute.zoom))),
+      relative_move: Boolean(relative && (hasRange(relative.x) || hasRange(relative.y) || hasRange(relative.zoom))),
+      continuous_move: Boolean(continuous && (hasRange(continuous.x) || hasRange(continuous.y) || hasRange(continuous.zoom))),
+    };
   }
 
   async getPresets(cameraId: string): Promise<PtzPreset[]> {
@@ -163,14 +169,21 @@ export class PtzService {
     const magnitude = amounts[amount];
     if (!magnitude) return { ok: false, error: 'Biên độ PTZ không hợp lệ.' };
     let client: PtzClient | undefined;
+    let moving = false;
     try {
-      const capabilities = await this.getPtzCapabilities(cameraId);
+      // One ONVIF session per move. The check used to connect once to read the
+      // capabilities (and the presets, which a move never needs) and then
+      // connect again to send the command: two full handshakes before the
+      // camera started turning.
+      const connected = await this.connect(cameraId);
+      const capabilities = await this.motionCapabilities(connected);
       const zoomCommand = vector.zoom !== undefined;
-      if (!capabilities.ptz || !capabilities.continuous_move) throw new Error(capabilities.reason || 'Camera không hỗ trợ continuous PTZ move.');
+      if (!capabilities.continuous_move) throw new Error('Camera không hỗ trợ continuous PTZ move.');
       if (zoomCommand && !capabilities.zoom) throw new Error('Camera không hỗ trợ zoom qua ONVIF.');
       if (vector.x !== undefined && !capabilities.pan) throw new Error('Camera không hỗ trợ pan qua ONVIF.');
       if (vector.y !== undefined && !capabilities.tilt) throw new Error('Camera không hỗ trợ tilt qua ONVIF.');
-      client = await this.connect(cameraId);
+      client = connected;
+      moving = true;
       await this.safety.replace(cameraId, client);
       await call(client, 'continuousMove', {
         profileToken: client.activeSource?.profileToken,
@@ -182,7 +195,7 @@ export class PtzService {
       });
       return { ok: true };
     } catch (error) {
-      if (client) await this.stopClient(cameraId, client).catch(() => {});
+      if (client && moving) await this.stopClient(cameraId, client).catch(() => {});
       return { ok: false, error: errorMessage(error) };
     }
   }

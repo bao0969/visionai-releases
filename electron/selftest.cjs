@@ -148,6 +148,30 @@ app.whenReady().then(async () => {
     assert.match(thongTin.err, /Video: h264 .*yuv420p\(.*1920x1080/);
   });
 
+  await kiem('moi lenh PTZ chi mo mot phien ONVIF va khong doc preset', async () => {
+    const { PtzService } = require('./dist/ptz.js');
+    const goi = [];
+    const khongGian = { x: { min: -1, max: 1 }, y: { min: -1, max: 1 } };
+    const taoClient = () => ({
+      activeSource: { profileToken: 'p1', ptz: { token: 'ptz1' } },
+      connect(cb) { goi.push('connect'); cb(null); },
+      getConfigurationOptions(_t, cb) { goi.push('options'); cb(null, { spaces: { continuous: khongGian } }); },
+      getPresets(cb) { goi.push('presets'); cb(null, {}); },
+      continuousMove(_a, cb) { goi.push('move'); cb(null); },
+      stop(_a, cb) { goi.push('stop'); cb(null); },
+    });
+    const camera = { id: 'ptz-1', url: URL_MAU, onvifHost: '192.168.1.108', onvifPort: 80 };
+    const ptz = new PtzService(() => [camera], taoClient);
+    assert.deepEqual(await ptz.panLeft('ptz-1', 'small'), { ok: true });
+    assert.deepEqual(goi, ['connect', 'options', 'move']);
+    goi.length = 0;
+    const zoom = await ptz.zoomIn('ptz-1', 'small');
+    assert.equal(zoom.ok, false, 'khong co truc zoom thi khong duoc zoom');
+    // Tu choi truoc khi gui lenh: khong move, khong stop lam gian doan lenh truoc.
+    assert.deepEqual(goi, ['connect', 'options']);
+    ptz.stopAll();
+  });
+
   const hong = ketQua.filter((k) => !k.dat);
   for (const k of ketQua) console.log(`${k.dat ? 'DAT ' : 'HONG'}  ${k.ten}${k.dat ? '' : ` -> ${k.loi}`}`);
   console.log(`\n${ketQua.length - hong.length}/${ketQua.length} dat`);

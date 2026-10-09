@@ -221,12 +221,25 @@ const monotonicNow = () => performance.now();
 
 let hlsLoader: Promise<HlsConstructor> | null = null;
 
+/** The one hls.js build the dashboard runs, pinned by content. The UMD file is
+ * used rather than an npm import because only it carries the transmux worker;
+ * the ES module build would remux on the main thread, next to inference. The
+ * hash is of hls.js 1.6.15's dist/hls.min.js, identical on jsDelivr and in the
+ * npm tarball: a changed or substituted file is refused, never executed. */
+const HLS_SCRIPT = Object.freeze({
+  src: 'https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js',
+  integrity: 'sha384-iZBI1/lW9u8FcBjxuQ8nPTsU7TXhZNtzkV8H3gQHSTgz+VYQoKWqGlBHqhO84alJ',
+});
+
 function loadHls() {
   if (window.Hls) return Promise.resolve(window.Hls);
   if (hlsLoader) return hlsLoader;
   hlsLoader = new Promise<HlsConstructor>((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js';
+    script.src = HLS_SCRIPT.src;
+    script.integrity = HLS_SCRIPT.integrity;
+    // SRI on a cross-origin script needs a CORS fetch; jsDelivr allows any origin.
+    script.crossOrigin = 'anonymous';
     script.async = true;
     script.onload = () => {
       if (window.Hls) resolve(window.Hls);

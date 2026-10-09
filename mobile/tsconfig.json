@@ -2,5 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true
-  }
+  },
+  "// exclude": "Tests import with explicit .ts specifiers and run under `node --test` (see gateway.test.ts); the app bundle never includes them.",
+  "exclude": ["node_modules", "**/*.test.ts"]
 }

@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { randomUUID } from 'expo-crypto';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { loadConfig, normalizeGatewayUrl, request, saveConfig, type Camera, type Capabilities, type CommandResult, type GatewayConfig } from './api';
+import { GATEWAY_TOKEN, loadConfig, normalizeGatewayUrl, request, saveConfig, viewToken, type Camera, type Capabilities, type CommandResult, type GatewayConfig } from './api';
 
 function CameraVideo({ url, onError }: { url: string; onError: (message: string) => void }) {
   const player = useVideoPlayer({ uri: url, contentType: 'hls' }, (video) => video.play());
@@ -70,7 +70,7 @@ export default function App() {
     setError(''); setPhase('Đang kết nối');
     try {
       const normalized = { url: normalizeGatewayUrl(candidate.url), token: candidate.token.trim() };
-      if (!/^[A-Za-z0-9_-]{32,}$/.test(normalized.token)) throw new Error('Mã truy cập phải dài ít nhất 32 ký tự.');
+      if (!GATEWAY_TOKEN.test(normalized.token)) throw new Error('Mã truy cập phải dài ít nhất 32 ký tự.');
       const response = await request<{ cameras: Camera[]; voice_ai_enabled: boolean; voice_ptz_enabled: boolean }>(normalized, '/api/cameras');
       await saveConfig(normalized);
       setVideoUrl(''); setCapabilities(null);
@@ -91,25 +91,31 @@ export default function App() {
       request<Capabilities>(config, `/api/cameras/${cameraId}/capabilities`),
       request<{ url: string }>(config, `/api/cameras/${cameraId}/view`, { method: 'POST' }),
     ]).then(([ptz, stream]) => {
-      if (live) { setCapabilities(ptz); setVideoUrl(`${config.url}${stream.url}`); }
+      if (live) { setCapabilities(ptz); setVideoUrl(`${config.url}${stream.url}`); return; }
+      // The camera or connection changed while this view was opening: nothing will
+      // play it, and on the PC it is an FFmpeg process holding one of four slots.
+      const token = viewToken(stream.url);
+      if (token) void request(config, `/api/views/${token}`, { method: 'DELETE' }).catch(() => {});
     }).catch((reason) => { if (live) setError(reason instanceof Error ? reason.message : 'Không mở được camera.'); });
     return () => { live = false; };
   }, [cameraId, config]);
 
+  // A view lives exactly as long as its URL is the one on screen: switching
+  // camera, reloading, reconnecting or leaving the app closes it on the PC.
+  // Before, "Kết nối lại" left the old view running until the gateway's 45 s
+  // idle reaper, and a few reconnects hit its four-view limit.
   useEffect(() => {
     if (!config || !videoUrl) return;
-    const token = videoUrl.match(/\/hls\/([A-Za-z0-9_-]{32})\/live\.m3u8$/)?.[1];
+    const token = viewToken(videoUrl);
     if (!token) return;
     const timer = setInterval(() => {
       void request(config, `/api/views/${token}/renew`, { method: 'POST' }).catch(() => setError('Phiên xem hết hạn. Hãy tải lại video.'));
     }, 10 * 60_000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      void request(config, `/api/views/${token}`, { method: 'DELETE' }).catch(() => {});
+    };
   }, [config, videoUrl]);
-
-  function closeVideo() {
-    const token = videoUrl.match(/\/hls\/([A-Za-z0-9_-]{32})\/live\.m3u8$/)?.[1];
-    if (config && token) void request(config, `/api/views/${token}`, { method: 'DELETE' }).catch(() => {});
-  }
 
   async function sendCommand(transcript: string, id: string, target: GatewayConfig | null, selectedCamera: string) {
     if (!target || !selectedCamera) return;
@@ -158,10 +164,10 @@ export default function App() {
       <Text style={styles.hint}>HTTPS đáng tin cậy là bắt buộc. Mã được lưu trong kho bảo mật của điện thoại.</Text>
     </View>
     {cameras.length > 0 && <View style={styles.card}><Text style={styles.heading}>Camera</Text>
-      <ScrollView horizontal style={{ maxHeight: 44 }}>{cameras.map((camera) => <Pressable key={camera.id} style={[styles.tab, cameraId === camera.id && styles.selected]} onPress={() => { if (camera.id !== cameraId) { closeVideo(); setVideoUrl(''); setCapabilities(null); setCameraId(camera.id); } }}><Text style={styles.buttonText}>{camera.name}</Text></Pressable>)}</ScrollView>
+      <ScrollView horizontal style={{ maxHeight: 44 }}>{cameras.map((camera) => <Pressable key={camera.id} style={[styles.tab, cameraId === camera.id && styles.selected]} onPress={() => { if (camera.id !== cameraId) { setVideoUrl(''); setCapabilities(null); setCameraId(camera.id); } }}><Text style={styles.buttonText}>{camera.name}</Text></Pressable>)}</ScrollView>
       <Text style={styles.hint}>{selected?.source.toUpperCase()} · {capabilities?.ptz ? 'PTZ sẵn sàng' : capabilities?.reason || 'Đang kiểm tra PTZ'}</Text>
       {videoUrl ? <CameraVideo key={videoUrl} url={videoUrl} onError={setError} /> : <View style={styles.video}><Text style={styles.hint}>Đang mở luồng camera…</Text></View>}
-      <Button label="Tải lại video" onPress={() => { closeVideo(); setVideoUrl(''); if (config) void request<{ url: string }>(config, `/api/cameras/${cameraId}/view`, { method: 'POST' }).then((stream) => setVideoUrl(`${config.url}${stream.url}`)).catch((reason) => setError(String(reason))); }} />
+      <Button label="Tải lại video" onPress={() => { setVideoUrl(''); if (config) void request<{ url: string }>(config, `/api/cameras/${cameraId}/view`, { method: 'POST' }).then((stream) => setVideoUrl(`${config.url}${stream.url}`)).catch((reason) => setError(String(reason))); }} />
     </View>}
     {selected && <View style={styles.card}><Text style={styles.heading}>Điều khiển bằng giọng nói</Text>
       <Text style={styles.hint}>Nhấn để nói, nhấn lần nữa để kết thúc. Ví dụ “AI quay sang trái”, “phóng to”, “dừng lại”.</Text>

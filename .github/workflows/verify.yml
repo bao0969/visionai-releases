@@ -126,6 +126,9 @@ jobs:
       - name: Typecheck mobile
         run: npx tsc --noEmit
 
+      - name: Mobile unit tests
+        run: node --experimental-strip-types --test gateway.test.ts
+
       - name: Bundle Android and iOS JavaScript
         run: |
           npx expo export --platform android

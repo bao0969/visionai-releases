@@ -1,4 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
+import { normalizeGatewayUrl } from './gateway';
+
+export { GATEWAY_TOKEN, normalizeGatewayUrl, viewToken } from './gateway';
 
 export type Camera = { id: string; name: string; source: 'rtsp' | 'onvif'; mobile_ptz_enabled: boolean };
 export type Capabilities = { ptz: boolean; pan: boolean; tilt: boolean; zoom: boolean; stop: boolean; reason?: string };
@@ -6,14 +9,6 @@ export type GatewayConfig = { url: string; token: string };
 export type CommandResult = { ok: boolean; intent?: string; transcript?: string; error?: string };
 
 const CONFIG_KEY = 'visionai_mobile_gateway_v1';
-
-export function normalizeGatewayUrl(raw: string) {
-  const url = new URL(raw.trim());
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw new Error('Địa chỉ máy VisionAI phải là HTTPS và không chứa mật khẩu.');
-  }
-  return url.origin;
-}
 
 export async function loadConfig(): Promise<GatewayConfig | null> {
   const stored = await SecureStore.getItemAsync(CONFIG_KEY);

@@ -98,7 +98,8 @@ def main() -> None:
         print(json.dumps({"status": "NOT TRAINED", "reason": "no split manifest"}))
         return
 
-    manifest = json.loads(args.split_manifest.read_text(encoding="utf-8"))
+    # Parsed only to refuse a corrupt manifest; the splits come from each split's metadata.
+    json.loads(args.split_manifest.read_text(encoding="utf-8"))
     sequences = load_sequences(args.sequences)
     if not sequences:
         print(json.dumps({"status": "NOT TRAINED", "reason": "sequence file is empty"}))
@@ -120,6 +121,13 @@ def main() -> None:
     train_ids = sample_ids_for("train")
     val_ids = sample_ids_for("val")
     test_ids = sample_ids_for("test")
+    # A sequence in two splits is scored on data it was fitted (or tuned) on, and
+    # its accuracy is then not evidence. Refuse rather than report it.
+    overlap = (train_ids & val_ids) | (train_ids & test_ids) | (val_ids & test_ids)
+    if overlap:
+        print(json.dumps({"status": "NOT TRAINED", "reason": f"{len(overlap)} sample(s) in more than one split",
+                          "examples": sorted(overlap)[:5]}))
+        return
 
     X_train, y_train = build_dataset(sequences, train_ids, classes)
     X_val, y_val = build_dataset(sequences, val_ids, classes)

@@ -672,17 +672,27 @@ export function letterboxGeometry(size: number, sourceWidth: number, sourceHeigh
   };
 }
 
-/** RGBA pixels to the planar, 0-1 float tensor every model here expects. */
-export function pixelsToTensor(pixels: Uint8ClampedArray, size: number): Float32Array {
+/** RGBA pixels to the planar, 0-1 float tensor every model here expects.
+ *
+ * `target` is filled and returned when it has the right length, so a caller
+ * that runs one inference at a time can keep one buffer per input size instead
+ * of allocating ~4.9 MB for every 640 px frame. A buffer of any other length
+ * (including one a proxy worker detached) is ignored and a new one allocated. */
+export function pixelsToTensor(pixels: Uint8ClampedArray, size: number, target?: Float32Array): Float32Array {
   const area = size * size;
-  const input = new Float32Array(area * 3);
-  for (let index = 0; index < area; index += 1) {
-    input[index] = pixels[index * 4] / 255;
-    input[area + index] = pixels[index * 4 + 1] / 255;
-    input[area * 2 + index] = pixels[index * 4 + 2] / 255;
+  const input = target && target.length === area * 3 ? target : new Float32Array(area * 3);
+  for (let index = 0, pixel = 0; index < area; index += 1, pixel += 4) {
+    input[index] = pixels[pixel] / 255;
+    input[area + index] = pixels[pixel + 1] / 255;
+    input[area * 2 + index] = pixels[pixel + 2] / 255;
   }
   return input;
 }
+
+// One input buffer per model input size. runSession() is only ever awaited one
+// call at a time (the detection loop runs its models in sequence), and ORT has
+// copied or uploaded the input by the time session.run() resolves.
+const inputBuffers = new Map<number, Float32Array>();
 
 /** One model's raw output for one frame, plus the letterbox geometry needed to
  * map it back to frame pixels.
@@ -723,7 +733,8 @@ export async function runSession(
   context.fillRect(0, 0, size, size);
   context.drawImage(source, 0, 0, sourceWidth, sourceHeight, padX, padY, drawWidth, drawHeight);
 
-  const input = pixelsToTensor(context.getImageData(0, 0, size, size).data, size);
+  const input = pixelsToTensor(context.getImageData(0, 0, size, size).data, size, inputBuffers.get(size));
+  inputBuffers.set(size, input);
 
   const inputName = session.inputNames[0];
   const outputName = session.outputNames[0];
@@ -757,13 +768,25 @@ export function decodeDetections(
   const at = (attribute: number, point: number) =>
     channelFirst ? Number(data[attribute * points + point]) : Number(data[point * attributes + attribute]);
   const candidates: Detection[] = [];
+  // Only the allowed classes are read, in ascending order so ties resolve to
+  // the lower class id exactly as a full scan would. Both COCO branches allow
+  // one class of 80; testing every class against the set cost 80 lookups per
+  // point, ~670k per decode.
+  const classIds = allowedClassIds
+    ? [...allowedClassIds]
+      .filter((id) => Number.isInteger(id) && id >= 0 && id < spec.classes.length)
+      .sort((a, b) => a - b)
+    : spec.classes.map((_, id) => id);
+  const classStride = channelFirst ? points : 1;
+  const pointStride = channelFirst ? 1 : attributes;
 
   for (let point = 0; point < points; point += 1) {
     let classId = -1;
     let score = 0;
-    for (let candidateClass = 0; candidateClass < spec.classes.length; candidateClass += 1) {
-      if (allowedClassIds && !allowedClassIds.has(candidateClass)) continue;
-      const candidateScore = at(candidateClass + 4, point);
+    const pointBase = point * pointStride;
+    for (let index = 0; index < classIds.length; index += 1) {
+      const candidateClass = classIds[index];
+      const candidateScore = Number(data[pointBase + (candidateClass + 4) * classStride]);
       if (candidateScore > score) {
         score = candidateScore;
         classId = candidateClass;

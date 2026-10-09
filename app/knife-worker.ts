@@ -43,6 +43,9 @@ let ort: OrtWasm | null = null;
 let inputSize = 0;
 let canvas: OffscreenCanvas | null = null;
 let context: OffscreenCanvasRenderingContext2D | null = null;
+// Regions run one after another and the WASM session copies its input into
+// its own heap, so one tensor buffer serves every run.
+let inputBuffer: Float32Array | undefined;
 
 function post(message: KnifeWorkerResponse, transfer: Transferable[] = []) {
   scope.postMessage(message, transfer);
@@ -108,7 +111,8 @@ async function runFrame(request: Extract<KnifeWorkerRequest, { type: 'frame' }>)
         bitmap, region.x, region.y, region.width, region.height,
         padX, padY, drawWidth, drawHeight,
       );
-      const input = pixelsToTensor(context.getImageData(0, 0, inputSize, inputSize).data, inputSize);
+      const input = pixelsToTensor(context.getImageData(0, 0, inputSize, inputSize).data, inputSize, inputBuffer);
+      inputBuffer = input;
       const output = await session.run({
         [inputName]: new ort.Tensor('float32', input, [1, 3, inputSize, inputSize]),
       });

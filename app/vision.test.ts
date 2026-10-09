@@ -13,6 +13,7 @@ import {
   deduplicatePeople,
   intersectionOverSmaller,
   intersectionOverUnion,
+  nonMaxSuppression,
   filterDangerousDetections,
   filterKnifeDetections,
   freshSpatialDetections,
@@ -528,4 +529,70 @@ test('mỗi backend nhận bản sao model riêng khi WebGPU thất bại', asyn
   assert.equal(received[0].byteLength, 0);
   assert.deepEqual([...received[1]], [1, 2, 3, 4]);
   assert.deepEqual([...original], [1, 2, 3, 4]);
+});
+
+/** The decoder as it was before it read only the allowed classes: every class
+ * tested against the set, in order. Kept here as the reference the faster loop
+ * has to match exactly. */
+function referenceDecode(
+  raw: Parameters<typeof decodeDetections>[0],
+  spec: ManifestEntry,
+  group: ModelKey,
+  allowedClassIds?: Set<number>,
+) {
+  const { data, dims, scale, padX, padY, sourceWidth, sourceHeight } = raw;
+  const channelFirst = dims[1] === spec.classes.length + 4;
+  const attributes = channelFirst ? dims[1] : dims[2];
+  const points = channelFirst ? dims[2] : dims[1];
+  const at = (attribute: number, point: number) =>
+    channelFirst ? Number(data[attribute * points + point]) : Number(data[point * attributes + attribute]);
+  const kept: Detection[] = [];
+  for (let point = 0; point < points; point += 1) {
+    let classId = -1;
+    let score = 0;
+    for (let candidateClass = 0; candidateClass < spec.classes.length; candidateClass += 1) {
+      if (allowedClassIds && !allowedClassIds.has(candidateClass)) continue;
+      const candidateScore = at(candidateClass + 4, point);
+      if (candidateScore > score) { score = candidateScore; classId = candidateClass; }
+    }
+    if (classId < 0 || score < spec.threshold) continue;
+    const [cx, cy, w, h] = [at(0, point), at(1, point), at(2, point), at(3, point)];
+    const x1 = Math.max(0, (cx - w / 2 - padX) / scale);
+    const y1 = Math.max(0, (cy - h / 2 - padY) / scale);
+    const x2 = Math.min(sourceWidth, (cx + w / 2 - padX) / scale);
+    const y2 = Math.min(sourceHeight, (cy + h / 2 - padY) / scale);
+    if (x2 <= x1 || y2 <= y1) continue;
+    kept.push({ x1, y1, x2, y2, score, classId, label: spec.classes[classId], group });
+  }
+  return kept;
+}
+
+test('reading only allowed classes decodes exactly what the full class scan did', () => {
+  let seed = 7;
+  const random = () => { seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31; return seed / 2 ** 31; };
+  const classes = Array.from({ length: 12 }, (_, id) => `c${id}`);
+  const spec: ManifestEntry = { url: '/m.onnx', externalData: [], classes, threshold: 0.3, inputSize: 64 };
+  const points = 300;
+  const attributes = classes.length + 4;
+  for (const channelFirst of [true, false]) {
+    const data = new Float32Array(points * attributes);
+    for (let point = 0; point < points; point += 1) {
+      const values = [random() * 64, random() * 64, 2 + random() * 20, 2 + random() * 20,
+        ...classes.map(() => (random() < 0.15 ? 0.5 : Math.round(random() * 10) / 10))];
+      if (point % 37 === 0) values[4 + 3] = Number.NaN;
+      values.forEach((value, attribute) => {
+        data[channelFirst ? attribute * points + point : point * attributes + attribute] = value;
+      });
+    }
+    const raw = {
+      data, dims: channelFirst ? [1, attributes, points] : [1, points, attributes],
+      scale: 0.5, padX: 3, padY: 5, sourceWidth: 120, sourceHeight: 110,
+    };
+    for (const allowed of [undefined, new Set([0]), new Set([5, 2]), new Set([11, 3, 40, -1, 2.5])]) {
+      const produced = decodeDetections(raw, spec, 'phone', allowed);
+      const expected = referenceDecode(raw, spec, 'phone', allowed);
+      assert.ok(expected.length > 0);
+      assert.deepEqual(produced, nonMaxSuppression(expected));
+    }
+  }
 });

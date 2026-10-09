@@ -1,5 +1,23 @@
 # VisionAI Project Status
 
+## ESP32-C6 firmware 0.6.1 (2026-10-09, not flashed)
+
+- Pairing race fixed: a serial `pair`/`unpair` rewrote the uplink URL, device id and token while the
+  uplink task could be reading them mid-post. Writers hold `uplinkLock`; the task posts from a
+  snapshot taken under it.
+- While no dashboard watches, `csi_features` lines are no longer queued for the uplink (the task
+  discarded them; 5 lines/s, two 480-byte copies each once the queue was full).
+- Sketch compiler warnings cleared (a `%u` given `uint32_t`, `++` on a volatile in the raw debug path).
+- New `.github/workflows/firmware.yml` compiles the sketch with ESP32 core 3.3.12, release and debug
+  streams, on every firmware change and fails on any sketch warning: 1,216,340 bytes (61% of the
+  1.9 MB app partition), 85,892 bytes of globals.
+- `firmware/esp32-c6-wifi-sensing` (ESP-IDF 0.1.0, legacy CSI only) is marked superseded.
+
+**Not flashed, not run on the board**: no board was on USB, and this PC's application control policy
+now blocks the toolchain's `cc1plus.exe`, so the sketch cannot be built here at all (CI builds it).
+The deployed board still runs 0.6.0 until it is reflashed with the owner's `wifi_secrets.h`
+(pairing in NVS survives a normal upload).
+
 ## Python and training code pass (2026-10-09)
 
 Code only: no training run, no model, threshold or manifest change.

@@ -1,5 +1,34 @@
 # VisionAI Project Status
 
+## Optimisation and review pass (2026-10-09)
+
+Two defects fixed:
+
+- *Alert retries erased operator feedback.* `insertAlert` used `INSERT OR REPLACE`, which deletes the
+  row first: a retried delivery (same idempotency id) wiped the operator's verdict, dropped the image
+  when the retry had none and moved the alert to the top with a new `created_at`. Now an upsert.
+- *Wi-Fi raise cap could ratchet.* A lowering refinement adopted a measured window without the
+  calibration reference, so the next raise capped at 4x the *lowered* noise (raise, quieter stretch,
+  louder floor reached 12x the calibration). Calibration now stores its reference and refinements
+  carry it. espectre (120 recordings), BUET and the office replay (19/19 walks) score identically.
+
+Detection loop, results unchanged: `decodeDetections` reads only the allowed classes (two decodes per
+frame 5.3 -> 0.1 ms in Node; a randomized test pins equality with the old full scan, both layouts);
+the model input tensor buffer is reused (no ~4.9 MB allocation per 640 px run, also in the knife
+worker); evidence JPEGs are encoded lazily, only for frames that raise an event or are sampled, and
+only while the frame canvas still holds that frame. The session HMAC key is cached per secret.
+
+Measured and **not** shipped: disabling ORT thread-pool spinning. A Chrome trace showed three ORT
+pool threads "100% busy", but OS CPU for the renderer was ~1.2 cores with or without the option
+(the profiler counts threads blocked in `Atomics.wait`); WebGPU dashboard on the fake camera ran at
+~5.8 FPS, inference p95 ~105 ms, main thread ~32% busy.
+
+Verified locally: 981 web tests, 145 Python tests, `tsc`, lint, secret and model gates, `next build`,
+E2E smoke (9 checks), and a browser run against `next start` with a fake camera (WebGPU loop, a dark
+frame raised "camera bị che" with its 480x270 evidence image stored by the server). Mobile `npm audit`
+reports 16 high advisories, all in Expo/Metro build tooling via `braces` and `node-forge`, which have
+no patched release; web and Electron audits are clean at high.
+
 ## Shared COCO detector is now YOLO26n (2026-10-08)
 
 Full numbers: `reports/coco-detector-yolo26n-20261008.md`. `public/models/coco/model.onnx` (people and

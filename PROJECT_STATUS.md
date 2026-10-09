@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## Desktop and mobile optimisation (2026-10-09)
+
+- *HEVC re-encode capped at 1920 px, 8-bit 4:2:0* (desktop MSE stream and mobile HLS share one
+  argument list, `TRANSCODE_VIDEO_ARGS` in `electron/rtsp.ts`). From 4K 10-bit HEVC the old output
+  was 4K H.264 High 10 at ~50 Mbps (over the renderer's 8 MB queue on any stall; no iOS decoder):
+  now Constrained Baseline 1080p, ~9.4 Mbps, FFmpeg time for 8 s of video ~5.2 -> ~2.7 s. Chrome 154
+  did play the High 10 file, so that is not claimed as a desktop playback failure. Selftest runs the
+  bundled FFmpeg on a 4K 10-bit source.
+- *One ONVIF session per PTZ move* (was two full handshakes plus a preset query before moving).
+  Selftest with a fake ONVIF client pins the sequence; the old code fails it.
+- *Mobile views closed when they leave the screen*: reconnecting or switching camera left FFmpeg
+  views running until the gateway's 45 s reaper, so quick reconnects hit the four-view limit. Pure
+  helpers moved to `mobile/gateway.ts` with the app's first unit tests, run in the mobile CI job.
+- Web test discovery skips `node_modules`, `dist`, `release`.
+
+Verified: Electron unit tests 53, build-config 8, compile and test typecheck, doctor, smoke,
+selftest 12/12; mobile typecheck, unit tests, Android and iOS JS export. Not tested on a physical
+camera, PTZ head or phone.
+
 ## Optimisation pass, second round (2026-10-09)
 
 - *Tailwind compiler no longer shipped.* `next build` has no PostCSS config, so `@import 'tailwindcss'`

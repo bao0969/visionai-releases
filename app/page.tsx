@@ -159,6 +159,7 @@ import {
   type HlsFatalKind,
 } from './hls-recovery';
 import { hlsCatchUpPosition } from './live-edge-policy';
+import { lazyFrameImage, NO_FRAME_IMAGE } from './frame-evidence';
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{
@@ -166,10 +167,11 @@ type FrameResult = Readonly<{
   width: number;
   height: number;
   detections: readonly Detection[];
-  /** Small JPEG for the operator's list. Never the review artefact. */
-  thumbnail?: string;
+  /** Small JPEG for the operator's list. Never the review artefact. Encoded
+   * on first call, and only while the frame canvas still holds this frame. */
+  thumbnail: () => string | undefined;
   /** Full-resolution crop-free capture, only when the operator opted in. */
-  fullFrame?: string;
+  fullFrame: () => string | undefined;
 }>;
 type HlsInstance = {
   readonly liveSyncPosition?: number | null;
@@ -402,6 +404,9 @@ export default function Home() {
   const hlsRecoveryPendingRef = useRef(false);
   const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** Replaced every time the frame canvas is redrawn, so evidence built from
+   * one frame can tell when the canvas no longer holds it. */
+  const frameCanvasDrawRef = useRef<object>({});
   const resumeCleanupRef = useRef<(() => void) | null>(null);
   const rtspSessionRef = useRef<RtspSession | null>(null);
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
@@ -957,6 +962,10 @@ export default function Home() {
    * it, and report whether it actually reached the server. */
   function deliverEvent(event: BehaviorEvent, result: FrameResult) {
     const occurredAt = new Date().toISOString();
+    // Taken now, in the cycle that decided the event: the delivery below runs
+    // later, when the frame canvas already holds another frame.
+    const thumbnail = result.thumbnail();
+    const fullFrame = result.fullFrame();
     const { cameraId, cameraName } = activeCameraIdentity();
     const id = deliveryIdempotencyKey({
       cameraId,
@@ -987,7 +996,7 @@ export default function Home() {
       id,
       label: event.label,
       level: event.level,
-      image: result.thumbnail,
+      image: thumbnail,
       occurredAt,
       cameraId,
       evidence,
@@ -1016,8 +1025,8 @@ export default function Home() {
         // clip remains available for this session and alert delivery must proceed.
       });
     }
-    if (result.fullFrame) {
-      const store = [{ id, dataUrl: result.fullFrame }, ...fullFrameStoreRef.current]
+    if (fullFrame) {
+      const store = [{ id, dataUrl: fullFrame }, ...fullFrameStoreRef.current]
         .slice(0, EVIDENCE_FULL_FRAME_LIMIT);
       fullFrameStoreRef.current = store;
     }
@@ -1034,7 +1043,7 @@ export default function Home() {
         occurredAt,
         cameraId,
         cameraName,
-        image: result.thumbnail,
+        image: thumbnail,
         clip: item.clip,
         evidence: {
           behavior: event.behavior,
@@ -2164,6 +2173,7 @@ export default function Home() {
       const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true });
       if (!frameContext) throw new Error('Không khởi tạo được vùng vẽ camera.');
       frameContext.drawImage(video, 0, 0, frameWidth, frameHeight);
+      frameCanvasDrawRef.current = {};
       // Same instant, full resolution, and only when the knife worker will take
       // this frame: its person crops then get the stream's real pixels instead
       // of the 960 px copy. At or below 960 px the scored frame already is that.
@@ -2187,8 +2197,12 @@ export default function Home() {
       const qualityStarted = monotonicNow();
       const qualityCanvas = qualityCanvasRef.current || document.createElement('canvas');
       qualityCanvasRef.current = qualityCanvas;
-      qualityCanvas.width = 64;
-      qualityCanvas.height = 36;
+      // Assigning a canvas dimension reallocates its bitmap even when the value
+      // is unchanged, so only a new canvas is sized.
+      if (qualityCanvas.width !== 64 || qualityCanvas.height !== 36) {
+        qualityCanvas.width = 64;
+        qualityCanvas.height = 36;
+      }
       const qualityContext = qualityCanvas.getContext('2d', { willReadFrequently: true });
       qualityContext?.drawImage(frameCanvas, 0, 0, qualityCanvas.width, qualityCanvas.height);
       const sampledPixels = qualityContext?.getImageData(0, 0, qualityCanvas.width, qualityCanvas.height).data;
@@ -2403,8 +2417,9 @@ export default function Home() {
       // Everything above has already happened: the alert is delivered and the
       // dashboard is updated before the collector is asked anything. It returns
       // void, is never awaited and cannot throw, so a dataset it fails to build
-      // costs nothing here. The thumbnail is the one `buildFrameResult` already
-      // encoded for the alert, so selection adds no per-frame encode.
+      // costs nothing here. The thumbnail getter is the alert's own, so a frame
+      // that raised an event and was also selected is encoded once, and a frame
+      // that did neither is never encoded.
       collectActiveLearningSamples(sample, overlay, frameWidth, frameHeight, frameResult.thumbnail);
       // A frame scored end to end is the only proof the engine still works.
       inferenceFailuresRef.current = 0;
@@ -2518,7 +2533,7 @@ export default function Home() {
     detections: readonly Detection[],
     frameWidth: number,
     frameHeight: number,
-    thumbnail: string | undefined,
+    thumbnail: () => string | undefined,
   ) {
     if (!RUNTIME_FEATURES.activeLearning) return;
     const manifest = manifestRef.current;
@@ -2544,7 +2559,7 @@ export default function Home() {
         frameQuality: 'ok',
         ...summarizeRejections(rejectionsRef.current, cameraId, Date.now()),
       }),
-    }, () => thumbnail);
+    }, thumbnail);
   }
 
   function buildFrameResult(
@@ -2554,15 +2569,20 @@ export default function Home() {
     height: number,
     detections: readonly Detection[],
   ): FrameResult {
+    const draw = frameCanvasDrawRef.current;
+    const isCurrent = () => frameCanvasDrawRef.current === draw && frameCanvasRef.current === frameCanvas;
     return {
       sample,
       width,
       height,
       detections,
-      thumbnail: renderFrameImage(frameCanvas, detections, EVIDENCE_MAX_WIDTH, 0.72),
+      thumbnail: lazyFrameImage(
+        () => renderFrameImage(frameCanvas, detections, EVIDENCE_MAX_WIDTH, 0.72),
+        isCurrent,
+      ),
       fullFrame: collectFullFramesRef.current
-        ? renderFrameImage(frameCanvas, [], Math.max(width, 1), 0.92)
-        : undefined,
+        ? lazyFrameImage(() => renderFrameImage(frameCanvas, [], Math.max(width, 1), 0.92), isCurrent)
+        : NO_FRAME_IMAGE,
     };
   }
 

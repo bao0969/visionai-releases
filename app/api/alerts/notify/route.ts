@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { sendTelegramAlert, telegramConfigured } from '@/lib/notify';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
+import { consumeSharedRateLimit } from '@/lib/http/shared-rate-limit-store';
 
 export const runtime = 'nodejs';
 
@@ -9,26 +10,16 @@ const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cac
 
 // The dashboard already rate-limits itself with INCIDENT_REMINDER_MS before it
 // ever calls this route, but a compromised or buggy tab must not be able to
-// turn this into a way to spam - or bill - the operator's Telegram bot.
+// turn this into a way to spam - or bill - the operator's Telegram bot. Counted
+// in the shared database: a count per serverless instance multiplied the budget
+// by however many instances the platform was running.
 const MAX_ALERTS_PER_WINDOW = 20;
 const WINDOW_MS = 60_000;
-let windowStartedAt = 0;
-let windowCount = 0;
 
 // data URLs are base64, roughly 4/3 the binary size; 6 MB of text covers a
 // generous JPEG frame with headroom, while still bounding the request body an
 // authenticated-but-untrusted tab could send.
 const MAX_BODY_BYTES = 6 * 1024 * 1024;
-
-function withinRateLimit(): boolean {
-  const now = Date.now();
-  if (now - windowStartedAt >= WINDOW_MS) {
-    windowStartedAt = now;
-    windowCount = 0;
-  }
-  windowCount += 1;
-  return windowCount <= MAX_ALERTS_PER_WINDOW;
-}
 
 export async function POST(request: NextRequest) {
   // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
@@ -51,7 +42,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Ảnh bằng chứng quá lớn.' }, { status: 413, headers: noStoreHeaders });
   }
 
-  if (!withinRateLimit()) {
+  if (!(await consumeSharedRateLimit('telegram-notify', MAX_ALERTS_PER_WINDOW, WINDOW_MS)).allowed) {
     return NextResponse.json({ sent: false, reason: 'rate-limited' }, { status: 429, headers: noStoreHeaders });
   }
 

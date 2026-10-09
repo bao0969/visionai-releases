@@ -28,6 +28,7 @@ import { dropProbeTable, runCompatibilityChecks } from '../lib/db/sql-compat.ts'
 import { migrateAlertHistory } from '../lib/alert-history/store.ts';
 import { migrateVideoEvents } from '../lib/video-search/event-store.ts';
 import { ensureLoginThrottleSchema } from '../lib/auth/login-throttle.ts';
+import { ensureRateLimitSchema } from '../lib/http/shared-rate-limit.ts';
 import { migrateVoiceStore } from '../lib/voice/voice-store.ts';
 
 type Migration = Readonly<{ name: string; feature: string; run: (db: DatabaseAdapter) => Promise<void> }>;
@@ -36,6 +37,7 @@ const MIGRATIONS: readonly Migration[] = [
   { name: 'Lịch sử cảnh báo', feature: '/api/alerts', run: migrateAlertHistory },
   { name: 'Sự kiện video', feature: '/api/video-events/*, /api/video-search', run: migrateVideoEvents },
   { name: 'Chặn đăng nhập sai', feature: '/api/auth/login', run: ensureLoginThrottleSchema },
+  { name: 'Giới hạn gửi Telegram', feature: '/api/alerts/notify', run: ensureRateLimitSchema },
   { name: 'Kho thoại', feature: 'Voice AI', run: migrateVoiceStore },
 ];
 

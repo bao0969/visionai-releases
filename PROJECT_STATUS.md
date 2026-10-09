@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## Python and training code pass (2026-10-09)
+
+Code only: no training run, no model, threshold or manifest change.
+
+- `training/evaluate_knife_candidates.py` now scores `at_production_threshold` at the knife threshold
+  in `public/models/manifest.json` (0.20) instead of knife-v1's fixed 0.45, writes it into the report
+  as `production_threshold`, and takes `--production-threshold 0.45` to reproduce an old report. The
+  2026-10-07 trap ("read 0.20 from the sweep") is gone. Rerun of the shipped knife-v2 on the knife-v3
+  test split: 287/690 (41.6%) found, 25/472 (5.3%) negatives with a false knife, as recorded.
+- `training/train_temporal_classifier.py` refuses (NOT TRAINED) when a sample id is in more than one
+  split; it used to train and report accuracy on leaked splits.
+- ruff (`ruff.toml`: F, E9, PLE, B905) runs in the python CI job; findings cleared (unused imports
+  and variables, `zip(..., strict=True)` wherever two lists must pair one to one, `pairwise`).
+- Near-duplicate grouping and copy removal take ~1-1.5 s on the 8,668-record v3 manifest: not a
+  bottleneck, left as is.
+
+149 Python tests pass. Locally, `python -m unittest tests/...` fails on this PC only because a stray
+`tests` package in the global site-packages shadows the repo's `tests/`; pytest and CI are unaffected.
+
 ## Desktop and mobile optimisation (2026-10-09)
 
 - *HEVC re-encode capped at 1920 px, 8-bit 4:2:0* (desktop MSE stream and mobile HLS share one

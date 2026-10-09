@@ -133,11 +133,24 @@ export async function insertAlert(input: AlertHistoryInput): Promise<AlertHistor
   if (!db) return null;
   const alert: AlertHistoryRecord = { ...input, createdAt: input.createdAt || new Date().toISOString() };
   try {
+    // A retried delivery of the same alert is an upsert, not a replace: REPLACE
+    // deletes the row first, which would erase the operator's feedback and move
+    // the alert to the top of the history with a new created_at.
     const results = await db.batch([
       {
-        sql: `INSERT OR REPLACE INTO alerts
+        sql: `INSERT INTO alerts
           (id, label, level, time, occurred_at, camera_id, image, feedback_verdict, feedback_reasons, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            label = excluded.label,
+            level = excluded.level,
+            time = excluded.time,
+            occurred_at = excluded.occurred_at,
+            camera_id = excluded.camera_id,
+            image = COALESCE(excluded.image, alerts.image),
+            feedback_reasons = CASE WHEN excluded.feedback_verdict IS NULL
+              THEN alerts.feedback_reasons ELSE excluded.feedback_reasons END,
+            feedback_verdict = COALESCE(excluded.feedback_verdict, alerts.feedback_verdict)`,
         args: [alert.id, alert.label, alert.level, alert.time, alert.occurredAt, alert.cameraId,
           alert.image || null, alert.feedback?.verdict || null,
           JSON.stringify(alert.feedback?.reasons || []), alert.createdAt],

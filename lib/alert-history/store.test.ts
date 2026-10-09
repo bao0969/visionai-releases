@@ -67,6 +67,21 @@ test('updates persisted feedback and clears history', () => withStore(async () =
   assert.deepEqual(await listAlerts(), []);
 }));
 
+test('a retried delivery keeps operator feedback, its image and its place in history', () => withStore(async () => {
+  await insertAlert(alert(1));
+  await insertAlert(alert(2));
+  await updateAlertFeedback('alert-1', 'wrong', ['false_positive']);
+  const retried = await insertAlert({
+    ...alert(1),
+    image: undefined,
+    createdAt: new Date(Date.UTC(2026, 7, 27, 9)).toISOString(),
+  });
+  assert.deepEqual(retried?.feedback, { verdict: 'wrong', reasons: ['false_positive'] });
+  assert.equal(retried?.image, alert(1).image);
+  assert.equal(retried?.createdAt, alert(1).createdAt);
+  assert.deepEqual((await listAlerts()).map((item) => item.id), ['alert-2', 'alert-1']);
+}));
+
 test('caps records and keeps images only on the newest alerts', () => withStore(async () => {
   for (let index = 0; index < ALERT_HISTORY_LIMIT + 5; index += 1) await insertAlert(alert(index));
   const stored = await listAlerts(ALERT_HISTORY_LIMIT);

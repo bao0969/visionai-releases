@@ -1,5 +1,11 @@
 # ESP32-C6 Wi-Fi CSI receiver
 
+> **Superseded.** The board in use runs the Arduino port in
+> [`../esp32c6-csi-arduino`](../esp32c6-csi-arduino) (firmware 0.6.x: HE CSI,
+> trusted subcarriers, `jitter`/`jitterSlow`, Wi-Fi uplink). This ESP-IDF
+> version (0.1.0) selects legacy L-LTF CSI only, which produced no AP CSI on
+> the Wi-Fi 6 test router; keep it for reference, not for deployment.
+
 Target: ESP32-C6FH4 (4 MB flash), ESP-IDF v5.5.5. The firmware receives CSI
 from the AP to which the station is connected. It selects only legacy L-LTF
 CSI and only frames whose source MAC matches that AP. The Wi-Fi task computes

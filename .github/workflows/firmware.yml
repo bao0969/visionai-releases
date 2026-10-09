@@ -1,0 +1,56 @@
+# Compiles the ESP32-C6 sketch the Wi-Fi sensing board runs. Nothing is
+# flashed: this proves the source still builds for the target, in the normal
+# configuration and with both debug streams, so a change that only a board
+# would have caught fails here first.
+name: firmware
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/firmware.yml'
+      - 'firmware/esp32c6-csi-arduino/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/firmware.yml'
+      - 'firmware/esp32c6-csi-arduino/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: ESP32-C6 sketch compiles (core 3.3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FQBN: esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=min_spiffs
+      SKETCH: firmware/esp32c6-csi-arduino
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      # The same board package the README and the deployed firmware use.
+      - name: Install the ESP32 core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.12
+
+      # No wifi_secrets.h in CI: the sketch builds in its "unconfigured" mode,
+      # which is the only configuration that may ever be built from the repo.
+      - name: Compile (release)
+        run: arduino-cli compile --fqbn "$FQBN" --warnings all "$SKETCH"
+
+      - name: Compile (debug streams)
+        run: >
+          arduino-cli compile --fqbn "$FQBN" --warnings all
+          --build-property "compiler.cpp.extra_flags=-DCSI_DEBUG_STREAM -DCSI_DEBUG_RAW"
+          "$SKETCH"

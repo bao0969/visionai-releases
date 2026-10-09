@@ -31,7 +31,7 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.6.0";
+constexpr const char *kFirmwareVersion = "0.6.1";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
@@ -586,6 +586,10 @@ void uplinkEnqueue(const char *line, bool isStatus) {
     strncpy(uplinkLatestStatus, line, sizeof(uplinkLatestStatus) - 1);
     portEXIT_CRITICAL(&uplinkLock);
   }
+  // Unwatched, the task posts only the newest status and discards the queue, so
+  // queueing feature lines (5 per second, two 480-byte copies each once the
+  // queue is full) was work thrown away.
+  if (!isStatus && !uplinkActive) return;
   UplinkLine item;
   strncpy(item.text, line, sizeof(item.text) - 1);
   item.text[sizeof(item.text) - 1] = '\0';
@@ -628,6 +632,11 @@ esp_err_t uplinkHttpEvent(esp_http_client_event_t *event) {
 void uplinkTask(void *) {
   static char body[16384];
   static char authorization[64];
+  // This task's own copy of the pairing. A pair or unpair command rewrites the
+  // shared strings from loop(); reading them mid-post could send a half-written
+  // URL or token.
+  static char url[sizeof(uplinkUrl)];
+  static char device[sizeof(uplinkDevice)];
   esp_http_client_handle_t client = nullptr;
   uint32_t lastPostMs = 0;
   for (;;) {
@@ -637,6 +646,13 @@ void uplinkTask(void *) {
     if (!uplinkWake && millis() - lastPostMs < uplinkIntervalMs) continue;
     uplinkWake = false;
     lastPostMs = millis();
+    portENTER_CRITICAL(&uplinkLock);
+    const bool paired = uplinkPaired;
+    memcpy(url, uplinkUrl, sizeof(url));
+    memcpy(device, uplinkDevice, sizeof(device));
+    snprintf(authorization, sizeof(authorization), "Bearer %s", uplinkToken);
+    portEXIT_CRITICAL(&uplinkLock);
+    if (!paired) continue;
     size_t used = snprintf(body, sizeof(body), "{\"lines\":[");
     int lines = 0;
     UplinkLine item;
@@ -660,14 +676,13 @@ void uplinkTask(void *) {
     body[used++] = ']';
     body[used++] = '}';
     body[used] = '\0';
-    snprintf(authorization, sizeof(authorization), "Bearer %s", uplinkToken);
     esp_err_t result = ESP_FAIL;
     // Two tries: a kept-alive connection the server has since closed fails once,
     // and a fresh connection then succeeds.
     for (int attempt = 0; attempt < 2 && result != ESP_OK; ++attempt) {
       if (!client) {
         esp_http_client_config_t config = {};
-        config.url = uplinkUrl;
+        config.url = url;
         config.method = HTTP_METHOD_POST;
         config.timeout_ms = 8000;
         config.crt_bundle_attach = esp_crt_bundle_attach;
@@ -676,10 +691,10 @@ void uplinkTask(void *) {
         client = esp_http_client_init(&config);
         if (!client) break;
       }
-      esp_http_client_set_url(client, uplinkUrl);
+      esp_http_client_set_url(client, url);
       esp_http_client_set_method(client, HTTP_METHOD_POST);
       esp_http_client_set_header(client, "Content-Type", "application/json");
-      esp_http_client_set_header(client, "X-Device-Id", uplinkDevice);
+      esp_http_client_set_header(client, "X-Device-Id", device);
       esp_http_client_set_header(client, "Authorization", authorization);
       esp_http_client_set_post_field(client, body, static_cast<int>(used));
       uplinkResponseLength = 0;
@@ -747,8 +762,10 @@ void handleSerialCommand(const char *line) {
   if (strstr(line, "\"cmd\":\"unpair\"")) {
     Preferences prefs;
     if (prefs.begin("visionai", false)) { prefs.clear(); prefs.end(); }
+    portENTER_CRITICAL(&uplinkLock);
     uplinkPaired = false;
     uplinkUrl[0] = uplinkDevice[0] = uplinkToken[0] = '\0';
+    portEXIT_CRITICAL(&uplinkLock);
     emitLine("{\"type\":\"unpaired\",\"protocolVersion\":1}");
     return;
   }
@@ -768,11 +785,13 @@ void handleSerialCommand(const char *line) {
   prefs.putString("device", device);
   prefs.putString("token", token);
   prefs.end();
+  portENTER_CRITICAL(&uplinkLock);
   strncpy(uplinkUrl, url, sizeof(uplinkUrl) - 1);
   strncpy(uplinkDevice, device, sizeof(uplinkDevice) - 1);
   strncpy(uplinkToken, token, sizeof(uplinkToken) - 1);
-  uplinkIntervalMs = 2000;  // report in quickly so the dashboard sees the board
   uplinkPaired = true;
+  portEXIT_CRITICAL(&uplinkLock);
+  uplinkIntervalMs = 2000;  // report in quickly so the dashboard sees the board
   uplinkWake = true;
   char reply[96];
   snprintf(reply, sizeof(reply), "{\"type\":\"paired\",\"protocolVersion\":1,\"device\":\"%s\"}", device);

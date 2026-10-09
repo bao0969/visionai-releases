@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { createHlsDiagnostics, describeHlsDiagnostics, recordHlsIssue } from './hls-diagnostics';
 import type * as Ort from 'onnxruntime-web';
 import {
@@ -103,14 +104,10 @@ import {
 } from './behavior';
 import { fuseCameraWithWifi, type WifiSensingSample } from './wifi-sensing';
 import { useWifiSensing } from './use-wifi-sensing';
-import VideoSearchPanel from './video-search-panel';
-import VoiceAiPanel from './voice-ai-panel';
 import { buildReviewedDatasetJsonl, updateAlertFeedback } from './alert-feedback';
-import AiReviewPanel from './ai-review-panel';
 import { describeObjectPredictions } from './active-learning';
 import { rejectionsFromAlerts, summarizeRejections, type OperatorRejection } from '../lib/ai-review/feedback-signals';
 import { useActiveLearning } from './use-active-learning';
-import ModelLabPanel from './model-lab-panel';
 import { useModelLab } from './use-model-lab';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import {
@@ -160,6 +157,14 @@ import {
 } from './hls-recovery';
 import { hlsCatchUpPosition } from './live-edge-policy';
 import { lazyFrameImage, NO_FRAME_IMAGE } from './frame-evidence';
+
+// Stability mode keeps these panels off by default, and the flags are only read
+// at runtime, so a static import shipped their code to every dashboard load.
+// Each is fetched only when its flag renders it.
+const VideoSearchPanel = dynamic(() => import('./video-search-panel'), { ssr: false });
+const VoiceAiPanel = dynamic(() => import('./voice-ai-panel'), { ssr: false });
+const AiReviewPanel = dynamic(() => import('./ai-review-panel'), { ssr: false });
+const ModelLabPanel = dynamic(() => import('./model-lab-panel'), { ssr: false });
 
 /** The frame an event was decided on, with its detections frozen. */
 type FrameResult = Readonly<{

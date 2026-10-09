@@ -32,6 +32,7 @@ import type {
   KnifeWorkerRequest,
   KnifeWorkerResponse,
 } from './knife-protocol';
+import { knifeWorkerThreads } from './knife-worker-policy';
 
 type OrtWasm = typeof import('onnxruntime-web/wasm');
 type WasmSession = Awaited<ReturnType<OrtWasm['InferenceSession']['create']>>;
@@ -72,10 +73,9 @@ async function init(request: Extract<KnifeWorkerRequest, { type: 'init' }>) {
   // isolation this worker exists for, even if WebGPU were never selected.
   ort = await import('onnxruntime-web/wasm');
   ort.env.logLevel = 'warning';
-  // One thread. This worker is already off the main thread, so the proxy worker
-  // ORT can spawn buys nothing here and adds a second runtime to reason about;
-  // threads need cross-origin isolation the deployment does not have.
-  ort.env.wasm.numThreads = 1;
+  // No proxy: this worker is already off the main thread, so the proxy worker
+  // ORT can spawn buys nothing here and adds a second runtime to reason about.
+  ort.env.wasm.numThreads = knifeWorkerThreads(scope.crossOriginIsolated, navigator.hardwareConcurrency);
   ort.env.wasm.proxy = false;
 
   const bytes = await verifiedModelBytes(request.modelUrl, request.sha256);

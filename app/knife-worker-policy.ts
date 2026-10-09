@@ -27,6 +27,15 @@ export const KNIFE_MIN_INTERVAL_MS = 700;
  * the worker to the same rule. */
 export const KNIFE_RESULT_MAX_AGE_MS = 1_500;
 
+/** WASM threads for the knife model. Threads need SharedArrayBuffer, so a page
+ * that is not cross-origin isolated stays on one. Isolated, a machine with at
+ * least 8 logical cores gets KNIFE_THREADS: the main runtime, the pose worker
+ * and the video decoder share the same cores, and a smaller machine keeps one. */
+export const KNIFE_THREADS = 2;
+export function knifeWorkerThreads(isolated: boolean, logicalCores: number | undefined): number {
+  return isolated && (logicalCores ?? 0) >= 8 ? KNIFE_THREADS : 1;
+}
+
 /** Two restarts, then stop. A worker that dies three times is not going to work
  * this session, and a restart loop would spend the machine on a detector the
  * system is designed to run without. */

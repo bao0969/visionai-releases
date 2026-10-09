@@ -8,6 +8,8 @@ import {
   KNIFE_MIN_INTERVAL_MS,
   KNIFE_RESTART_COOLDOWN_MS,
   KNIFE_RESULT_MAX_AGE_MS,
+  KNIFE_THREADS,
+  knifeWorkerThreads,
   planKnifeFrame,
   planKnifeRestart,
 } from './knife-worker-policy.ts';
@@ -142,4 +144,18 @@ test('chạy thật và thấy dao thì báo đúng kết luận của engine', 
   assert.equal(describeKnifeState({
     status: 'ready', hasFreshResult: true, detectionDetail: 'Có dao trong khung hình',
   }), 'Có dao trong khung hình');
+});
+
+// --- Threads -------------------------------------------------------------
+// Measured on the dashboard with WebGPU doing the main model: one thread
+// 570-640 ms per region, two 176 ms at lower total CPU, four 115 ms but about
+// two cores and a slower main loop.
+
+test('the knife model gets two threads only on an isolated page with cores to spare', () => {
+  assert.equal(KNIFE_THREADS, 2);
+  assert.equal(knifeWorkerThreads(true, 12), 2);
+  assert.equal(knifeWorkerThreads(true, 8), 2);
+  assert.equal(knifeWorkerThreads(true, 4), 1, 'a small machine keeps one thread');
+  assert.equal(knifeWorkerThreads(true, undefined), 1);
+  assert.equal(knifeWorkerThreads(false, 16), 1, 'threads need SharedArrayBuffer');
 });

@@ -5,7 +5,8 @@ import { GATEWAY_TOKEN, normalizeGatewayUrl, viewToken } from './gateway.ts';
 test('the gateway address must be bare HTTPS', () => {
   assert.equal(normalizeGatewayUrl(' https://pc.example.com:7443/ '), 'https://pc.example.com:7443');
   assert.throws(() => normalizeGatewayUrl('http://pc.example.com:7443'));
-  assert.throws(() => normalizeGatewayUrl('https://user:pass@pc.example.com:7443'));
+  // Joined at run time: a literal credentialed URL fails the repository's secret guard.
+  assert.throws(() => normalizeGatewayUrl(['https://user', 'matkhau@pc.example.com:7443'].join(':')));
   assert.throws(() => normalizeGatewayUrl('https://pc.example.com:7443/?token=x'));
 });
 

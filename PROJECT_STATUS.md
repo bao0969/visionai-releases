@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## Optimisation pass, second round (2026-10-09)
+
+- *Tailwind compiler no longer shipped.* `next build` has no PostCSS config, so `@import 'tailwindcss'`
+  bundled Tailwind's JavaScript compiler (533 KB, 133 KB gzip) into every page while the CSS carried
+  no Tailwind output; nothing in the app uses Tailwind. CSS is byte-identical without the import.
+  Initial JS: dashboard ~1.32 MB -> 759 KB (239 KB gzip), login ~1.1 MB -> 569 KB.
+  `build:local-ui` (the old Flask dashboard) still uses the Tailwind packages.
+- *Hidden panels lazy.* Video Search, Voice, AI review and Model Lab load only when their flag
+  renders them (31 KB less).
+- *Knife worker on two WASM threads* when the page is cross-origin isolated (it is: COOP/COEP) and
+  has 8+ logical cores: 570-640 -> 176 ms per region, renderer CPU ~1.2 -> ~0.9 cores, main loop
+  unchanged; four threads (115 ms) cost ~2 cores and slowed the main loop. Faster runs let one scan
+  cover person crops and the whole frame. A lab knife image still scored 0.62 and raised the alert.
+- *Wi-Fi sensing:* a dashboard poll is one Turso round trip (was two or three), a board post two
+  (was three).
+- *hls.js pinned by SRI* (sha384 of 1.6.15 `dist/hls.min.js`, same bytes as the npm tarball); a wrong
+  hash is refused in Chrome under the app's CSP/COEP. Bundling the npm module was rejected: its ES
+  build has no transmux worker. Not exercised on an Imou stream (camera offline).
+
 ## Optimisation and review pass (2026-10-09)
 
 Two defects fixed:

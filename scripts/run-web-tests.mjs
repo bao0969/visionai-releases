@@ -8,12 +8,18 @@ const TEST_ROOTS = ['app', 'lib', 'electron'];
 // the Electron gate, whose install has the desktop-only dependencies it needs.
 const ELECTRON_ONLY_TESTS = new Set(['electron/build-config.test.ts']);
 
+// Installed packages and build output are not this repository's tests; electron/
+// carries its own node_modules, dist and release once the desktop app is set up.
+const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'release']);
+
 async function discover(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await discover(path));
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIRECTORIES.has(entry.name)) files.push(...await discover(path));
+    }
     else if (entry.isFile() && entry.name.endsWith('.test.ts')) files.push(path);
   }
   return files;

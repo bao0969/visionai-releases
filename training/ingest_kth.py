@@ -43,7 +43,7 @@ def extract_zip(zip_path: Path, extract_root: Path) -> list[Path]:
                     continue
                 zf.extract(member, out_dir)
                 extracted.append(out_dir / member)
-    except zipfile.BadZipFile as exc:
+    except zipfile.BadZipFile:
         return []
     return extracted
 

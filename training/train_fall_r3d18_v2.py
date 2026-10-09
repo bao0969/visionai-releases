@@ -324,10 +324,10 @@ def evaluate(loader):
             ys.extend(y.cpu().tolist())
             ps.extend(pred.cpu().tolist())
 
-    tp = sum(y == 1 and p == 1 for y,p in zip(ys,ps))
-    tn = sum(y == 0 and p == 0 for y,p in zip(ys,ps))
-    fp = sum(y == 0 and p == 1 for y,p in zip(ys,ps))
-    fn = sum(y == 1 and p == 0 for y,p in zip(ys,ps))
+    tp = sum(y == 1 and p == 1 for y,p in zip(ys, ps, strict=True))
+    tn = sum(y == 0 and p == 0 for y,p in zip(ys, ps, strict=True))
+    fp = sum(y == 0 and p == 1 for y,p in zip(ys, ps, strict=True))
+    fn = sum(y == 1 and p == 0 for y,p in zip(ys, ps, strict=True))
 
     acc = (tp + tn) / max(len(ys), 1)
     precision = tp / max(tp + fp, 1)

@@ -154,5 +154,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
 
+      - name: Correctness lint (ruff.toml)
+        run: python -m ruff check .
+
       - name: Test suite
         run: python -m pytest tests -q

@@ -51,7 +51,7 @@ class DecodeParityTests(unittest.TestCase):
 
     def assert_boxes_match(self, produced: list[dict], expected: list[dict], label: str) -> None:
         self.assertEqual(len(produced), len(expected), f"{label}: số lượng box khác nhau")
-        for index, (got, want) in enumerate(zip(produced, expected)):
+        for index, (got, want) in enumerate(zip(produced, expected, strict=True)):
             self.assertEqual(got["classId"], want["classId"], f"{label}[{index}] classId")
             self.assertAlmostEqual(got["score"], want["score"], delta=TOLERANCE, msg=f"{label}[{index}] score")
             for axis, key in enumerate(("x1", "y1", "x2", "y2")):

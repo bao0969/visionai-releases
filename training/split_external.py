@@ -51,7 +51,7 @@ def split(records: list[dict], seed: str, ratios=(0.7, 0.15, 0.15)) -> dict[str,
     ordered = sorted(groups.items(), key=lambda kv: hashlib.sha256(f"{seed}:{kv[0]}".encode()).hexdigest())
     result = {"train": [], "val": [], "test": []}
     total = len(records)
-    targets = dict(zip(result, (total * r for r in ratios)))
+    targets = dict(zip(result, (total * r for r in ratios), strict=True))
     for _, items in ordered:
         name = min(result, key=lambda n: (len(result[n]) - targets[n]) / max(targets[n], 1.0))
         result[name].extend(items)

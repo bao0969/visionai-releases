@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Optional
 
 POSTURE_LABELS = {"standing", "sitting"}
 PHONE_LABELS = {"using_phone", "not_using_phone"}

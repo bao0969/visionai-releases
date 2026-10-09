@@ -144,7 +144,7 @@ def split_samples(samples: list[dict[str, Any]], group_by: str = "session", seed
     ordered = sorted(groups.items(), key=lambda pair: hashlib.sha256(f"{seed}:{pair[0]}".encode()).hexdigest())
     result = {"train": [], "val": [], "test": []}
     total = len(samples)
-    targets = dict(zip(result, (total * ratio for ratio in ratios)))
+    targets = dict(zip(result, (total * ratio for ratio in ratios), strict=True))
     for _, items in ordered:
         split = min(result, key=lambda name: (len(result[name]) - targets[name]) / max(targets[name], 1.0))
         result[split].extend(items)

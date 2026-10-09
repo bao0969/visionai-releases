@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 from collections import defaultdict
+from itertools import pairwise
 from pathlib import Path
 from typing import Iterable
 
@@ -453,7 +454,7 @@ def _phone_report(records: list[dict], threshold: float) -> dict:
     false_alert_duration_ms = 0.0
     for observations in track_observations.values():
         observations.sort()
-        for previous, current in zip(observations, observations[1:]):
+        for previous, current in pairwise(observations):
             if previous[1] == current[1] == "fp":
                 false_alert_duration_ms += current[0] - previous[0]
     report = _metrics(**total)
@@ -495,7 +496,7 @@ def _posture_report(records: list[dict], threshold: float) -> dict:
             "incorrect": len(observations) - correct,
             "missing": missing,
         }
-        for previous, current in zip(observations, observations[1:]):
+        for previous, current in pairwise(observations):
             truth_flips += previous[1] != current[1]
             if previous[2] is not None and current[2] is not None and previous[2] != current[2]:
                 prediction_flips += 1

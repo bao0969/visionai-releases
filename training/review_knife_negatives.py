@@ -28,7 +28,7 @@ def main() -> int:
 
     flagged = []
     tiles: list[Image.Image] = []
-    for row, result in zip(negatives, results):
+    for row, result in zip(negatives, results, strict=True):
         if result.boxes is None or len(result.boxes) == 0:
             continue
         detections = []

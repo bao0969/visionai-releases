@@ -56,7 +56,7 @@ def main() -> None:
     for f in files:
         try:
             digest = sha256_of(f)
-        except OSError as exc:
+        except OSError:
             continue
         by_sha.setdefault(digest, []).append(f)
         if f.suffix.lower() in IMAGE_EXTS:

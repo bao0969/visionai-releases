@@ -32,7 +32,7 @@ def verify(path: Path, size: int = INPUT_SIZE) -> dict:
     import numpy as np
     import onnxruntime as ort
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
-    inputs, outputs = session.get_inputs(), session.get_outputs()
+    inputs = session.get_inputs()
     problems = []
     if len(inputs) != 1 or list(inputs[0].shape) != [1, 3, size, size]:
         problems.append(f"input must be [1,3,{size},{size}], got {[i.shape for i in inputs]}")

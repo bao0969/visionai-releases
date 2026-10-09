@@ -1,0 +1,11 @@
+# Correctness checks for the Python training and evaluation code, run in CI's
+# python job. Style is not enforced; these catch code that is wrong:
+#   F     undefined or unused names, imports and variables
+#   E9    syntax errors
+#   PLE   pylint errors
+#   B905  zip() without strict=: a pairing of samples and predictions that
+#         silently drops the tail when one list is short skews every metric.
+target-version = "py311"
+
+[lint]
+select = ["F", "E9", "PLE", "B905"]

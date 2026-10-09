@@ -103,7 +103,7 @@ def infer(session, bgr) -> dict[int, list[tuple[list[float], float]]]:
 def score(samples, preds, cls: int, threshold: float, min_area: float = 0.0):
     """Recall over ground-truth boxes (IoU 0.5), and the share of images without the class that get a box."""
     found = total = neg_images = neg_with_box = false_boxes = 0
-    for sample, pred in zip(samples, preds):
+    for sample, pred in zip(samples, preds, strict=True):
         dets = [d for d in pred[cls] if d[1] >= threshold]
         truth = [b for b in sample["truth"].get(cls, []) if (b[2] - b[0]) * (b[3] - b[1]) >= min_area * sample["area"]]
         ignored = [b for b in sample["truth"].get(cls, []) if b not in truth] + sample.get("crowd", {}).get(cls, [])
@@ -155,7 +155,7 @@ def coco_samples(annotations: Path, images: Path, seed: str, people: int, neithe
     with ThreadPoolExecutor(max_workers=workers) as pool:
         paths = list(pool.map(fetch, chosen))
     samples = []
-    for image_id, path in zip(chosen, paths):
+    for image_id, path in zip(chosen, paths, strict=True):
         im = info[image_id]
         factor = min(1.0, DASHBOARD_MAX_WIDTH / im["width"])
         truth, crowd = {PERSON: [], PHONE: []}, {PERSON: [], PHONE: []}

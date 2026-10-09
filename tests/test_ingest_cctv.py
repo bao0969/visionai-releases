@@ -1,9 +1,8 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from training.ingest_cctv import _probe_video, _sample_timestamps, _video_hash
+from training.ingest_cctv import _sample_timestamps, _video_hash
 
 
 class IngestCctvTests(unittest.TestCase):

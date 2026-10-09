@@ -25,7 +25,6 @@ import argparse
 import json
 from pathlib import Path
 
-import numpy as np
 
 from train_temporal_classifier import featurize, predict
 from benchmark import benchmark_file
@@ -75,7 +74,7 @@ def main() -> None:
                 "session_key": meta.get("person_id") or meta.get("session_id") or seq["sample_id"],
                 "split": args.split,
                 "ground_truth": [seq["visionai_label"]],
-                "predictions": [{"label": c, "score": round(float(p), 4)} for c, p in zip(classes, probs)],
+                "predictions": [{"label": c, "score": round(float(p), 4)} for c, p in zip(classes, probs, strict=True)],
                 "conditions": {},
             }
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")

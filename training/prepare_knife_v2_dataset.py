@@ -47,7 +47,6 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterable
 
@@ -653,7 +652,7 @@ def main(argv: Iterable[str] | None = None) -> int:
 
     # Near-duplicate grouping before any split decision.
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for record, value in zip(records, pool.map(lambda r: difference_hash(Path(r["source_path"])), records)):
+        for record, value in zip(records, pool.map(lambda r: difference_hash(Path(r["source_path"])), records), strict=True):
             record["dhash"] = value
     before = len(records)
     records = drop_redundant_copies(records)

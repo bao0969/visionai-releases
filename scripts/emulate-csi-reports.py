@@ -110,7 +110,7 @@ def emulate(csi: np.ndarray, times_ms: np.ndarray, min_frame_ms: float = 22.0):
         reports.append(report)
         window.clear()
 
-    for t, p in zip(times_ms, power):
+    for t, p in zip(times_ms, power, strict=True):
         while t >= next_report:
             flush(next_report)
             next_report += REPORT_MS

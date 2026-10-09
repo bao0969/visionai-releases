@@ -23,7 +23,6 @@ import json
 import random
 from collections import defaultdict
 from pathlib import Path
-from typing import Optional
 
 SPLITS = ["development", "validation", "final_test"]
 

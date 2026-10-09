@@ -331,7 +331,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         hashes = pool.map(lambda r: (sha256_file(Path(r["source_path"])), difference_hash(Path(r["source_path"]))),
                           records)
-        for record, (sha, dhash) in zip(records, hashes):
+        for record, (sha, dhash) in zip(records, hashes, strict=True):
             record["sha256"], record["dhash"] = sha, dhash
     records = drop_redundant_copies(records)
     for record in records:
@@ -353,7 +353,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     extra = open_images + oi_train + coco
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for record, (sha, dhash) in zip(extra, pool.map(
-                lambda r: (sha256_file(Path(r["source_path"])), difference_hash(Path(r["source_path"]))), extra)):
+                lambda r: (sha256_file(Path(r["source_path"])), difference_hash(Path(r["source_path"]))), extra), strict=True):
             record["sha256"], record["dhash"] = sha, dhash
     records += extra
 

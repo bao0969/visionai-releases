@@ -46,11 +46,17 @@ jobs:
 
       # No wifi_secrets.h in CI: the sketch builds in its "unconfigured" mode,
       # which is the only configuration that may ever be built from the repo.
+      # Warnings from the core's own sources are not ours to fix; one in the
+      # sketch fails the job.
       - name: Compile (release)
-        run: arduino-cli compile --fqbn "$FQBN" --warnings all "$SKETCH"
+        run: |
+          set -o pipefail
+          arduino-cli compile --fqbn "$FQBN" --warnings all "$SKETCH" 2>&1 | tee release.log
+          ! grep -E 'esp32c6-csi-arduino\.ino:[0-9]+:[0-9]+: warning' release.log
 
       - name: Compile (debug streams)
-        run: >
-          arduino-cli compile --fqbn "$FQBN" --warnings all
-          --build-property "compiler.cpp.extra_flags=-DCSI_DEBUG_STREAM -DCSI_DEBUG_RAW"
-          "$SKETCH"
+        run: |
+          set -o pipefail
+          DEBUG_FLAGS="compiler.cpp.extra_flags=-DCSI_DEBUG_STREAM -DCSI_DEBUG_RAW"
+          arduino-cli compile --fqbn "$FQBN" --warnings all --build-property "$DEBUG_FLAGS" "$SKETCH" 2>&1 | tee debug.log
+          ! grep -E 'esp32c6-csi-arduino\.ino:[0-9]+:[0-9]+: warning' debug.log

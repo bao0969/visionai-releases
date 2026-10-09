@@ -239,7 +239,9 @@ void csiCallback(void *, wifi_csi_info_t *info) {
     rawLens[rawCaptured] = info->len;
     rawInvalid[rawCaptured] = info->first_word_invalid;
     rawFormat[rawCaptured] = info->rx_ctrl.cur_bb_format;
-    if (++rawCaptured == 2) rawRequest = false;
+    const int captured = rawCaptured + 1;  // ++ on a volatile is deprecated in C++20
+    rawCaptured = captured;
+    if (captured == 2) rawRequest = false;
   }
 #endif
   CsiFeature feature;
@@ -295,7 +297,8 @@ void startPing() {
   callbacks.on_ping_timeout = [](esp_ping_handle_t, void *) { __atomic_fetch_add(&pingTimeouts, 1, __ATOMIC_RELAXED); };
   esp_err_t result = esp_ping_new_session(&config, &callbacks, &pingHandle);
   if (result == ESP_OK) result = esp_ping_start(pingHandle);
-  Serial.printf("# gateway ping %s at %u ms interval\n", esp_err_to_name(result), kPingIntervalMs);
+  Serial.printf("# gateway ping %s at %lu ms interval\n", esp_err_to_name(result),
+                static_cast<unsigned long>(kPingIntervalMs));
 }
 
 void onWifiEvent(arduino_event_id_t event, arduino_event_info_t info) {

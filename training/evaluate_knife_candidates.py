@@ -40,7 +40,10 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-PRODUCTION_THRESHOLD = 0.45
+MANIFEST = Path(__file__).resolve().parents[1] / "public" / "models" / "manifest.json"
+# knife-v1's threshold. Only a fallback for a checkout without the manifest:
+# reports compare against what production actually runs (production_threshold()).
+LEGACY_PRODUCTION_THRESHOLD = 0.45
 FLOOR = 0.10
 SWEEP = [round(0.10 + 0.05 * i, 2) for i in range(17)]  # 0.10 .. 0.90
 DASHBOARD_MAX_WIDTH = 960
@@ -49,6 +52,20 @@ NMS_OVERLAP = 0.45
 NMS_TOP = 240
 NMS_MAX = 40
 SIZE_BUCKETS = (("tiny <0.5%", 0.0, 0.005), ("small 0.5-2%", 0.005, 0.02), ("large >=2%", 0.02, 1.01))
+
+
+def production_threshold(manifest_path: Path = MANIFEST) -> float:
+    """The knife threshold the dashboard runs, from the shipped model manifest.
+
+    This used to be a constant 0.45 (knife-v1's). Since knife-v2 shipped at 0.20,
+    every `at_production_threshold` figure described a threshold production did
+    not use, and the baseline the val gate matched was the wrong one.
+    """
+    try:
+        value = json.loads(manifest_path.read_text(encoding="utf-8"))["knife"]["threshold"]
+    except (OSError, KeyError, TypeError, ValueError):
+        return LEGACY_PRODUCTION_THRESHOLD
+    return float(value) if isinstance(value, (int, float)) and 0 < value < 1 else LEGACY_PRODUCTION_THRESHOLD
 
 
 # --------------------------------------------------------------------------- #
@@ -199,7 +216,7 @@ def score_samples(samples: list[dict], threshold: float, iou_threshold: float = 
             if any(matched):
                 pos_hit += 1
                 kind["found"] += 1
-            for flag, area in zip(matched, sample["areas"]):
+            for flag, area in zip(matched, sample["areas"], strict=True):
                 bucket = by_size[bucket_of(area)]
                 bucket["knives"] += 1
                 bucket["found"] += int(flag)
@@ -399,7 +416,11 @@ def main(argv=None) -> int:
     parser.add_argument("--candidate", default=None)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--production-threshold", type=float, default=None,
+                        help="override the knife threshold read from public/models/manifest.json "
+                             "(e.g. 0.45 to reproduce a knife-v1-era report)")
     args = parser.parse_args(argv)
+    production = args.production_threshold if args.production_threshold is not None else production_threshold()
 
     models = dict(item.split("=", 1) for item in args.model)
     fixed = {name: float(value) for name, value in (item.split("=", 1) for item in args.threshold)}
@@ -411,13 +432,13 @@ def main(argv=None) -> int:
 
     report = {"dataset": str(args.dataset), "split": args.split, "images": len(samples),
               "pipeline": "dashboard parity: 960px max width, letterbox 0x72, NCHW/255, production NMS (IoS>0.45, 240/40)",
-              "leakage": leakage, "models": {}}
+              "production_threshold": production, "leakage": leakage, "models": {}}
     for name, path in models.items():
         predictions = infer_all(Path(path), samples, args.workers)
-        scored = [{**s, "predictions": p or []} for s, p in zip(samples, predictions)]
+        scored = [{**s, "predictions": p or []} for s, p in zip(samples, predictions, strict=True)]
         result = {"path": path,
-                  "at_production_threshold": score_samples(scored, PRODUCTION_THRESHOLD),
-                  "at_production_threshold_iou_0_3": score_samples(scored, PRODUCTION_THRESHOLD, 0.3),
+                  "at_production_threshold": score_samples(scored, production),
+                  "at_production_threshold_iou_0_3": score_samples(scored, production, 0.3),
                   "sweep": [score_samples(scored, t) for t in SWEEP]}
         result["_scored"] = scored
         report["models"][name] = result
@@ -429,12 +450,12 @@ def main(argv=None) -> int:
             target = base["at_production_threshold"]["negative_images_with_false_knife"]["rate"] or 0.0
             chosen = choose_threshold(cand["_scored"], target)
             cand["selected_threshold_rule"] = (f"lowest threshold whose false-knife image rate on val negatives "
-                                               f"<= baseline at {PRODUCTION_THRESHOLD} ({target:.4f})")
+                                               f"<= baseline at {production} ({target:.4f})")
             cand["at_selected_threshold"] = score_samples(cand["_scored"], chosen)
             base["at_selected_threshold"] = base["at_production_threshold"]
         else:
             for name, result in report["models"].items():
-                threshold = fixed.get(name, PRODUCTION_THRESHOLD)
+                threshold = fixed.get(name, production)
                 result["at_selected_threshold"] = score_samples(result["_scored"], threshold)
         report["gate"] = gate(base["at_selected_threshold"], cand["at_selected_threshold"])
 

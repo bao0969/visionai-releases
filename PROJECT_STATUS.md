@@ -1,5 +1,35 @@
 # VisionAI Project Status
 
+## Office camera, first real look: knife-v2 fails both ways; two guards shipped (2026-10-12)
+
+The owner reported phone alerts missing while holding a phone. Read from production (owner logged
+in the debugging browser) and from 155 clean frames captured off the live SD stream (640x480, desk
+level, 09:06-09:09 ICT) with a hidden player, no detection loop, so no extra alerts were sent:
+
+- **Every "Dao" box in today's alert images sat on a held phone** that COCO had also boxed; each
+  raised a danger alert, and the decision headline (knife before phone) then showed "cầm dao"
+  instead of the phone, which is how a working phone alert read as missing. Phone alerts were
+  being written all along (16 between 08:28 and 08:58).
+- **A ceiling seam just over a seated man's head** scored up to 0.58, always at the same pixels, and
+  counted as held: the knife reach region allowed 15% above the person box.
+- **knife-v2 found none of the real knives** in those frames: a large blade held upright near the
+  camera, held at chest height, or lying on the desk. COCO called the held blade a phone (0.34-0.49).
+  All 64 knife candidates >= 0.20 in the 155 frames were false.
+
+Shipped (2bfb27a): a knife box mostly covered (>= 50% of the smaller box) by a phone box from the
+last 1.5 s that scores at least as high is dropped (`dropKnivesOnPhones`); a knife the knife model is
+surer of survives, because COCO also calls real blades phones. The knife centre must be inside the
+person box vertically to count as held. On the 155 frames, held false knives fall from 21 to 8; the
+8 left are mostly the same ceiling spot where a person box reaches above it. These are guards, not a
+fix: **knife detection on this camera needs retraining on its own frames** (held knives as positives,
+ceiling and phones as negatives). The frames, today's alert images and per-frame scores are kept
+outside the repo in `Downloads/du-an-data/office-camera-2026-10-12/` (not labelled yet).
+
+Also 2026-10-12 (f5702fe): `IMOU_STREAM_QUALITY=hd` now falls back to SD in place on the first fatal
+media error (an H.265 main stream), and `/api/imou/live?quality=sd` keeps that page on SD. HD itself
+is still off: setting the Vercel variable was refused by this session's permission classifier and is
+left to the owner.
+
 ## Imou camera back online; live view verified on production (2026-10-12)
 
 The owner reported the camera restored. Production was already on 547f269 (health ok, Turso ok, CI

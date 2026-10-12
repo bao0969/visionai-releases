@@ -1,5 +1,30 @@
 # VisionAI Project Status
 
+## Frame-matched phone filtering and knife diagnostics (2026-10-12)
+
+Codex reviewed Claude Code's camera findings and the `2bfb27a` guards, integrated
+the native review capture/confidence fix, and directed a Claude Code task to fix
+the phone evidence used for knife suppression. The previous window combined
+phones seen before and after the frame scored by the asynchronous knife worker.
+
+- `app/knife-phone-evidence.ts` records phone batches with capture time and camera
+  generation. A knife scan uses only the batch from its exact frame. Missing,
+  expired or differently stamped batches do not suppress a candidate. Resets and
+  clock rewinds clear old evidence; retention uses the worker's 1.5-second limit.
+- The Dao row distinguishes no model candidate from candidates removed by the
+  phone-conflict heuristic, with a counter updated once per worker frame ID.
+  Surviving candidates still pass scan confirmation, association and hold time.
+- The score/overlap heuristic itself is unchanged. Confidence values from two
+  models are not calibrated probabilities, so phone suppression still carries a
+  false-negative tradeoff which needs labelled camera evaluation. This change is
+  a frame-alignment/diagnostic fix, not a measured increase in knife recall.
+
+Verified locally: 1,020 web tests, 155 Python tests (14 subtests), typecheck,
+full ESLint/Ruff, model integrity, secret gate, Next production build and isolated
+HTTP smoke (9 checks). An initial concurrent run failed the existing performance
+ratio test; the unchanged benchmark passed in isolation and the full suite passed
+after the other validation processes finished. No test threshold was loosened.
+
 ## Office camera, first real look: knife-v2 fails both ways; two guards shipped (2026-10-12)
 
 The owner reported phone alerts missing while holding a phone. Read from production (owner logged
@@ -51,7 +76,7 @@ Not measurable on the Hobby plan: Vercel metrics and billing need Observability 
 transfer per hour of viewing is unknown. Every playlist and segment passes through a function
 (~3,600 invocations per viewing hour); watch the usage page if the dashboard is left open for days.
 
-## Imou review capture and evaluation confidence (2026-10-12, local changes)
+## Imou review capture and evaluation confidence (2026-10-12)
 
 Codex and Claude Code started in the same `main` checkout at `547f269` and
 integrated the concurrent HD-to-SD fallback change from `f5702fe`.
@@ -84,8 +109,8 @@ helper drew synthetic video into real canvas JPEGs which decoded at exactly
 1920x1080 and 2560x1440 with the expected capture/media times. These are capture
 tests, **not a live Imou recognition test**.
 
-No training run, model/threshold replacement or production deployment in this
-change. knife-v2 remains the published detector; better camera accuracy remains
+No training run or model/threshold replacement in these changes.
+knife-v2 remains the published detector; better camera accuracy remains
 unmeasured until reviewed Imou footage and a candidate are evaluated.
 
 ## Telegram limit shared across instances; remaining items (2026-10-09)

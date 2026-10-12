@@ -10,8 +10,11 @@ camera accuracy or replace the need for reviewed camera data.
 1. Keep the dashboard visible and verify the Dao scan counter advances. For each
    hold, record the displayed score/stage, worker latency and any stream stalls.
    A worker error or an unassessed/stale frame is not a model negative.
-2. Use **Lưu ảnh gốc để gán nhãn**, then download the offered image. After this
-   local change is deployed, it captures the current video at its own dimensions
+   The phone-conflict stage means the detector produced a candidate and a
+   geometric/score heuristic removed it; it does not prove the object was a phone.
+   Review the saved frame before assigning a positive or negative label.
+2. Use **Lưu ảnh gốc để gán nhãn**, then download the offered image. The button
+   captures the current video at its own dimensions
    on click; the filename records those dimensions and capture time. It does not
    prove which Imou stream was selected. Keep media outside Git.
 3. Record separate sessions covering the knives actually used, blade orientations,

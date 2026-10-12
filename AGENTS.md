@@ -6,7 +6,7 @@ Before doing repository work, read `PROJECT_STATUS.md`. It is the source of trut
 - Production URL is `https://visionai-vn.vercel.app`.
 - Never print, commit, expose, or move server secrets into browser code. This includes Turso, session, Imou, Telegram, and camera credentials.
 - Do not weaken production database fail-closed behavior, auth/rate-limit controls, secret redaction, or Electron credential protection to make a test pass.
-- Data/training/model-accuracy work is paused until the user explicitly resumes it after obtaining suitable VPS capacity.
+- The user resumed public-data knife training on 2026-10-12: offline internet/Git data and local CPU training are authorized without a VPS. Follow `docs/public-knife-training.md`; this effort uses no new Imou capture. A trained candidate still needs measured comparison before production promotion.
 - Before declaring work complete, run the relevant tests/typecheck/lint/build and check current GitHub Actions state.
 
 <!-- BEGIN:nextjs-agent-rules -->

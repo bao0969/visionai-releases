@@ -1,5 +1,29 @@
 # VisionAI Project Status
 
+## Public-data knife training resumed (2026-10-12)
+
+The owner explicitly resumed training from public internet/Git data, with real
+Claude Code collaboration, without further Imou capture or a VPS prerequisite.
+The bounded CPU pipeline and commands are in `docs/public-knife-training.md`;
+source audit: `reports/public-knife-data-audit-20261012.md`.
+
+Two pilot runs have completed: official YOLO11n (four epochs) and a frozen-backbone
+knife-v2 warm start (eight epochs). On the same 240-image validation pilot, they
+found 31/120 and 44/120 positive images respectively versus knife-v2's 47/120,
+with two false-positive negative images each at validation-selected thresholds.
+These are development VAL results, not TEST or camera accuracy. Neither is
+promoted. Claude found a crop/sliver-label bug and an inherited fork annotation;
+both are corrected and a fresh clean eight-epoch experiment is under evaluation.
+
+Actual training images and warm-start ancestry are included in leakage audits.
+All 305 missing ancestry dHashes were computed from SHA-verified public source
+images; 26 originals were recovered from Open Images. One changed VAL image was
+recovered from upstream GitHub with the exact original SHA. Source datasets are
+unchanged. The complete evaluation bundle has 1,293 native VAL / 1,162 native
+TEST images, 899 actual derived TRAIN images and 4,222 base training records.
+The original VAL has no positive lab slice; its full promotion gate correctly
+returns `DATA_GAP`. Production continues to ship knife-v2 at threshold 0.20.
+
 ## YOLO26s for people and phones; hand joints decide "held"; knife-on-phone guard removed (2026-10-12, afternoon)
 
 Full numbers: `reports/coco-detector-yolo26s-20261012.md`. Free changes, no per-call cost:

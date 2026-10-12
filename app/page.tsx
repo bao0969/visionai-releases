@@ -145,6 +145,7 @@ import {
 import {
   createHlsStallBurstState,
   hlsFatalKind,
+  imouLiveEndpoint,
   imouSourceRetryDelay,
   IMOU_SOURCE_RETRY_MS,
   isStreamStalled,
@@ -152,6 +153,7 @@ import {
   planHlsRecovery,
   readImouLiveAnswer,
   recordHlsShortStall,
+  shouldFallBackToSd,
   STREAM_STALL_RECOVERY_MS,
   type HlsFatalKind,
 } from './hls-recovery';
@@ -418,6 +420,10 @@ export default function Home() {
   const hlsRecoveryAttemptRef = useRef(0);
   /** The server said the camera itself is offline or asleep; refreshes back off. */
   const imouCameraUnavailableRef = useRef(false);
+  /** Quality of the Imou source now loaded. Once HD has failed to decode here,
+   * the page asks for SD for the rest of its life. */
+  const imouQualityRef = useRef<'hd' | 'sd'>('sd');
+  const imouForceSdRef = useRef(false);
   const hlsDiagnosticsRef = useRef(createHlsDiagnostics());
   const hlsRecoveryPendingRef = useRef(false);
   const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
@@ -1496,7 +1502,7 @@ export default function Home() {
    * inside the URL, so a new one has to come from /api/imou/live. */
   async function reloadImouSource(player: HlsInstance, generation: number): Promise<boolean> {
     try {
-      const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
+      const response = await fetch(imouLiveEndpoint(imouForceSdRef.current), { cache: 'no-store', credentials: 'same-origin' });
       const answer = readImouLiveAnswer(response.status, await response.json().catch(() => null));
       if (generation !== runGenerationRef.current || hlsRef.current !== player) return false;
       imouCameraUnavailableRef.current = answer.kind === 'camera-unavailable';
@@ -1507,6 +1513,7 @@ export default function Home() {
         return false;
       }
       if (answer.kind !== 'ok') throw new Error(answer.message);
+      imouQualityRef.current = answer.quality;
       player.loadSource(answer.hlsUrl);
       player.startLoad();
       return true;
@@ -1535,6 +1542,23 @@ export default function Home() {
         }
       });
     }, delay);
+  }
+
+  /** HD could not be decoded in this browser (likely H.265): rebuild the
+   * player's media buffers and load the SD stream in place, and keep asking for
+   * SD from here on. MANIFEST_PARSED on the new source schedules its refresh.
+   * Resolves false if no SD source could be loaded. */
+  function fallBackToSd(player: HlsInstance, generation: number): Promise<boolean> {
+    imouForceSdRef.current = true;
+    imouQualityRef.current = 'sd';
+    console.warn('Trình duyệt không giải mã được luồng Imou HD; chuyển sang SD.');
+    setDetail('Luồng HD không phát được trên trình duyệt này, đã chuyển về SD.');
+    try {
+      player.recoverMediaError();
+    } catch (reason) {
+      console.error('Không dựng lại được bộ đệm video.', reason);
+    }
+    return reloadImouSource(player, generation);
   }
 
   /** Both ways an Imou stream dies end up here: a fatal player error, and a
@@ -1763,10 +1787,11 @@ export default function Home() {
           },
         });
       } else {
-        const response = await fetch('/api/imou/live', { cache: 'no-store', credentials: 'same-origin' });
+        const response = await fetch(imouLiveEndpoint(imouForceSdRef.current), { cache: 'no-store', credentials: 'same-origin' });
         const answer = readImouLiveAnswer(response.status, await response.json().catch(() => null));
         if (answer.kind !== 'ok') throw new Error(answer.message);
         imouCameraUnavailableRef.current = false;
+        imouQualityRef.current = answer.quality;
         video.crossOrigin = 'anonymous';
         video.muted = true;
         const Hls = await loadHls();
@@ -1835,8 +1860,23 @@ export default function Home() {
               if (generation !== runGenerationRef.current) return;
               recordHlsIssue(hlsDiagnosticsRef.current, issue);
               if (!issue.fatal) return;
+              const kind = hlsFatalKind(issue.type);
+              if (shouldFallBackToSd(imouQualityRef.current, kind, issue.details)) {
+                // Before the manifest settles, the startup promise stays
+                // pending: the SD source's MANIFEST_PARSED resolves it, and
+                // the 20 s startup timeout still applies.
+                void fallBackToSd(player, generation).then((loaded) => {
+                  if (loaded || generation !== runGenerationRef.current) return;
+                  if (manifestSettled) requestImouRecovery('network', generation);
+                  else {
+                    window.clearTimeout(timeout);
+                    reject(new Error('Không phát được luồng Imou HD và không lấy được luồng SD.'));
+                  }
+                });
+                return;
+              }
               if (manifestSettled) {
-                requestImouRecovery(hlsFatalKind(issue.type), generation);
+                requestImouRecovery(kind, generation);
                 return;
               }
               window.clearTimeout(timeout);

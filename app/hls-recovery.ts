@@ -166,16 +166,16 @@ export function isStreamStalled(frozenForMs: number, paused = false, visible = t
  * and asked again every 15 seconds — about 5,700 calls a day against the
  * vendor's API — while the banner never said why there was no video. */
 export type ImouLiveAnswer =
-  | Readonly<{ kind: 'ok'; hlsUrl: string }>
+  | Readonly<{ kind: 'ok'; hlsUrl: string; quality: 'hd' | 'sd' }>
   | Readonly<{ kind: 'camera-unavailable'; message: string }>
   | Readonly<{ kind: 'failed'; message: string }>;
 
 export function readImouLiveAnswer(status: number, payload: unknown): ImouLiveAnswer {
   const body = (payload && typeof payload === 'object' ? payload : {}) as
-    { hlsUrl?: unknown; error?: unknown; camera?: unknown };
+    { hlsUrl?: unknown; error?: unknown; camera?: unknown; quality?: unknown };
   const message = typeof body.error === 'string' && body.error ? body.error : 'Không lấy được luồng Imou Cloud.';
   if (status >= 200 && status < 300 && typeof body.hlsUrl === 'string' && body.hlsUrl) {
-    return { kind: 'ok', hlsUrl: body.hlsUrl };
+    return { kind: 'ok', hlsUrl: body.hlsUrl, quality: body.quality === 'hd' ? 'hd' : 'sd' };
   }
   if (status === 503 && (body.camera === 'offline' || body.camera === 'dormant')) {
     return { kind: 'camera-unavailable', message };
@@ -191,4 +191,23 @@ export const IMOU_CAMERA_UNAVAILABLE_RETRY_MS = 60_000;
 
 export function imouSourceRetryDelay(cameraUnavailable: boolean): number {
   return cameraUnavailable ? IMOU_CAMERA_UNAVAILABLE_RETRY_MS : IMOU_SOURCE_RETRY_MS;
+}
+
+/** Where to ask for a source: once this page has seen HD fail to decode, every
+ * later request (ticket refreshes included) asks for SD. */
+export function imouLiveEndpoint(forceSd: boolean): string {
+  return forceSd ? '/api/imou/live?quality=sd' : '/api/imou/live';
+}
+
+/**
+ * The HD (main) stream is opt-in and may be H.265, which most browsers cannot
+ * decode. That shows up as a fatal media error, and the normal plan would spend
+ * two in-place rebuilds and four source reloads on a codec that will never play
+ * before stopping the camera. On HD, the first fatal media error drops to SD
+ * instead. A network error says nothing about the codec and keeps the normal
+ * plan.
+ */
+export function shouldFallBackToSd(quality: 'hd' | 'sd', kind: HlsFatalKind, details?: string): boolean {
+  if (quality !== 'hd') return false;
+  return kind === 'media' || details === 'manifestIncompatibleCodecsError';
 }

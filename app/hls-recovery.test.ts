@@ -14,6 +14,8 @@ import {
   imouSourceRetryDelay,
   IMOU_SOURCE_RETRY_MS,
   IMOU_CAMERA_UNAVAILABLE_RETRY_MS,
+  imouLiveEndpoint,
+  shouldFallBackToSd,
 } from './hls-recovery.ts';
 
 test('lỗi mạng: thử lại nguồn cũ một lần rồi phải xin URL mới', () => {
@@ -113,7 +115,10 @@ test('đứng hình rời rạc hoặc nguồn mới tải chưa lâu không gâ
 
 test('/api/imou/live: link, camera offline/ngủ và lỗi khác được tách riêng', () => {
   assert.deepEqual(readImouLiveAnswer(200, { hlsUrl: '/api/imou/media?ticket=x' }),
-    { kind: 'ok', hlsUrl: '/api/imou/media?ticket=x' });
+    { kind: 'ok', hlsUrl: '/api/imou/media?ticket=x', quality: 'sd' });
+  assert.deepEqual(readImouLiveAnswer(200, { hlsUrl: '/api/imou/media?ticket=x', quality: 'hd' }),
+    { kind: 'ok', hlsUrl: '/api/imou/media?ticket=x', quality: 'hd' });
+  assert.equal((readImouLiveAnswer(200, { hlsUrl: 'u', quality: '4k' }) as { quality: string }).quality, 'sd');
   assert.deepEqual(readImouLiveAnswer(503, { error: 'Camera Imou đang offline.', camera: 'offline' }),
     { kind: 'camera-unavailable', message: 'Camera Imou đang offline.' });
   assert.equal(readImouLiveAnswer(503, { error: 'x', camera: 'dormant' }).kind, 'camera-unavailable');
@@ -128,4 +133,17 @@ test('camera offline thì hỏi lại mỗi phút, lỗi khác vẫn thử lại
   assert.equal(imouSourceRetryDelay(false), IMOU_SOURCE_RETRY_MS);
   assert.equal(imouSourceRetryDelay(true), IMOU_CAMERA_UNAVAILABLE_RETRY_MS);
   assert.ok(IMOU_CAMERA_UNAVAILABLE_RETRY_MS >= 4 * IMOU_SOURCE_RETRY_MS);
+});
+
+test('HD lỗi giải mã thì chuyển ngay về SD, lỗi mạng hoặc đang SD thì giữ kế hoạch cũ', () => {
+  assert.equal(shouldFallBackToSd('hd', 'media', 'bufferAddCodecError'), true);
+  assert.equal(shouldFallBackToSd('hd', 'media'), true);
+  assert.equal(shouldFallBackToSd('hd', 'other', 'manifestIncompatibleCodecsError'), true);
+  assert.equal(shouldFallBackToSd('hd', 'network', 'fragLoadError'), false);
+  assert.equal(shouldFallBackToSd('sd', 'media', 'bufferAddCodecError'), false);
+});
+
+test('sau khi HD hỏng, mọi lần xin nguồn (kể cả refresh vé) đều xin SD', () => {
+  assert.equal(imouLiveEndpoint(false), '/api/imou/live');
+  assert.equal(imouLiveEndpoint(true), '/api/imou/live?quality=sd');
 });

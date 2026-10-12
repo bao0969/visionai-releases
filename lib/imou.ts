@@ -163,7 +163,16 @@ export function imouStreamId(quality = process.env.IMOU_STREAM_QUALITY): 0 | 1 {
   return quality?.trim().toLowerCase() === 'hd' ? 0 : 1;
 }
 
-export async function getImouLiveUrl() {
+export type ImouStreamQuality = 'hd' | 'sd';
+
+/** The stream id to bind. A browser that could not decode HD asks for `sd`,
+ * which wins over the server's `IMOU_STREAM_QUALITY`; nothing can ask for HD
+ * when the server has not opted in. */
+export function requestedImouStreamId(forced: string | null | undefined, configured = process.env.IMOU_STREAM_QUALITY): 0 | 1 {
+  return forced === 'sd' ? 1 : imouStreamId(configured);
+}
+
+export async function getImouLiveUrl(forced?: string | null): Promise<{ url: string; quality: ImouStreamQuality }> {
   const { deviceId } = config();
   const token = await getToken();
   const liveParams = { token, deviceId, channelId: '0' };
@@ -179,7 +188,7 @@ export async function getImouLiveUrl() {
     state = 'unknown';
   }
   if (state === 'offline' || state === 'dormant') throw new ImouCameraUnavailableError(state);
-  const streamId = imouStreamId();
+  const streamId = requestedImouStreamId(forced);
   const findStream = (data: LiveData) => (
     data.streams?.find((item) => item.streamId === streamId && item.hls?.startsWith('https://'))
     || data.streams?.find((item) => item.hls?.startsWith('https://'))
@@ -200,5 +209,6 @@ export async function getImouLiveUrl() {
   const data = await callImou<LiveData>('getLiveStreamInfo', liveParams);
   const stream = findStream(data);
   if (!stream?.hls) throw new Error('Không lấy được đường dẫn xem trực tiếp từ Imou Cloud.');
-  return stream.hls;
+  // findStream falls back to any stream, so report the one actually served.
+  return { url: stream.hls, quality: stream.streamId === 0 ? 'hd' : 'sd' };
 }

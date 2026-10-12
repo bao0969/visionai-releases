@@ -25,10 +25,12 @@ export async function GET(request: NextRequest) {
     // The upstream Imou URL can contain short-lived capability data. Never put
     // that URL in JSON, HTML, a query string, DevTools, browser history or CDN
     // logs. The browser receives only an encrypted ticket bound to this session.
-    const target = validateImouMediaUrl(await getImouLiveUrl());
+    // `?quality=sd` comes from a browser that could not decode the HD stream.
+    const live = await getImouLiveUrl(request.nextUrl.searchParams.get('quality'));
+    const target = validateImouMediaUrl(live.url);
     const ticket = issueMediaTicket(target.href, session.issuedAt);
     return NextResponse.json(
-      { hlsUrl: `/api/imou/media?ticket=${encodeURIComponent(ticket)}` },
+      { hlsUrl: `/api/imou/media?ticket=${encodeURIComponent(ticket)}`, quality: live.quality },
       { headers },
     );
   } catch (reason) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  ImouCameraUnavailableError, imouDeviceState, imouOperatorMessage, imouStreamId, playlistHasMedia,
+  ImouCameraUnavailableError, imouDeviceState, imouOperatorMessage, imouStreamId, playlistHasMedia, requestedImouStreamId,
 } from './imou.ts';
 
 test('mặc định dùng luồng phụ SD (streamId 1)', () => {
@@ -15,6 +15,13 @@ test('mặc định dùng luồng phụ SD (streamId 1)', () => {
 test('IMOU_STREAM_QUALITY=hd chọn luồng chính (streamId 0)', () => {
   assert.equal(imouStreamId('hd'), 0);
   assert.equal(imouStreamId(' HD '), 0);
+});
+
+test('trình duyệt xin SD thì luôn được SD; không ai xin được HD khi máy chủ chưa bật', () => {
+  assert.equal(requestedImouStreamId('sd', 'hd'), 1);
+  assert.equal(requestedImouStreamId(null, 'hd'), 0);
+  assert.equal(requestedImouStreamId('hd', undefined), 1);
+  assert.equal(requestedImouStreamId('hd', 'sd'), 1);
 });
 
 test('deviceOnline: 1 online, 0 offline, 4 ngủ, còn lại không rõ', () => {

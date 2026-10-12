@@ -17,6 +17,7 @@ import {
   deduplicatePeople,
   drawDetections,
   drawKnifeCandidates,
+  dropKnivesOnPhones,
   filterKnifeDetections,
   freshSpatialDetections,
   InferenceTimeoutError,
@@ -215,6 +216,9 @@ const LIVE_EDGE_CHECK_MS = 2_000;
 // The authenticated Imou media ticket expires after five minutes. Refresh the
 // HLS source first so the player never has to wait for a 12-second stall.
 const IMOU_TICKET_REFRESH_MS = 4 * 60_000;
+// A knife scan answer is discarded once older than 1.5 s, so phones seen within
+// that window are the ones its frame could have shown.
+const KNIFE_PHONE_WINDOW_MS = 1_500;
 /** How often a paused-but-playable video is re-offered to play(). The edge
  * listeners in keepPlaying() can both be spent while the element stays paused,
  * so this is the level check that gets it running again. */
@@ -427,6 +431,8 @@ export default function Home() {
   const hlsDiagnosticsRef = useRef(createHlsDiagnostics());
   const hlsRecoveryPendingRef = useRef(false);
   const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
+  /** Phone boxes of the last KNIFE_PHONE_WINDOW_MS, to tell a phone from a knife. */
+  const recentPhonesRef = useRef<Array<{ phone: Detection; at: number }>>([]);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   /** Replaced every time the frame canvas is redrawn, so evidence built from
    * one frame can tell when the canvas no longer holds it. */
@@ -2411,8 +2417,18 @@ export default function Home() {
       knifeAssessedRef.current = knifeScan !== null;
       // A knife counts as present once two scans within three have found it in
       // the same place. Counted per worker scan, not per read of the newest one.
+      // The knife scan ran on a frame up to 1.5 s old, so it is checked against
+      // the phones of that window, not only this frame's.
+      recentPhonesRef.current = [
+        ...recentPhonesRef.current.filter((item) => item.at <= sample.captureTime
+          && sample.captureTime - item.at <= KNIFE_PHONE_WINDOW_MS),
+        ...phones.map((phone) => ({ phone, at: sample.captureTime })),
+      ];
       const knifeCandidates = knifeScan
-        ? filterKnifeDetections(knifeScan.detections, manifestRef.current?.knife?.threshold)
+        ? dropKnivesOnPhones(
+          filterKnifeDetections(knifeScan.detections, manifestRef.current?.knife?.threshold),
+          recentPhonesRef.current.map((item) => item.phone),
+        )
         : [];
       knifeScanRef.current = confirmAcrossScans(knifeScanRef.current, knifeScan && {
         frameId: knifeScan.frameId,

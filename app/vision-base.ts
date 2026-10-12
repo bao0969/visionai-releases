@@ -959,8 +959,12 @@ function associateObjects(
       const width = Math.max(1, person.x2 - person.x1);
       const height = Math.max(1, person.y2 - person.y1);
       const overlap = overlapRatio(object, person);
+      // The centre must be inside the box vertically. Allowing 15% above the
+      // top made a ceiling seam just over a seated man's head a "held knife" on
+      // the office camera (2026-10-12: 13 of 21 held false knives in 155 frames);
+      // a knife in a hand sits at or below the head, which the box includes.
       const insideReach = centerX >= person.x1 - width * 0.25 && centerX <= person.x2 + width * 0.25
-        && centerY >= person.y1 - height * 0.15 && centerY <= person.y1 + height * reachRegion;
+        && centerY >= person.y1 && centerY <= person.y1 + height * reachRegion;
       const nearBody = centerX >= person.x1 - width * 0.35 && centerX <= person.x2 + width * 0.35
         && centerY >= person.y1 - height * 0.20 && centerY <= person.y2 + height * 0.10;
       if (!insideReach && !nearBody && overlap < 0.05) return;
@@ -1101,6 +1105,26 @@ export function drawKnifeCandidates(context: CanvasRenderingContext2D, candidate
  * intentional so callers cannot accidentally conflate the two concepts. */
 export function filterKnifeDetections(knives: Detection[], threshold = KNIFE_THRESHOLD) {
   return knives.filter((item) => item.score >= threshold);
+}
+
+/** How much of the smaller box a phone must cover for a knife there to be the phone. */
+export const KNIFE_ON_PHONE_OVERLAP = 0.5;
+
+/** knife-v2 calls a held phone a knife: on 2026-10-12 every "Dao" box in the
+ * office camera's alert images sat on a phone that COCO had also found, and
+ * each raised a danger alert. A knife box mostly covered by a phone box that
+ * scores at least as high is that phone. A knife the knife model is surer of
+ * than COCO is of the phone survives, because COCO also calls real knife
+ * blades phones (0.34-0.49 on the same camera). `phones` should include the
+ * last second or so of phone boxes: the knife scan ran on an older frame. */
+export function dropKnivesOnPhones(
+  knives: readonly Detection[],
+  phones: readonly Detection[],
+  minOverlap = KNIFE_ON_PHONE_OVERLAP,
+): Detection[] {
+  return knives.filter((knife) => !phones.some(
+    (phone) => phone.score >= knife.score && overlapRatio(knife, phone) >= minOverlap,
+  ));
 }
 
 // Legacy fallback only. The dashboard passes the loaded model's manifest

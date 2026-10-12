@@ -1,5 +1,55 @@
 # VisionAI Project Status
 
+## MMAction2 / PySKL action candidate integration (2026-10-12)
+
+The requested repositories are integrated through a local offline action path:
+video -> shipped COCO person detector -> Roboflow ByteTrack -> per-person
+MediaPipe Full -> COCO17 tracked clips -> MMAction2 STGCN++ -> review-only report.
+PySKL explicitly declares itself unmaintained, so its STGCN++ implementation in
+MMAction2 is used instead of installing a second legacy framework.
+
+- `training/extract_action_pose.py` decodes dense source frames, tracks people,
+  extracts individual poses and preserves source coordinates/timestamps. Tight
+  person rectangles are padded to squares; ambiguous neighbour poses are rejected.
+  Expected participants cannot silently disappear when pose fails.
+- `training/action_pose_bridge.py` converts MediaPipe33 to COCO17 and preserves
+  visibility-as-score provenance. Sparse/irregular clips, missing poses and
+  untracked multi-person data are rejected. Legacy single-person extraction
+  requires an explicit reviewed-single-person declaration.
+- `training/mmaction_candidate.py` uses the real published 60-class NTU60 joint
+  checkpoint, pinned by SHA-256, and safe `torch.load(weights_only=True)` with
+  strict state-dictionary loading. Standard MMAction2 APIs work from editable
+  upstream v1.2.0 source; the PyPI wheel's missing DRN namespace is not stubbed
+  in this integration. Runtime is isolated; no global package changes.
+- The candidate profile/label map/license are in `training/action_candidates/`.
+  Checkpoints/media/pose payloads stay outside Git. Installation and commands:
+  `docs/action-recognition-candidates.md` and `training/requirements-actions.txt`.
+
+Real integration smoke on a continuous prefix of the upstream laboratory hugging
+demo: 66 source frames at 30 Hz from decoder presentation timestamps, both tracker
+IDs retained, pose coverage 64/66 and 65/66 frames. The full 72-frame demo contains
+a 200 ms discontinuity and fails the irregular-cadence gate; nominal header FPS
+is not used to fabricate timestamps. The top action was `hugging other person`
+(model score 0.9864). Extraction took 16.40 s for a 2.17 s timestamp span on this
+workstation; one-clip STGCN++ inference took 212 ms.
+These are compatibility/timing observations, **not Imou accuracy**
+or a realtime throughput claim. The public benchmark uses ten clips; this
+candidate uses one. A closed-set classifier cannot establish an unknown action.
+
+The dashboard/alerts/knife model are unchanged. The current 1 Hz posture loop is
+too sparse for the candidate's dense-input gate. Every candidate output keeps
+`alerts_enabled=false`, `production_behavior=null`, `review_required=true` and
+`camera_accuracy_verified=false`. NTU combines punching/slapping into one class,
+and has no dedicated knife, running or fighting class. Camera-specific action
+evaluation and adequate live throughput are still required before activation.
+
+Verified locally: 1,020 web tests, 179 Python tests (33 subtests), typecheck,
+full ESLint/Ruff, model integrity, staged-file secret gate, Next production build
+and isolated HTTP smoke (9 checks). An initial concurrent run failed the unchanged
+web performance-ratio test; the isolated benchmark and full serial suite passed.
+No timing threshold was changed. Claude Code performed the runtime probe and code
+review; its expected-track-ID finding was fixed and covered by a regression test.
+
 ## Frame-matched phone filtering and knife diagnostics (2026-10-12)
 
 Codex reviewed Claude Code's camera findings and the `2bfb27a` guards, integrated

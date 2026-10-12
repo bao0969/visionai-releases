@@ -1,0 +1,17 @@
+# Optional offline action runtime. Install only in an isolated Python 3.11 venv.
+# Install CPU/CUDA torch+torchvision separately. MMAction2 must be an editable
+# checkout of commit 4d6c93474730cad2f25e51109adcf96824efc7a3: its 1.2.0 PyPI
+# wheel omits the DRN namespace and breaks standard model registration.
+numpy==2.3.5
+onnxruntime==1.29.0
+mmengine==0.10.7
+mmcv-lite==2.1.0
+mediapipe==1.1.0
+trackers==2.6.1
+supervision==0.30.9
+opencv-contrib-python==5.0.0.93
+decord==0.6.0
+einops==0.8.2
+importlib-metadata==9.0.1
+yapf==0.43.0
+addict==2.4.0

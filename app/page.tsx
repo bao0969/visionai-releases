@@ -17,7 +17,7 @@ import {
   deduplicatePeople,
   drawDetections,
   drawKnifeCandidates,
-  dropKnivesOnPhones,
+  dropPhonesOnKnives,
   filterKnifeDetections,
   freshSpatialDetections,
   InferenceTimeoutError,
@@ -53,11 +53,6 @@ import {
   describeLastKnifeScan,
   recordKnifeScan,
 } from './knife-funnel';
-import {
-  createPhoneFrameEvidenceState,
-  phonesForKnifeScan,
-  recordPhoneFrame,
-} from './knife-phone-evidence';
 import {
   captureReviewFrame,
   describeReviewFrameOutcome,
@@ -439,9 +434,6 @@ export default function Home() {
   const hlsDiagnosticsRef = useRef(createHlsDiagnostics());
   const hlsRecoveryPendingRef = useRef(false);
   const hlsStallBurstRef = useRef(createHlsStallBurstState(0));
-  /** Phone boxes keyed by the exact frame they were seen on, to tell a phone
-   * from a knife on the frame the knife worker actually scanned. */
-  const phoneEvidenceRef = useRef(createPhoneFrameEvidenceState());
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   /** Replaced every time the frame canvas is redrawn, so evidence built from
    * one frame can tell when the canvas no longer holds it. */
@@ -1328,7 +1320,6 @@ export default function Home() {
     fallbackScanAtRef.current = 0;
     knifeScanRef.current = createScanConfirmationState();
     knifeFunnelRef.current = createKnifeFunnel();
-    phoneEvidenceRef.current = createPhoneFrameEvidenceState();
     qualityGrayRef.current = null;
 
     lastFrameStartedRef.current = 0;
@@ -1390,9 +1381,6 @@ export default function Home() {
     // Keep the id of the scan already read, so that scan - which describes the
     // video before this reset - cannot become the first sighting of the next run.
     knifeScanRef.current = { ...createScanConfirmationState(), frameId: knifeScanRef.current.frameId };
-    // A discontinuity can repeat a capture time on the other side of it; cleared
-    // rather than risk a coincidental match reusing phone evidence from before the break.
-    phoneEvidenceRef.current = createPhoneFrameEvidenceState();
     qualityGrayRef.current = null;
     return true;
   }
@@ -2450,29 +2438,25 @@ export default function Home() {
       // all-clear from a detector that did not look.
       const knifeScan = knifeClient?.freshResult(sample.captureTime, generation) ?? null;
       knifeAssessedRef.current = knifeScan !== null;
-      // Recorded every tick against its own capture time and camera run, so a
-      // knife scan that answers about an older frame (up to 1.5 s old) is
-      // matched to the phones of that exact frame, never a later or earlier
-      // one and never a previous camera run's.
-      phoneEvidenceRef.current = recordPhoneFrame(phoneEvidenceRef.current, {
-        captureTimeMs: sample.captureTime,
-        generation,
-        phones,
-      });
       // A knife counts as present once two scans within three have found it in
       // the same place. Counted per worker scan, not per read of the newest one.
+      // Knife boxes are no longer dropped for sitting on a phone box: on the
+      // office camera the "phones" under them were blades the COCO model
+      // misread (reports/coco-detector-yolo26s-20261012.md). The reverse
+      // applies below, to phones on a confirmed knife.
       const knifeRawCandidates = knifeScan
         ? filterKnifeDetections(knifeScan.detections, manifestRef.current?.knife?.threshold)
         : [];
-      const knifeCandidates = knifeScan
-        ? dropKnivesOnPhones(knifeRawCandidates, phonesForKnifeScan(phoneEvidenceRef.current, knifeScan))
-        : [];
+      const knifeCandidates = knifeRawCandidates;
       knifeScanRef.current = confirmAcrossScans(knifeScanRef.current, knifeScan && {
         frameId: knifeScan.frameId,
         detections: knifeCandidates,
       }, 0.22);
       const freshKnives = [...knifeScanRef.current.confirmed];
-      const knifeObservations = describeKnives(freshKnives, people);
+      // Visible hands from a recent pose run decide "held" where they can
+      // (lib/ai/hand-evidence.ts); without them the box rule stands.
+      const handsFor = (trackId: number) => poseClientRef.current?.handsFor(trackId, sample.captureTime) ?? null;
+      const knifeObservations = describeKnives(freshKnives, people, handsFor);
       if (knifeScan) {
         knifeFunnelRef.current = recordKnifeScan(knifeFunnelRef.current, {
           frameId: knifeScan.frameId,
@@ -2508,14 +2492,17 @@ export default function Home() {
       // --- Evidence first, decisions second --------------------------------
       // The frame and the boxes drawn on it are frozen before any event exists,
       // so an event can only ever be accompanied by the frame it was decided on.
-      const overlay: readonly Detection[] = Object.freeze([...people, ...phones, ...freshKnives]);
+      // A phone box on a confirmed knife is that knife: the COCO model calls
+      // blades phones, the knife model does not call phones knives as often.
+      const phonesSeen = dropPhonesOnKnives(phones, freshKnives);
+      const overlay: readonly Detection[] = Object.freeze([...people, ...phonesSeen, ...freshKnives]);
       const frameResult = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, overlay);
 
       const decideStarted = monotonicNow();
       const evaluated = evaluateFrame(decisionRef.current, buildObservation(sample, {
         quality: { compromised: false, reason: 'ok' },
         people: describePeople(people, postureStabilizerRef.current),
-        phones: describePhones(phones, people),
+        phones: describePhones(phonesSeen, people, handsFor),
         knives: knifeObservations,
         intrusionTrackIds,
         intrusionEntries,

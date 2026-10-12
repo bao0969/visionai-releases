@@ -17,6 +17,7 @@ import {
   postureOf,
   type Detection,
 } from '../../app/vision.ts';
+import { handEvidence, type HandPoint } from './hand-evidence.ts';
 import { postureAgreement, type PostureStabilizerState } from './posture-stabilizer.ts';
 import type { KnifeObservation, PersonObservation, PhoneObservation } from './decision-engine.ts';
 
@@ -37,25 +38,49 @@ export function describePeople(
     }));
 }
 
+/** A tracked person's visible hand points from a recent pose run, or null. */
+export type HandsForTrack = (trackId: number) => readonly (readonly HandPoint[])[] | null;
+
+/** A held object the box rule did not attach to anyone, but that sits in a
+ * tracked person's visible hand (a phone low on the lap, a knife held out to
+ * the side). */
+function ownerByHand(object: Detection, people: readonly Detection[], handsFor?: HandsForTrack) {
+  if (!handsFor) return null;
+  for (const person of people) {
+    if (person.trackId === undefined) continue;
+    if (handEvidence(object, handsFor(person.trackId), person) === 'in-hand') return person;
+  }
+  return null;
+}
+
 /** Grade each phone against the people in frame.
  *
- * `held_candidate` is the strongest claim bbox geometry supports, and is named as
- * a candidate for that reason: there is no pose model in this app, so "the phone
- * is in that person's hand" is an inference from box overlap, not an observation
- * of a hand. A phone attributed to a person whose track is unknown stays at
- * `near_person`, because a timer cannot be keyed on an identity we do not have. */
+ * `held_candidate` starts as box geometry: the phone sits in the upper part of
+ * a person box. Where the pose worker has seen that person's hands recently,
+ * they decide (lib/ai/hand-evidence.ts): both hands visible and away from the
+ * phone demotes it to `near_person`, and a phone in a visible hand is held even
+ * outside the box rule's region. A phone attributed to a person whose track is
+ * unknown stays at `near_person`, because a timer cannot be keyed on an
+ * identity we do not have. */
 export function describePhones(
   phones: readonly Detection[],
   people: readonly Detection[],
+  handsFor?: HandsForTrack,
 ): PhoneObservation[] {
   const owners = associatePhonesToPeople([...phones], [...people]);
-  const ownerByPhone = new Map(owners.map((owner) => [owner.phone, owner]));
+  const ownerByPhone = new Map(owners.map((owner) => [owner.phone, owner.person]));
   return phones.map((phone) => {
-    const owner = ownerByPhone.get(phone);
-    const trackId = owner?.person.trackId;
+    const boxOwner = ownerByPhone.get(phone) ?? null;
+    const evidence = boxOwner?.trackId !== undefined && handsFor && boxOwner
+      ? handEvidence(phone, handsFor(boxOwner.trackId), boxOwner)
+      : 'unknown';
+    const owner = boxOwner ?? ownerByHand(phone, people, handsFor);
+    const trackId = owner?.trackId;
     return {
       score: phone.score,
-      association: owner ? (trackId === undefined ? 'near_person' : 'held_candidate') : 'visible_only',
+      association: !owner
+        ? 'visible_only'
+        : trackId === undefined || evidence === 'away' ? 'near_person' : 'held_candidate',
       ownerTrackId: trackId ?? null,
     };
   });
@@ -64,14 +89,29 @@ export function describePhones(
 export function describeKnives(
   knives: readonly Detection[],
   people: readonly Detection[],
+  handsFor?: HandsForTrack,
 ): KnifeObservation[] {
   return associateKnivesToPeople([...knives], [...people]).map((item) => {
-    const trackId = item.person?.trackId;
+    let person = item.person;
+    let held = item.association === 'held_candidate';
+    if (person?.trackId !== undefined && handsFor) {
+      const evidence = handEvidence(item.object, handsFor(person.trackId), person);
+      if (evidence === 'away') held = false;
+      else if (evidence === 'in-hand') held = true;
+    }
+    if (!held) {
+      const byHand = ownerByHand(item.object, people, handsFor);
+      if (byHand) {
+        person = byHand;
+        held = true;
+      }
+    }
+    const trackId = person?.trackId;
     return {
       score: item.object.score,
-      association: item.association === 'held_candidate' && trackId !== undefined
+      association: held && trackId !== undefined
         ? 'held_candidate'
-        : item.person
+        : person
           ? 'near_person'
           : 'visible_only',
       ownerTrackId: trackId ?? null,

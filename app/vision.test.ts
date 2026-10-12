@@ -11,7 +11,7 @@ import {
   dangerEvidenceKey,
   decodeDetections,
   deduplicatePeople,
-  dropKnivesOnPhones,
+  dropPhonesOnKnives,
   intersectionOverSmaller,
   intersectionOverUnion,
   nonMaxSuppression,
@@ -176,18 +176,16 @@ test('vệt trần ngay trên đầu người ngồi không phải dao đang c�
   assert.equal(personsHoldingKnife([inHand], [seated]).length, 1);
 });
 
-test('dao trùng điện thoại mà điểm không cao hơn thì là điện thoại', () => {
-  const phone = detection([250, 140, 275, 180], 67, 'phone', 0.42, 'cell phone');
-  const knifeOnPhone = detection([252, 138, 278, 178], 0, 'knife', 0.31, 'Dao');
-  const surerKnife = detection([252, 138, 278, 178], 0, 'knife', 0.70, 'Dao');
-  const knifeElsewhere = detection([400, 140, 425, 180], 0, 'knife', 0.31, 'Dao');
-  assert.deepEqual(dropKnivesOnPhones([knifeOnPhone, knifeElsewhere], [phone]), [knifeElsewhere]);
-  // COCO also calls real blades phones, so a knife the knife model is surer of survives.
-  assert.deepEqual(dropKnivesOnPhones([surerKnife], [phone]), [surerKnife]);
-  // Merely touching the phone box is not being the phone.
-  const touching = detection([270, 170, 300, 230], 0, 'knife', 0.31, 'Dao');
-  assert.deepEqual(dropKnivesOnPhones([touching], [phone]), [touching]);
-  assert.deepEqual(dropKnivesOnPhones([knifeOnPhone], []), [knifeOnPhone]);
+test('hộp điện thoại nằm trên dao đã xác nhận là con dao đó (COCO đọc lưỡi dao thành điện thoại)', () => {
+  // 08:57:15 ICT alert image: YOLO26n boxed the blade as a phone, knife-v2 boxed the same blade.
+  const knife = detection([212, 133, 236, 190], 0, 'knife', 0.31, 'Dao');
+  const phoneOnBlade = detection([210, 130, 240, 192], 67, 'phone', 0.62, 'cell phone');
+  const phoneElsewhere = detection([400, 140, 425, 180], 67, 'phone', 0.62, 'cell phone');
+  assert.deepEqual(dropPhonesOnKnives([phoneOnBlade, phoneElsewhere], [knife]), [phoneElsewhere]);
+  assert.deepEqual(dropPhonesOnKnives([phoneOnBlade], []), [phoneOnBlade]);
+  // Touching the knife box is not being the knife.
+  const touching = detection([230, 180, 260, 240], 67, 'phone', 0.62, 'cell phone');
+  assert.deepEqual(dropPhonesOnKnives([touching], [knife]), [touching]);
 });
 
 test('dao không có người nào gần là visible_only', () => {

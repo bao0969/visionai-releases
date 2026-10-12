@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 PERSON, PHONE = 0, 67
-APP_THRESHOLD = {PERSON: 0.30, PHONE: 0.22}
+APP_THRESHOLD = {PERSON: 0.35, PHONE: 0.45}
 DASHBOARD_MAX_WIDTH = 960
 SIZE = 640
 NMS_IOU = 0.45

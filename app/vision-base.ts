@@ -56,7 +56,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-10-08-coco-yolo26n';
+export const MODEL_ASSET_VERSION = '2026-10-12-coco-yolo26s';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -132,12 +132,15 @@ export async function loadOrt(preferWebGpu = hasWebGpu()) {
  * vestigial and `normalizeManifest` replaces them. */
 export const SHARED_COCO_MODEL_URL = '/models/coco/model.onnx';
 
-/** Cell-phone threshold for the shared detector, YOLO26n since 2026-10-08
- * (reports/coco-detector-yolo26n-20261008.md). YOLOv8n ran at 0.22. At 0.25
- * YOLO26n finds 85.9% of phones held in OD-WeaponDetection frames against 76.2%,
- * with a box on 35.8% of frames holding another object instead (32.3%); COCO
- * val2017 phones 35.5% against 38.2%, with fewer false boxes. */
-export const COCO_PHONE_THRESHOLD = 0.25;
+/** Thresholds for the shared detector, YOLO26s since 2026-10-12
+ * (reports/coco-detector-yolo26s-20261012.md). Each is set so the false rate
+ * matches what YOLO26n ran at (person 0.30, phone 0.25): a box on 3.2% of
+ * COCO val2017 images without a person, a phone box on 0.4% of images without
+ * one. At those rates YOLO26s finds 71.2% of COCO people (63.8%), 47.0% of
+ * COCO phones (35.5%), and boxes a phone on 20.6% of OD-WeaponDetection frames
+ * holding another object (35.8%), finding 82.8% of held phones (85.9%). */
+export const COCO_PERSON_THRESHOLD = 0.35;
+export const COCO_PHONE_THRESHOLD = 0.45;
 
 /** The 80 COCO classes, in the order the detector emits them.
  *
@@ -174,7 +177,7 @@ export function normalizeManifest(manifest: ModelManifest): ModelManifest {
   return {
     ...manifest,
     phone: { ...manifest.phone, url: SHARED_COCO_MODEL_URL, externalData: [], classes: cocoClasses, threshold: COCO_PHONE_THRESHOLD },
-    posture: { ...manifest.posture, url: SHARED_COCO_MODEL_URL, externalData: [], classes: [...cocoClasses], threshold: 0.30 },
+    posture: { ...manifest.posture, url: SHARED_COCO_MODEL_URL, externalData: [], classes: [...cocoClasses], threshold: COCO_PERSON_THRESHOLD },
   };
 }
 
@@ -1107,24 +1110,21 @@ export function filterKnifeDetections(knives: Detection[], threshold = KNIFE_THR
   return knives.filter((item) => item.score >= threshold);
 }
 
-/** How much of the smaller box a phone must cover for a knife there to be the phone. */
-export const KNIFE_ON_PHONE_OVERLAP = 0.5;
+/** How much of the smaller box a confirmed knife must cover for a phone box there to be that knife. */
+export const PHONE_ON_KNIFE_OVERLAP = 0.5;
 
-/** knife-v2 calls a held phone a knife: on 2026-10-12 every "Dao" box in the
- * office camera's alert images sat on a phone that COCO had also found, and
- * each raised a danger alert. A knife box mostly covered by a phone box that
- * scores at least as high is that phone. A knife the knife model is surer of
- * than COCO is of the phone survives, because COCO also calls real knife
- * blades phones (0.34-0.49 on the same camera). `phones` should include the
- * last second or so of phone boxes: the knife scan ran on an older frame. */
-export function dropKnivesOnPhones(
-  knives: readonly Detection[],
+/** The COCO model calls knife blades phones: on 2026-10-12 every "ngồi cầm
+ * điện thoại" alert image checked on the office camera showed a blade, scored
+ * 0.16-0.62 as a phone by YOLO26n, with knife-v2 boxing the same blade. A phone
+ * box mostly covered by a knife that survived scan confirmation is that knife,
+ * so it cannot also raise a phone alert. (The opposite rule, dropping a knife
+ * under a phone box, was shipped that morning on the wrong reading and removed.) */
+export function dropPhonesOnKnives(
   phones: readonly Detection[],
-  minOverlap = KNIFE_ON_PHONE_OVERLAP,
+  confirmedKnives: readonly Detection[],
+  minOverlap = PHONE_ON_KNIFE_OVERLAP,
 ): Detection[] {
-  return knives.filter((knife) => !phones.some(
-    (phone) => phone.score >= knife.score && overlapRatio(knife, phone) >= minOverlap,
-  ));
+  return phones.filter((phone) => !confirmedKnives.some((knife) => overlapRatio(phone, knife) >= minOverlap));
 }
 
 // Legacy fallback only. The dashboard passes the loaded model's manifest

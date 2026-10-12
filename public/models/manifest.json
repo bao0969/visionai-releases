@@ -1,8 +1,8 @@
 {
   "phone": {
     "url": "/models/phone/model.onnx",
-    "bytes": 9930307,
-    "sha256": "2adf704e9c4e867618420304012d0c5bd545f4b488a512b1050e1c91d1d9195f",
+    "bytes": 38279480,
+    "sha256": "4aa95db2bd9d72e5fc1740b4a93e18dfcf0d773b8e872d598a6651675f9d37a9",
     "externalData": [],
     "classes": [
       "Điện thoại"
@@ -27,7 +27,7 @@
     "threshold": 0.5,
     "inputSize": 640,
     "published": true,
-    "sha256": "2adf704e9c4e867618420304012d0c5bd545f4b488a512b1050e1c91d1d9195f",
+    "sha256": "4aa95db2bd9d72e5fc1740b4a93e18dfcf0d773b8e872d598a6651675f9d37a9",
     "inputShape": [
       1,
       3,

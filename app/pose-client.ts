@@ -15,6 +15,7 @@
  * are already tested; a second copy would be two rules that drift.
  */
 
+import { handPoints, type HandPoint } from '../lib/ai/hand-evidence.ts';
 import { classifyPosePosture, type PoseLandmark } from '../lib/ai/pose-posture.ts';
 import { POSE_VERDICT_MAX_AGE_MS, freshPoseVerdict, type TrackPoseVerdict } from '../lib/ai/posture-fusion.ts';
 import { POSE_MODEL, POSE_RUNTIME } from './pose-assets.ts';
@@ -55,6 +56,9 @@ const LATENCY_WINDOW = 40;
 /** Verdicts are kept per track id; bounded so a long run with many passers-by
  * cannot grow the map without limit. */
 const MAX_TRACK_VERDICTS = 64;
+/** Hands move far faster than a posture changes. Pose runs about once a second,
+ * so a hand older than this is where the hand was, not where it is. */
+export const POSE_HANDS_MAX_AGE_MS = 1_500;
 
 export class PoseClient {
   private worker: Worker | null = null;
@@ -69,6 +73,7 @@ export class PoseClient {
   private latencies: number[] = [];
   private trackComparisons = new Map<number, PoseTrackComparison>();
   private verdicts = new Map<number, TrackPoseVerdict>();
+  private hands = new Map<number, { points: HandPoint[][]; observedAt: number }>();
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAtMs = 0;
@@ -204,6 +209,7 @@ export class PoseClient {
       this.nextAllowedAtMs = this.nowMs() + Math.min(POSE_OVER_BUDGET_BACKOFF_MS, 2 * message.latencyMs);
     }
 
+    const hands = new Map<number, HandPoint[][]>();
     const pairs: PoseComparisonPair[] = pending.targets.map((target, index) => {
       if (!message.found[index]) {
         return { trackId: target.trackId, heuristic: target.heuristic, box: target.box,
@@ -214,13 +220,38 @@ export class PoseClient {
         const at = index * perPose + j * POSE_LANDMARK_STRIDE;
         landmarks.push({ x: message.landmarks[at], y: message.landmarks[at + 1], visibility: message.landmarks[at + 2] });
       }
+      if (target.trackId !== null) hands.set(target.trackId, handPoints(landmarks));
       return { trackId: target.trackId, heuristic: target.heuristic, box: target.box,
         pose: classifyPosePosture(landmarks, pending.frame, target.box) };
     });
     this.tally = addTallies(this.tally, tallyPoseShadow(pairs));
     this.trackComparisons = addTrackComparisons(this.trackComparisons, pairs, message.latencyMs);
     this.rememberVerdicts(pairs, pending.captureTime);
+    this.rememberHands(pending.targets, hands, pending.captureTime);
   };
+
+  private rememberHands(targets: readonly PoseTarget[], hands: ReadonlyMap<number, HandPoint[][]>, observedAt: number) {
+    for (const target of targets) {
+      if (target.trackId === null) continue;
+      this.hands.delete(target.trackId);
+      // A crop where no pose was found says nothing about where the hands are.
+      const points = hands.get(target.trackId);
+      if (points) this.hands.set(target.trackId, { points, observedAt });
+    }
+    for (const [trackId, sample] of this.hands) {
+      if (observedAt - sample.observedAt > POSE_HANDS_MAX_AGE_MS || this.hands.size > MAX_TRACK_VERDICTS) {
+        this.hands.delete(trackId);
+      }
+    }
+  }
+
+  /** Where this person's visible hands were in a recent pose run, or null. */
+  handsFor(trackId: number, nowMs: number): HandPoint[][] | null {
+    const sample = this.hands.get(trackId);
+    if (!sample) return null;
+    const age = nowMs - sample.observedAt;
+    return age >= 0 && age <= POSE_HANDS_MAX_AGE_MS ? sample.points : null;
+  }
 
   private rememberVerdicts(pairs: readonly PoseComparisonPair[], observedAt: number) {
     for (const pair of pairs) {
@@ -361,6 +392,7 @@ export class PoseClient {
     // Track ids are about to be reissued; a verdict about the old #3 must not
     // decide the posture of the next person to be called #3.
     this.verdicts.clear();
+    this.hands.clear();
     this.latencies = [];
   }
 
@@ -389,5 +421,6 @@ export class PoseClient {
     this.pending = null;
     this.lastSentAtMs = 0;
     this.verdicts.clear();
+    this.hands.clear();
   }
 }

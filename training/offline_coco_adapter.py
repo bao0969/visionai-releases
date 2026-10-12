@@ -47,8 +47,8 @@ import onnxruntime as ort
 
 COCO_PERSON = 0
 COCO_CELL_PHONE = 67
-POSTURE_THRESHOLD = 0.30
-PHONE_THRESHOLD = 0.22
+POSTURE_THRESHOLD = 0.35
+PHONE_THRESHOLD = 0.45
 INPUT_SIZE = 640
 # matches inferCoarsePosture() defaults in app/vision.ts
 STANDING_RATIO = 2.3

@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Reviewed 2026-10-08 (shared COCO detector YOLO26n, `reports/coco-detector-yolo26n-20261008.md`; knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
+Reviewed 2026-10-12 (shared COCO detector YOLO26s and hand-joint "held", `reports/coco-detector-yolo26s-20261012.md`; YOLO26n swap, `reports/coco-detector-yolo26n-20261008.md`; knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
 **Reading rule:** a ✅ under *Model* means a real model file ships, its hash is verified, and the
@@ -11,9 +11,9 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 
 | Feature | UI | Code | Model | Tested | Real CCTV | Production |
 |---|---|---|---|---|---|---|
-| person | ✅ | ✅ | ✅ YOLO26n COCO cls 0 (since 2026-10-08) | ✅ unit + COCO val2017 | ❌ | ✅ |
-| phone | ✅ | ✅ | ✅ YOLO26n COCO cls 67, threshold 0.25 | ✅ unit + COCO val2017 + held phones (85.9%) | ❌ | ✅ |
-| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); a v3 fine-tune on public photos did not fix it; 2026-10-12: found no real knife in 155 office frames, fired on phones and a ceiling seam (guards added); needs camera data |
+| person | ✅ | ✅ | ✅ YOLO26s COCO cls 0, threshold 0.35 (since 2026-10-12) | ✅ unit + COCO val2017 (71.2%) | ❌ | ✅ |
+| phone | ✅ | ✅ | ✅ YOLO26s COCO cls 67, threshold 0.45; "held" from hand joints where visible | ✅ unit + COCO val2017 (47.0%) + held phones (82.8%) | ❌ | ⚠️ recall on the office camera unmeasured; YOLO26n's phone alerts there were knife blades |
+| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); a v3 fine-tune on public photos did not fix it; 2026-10-12: found no real knife in 155 office frames, fired on a ceiling seam (guard added); hand joints count held knives 34 → 55 of 91 labelled office frames; camera fine-tunes not promoted; needs more camera data |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |

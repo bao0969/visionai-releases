@@ -15,7 +15,7 @@ export type KnifeScanStage =
   | 'none'
   /** The model had at least one box at or above threshold, but every one of
    * them was dropped as a phone the knife model's own score did not beat
-   * (`dropKnivesOnPhones`). Distinct from `none`: the model did see something. */
+   * (the former `dropKnivesOnPhones`, removed 2026-10-12; nothing suppresses a scan this way now). Distinct from `none`: the model did see something. */
   | 'phone-suppressed'
   /** Found by this scan, not yet seen in the same place by a recent one. */
   | 'unconfirmed'

@@ -1,5 +1,35 @@
 # VisionAI Project Status
 
+## YOLO26s for people and phones; hand joints decide "held"; knife-on-phone guard removed (2026-10-12, afternoon)
+
+Full numbers: `reports/coco-detector-yolo26s-20261012.md`. Free changes, no per-call cost:
+
+- **Shared COCO detector YOLO26n → YOLO26s**, same tensor, thresholds person 0.35 / phone 0.45
+  (matched false rates). COCO people 63.8% → 71.2%, COCO phones 35.5% → 47.0%, phone boxes on
+  OD-WeaponDetection frames holding another object 35.8% → 20.6% (held phones found 85.9% → 82.8%).
+  POLAR posture: sitting found 74.5% → 77.4%, standing read as sitting 8.0% → 7.6%.
+  WebGPU on this PC: 55 → 109 ms per frame; 38 MB download instead of 10 MB.
+- **Hand joints from the pose worker decide "held"** (`lib/ai/hand-evidence.ts`): office
+  hand-labelled knives counted as held 34 → 55 of 91; phones unchanged on Sohas.
+- **Correction to the morning entry below.** The four "ngồi cầm điện thoại" alert images checked
+  (08:57-08:58 ICT) show knife blades that YOLO26n called phones, not phones that knife-v2 called
+  knives. The `dropKnivesOnPhones` guard from 2bfb27a (refined in 27e60fe to match the knife
+  scan's exact frame) could therefore drop real knives and is removed; YOLO26s still boxed a held
+  blade as a phone >= 0.45 in 2 of 396 office frames. The reverse rule replaces it: a phone box
+  mostly covered by a confirmed knife is dropped (`dropPhonesOnKnives`). `app/knife-phone-evidence.ts`
+  is no longer called from the page; the funnel's `phone-suppressed` state cannot occur now. The
+  ceiling fix stays.
+- Measured and not shipped: scanning person crops for phones (+4.6 points on small COCO phones,
+  slightly worse on close-ups, ~110 ms per crop with YOLO26s).
+- Knife fine-tunes on the office frames (`knife-cam-v1`/`v2`, round 3 stopped): v1 found 86% of
+  held-out office knife frames against knife-v2's 38% but doubled public false knives (5.3% →
+  11.2%); v2 kept public numbers (42.0% / 6.8%) and lost the camera (26%). Neither shipped;
+  production keeps knife-v2. 91 labelled frames from one morning are too few; data stays in
+  `Downloads/du-an-data/` (labels, held-out session C truth, runs).
+
+Still unmeasured: phone recall on the office camera (only three real phone frames were captured,
+and neither model boxes the phone in them).
+
 ## MMAction2 / PySKL action candidate integration (2026-10-12)
 
 The requested repositories are integrated through a local offline action path:

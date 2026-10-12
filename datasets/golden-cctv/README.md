@@ -52,11 +52,32 @@ Recommended allocation is by recording sessions, approximately 50% development, 
 
 ## Evaluation
 
+For offline knife **box** capture, the default confidence comes from
+`public/models/manifest.json` (currently 0.20), rather than knife-v1's old 0.45:
+
+```text
+python training/capture_predictions.py \
+  --manifest datasets/golden-cctv/manifest.jsonl \
+  --out datasets/golden-cctv/manifest-with-predictions.jsonl
+```
+
+An unreadable/invalid model manifest stops knife capture. Use `--model-manifest`
+for another manifest or `--confidence` to select an explicit operating point.
+For a validation sweep, capture at or below the lowest threshold being swept:
+boxes discarded during capture cannot be recovered by the evaluator. For example,
+`--confidence 0.10` retains candidates for a sweep starting at 0.10. Fix the final
+threshold on validation before scoring final test.
+
+This Python capture runs single-frame knife inference. It does not reproduce the
+browser's person crops, multi-scan confirmation, person association or alert
+timers. Report its results as box metrics; measure alerts and latency separately
+by replaying the complete browser pipeline on held-out recording sessions.
+
 ```text
 python training/evaluate_golden_cctv.py \
-  --manifest datasets/golden-cctv/manifest.jsonl \
+  --manifest datasets/golden-cctv/manifest-with-predictions.jsonl \
   --split validation \
-  --thresholds 0.25,0.35,0.45,0.55 \
+  --thresholds 0.20,0.25,0.35,0.45,0.55 \
   --report reports/golden-cctv-validation.json \
   --errors reports/golden-cctv-validation-errors.jsonl
 ```

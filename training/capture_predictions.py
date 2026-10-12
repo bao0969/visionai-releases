@@ -8,8 +8,12 @@ Usage:
     python training/capture_predictions.py \
         --manifest datasets/golden-cctv/manifest.jsonl \
         --out datasets/golden-cctv/manifest-with-predictions.jsonl \
-        --knife-model public/models/knife/model.onnx \
-        --confidence 0.45
+        --knife-model public/models/knife/model.onnx
+
+Knife confidence defaults to the shipped model manifest, as in the dashboard.
+Use --confidence explicitly to reproduce another model's operating point.
+This is a single-frame detector capture, not a replay of the dashboard's person
+crops, scan confirmation, association or alert timers.
 
 Every record gets an explicit `prediction_status`, because an empty
 `prediction` list is only a true negative when inference ran and found nothing.
@@ -26,6 +30,28 @@ from pathlib import Path
 POSTURE_LABELS = {"standing", "sitting"}
 PHONE_LABELS = {"using_phone", "not_using_phone"}
 KNIFE_LABEL = "knife"
+MODEL_MANIFEST = Path(__file__).resolve().parents[1] / "public" / "models" / "manifest.json"
+
+
+def capture_confidence(override: float | None, manifest_path: Path = MODEL_MANIFEST) -> float:
+    """Resolve the detector's score floor without silently reverting to knife-v1.
+
+    Filtering at 0.45 discards knife-v2 detections production accepts at 0.20;
+    those boxes cannot be recovered by the golden evaluator's later sweep.
+    An unreadable manifest must therefore stop capture unless a threshold was
+    explicitly supplied.
+    """
+    value = override
+    if value is None:
+        try:
+            value = json.loads(manifest_path.read_text(encoding="utf-8"))["knife"]["threshold"]
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            raise ValueError(
+                f"Cannot read knife threshold from {manifest_path}; provide --confidence explicitly."
+            ) from exc
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < 1:
+        raise ValueError("Knife confidence must be a finite number strictly between 0 and 1.")
+    return float(value)
 
 
 def _load_manifest(path: Path) -> list[dict]:
@@ -136,13 +162,16 @@ def _run_posture_phone_models(records: list[dict]) -> list[dict]:
     return records
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path, help="Reviewed golden-set manifest")
     parser.add_argument("--out", required=True, type=Path, help="Output manifest with predictions")
     parser.add_argument("--knife-model", type=Path, default=Path("public/models/knife/model.onnx"))
-    parser.add_argument("--confidence", type=float, default=0.45, help="Production confidence threshold")
-    args = parser.parse_args()
+    parser.add_argument("--model-manifest", type=Path, default=MODEL_MANIFEST,
+                        help="Model manifest supplying the default knife threshold")
+    parser.add_argument("--confidence", type=float,
+                        help="Explicit knife threshold override; defaults to the model manifest")
+    args = parser.parse_args(argv)
 
     records = _load_manifest(args.manifest)
     if not records:
@@ -152,8 +181,12 @@ def main() -> int:
     # Knife predictions
     knife_records = [r for r in records if r["behavior"] == "knife"]
     if knife_records:
-        print(f"Running knife model on {len(knife_records)} samples...")
-        records = _run_knife_model(records, args.knife_model, args.confidence)
+        try:
+            confidence = capture_confidence(args.confidence, args.model_manifest)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(f"Running knife model on {len(knife_records)} samples at confidence {confidence:g}...")
+        records = _run_knife_model(records, args.knife_model, confidence)
 
     # Posture/phone (not available offline)
     posture_phone_records = [r for r in records if r["behavior"] in {"posture", "phone_use"}]

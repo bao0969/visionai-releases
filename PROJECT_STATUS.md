@@ -51,6 +51,43 @@ Not measurable on the Hobby plan: Vercel metrics and billing need Observability 
 transfer per hour of viewing is unknown. Every playlist and segment passes through a function
 (~3,600 invocations per viewing hour); watch the usage page if the dashboard is left open for days.
 
+## Imou review capture and evaluation confidence (2026-10-12, local changes)
+
+Codex and Claude Code started in the same `main` checkout at `547f269` and
+integrated the concurrent HD-to-SD fallback change from `f5702fe`.
+Claude implemented the web capture; Codex reviewed it, requested regression
+coverage for the actual draw/encode operation and fixed the Python capture.
+
+- **Review images keep native video pixels.** The download button draws directly
+  from the current video, on click, into a new canvas at `videoWidth` x
+  `videoHeight`. It no longer exports the 960px scoring canvas or reuses the
+  knife worker's potentially older source canvas. The filename carries dimensions
+  and the capture's own timestamp; the operator notice carries media time. A
+  stale/paused/unready video is refused, and draw/encode failures (including
+  `data:,`) do not produce a bogus download. A fresh canvas avoids preserving a
+  prior source's taint across captures.
+- **Golden-set knife capture uses the manifest threshold.**
+  `training/capture_predictions.py` defaults to the shipped knife threshold
+  (0.20), with explicit `--confidence` and `--model-manifest` overrides. Invalid
+  defaults stop capture instead of silently reverting to knife-v1's 0.45.
+  Documentation explains that a capture floor above a later sweep threshold
+  irreversibly drops boxes, and that Python box capture does not reproduce
+  browser crops, confirmation, association or alert timing.
+- Next data/evaluation procedure: `docs/imou-knife-data.md`. Known missed frames
+  are a debug/regression set; final evaluation needs separate recording sessions.
+
+Verified locally after integrating `f5702fe`: 1,006 web tests, 155 Python tests
+(14 subtests), typecheck,
+full ESLint, Ruff, model integrity and secret gates, Next production build,
+and isolated HTTP E2E smoke (9 checks). In the in-app browser, the final capture
+helper drew synthetic video into real canvas JPEGs which decoded at exactly
+1920x1080 and 2560x1440 with the expected capture/media times. These are capture
+tests, **not a live Imou recognition test**.
+
+No training run, model/threshold replacement or production deployment in this
+change. knife-v2 remains the published detector; better camera accuracy remains
+unmeasured until reviewed Imou footage and a candidate are evaluated.
+
 ## Telegram limit shared across instances; remaining items (2026-10-09)
 
 - `/api/alerts/notify` counts its 20-per-minute Telegram budget in the shared database

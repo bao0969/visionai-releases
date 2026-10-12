@@ -53,6 +53,12 @@ import {
   describeLastKnifeScan,
   recordKnifeScan,
 } from './knife-funnel';
+import {
+  captureReviewFrame,
+  describeReviewFrameOutcome,
+  reviewFrameFileName,
+  reviewFrameOutcome,
+} from './review-capture';
 import { PoseClient } from './pose-client';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
@@ -935,26 +941,48 @@ export default function Home() {
     }
   }
 
+  /** Capture native video pixels on click. The scoring canvas is limited to
+   * 960px and the worker canvas may hold an older frame. A new capture canvas
+   * also prevents a previous cross-origin source from tainting later exports. */
   function downloadReviewFrame() {
     setReviewDownload(null);
     const video = videoRef.current;
-    const frame = frameCanvasRef.current;
-    const capturedAt = lastFrameAtRef.current;
-    if (!running || !video || video.paused || video.seeking || video.readyState < 2
-      || !frame || !capturedAt || Date.now() - capturedAt > 1000) {
-      setCaptureNotice('Chưa có khung hình mới. Chờ camera có hình rồi thử lại.');
+    const outcome = reviewFrameOutcome({
+      running,
+      video: video && {
+        readyState: video.readyState,
+        paused: video.paused,
+        seeking: video.seeking,
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+      },
+      lastFrameAtMs: lastFrameAtRef.current,
+      nowMs: Date.now(),
+    });
+    if (outcome !== 'ready' || !video) {
+      setCaptureNotice(describeReviewFrameOutcome(outcome === 'ready' ? 'no-video' : outcome));
       return;
     }
-    const image = renderFrameImage(frame, [], frame.width, 0.95);
-    if (!image) {
+
+    const capture = captureReviewFrame({
+      source: video,
+      createCanvas: () => document.createElement('canvas'),
+      nowMs: () => Date.now(),
+    });
+    if (!capture.ok) {
+      // no-context, draw-failed (a tainted canvas) or encode-failed: none of
+      // these is actionable by the operator beyond trying again.
       setCaptureNotice('Không thể lưu ảnh gốc từ luồng camera này.');
       return;
     }
     setReviewDownload({
-      url: image,
-      name: `camera-review-${new Date(capturedAt).toISOString().replace(/[:.]/g, '-')}.jpg`,
+      url: capture.dataUrl,
+      name: reviewFrameFileName(capture.capturedAtMs, capture.width, capture.height),
     });
-    setCaptureNotice('Ảnh gốc đã sẵn sàng. Tải về và gán nhãn trước khi huấn luyện.');
+    setCaptureNotice(
+      `Ảnh gốc ${capture.width}x${capture.height} (t=${capture.mediaTimeSeconds.toFixed(2)}s) đã sẵn sàng. `
+      + 'Tải về và gán nhãn trước khi huấn luyện.',
+    );
   }
 
   function activeCameraIdentity() {

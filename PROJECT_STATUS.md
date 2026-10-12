@@ -1,5 +1,26 @@
 # VisionAI Project Status
 
+## Imou camera back online; live view verified on production (2026-10-12)
+
+The owner reported the camera restored. Production was already on 547f269 (health ok, Turso ok, CI
+green), so nothing was redeployed. Read from Vercel request logs while the owner's dashboard ran
+Imou live view, 08:08-08:21 ICT:
+
+- `/api/imou/live` 200 at start and again every ~4 minutes (08:12, 08:16, 08:20): the ticket
+  refresh swapped sources without a break.
+- 745 `/api/imou/media` requests, all 200, a steady ~60 a minute; no 502, no "playlist has no
+  segments" warning, no error-level log. The only gaps (9-10 s) were in the first minute, while the
+  COCO, knife and pose models loaded.
+- So the hls.js file pinned by SRI does play the real Imou stream under the production CSP/COEP
+  (the 2026-10-09 open item).
+- The detection loop ran on the camera: four alerts plus their video events were written between
+  08:17 and 08:20, none of them a Telegram danger notify. Their kinds were not read (no database
+  access from here), so nothing about recognition accuracy on this camera is claimed.
+
+Not measurable on the Hobby plan: Vercel metrics and billing need Observability Plus, so the proxy's
+transfer per hour of viewing is unknown. Every playlist and segment passes through a function
+(~3,600 invocations per viewing hour); watch the usage page if the dashboard is left open for days.
+
 ## Telegram limit shared across instances; remaining items (2026-10-09)
 
 - `/api/alerts/notify` counts its 20-per-minute Telegram budget in the shared database

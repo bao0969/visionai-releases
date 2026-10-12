@@ -47,10 +47,13 @@ export type BudgetVerdict = Readonly<{
  * are what that leaves once inference has its share, set from the timings a
  * mid-range laptop produces on the CPU backend rather than from an aspiration:
  * a budget nothing can meet gets muted, and a muted budget catches nothing.
+ * Inference was 140ms for YOLO26n; YOLO26s (2026-10-12) measured p95 158ms in
+ * the dashboard on the office PC's WebGPU, so 140 would report a breach on
+ * every healthy run. 200 still flags a run that has fallen to the CPU backend.
  */
 export const DEFAULT_PERF_BUDGET: PerfBudget = Object.freeze({
   cycle: 220,
-  inference: 140,
+  inference: 200,
   decode: 25,
   decide: 10,
   draw: 20,

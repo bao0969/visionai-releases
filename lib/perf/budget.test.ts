@@ -53,12 +53,12 @@ test('kết luận nêu đích danh giai đoạn vượt ngân sách', () => {
   assert.equal(verdict.breaches.length, 1);
   assert.equal(verdict.breaches[0].stage, 'inference');
   assert.equal(verdict.breaches[0].p95, 320);
-  assert.equal(verdict.breaches[0].ceiling, 140);
+  assert.equal(verdict.breaches[0].ceiling, 200);
 
   const text = describeBudget(verdict);
-  // "Chậm" không hành động được; "suy luận p95 320ms > 140ms" thì có.
+  // "Chậm" không hành động được; "suy luận p95 320ms > 200ms" thì có.
   assert.match(text, /Vượt ngân sách/);
-  assert.match(text, /suy luận p95 320ms > 140ms/);
+  assert.match(text, /suy luận p95 320ms > 200ms/);
 });
 
 test('mọi giai đoạn đều được đo, kể cả giai đoạn không có trần', () => {

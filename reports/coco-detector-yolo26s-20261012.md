@@ -39,6 +39,12 @@ machine without WebGPU the CPU path is about twice as slow as before (ORT CPU:
 230 → 470 ms with other jobs running). The model download is 38 MB instead of
 10 MB, once per browser (versioned by `MODEL_ASSET_VERSION`).
 
+In the deployed dashboard (production 4ca42b3, a synthetic camera with no
+people so no alert could fire): WebGPU, 4.4 FPS, cycle p50 138 ms / p95 160
+ms, inference p95 158 ms, no console errors. The diagnostics line's inference
+ceiling moves from 140 to 200 ms (`lib/perf/budget.ts`), which YOLO26n met and
+YOLO26s would breach on every healthy run.
+
 ### On the office camera
 
 396 frames captured off the Imou SD stream on 2026-10-12, at each model's

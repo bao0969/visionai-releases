@@ -41,6 +41,21 @@ inputs, batch four and no RAM cache. `progress.json` records completed epochs;
 separate baseline experiment. Downloaded Torch checkpoints are executable model
 inputs: accept only trusted weights; a random GitHub `.pt` is not equivalent.
 
+If training is interrupted, resume its own saved optimizer/checkpoint rather
+than silently restarting from the base model:
+
+```powershell
+python -m training.train_public_knife_pilot --dataset "$runRoot/clean-context-data" --out "$runRoot/v2-clean-context" --epochs 8 --threads 4 --learning-rate 0.0003 --resume
+```
+
+Resume requires this run's `fit/weights/last.pt`, verifies dataset image bytes
+against the audit and checks saved dataset, epoch target, learning rate and
+output directory. Do not pass a different `--checkpoint`. An interrupted epoch
+is repeated; previously completed metrics remain in `fit/results.csv`.
+Ultralytics resumes optimizer/training state, but bit-for-bit equivalence with
+an uninterrupted run is not asserted. `progress.json` records the resume
+checkpoint SHA and completed epoch; timing excludes downtime between sessions.
+
 Context crops, resolution reduction, blur and JPEG compression are generated
 on **training only**, with the same augmentation probability for positives and
 negatives. If a crop leaves an ambiguous annotated knife sliver, it falls back

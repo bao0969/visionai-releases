@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import time
@@ -22,6 +23,7 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--checkpoint", type=Path, help="trusted local single-class knife checkpoint; default official YOLO11n")
     parser.add_argument("--learning-rate", type=float, default=0.001)
+    parser.add_argument("--resume", action="store_true", help="resume this run's last.pt with its saved training settings")
     args = parser.parse_args()
     if not 1 <= args.epochs <= 20 or not 1 <= args.threads <= 6:
         parser.error("epochs must be 1..20 and threads 1..6")
@@ -29,20 +31,41 @@ def main() -> None:
         parser.error("learning-rate must be in (0,0.01]")
     if args.checkpoint is not None and not args.checkpoint.is_file():
         parser.error("local checkpoint does not exist")
-    if args.out.exists():
+    if args.out.exists() and not args.resume:
         parser.error("preserve existing runs; choose a new output directory")
+    if args.resume and (not (args.out / "fit/weights/last.pt").is_file() or args.checkpoint is not None):
+        parser.error("resume requires this run's last.pt; do not supply a different base checkpoint")
     manifest = json.loads((args.dataset / "split_manifest.json").read_text(encoding="utf-8"))
     if manifest.get("private_camera_images_used") != 0 or manifest.get("synthetic_images_used") != 0:
         parser.error("this run must use the audited public-only pilot")
     if manifest.get("classes") != ["knife"] or manifest.get("protected_original_val_test_images", 0) <= 0:
         parser.error("missing single-class or protected-holdout audit")
-    args.out.mkdir(parents=True)
+    args.out.mkdir(parents=True, exist_ok=args.resume)
     progress = args.out / "progress.json"
     started = time.perf_counter()
     common = {"experiment": "public-knife-frozen-backbone-pilot", "production_changed": False,
               "base_checkpoint": str(args.checkpoint) if args.checkpoint else "official Ultralytics YOLO11n",
               "private_camera_images_used": 0, "dataset_summary": manifest["summary"],
               "scope": "pilot only; benchmark required before promotion"}
+    manifest_digest = hashlib.sha256((args.dataset / "split_manifest.json").read_bytes()).hexdigest()
+    previous_elapsed = 0.0
+    if args.resume:
+        previous = json.loads(progress.read_text(encoding="utf-8"))
+        if previous.get("dataset_manifest_sha256") not in (None, manifest_digest):
+            parser.error("resume dataset manifest differs from this run's recorded SHA-256")
+        common["base_checkpoint"] = previous["base_checkpoint"]
+        previous_elapsed = float(previous.get("elapsed_seconds", 0))
+        common["resume_checkpoint_sha256"] = hashlib.sha256((args.out / "fit/weights/last.pt").read_bytes()).hexdigest()
+        # Re-check actual dataset bytes after an interrupted process; cached
+        # labels or unchanged filenames alone do not establish integrity.
+        from training.prepare_knife_public_pilot import audit_records, source_path, validate_labels
+
+        audit_records(manifest["records"])
+        for row in manifest["records"]:
+            if hashlib.sha256(source_path(args.dataset, row["image"]).read_bytes()).hexdigest() != row["sha256"]:
+                parser.error("resume dataset image differs from its audited SHA-256")
+            validate_labels(source_path(args.dataset, row["label"]).read_text(encoding="utf-8"), row["boxes"])
+    common["dataset_manifest_sha256"] = manifest_digest
     os.environ["OMP_NUM_THREADS"] = str(args.threads)
     os.environ["MKL_NUM_THREADS"] = str(args.threads)
     try:
@@ -54,30 +77,44 @@ def main() -> None:
         write_progress(progress, {**common, "status": "LOADING_BASE_CHECKPOINT", "epochs": args.epochs})
         # Download only the standard Ultralytics asset; never execute a repo's
         # custom model or training code. Keep model files out of Git.
-        model = YOLO(str(args.checkpoint or args.out / "yolo11n.pt"))
-        if args.checkpoint is not None and list(model.names.values()) not in (["knife"], ["Dao"]):
+        model_path = args.out / "fit/weights/last.pt" if args.resume else args.checkpoint or args.out / "yolo11n.pt"
+        model = YOLO(str(model_path))
+        if (args.resume or args.checkpoint is not None) and list(model.names.values()) not in (["knife"], ["Dao"]):
             raise ValueError("local warm start must be a single-class knife model")
+        if args.resume:
+            saved = model.ckpt["train_args"]
+            if (Path(saved["data"]).resolve() != (args.dataset / "data.yaml").resolve()
+                    or saved["epochs"] != args.epochs or saved["lr0"] != args.learning_rate
+                    or Path(saved["save_dir"]).resolve() != (args.out / "fit").resolve()):
+                raise ValueError("resume dataset, epoch target, learning rate or output differs from saved settings")
+            common["resumed_after_completed_epochs"] = model.ckpt["epoch"] + 1
 
         def epoch_done(trainer):
             values = {key: float(value) for key, value in trainer.metrics.items()}
             write_progress(progress, {**common, "status": "TRAINING", "completed_epochs": trainer.epoch + 1,
-                                     "epochs": args.epochs, "elapsed_seconds": time.perf_counter() - started,
+                                     "epochs": args.epochs, "elapsed_seconds": previous_elapsed + time.perf_counter() - started,
                                      "validation_metrics": values})
 
         model.add_callback("on_fit_epoch_end", epoch_done)
-        model.train(data=str(args.dataset / "data.yaml"), epochs=args.epochs, imgsz=512, batch=4,
-                    device="cpu", workers=0, cache=False, freeze=10, optimizer="AdamW",
-                    lr0=args.learning_rate, lrf=0.1, warmup_epochs=0.5, cos_lr=True, patience=args.epochs,
-                    mosaic=0.3, close_mosaic=1, degrees=30.0, scale=0.35, translate=0.1,
-                    fliplr=0.5, flipud=0.0, mixup=0.0, hsv_h=0.015, hsv_s=0.6, hsv_v=0.4,
-                    amp=False, deterministic=True, seed=20261012, plots=False, save=True,
-                    project=str(args.out), name="fit", exist_ok=False, verbose=False)
+        model.add_callback("on_train_start", lambda trainer: write_progress(progress, {
+            **common, "status": "TRAINING", "completed_epochs": trainer.start_epoch,
+            "epochs": args.epochs, "elapsed_seconds": previous_elapsed + time.perf_counter() - started}))
+        if args.resume:
+            model.train(resume=True, device="cpu", workers=0)
+        else:
+            model.train(data=str(args.dataset / "data.yaml"), epochs=args.epochs, imgsz=512, batch=4,
+                        device="cpu", workers=0, cache=False, freeze=10, optimizer="AdamW",
+                        lr0=args.learning_rate, lrf=0.1, warmup_epochs=0.5, cos_lr=True, patience=args.epochs,
+                        mosaic=0.3, close_mosaic=1, degrees=30.0, scale=0.35, translate=0.1,
+                        fliplr=0.5, flipud=0.0, mixup=0.0, hsv_h=0.015, hsv_s=0.6, hsv_v=0.4,
+                        amp=False, deterministic=True, seed=20261012, plots=False, save=True,
+                        project=str(args.out), name="fit", exist_ok=False, verbose=False)
         write_progress(progress, {**common, "status": "TRAINED_NOT_PROMOTED", "epochs": args.epochs,
-                                 "elapsed_seconds": time.perf_counter() - started,
+                                 "elapsed_seconds": previous_elapsed + time.perf_counter() - started,
                                  "checkpoint": str(args.out / "fit/weights/best.pt")})
     except Exception as exc:
         write_progress(progress, {**common, "status": "FAILED", "error": str(exc),
-                                 "elapsed_seconds": time.perf_counter() - started})
+                                 "elapsed_seconds": previous_elapsed + time.perf_counter() - started})
         raise
 
 

@@ -1,0 +1,405 @@
+{
+  "split": "test",
+  "baseline_threshold": 0.2,
+  "auxiliary_threshold": 0.9,
+  "baseline": {
+    "threshold": 0.0,
+    "iou": 0.5,
+    "boxes": {
+      "tp": 297,
+      "fp": 118,
+      "fn": 537,
+      "precision": 0.7157,
+      "recall": 0.3561
+    },
+    "knife_images_found": {
+      "found": 287,
+      "of": 690,
+      "rate": 0.4159
+    },
+    "negative_images_with_false_knife": {
+      "count": 25,
+      "of": 472,
+      "rate": 0.053
+    },
+    "by_kind": {
+      "coco_at_hand": {
+        "positive_images": 63,
+        "found": 1,
+        "negative_images": 0,
+        "with_false_knife": 0,
+        "found_rate": 0.0159,
+        "false_knife_rate": null
+      },
+      "coco_negative": {
+        "positive_images": 0,
+        "found": 0,
+        "negative_images": 300,
+        "with_false_knife": 21,
+        "found_rate": null,
+        "false_knife_rate": 0.07
+      },
+      "lab": {
+        "positive_images": 57,
+        "found": 56,
+        "negative_images": 25,
+        "with_false_knife": 0,
+        "found_rate": 0.9825,
+        "false_knife_rate": 0.0
+      },
+      "open_images": {
+        "positive_images": 62,
+        "found": 39,
+        "negative_images": 99,
+        "with_false_knife": 4,
+        "found_rate": 0.629,
+        "false_knife_rate": 0.0404
+      },
+      "open_images_train": {
+        "positive_images": 61,
+        "found": 31,
+        "negative_images": 0,
+        "with_false_knife": 0,
+        "found_rate": 0.5082,
+        "false_knife_rate": null
+      },
+      "web": {
+        "positive_images": 447,
+        "found": 160,
+        "negative_images": 48,
+        "with_false_knife": 0,
+        "found_rate": 0.3579,
+        "false_knife_rate": 0.0
+      }
+    },
+    "by_knife_size": {
+      "large >=2%": {
+        "knives": 526,
+        "found": 164,
+        "recall": 0.3118
+      },
+      "small 0.5-2%": {
+        "knives": 219,
+        "found": 102,
+        "recall": 0.4658
+      },
+      "tiny <0.5%": {
+        "knives": 89,
+        "found": 31,
+        "recall": 0.3483
+      }
+    },
+    "negatives_by_object": {
+      "bill": {
+        "images": 2,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "bottle": {
+        "images": 77,
+        "with_false_knife": 6,
+        "false_knife_rate": 0.0779
+      },
+      "card": {
+        "images": 15,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "cup": {
+        "images": 87,
+        "with_false_knife": 8,
+        "false_knife_rate": 0.092
+      },
+      "fork": {
+        "images": 12,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "keyboard": {
+        "images": 17,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "laptop": {
+        "images": 40,
+        "with_false_knife": 3,
+        "false_knife_rate": 0.075
+      },
+      "monitor": {
+        "images": 37,
+        "with_false_knife": 3,
+        "false_knife_rate": 0.0811
+      },
+      "mouse": {
+        "images": 13,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "oi-confuser": {
+        "images": 99,
+        "with_false_knife": 4,
+        "false_knife_rate": 0.0404
+      },
+      "pistol": {
+        "images": 9,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "purse": {
+        "images": 7,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "remote": {
+        "images": 37,
+        "with_false_knife": 4,
+        "false_knife_rate": 0.1081
+      },
+      "scissors": {
+        "images": 7,
+        "with_false_knife": 2,
+        "false_knife_rate": 0.2857
+      },
+      "smartphone": {
+        "images": 141,
+        "with_false_knife": 3,
+        "false_knife_rate": 0.0213
+      },
+      "spoon": {
+        "images": 26,
+        "with_false_knife": 1,
+        "false_knife_rate": 0.0385
+      },
+      "toothbrush": {
+        "images": 14,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      }
+    }
+  },
+  "ensemble": {
+    "threshold": 0.0,
+    "iou": 0.5,
+    "boxes": {
+      "tp": 309,
+      "fp": 121,
+      "fn": 525,
+      "precision": 0.7186,
+      "recall": 0.3705
+    },
+    "knife_images_found": {
+      "found": 298,
+      "of": 690,
+      "rate": 0.4319
+    },
+    "negative_images_with_false_knife": {
+      "count": 26,
+      "of": 472,
+      "rate": 0.0551
+    },
+    "by_kind": {
+      "coco_at_hand": {
+        "positive_images": 63,
+        "found": 1,
+        "negative_images": 0,
+        "with_false_knife": 0,
+        "found_rate": 0.0159,
+        "false_knife_rate": null
+      },
+      "coco_negative": {
+        "positive_images": 0,
+        "found": 0,
+        "negative_images": 300,
+        "with_false_knife": 21,
+        "found_rate": null,
+        "false_knife_rate": 0.07
+      },
+      "lab": {
+        "positive_images": 57,
+        "found": 56,
+        "negative_images": 25,
+        "with_false_knife": 0,
+        "found_rate": 0.9825,
+        "false_knife_rate": 0.0
+      },
+      "open_images": {
+        "positive_images": 62,
+        "found": 45,
+        "negative_images": 99,
+        "with_false_knife": 5,
+        "found_rate": 0.7258,
+        "false_knife_rate": 0.0505
+      },
+      "open_images_train": {
+        "positive_images": 61,
+        "found": 34,
+        "negative_images": 0,
+        "with_false_knife": 0,
+        "found_rate": 0.5574,
+        "false_knife_rate": null
+      },
+      "web": {
+        "positive_images": 447,
+        "found": 162,
+        "negative_images": 48,
+        "with_false_knife": 0,
+        "found_rate": 0.3624,
+        "false_knife_rate": 0.0
+      }
+    },
+    "by_knife_size": {
+      "large >=2%": {
+        "knives": 526,
+        "found": 176,
+        "recall": 0.3346
+      },
+      "small 0.5-2%": {
+        "knives": 219,
+        "found": 102,
+        "recall": 0.4658
+      },
+      "tiny <0.5%": {
+        "knives": 89,
+        "found": 31,
+        "recall": 0.3483
+      }
+    },
+    "negatives_by_object": {
+      "bill": {
+        "images": 2,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "bottle": {
+        "images": 77,
+        "with_false_knife": 6,
+        "false_knife_rate": 0.0779
+      },
+      "card": {
+        "images": 15,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "cup": {
+        "images": 87,
+        "with_false_knife": 8,
+        "false_knife_rate": 0.092
+      },
+      "fork": {
+        "images": 12,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "keyboard": {
+        "images": 17,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "laptop": {
+        "images": 40,
+        "with_false_knife": 3,
+        "false_knife_rate": 0.075
+      },
+      "monitor": {
+        "images": 37,
+        "with_false_knife": 3,
+        "false_knife_rate": 0.0811
+      },
+      "mouse": {
+        "images": 13,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "oi-confuser": {
+        "images": 99,
+        "with_false_knife": 5,
+        "false_knife_rate": 0.0505
+      },
+      "pistol": {
+        "images": 9,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "purse": {
+        "images": 7,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      },
+      "remote": {
+        "images": 37,
+        "with_false_knife": 4,
+        "false_knife_rate": 0.1081
+      },
+      "scissors": {
+        "images": 7,
+        "with_false_knife": 2,
+        "false_knife_rate": 0.2857
+      },
+      "smartphone": {
+        "images": 141,
+        "with_false_knife": 3,
+        "false_knife_rate": 0.0213
+      },
+      "spoon": {
+        "images": 26,
+        "with_false_knife": 1,
+        "false_knife_rate": 0.0385
+      },
+      "toothbrush": {
+        "images": 14,
+        "with_false_knife": 0,
+        "false_knife_rate": 0.0
+      }
+    }
+  },
+  "research_checks": {
+    "overall_positive_image_recall_improves": true,
+    "negative_false_knife_rate_within_1_point": true,
+    "box_recall_does_not_decrease": true,
+    "coco_at_hand_positive_image_recall_does_not_decrease": true,
+    "lab_positive_image_recall_does_not_decrease": true,
+    "open_images_positive_image_recall_does_not_decrease": true,
+    "open_images_train_positive_image_recall_does_not_decrease": true,
+    "web_positive_image_recall_does_not_decrease": true,
+    "large >=2%_box_recall_does_not_decrease": true,
+    "small 0.5-2%_box_recall_does_not_decrease": true,
+    "tiny <0.5%_box_recall_does_not_decrease": true
+  },
+  "public_ensemble_verdict": "PUBLIC_ENSEMBLE_BETTER",
+  "legacy_standalone_gate": {
+    "verdict": "NOT_BETTER",
+    "checks": {
+      "lab_knife_images_found_improves": false,
+      "web_knife_images_found_improves": true,
+      "open_images_recall_within_5_points": true,
+      "false_knife_rate_within_1_point": true
+    }
+  },
+  "leakage": {
+    "group_overlap": [],
+    "group_overlap_count": 0,
+    "byte_identical_count": 0,
+    "copy_count": 0,
+    "similar_frames": 23,
+    "clean": true
+  },
+  "production_changed": false,
+  "camera_accuracy_verified": false,
+  "val_report_sha256": "e07c1ae9f1b8fe9b37a90fb1d73e9ec8a8345c5990da057bc7c2e360994ffaf1",
+  "key": {
+    "models": {
+      "baseline": "e664c528720a3c8a85c0caff76877023dfc6185c0bec155ff2934d439ba50d81",
+      "coco": "4aa95db2bd9d72e5fc1740b4a93e18dfcf0d773b8e872d598a6651675f9d37a9"
+    },
+    "selector": 43,
+    "dataset_manifest_sha256": "cef415f16ddd5f0271a926399f7d9698a8394bea187d54384690e278b62844d8",
+    "evaluator_sha256": "5b382daefca44c37ffa58d1a600e7214e5b3e78f27983249d3a6391d6bf8cc3d",
+    "parity_sha256": "15abe18ede89436a3747dd584acca39b70fd84b3c0996f59a01acc387278f96c"
+  },
+  "schema_version": "1.0",
+  "scope": "offline public image detection only; unchanged standalone promotion gate NOT_BETTER",
+  "alerts_enabled": false,
+  "published": false,
+  "full_test_report_sha256": "0057d11aee2254f6b34e1f6d12035942cf44564082b84add9d5ba06f8f7fa0de",
+  "profile_date": "2026-10-13"
+}

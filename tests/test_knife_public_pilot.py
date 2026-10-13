@@ -2,6 +2,8 @@ import unittest
 import hashlib
 import json
 import tempfile
+import subprocess
+import sys
 from pathlib import Path
 
 from training.prepare_knife_public_pilot import (
@@ -17,6 +19,29 @@ def row(i, split="train", source="coco-2017", boxes=1):
 
 
 class PublicKnifePilotTests(unittest.TestCase):
+    def test_resume_refuses_completed_or_changed_run_without_overwriting_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data, run = root / "data", root / "run"
+            data.mkdir()
+            (run / "fit/weights").mkdir(parents=True)
+            (run / "fit/weights/last.pt").write_bytes(b"must never load this checkpoint")
+            manifest = {"private_camera_images_used": 0, "synthetic_images_used": 0,
+                        "classes": ["knife"], "protected_original_val_test_images": 1,
+                        "summary": {}, "records": []}
+            (data / "split_manifest.json").write_text(json.dumps(manifest))
+            for status, digest, reason in (("TRAINED_NOT_PROMOTED", None, "already complete"),
+                                           ("TRAINING", "changed", "recorded SHA-256")):
+                with self.subTest(status=status):
+                    previous = json.dumps({"status": status, "dataset_manifest_sha256": digest})
+                    (run / "progress.json").write_text(previous)
+                    result = subprocess.run([sys.executable, "-m", "training.train_public_knife_pilot",
+                        "--dataset", str(data), "--out", str(run), "--resume"],
+                        cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=10)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(reason, result.stderr)
+                    self.assertEqual((run / "progress.json").read_text(), previous)
+
     def test_ancestry_missing_hash_is_computed_only_from_verified_original_image(self):
         from PIL import Image
 

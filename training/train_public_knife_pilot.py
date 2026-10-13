@@ -51,6 +51,8 @@ def main() -> None:
     previous_elapsed = 0.0
     if args.resume:
         previous = json.loads(progress.read_text(encoding="utf-8"))
+        if previous.get("status") == "TRAINED_NOT_PROMOTED":
+            parser.error("run is already complete; evaluate/export it instead of resuming")
         if previous.get("dataset_manifest_sha256") not in (None, manifest_digest):
             parser.error("resume dataset manifest differs from this run's recorded SHA-256")
         common["base_checkpoint"] = previous["base_checkpoint"]

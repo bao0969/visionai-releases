@@ -13,7 +13,22 @@ found 31/120 and 44/120 positive images respectively versus knife-v2's 47/120,
 with two false-positive negative images each at validation-selected thresholds.
 These are development VAL results, not TEST or camera accuracy. Neither is
 promoted. Claude found a crop/sliver-label bug and an inherited fork annotation;
-both are corrected and a fresh clean eight-epoch experiment is under evaluation.
+both are corrected. The clean eight-epoch experiment completed on 2026-10-13
+after resuming its own saved optimizer from epoch five. Full native VAL found
+330/787 positives at matched-false-rate threshold 0.25 versus knife-v2 357/787
+at 0.20; web recall decreased 54.5% -> 49.7%. At 0.20 the candidate also lost
+recall and raised more false alarms. It is rejected and TEST remains unused.
+Results: `reports/public-knife-training-results-20261013.md`. A subsequent offline
+ensemble retains knife-v2 at 0.20 and adds the shipped COCO YOLO26s knife class 43
+at VAL-locked 0.90. One native TEST found 287 -> 298/690 positive images (41.6% ->
+43.2%); negative-image false alarms 25 -> 26/472 (5.3% -> 5.5%). Lab 56/57 unchanged,
+web 160 -> 162/447, Open Images 39 -> 45/62. The preregistered non-regression research
+bar passes; the unchanged legacy standalone gate is NOT_BETTER because lab did
+not strictly improve. No automatic production promotion occurs.
+`training/detect_knife_ensemble.py` now runs local images without a camera or
+alerts, with `training/knife_ensemble_profile.json`. Commands:
+`docs/offline-knife-ensemble.md`; results: `reports/knife-ensemble-results-20261013.md`.
+Camera accuracy remains unverified.
 
 Actual training images and warm-start ancestry are included in leakage audits.
 All 305 missing ancestry dHashes were computed from SHA-verified public source

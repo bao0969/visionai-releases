@@ -18,6 +18,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
 | fall | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌ |
+| knife ensemble (local images) | ❌ CLI only | ✅ offline evaluator/image runner | ⚠️ existing knife-v2 + COCO class 43 | ✅ public TEST images found 41.6% -> 43.2%; negatives with false knife 5.3% -> 5.5% | ❌ | 🚫 offline research; legacy gate NOT_BETTER |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
 | running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
@@ -56,6 +57,12 @@ sitting found 64.6% → 77.9% (YOLOv8n person boxes; with YOLO26n since 2026-10-
 box-sitting/pose-standing disagreements so it can be watched on the real camera.
 
 **Knife** now uses knife-v2, deployed at the owner's request before physical-camera validation.
+The 2026-10-13 public-data training attempts are not promoted. A local-image
+ensemble preserves knife-v2 and adds COCO knife evidence: 287 -> 298/690 held-out
+positive images found, negative images with false knife 25 -> 26/472. This is a
+small gain, with unchanged lab recall and many knives still missed. It remains
+offline; no live alert/dashboard switch. Commands: `docs/offline-knife-ensemble.md`;
+results: `reports/knife-ensemble-results-20261013.md`.
 On public held-out data at the validation-chosen threshold 0.20, it finds 34.2% of knife
 images (lab 98.7%, web 26.2%) and raises a false knife on 2.1% of negatives. The lab is one
 room, not a general CCTV result. See `reports/knife-v2-evaluation-20261004.md`; the deployment

@@ -1,5 +1,17 @@
 # VisionAI Project Status
 
+## Public-image sliced inference experiment (2026-10-14)
+
+Real Claude Code and Codex independently rescored native VAL: knife-v2 finds
+357/787 positives; retaining it and adding COCO knife class 43 at 0.20 finds
+455/787, with false knives on 17 -> 21/506 negative images. These are development
+figures, not new TEST or camera accuracy. The exact-count calibration at COCO
+0.90 discarded substantial recall; the new experiment explicitly permits the
+documented one-point research false-rate budget and measures four overlapping
+60% corner crops. Full native VAL is running; a prediction-independent fresh
+COCO holdout has 117 positives / 400 negatives and is not yet scored. CLI and
+provenance guards: `docs/offline-knife-sliced.md`. Production is unchanged.
+
 ## Public-data knife training resumed (2026-10-12)
 
 The owner explicitly resumed training from public internet/Git data, with real

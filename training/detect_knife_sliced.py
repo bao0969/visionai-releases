@@ -10,6 +10,7 @@ from pathlib import Path
 from training import evaluate_knife_candidates as parity
 from training import knife_sliced_inference as sliced
 from training.evaluate_knife_ensemble import CocoKnifeView, digest, fuse
+from training.knife_inference_provenance import inference_code
 
 
 def main() -> None:
@@ -29,8 +30,11 @@ def main() -> None:
     if not qualified and not args.research:
         parser.error("profile has no qualifying fresh public TEST result; use --research for development only")
     models = {"baseline": digest(args.baseline_model), "coco": digest(args.coco_model)}
-    if (profile["key"]["models"] != models or profile["key"]["sliced_sha256"] != digest(Path(sliced.__file__))
-            or profile["key"]["parity_sha256"] != digest(Path(parity.__file__))
+    code_matches = (profile["runtime_code_lf_sha256"] == inference_code()
+                    if "runtime_code_lf_sha256" in profile else
+                    profile["key"]["sliced_sha256"] == digest(Path(sliced.__file__)) and
+                    profile["key"]["parity_sha256"] == digest(Path(parity.__file__)))
+    if (profile["key"]["models"] != models or not code_matches
             or profile["baseline_threshold"] != 0.20 or profile["auxiliary_threshold"] != sliced.FULL_THRESHOLD
             or profile["recipe"] != sliced.RECIPE):
         parser.error("models, thresholds or inference recipe differ from the measured profile")

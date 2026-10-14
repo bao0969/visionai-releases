@@ -19,6 +19,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
 | fall | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌ |
 | knife ensemble (local images) | ❌ CLI only | ✅ offline evaluator/image runner | ⚠️ existing knife-v2 + COCO class 43 | ✅ public TEST images found 41.6% -> 43.2%; negatives with false knife 5.3% -> 5.5% | ❌ | 🚫 offline research; legacy gate NOT_BETTER |
+| knife sliced review (local images) | ❌ CLI only | ✅ crop evaluator + new-holdout builder + image runner | ⚠️ existing weights, no new training | ✅ fresh COCO TEST 4 -> 63/117 positives; negative alarms 23 -> 42/400 | ❌ | 🚫 NOT_QUALIFIED; explicit --research, no alerts |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
 | running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |

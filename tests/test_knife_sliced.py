@@ -1,4 +1,5 @@
 import copy
+import io
 import json
 import tempfile
 import unittest
@@ -8,14 +9,31 @@ from unittest.mock import patch
 import numpy as np
 
 from training import evaluate_knife_candidates as parity
+from training import detect_knife_sliced as runner
 from training import evaluate_knife_sliced as evaluator
 from training import knife_sliced_inference as sliced
 from training.evaluate_knife_ensemble import digest
+from training.knife_inference_provenance import inference_code, protected_training_view, source_hash
 from training.prepare_knife_fresh_coco_test import prepare
 from training.prepare_knife_v2_dataset import difference_hash
 
 
 class KnifeSlicedTests(unittest.TestCase):
+    def test_unqualified_profile_is_rejected_without_explicit_research_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "image.jpg").write_bytes(b"no decode needed before qualification gate")
+            profile = root / "profile.json"
+            profile.write_text(json.dumps({"split": "test", "public_verdict": "NOT_QUALIFIED"}))
+            args = ["detect_knife_sliced", "--image", str(root / "image.jpg"), "--profile", str(profile),
+                    "--out", str(root / "out.json")]
+            with patch("sys.argv", args), patch("sys.stderr", new_callable=io.StringIO) as error, \
+                    self.assertRaises(SystemExit) as raised:
+                runner.main()
+            self.assertEqual(raised.exception.code, 2)
+            self.assertIn("--research", error.getvalue())
+            self.assertFalse((root / "out.json").exists())
+
     def test_crops_cover_odd_sized_frame_and_translate_boxes_to_frame_coordinates(self):
         regions = sliced.tile_regions(101, 79)
         covered = np.zeros((79, 101), dtype=bool)
@@ -63,7 +81,8 @@ class KnifeSlicedTests(unittest.TestCase):
                 "protected_records_sha256": evaluator.digest_rows(rows),
                 "key": {"models": models, "sliced_sha256": digest(Path(sliced.__file__)),
                         "evaluator_sha256": digest(Path(evaluator.__file__)),
-                        "parity_sha256": digest(Path(parity.__file__)), "dataset_manifest_sha256": "dev"}}
+                        "parity_sha256": digest(Path(parity.__file__)), "dataset_manifest_sha256": "dev",
+                        "inference_code_lf_sha256": inference_code()}}
         fresh = {"protected_records": rows, "development_manifest_sha256": "dev", "protected_manifest_sha256": "dev"}
         evaluator.validate_test_lock(fresh, lock, models)
         altered = {**fresh, "protected_records": [{**rows[0], "sha256": "removed-original"}]}
@@ -78,9 +97,33 @@ class KnifeSlicedTests(unittest.TestCase):
             (root / "image.jpg").write_bytes(b"file hash sufficient before decode")
             (root / "label.txt").write_text("0 .5 .5 .2 .2\n")
             (root / "split_manifest.json").write_text(json.dumps({"records": [{"split": "val", "image": "image.jpg",
-                "label": "label.txt", "sha256": digest(root / "image.jpg"), "boxes": 0}]}))
-            with self.assertRaisesRegex(ValueError, "label count"):
+                "label": "label.txt", "sha256": digest(root / "image.jpg"), "dhash": "0123456789abcdef", "boxes": 0}]}))
+            with patch.object(evaluator, "difference_hash", return_value="0123456789abcdef"), \
+                    self.assertRaisesRegex(ValueError, "label count"):
                 evaluator.fingerprint(root, "val")
+
+    def test_code_hash_accepts_crlf_checkout_but_rejects_semantic_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.py"
+            path.write_bytes(b"a = 1\nb = 2\n")
+            initial = source_hash(path)
+            path.write_bytes(b"a = 1\r\nb = 2\r\n")
+            self.assertEqual(source_hash(path), initial)
+            path.write_bytes(b"a = 1\r\nb = 3\r\n")
+            self.assertNotEqual(source_hash(path), initial)
+
+    def test_leakage_audit_also_rejects_original_parent_of_training_crop(self):
+        protected = [{"split": "train", "sha256": "crop", "dhash": "0000000000000000", "group": "original",
+                      "parent_sha256": "parent", "parent_dhash": "ffffffffffffffff"}]
+        held = {"split": "test", "sha256": "parent", "dhash": "ffffffffffffffff", "group": "new-name"}
+        audit = parity.leakage_check({"records": [held, *protected_training_view(protected)]}, "test")
+        self.assertFalse(audit["clean"])
+        self.assertEqual(audit["byte_identical_count"], 1)
+        self.assertEqual(audit["copy_count"], 1)
+
+    def test_protected_crop_without_original_parent_dhash_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "parent lacks dHash"):
+            protected_training_view([{"sha256": "crop", "dhash": "0", "group": "g", "parent_sha256": "original"}])
 
     def test_fresh_builder_excludes_original_parent_of_a_training_crop(self):
         from PIL import Image

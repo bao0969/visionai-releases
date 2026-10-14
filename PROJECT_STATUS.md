@@ -8,9 +8,18 @@ Real Claude Code and Codex independently rescored native VAL: knife-v2 finds
 figures, not new TEST or camera accuracy. The exact-count calibration at COCO
 0.90 discarded substantial recall; the new experiment explicitly permits the
 documented one-point research false-rate budget and measures four overlapping
-60% corner crops. Full native VAL is running; a prediction-independent fresh
-COCO holdout has 117 positives / 400 negatives and is not yet scored. CLI and
-provenance guards: `docs/offline-knife-sliced.md`. Production is unchanged.
+60% corner crops. Full VAL selected tile confidence 0.45: 464/787 positives,
+22/506 negative alarms. One fresh COCO TEST (117 positives / 400 negatives)
+found 4 -> 63 positives but increased negative alarms 23 -> 42; the fixed
+full-frame arm found 60 with 37 negative alarms. Both exceed the one-point
+false-rate budget, are NOT_QUALIFIED, and are not promoted. Two saved local-image
+review profiles require explicit `--research` and enable no alerts. Tiny-box
+recall is still only 12/101 on fresh TEST; camera accuracy remains unverified.
+Results: `reports/knife-sliced-results-20261014.md`; CLI/provenance guards:
+`docs/offline-knife-sliced.md`. No new model was trained in this inference
+experiment. A new Zenodo source has unverified global class mapping and possible
+cross-split filename families; it has not been trained or scored. Production
+is unchanged.
 
 ## Public-data knife training resumed (2026-10-12)
 

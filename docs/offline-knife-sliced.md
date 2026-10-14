@@ -1,5 +1,10 @@
 # Public-image knife research with overlapping crops
 
+The measured 2026-10-14 profiles are **NOT_QUALIFIED**: new COCO TEST found
+4 -> 63/117 positive images but negative-image alarms increased 23 -> 42/400.
+The fixed two-call arm found 60 with 37 alarms. Both fail the false-rate budget.
+See `../reports/knife-sliced-results-20261014.md`; no production promotion.
+
 `training/knife_sliced_inference.py` preserves full-frame knife-v2 detections at
 0.20 and adds the shipped COCO YOLO26s **knife class 43** at 0.20. Four corner
 crops, each 60% of frame width and height, enlarge objects without reading labels
@@ -83,3 +88,16 @@ Images run offline, with alerts disabled. CPU inference time is measured for the
 actual image; it does not predict browser/WebGPU throughput. At most six model
 calls are needed (two full frames, four COCO crops); with tiles disabled only two
 are run. There is no camera connection or action/holding classification here.
+
+Use either committed review profile with explicit research mode:
+
+```powershell
+python -m training.detect_knife_sliced --image 'C:/data/photo.jpg' --profile training/knife_sliced_profile.json --research --out 'C:/reports/review.json'
+python -m training.detect_knife_sliced --image 'C:/data/photo.jpg' --profile training/knife_fullframe_review_profile.json --research --out 'C:/reports/fast-review.json'
+```
+
+Runtime source fingerprints normalize CRLF to LF so equivalent Windows/Linux
+checkouts work; model, media, labels and report hashes remain exact byte hashes.
+Saved measured profiles retain the actual historical evaluator hash. Subsequent
+guard improvements do not alter numerical scoring; fresh reproduction requires
+new VAL/cache/report paths under the current evaluator, not editing old caches.

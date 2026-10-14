@@ -15,7 +15,9 @@ from pathlib import Path
 from training import evaluate_knife_candidates as parity
 from training import knife_sliced_inference as sliced
 from training.evaluate_knife_ensemble import CocoKnifeView, digest, research_checks
+from training.knife_inference_provenance import inference_code, protected_training_view
 from training.prepare_knife_public_pilot import source_path, validate_labels
+from training.prepare_knife_v2_dataset import difference_hash
 
 
 def fingerprint(dataset: Path, split: str) -> list:
@@ -26,6 +28,8 @@ def fingerprint(dataset: Path, split: str) -> list:
             image, label = source_path(dataset, r["image"]), source_path(dataset, r["label"])
             if digest(image) != r["sha256"]:
                 raise ValueError("holdout image bytes changed")
+            if not r.get("dhash") or difference_hash(image) != r["dhash"]:
+                raise ValueError("holdout dHash is missing or differs from image bytes")
             validate_labels(label.read_text(encoding="utf-8"), r["boxes"])
             result.append([r["image"], digest(image), digest(label)])
     if not result:
@@ -38,7 +42,8 @@ def validate_test_lock(manifest: dict, locked: dict, models: dict) -> None:
             or locked["key"]["models"] != models
             or locked["key"]["sliced_sha256"] != digest(Path(sliced.__file__))
             or locked["key"]["evaluator_sha256"] != digest(Path(__file__))
-            or locked["key"]["parity_sha256"] != digest(Path(parity.__file__))):
+            or locked["key"]["parity_sha256"] != digest(Path(parity.__file__))
+            or locked["key"].get("inference_code_lf_sha256") != inference_code()):
         raise ValueError("VAL lock is ineligible or model/code provenance changed")
     if (manifest.get("development_manifest_sha256") != locked["key"]["dataset_manifest_sha256"]
             or not manifest.get("protected_records")
@@ -63,6 +68,7 @@ def infer(dataset: Path, split: str, primary_path: Path, coco_path: Path,
            "models": {"baseline": digest(primary_path), "coco": digest(coco_path)},
            "sliced_sha256": digest(Path(sliced.__file__)), "evaluator_sha256": digest(Path(__file__)),
            "parity_sha256": digest(Path(parity.__file__)), "heldout_files": fingerprint(dataset, split),
+           "inference_code_lf_sha256": inference_code(),
            "full_cache_sha256": digest(full_cache) if full_cache else None, "recipe": sliced.RECIPE}
     if cache.exists():
         stored = json.loads(cache.read_text(encoding="utf-8"))
@@ -143,7 +149,7 @@ def main() -> None:
             parser.error("NEW test requires locked VAL report")
         locked = json.loads(args.val_report.read_text(encoding="utf-8"))
         validate_test_lock(manifest, locked, models)
-        audit = {"records": manifest["records"] + [{**r, "split": "train"} for r in manifest["protected_records"]]}
+        audit = {"records": manifest["records"] + protected_training_view(manifest["protected_records"])}
     leakage = parity.leakage_check(audit, args.split)
     if not leakage["clean"]:
         parser.error("holdout overlaps protected development/training samples")

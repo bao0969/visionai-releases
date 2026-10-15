@@ -45,6 +45,12 @@ import {
 // Shared with the replay harness so a benchmark cannot grade evidence
 // differently from the live loop.
 import { KnifeWorkerClient, type KnifeDiagnostics } from './knife-client';
+import {
+  createPhoneVerifierLifecycle,
+  PhoneVerifierCancelledError,
+  PhoneVerifierTimeoutError,
+  verifyPhones,
+} from './phone-verifier';
 import { describeKnifeState } from './knife-worker-policy';
 import { planKnifeRegions } from './knife-regions';
 import {
@@ -442,6 +448,10 @@ export default function Home() {
   const rtspSessionRef = useRef<RtspSession | null>(null);
   const sessionsRef = useRef<Partial<Record<ModelKey, OrtSession>>>({});
   const modelLoadFailedRef = useRef<Partial<Record<ModelKey, boolean>>>({});
+  // Sole owner of phone-verifier teardown: every session is released exactly once,
+  // never under a run still executing, and a timed-out run turns the verifier off
+  // for this document (people, phones and knives keep running without it).
+  const phoneVerifierLifecycleRef = useRef(createPhoneVerifierLifecycle((session) => releaseSessions([session])));
   const manifestRef = useRef<ModelManifest | null>(null);
   const registryRef = useRef<ModelRegistry | null>(null);
   /** Result of an actual adapter request, resolved before the runtime is created
@@ -687,6 +697,8 @@ export default function Home() {
       setIntrusionState(restoredZone.config.enabled ? 'Đang chờ người vào vùng' : 'Đã tắt');
       if (!restoredZone.valid) setZoneError(`${restoredZone.error} Chức năng đã được tắt an toàn.`);
     }, 0);
+    // Created once per component; captured so the cleanup uses the same owner.
+    const verifierLifecycle = phoneVerifierLifecycleRef.current;
     return () => {
       window.clearTimeout(restoreTimer);
       runningRef.current = false;
@@ -703,10 +715,12 @@ export default function Home() {
       // Only stopCamera() used to free the inference sessions, and unmounting is
       // not stopping: logging out or navigating away with models loaded left
       // every WASM/WebGPU heap and its weights alive for the rest of the tab.
-      const sessions = Object.values(sessionsRef.current);
+      const verifierSession = sessionsRef.current.phoneVerifier;
+      const sessions = Object.values(sessionsRef.current).filter((session) => session !== verifierSession);
       sessionsRef.current = {};
       modelHashRef.current = {};
       void releaseSessions(sessions);
+      if (verifierSession) verifierLifecycle.retire(verifierSession);
     };
   }, []);
 
@@ -1229,13 +1243,27 @@ export default function Home() {
     // that such a load is unverified rather than pretending otherwise.
     const verifiable = spec.externalData.length === 0;
     const fetched = verifiable ? await fetchModelBytes(spec.url, availability.sha256) : null;
+    const assertLoadCurrent = () => {
+      if (!isCurrent()) {
+        throw new ModelLoadCancelledError(`Đã dừng camera trước khi ${label} tải xong.`);
+      }
+      if (key === 'phoneVerifier' && phoneVerifierLifecycleRef.current.isQuarantined()) {
+        throw new ModelUnavailableError('Bộ kiểm tra điện thoại đã bị tắt trong phiên này (không phản hồi).');
+      }
+    };
+    // Download/create may finish after stop or quarantine. Do not issue a new
+    // create/probe on a verifier that has already been disabled.
+    assertLoadCurrent();
     const loaded = await createModelSession(ort, spec, preferWebGpu, fetched?.bytes ?? spec.url);
 
     // Probe, validate, then register — or release. A session that cannot prove it
     // runs must never reach sessionsRef: nothing frees it until the operator stops
     // the camera, and the detection loop would keep scoring frames through it.
     await commitProbedSession(label, {
-      probe: () => probeSessionShape(ort, loaded.session, spec.inputSize),
+      probe: () => {
+        assertLoadCurrent();
+        return probeSessionShape(ort, loaded.session, spec.inputSize);
+      },
       validate: (probe) => validateSessionContract(availability, loaded.session, probe),
       release: () => releaseSessions([loaded.session]),
       register: () => {
@@ -1243,6 +1271,10 @@ export default function Home() {
         // the session because registration did not happen.
         if (!isCurrent()) {
           throw new ModelLoadCancelledError(`Đã dừng camera trước khi ${label} tải xong.`);
+        }
+        // Quarantine can begin while this load was downloading or probing.
+        if (key === 'phoneVerifier' && !phoneVerifierLifecycleRef.current.adopt(loaded.session)) {
+          throw new ModelUnavailableError('Bộ kiểm tra điện thoại đã bị tắt trong phiên này (không phản hồi).');
         }
         sessionsRef.current[key] = loaded.session;
         modelHashRef.current[key] = fetched?.sha256 ?? null;
@@ -1272,8 +1304,15 @@ export default function Home() {
     // (app/knife-worker.ts) and must never enter this runtime's session set.
     for (const [key, label] of [
       ['phoneFallback', 'model điện thoại cận cảnh'],
+      // Optional by design: without it every COCO phone box passes unchanged,
+      // which is exactly the behaviour before the verifier existed.
+      ['phoneVerifier', 'bộ kiểm tra điện thoại'],
     ] as const) {
       if (!isCurrent()) return;
+      if (key === 'phoneVerifier' && phoneVerifierLifecycleRef.current.isQuarantined()) {
+        failed.push(`${label} (đã tắt vì không phản hồi; tải lại trang để bật lại)`);
+        continue;
+      }
       if (!registry.models[key]?.loadable) {
         unavailable.push(label);
         modelLoadFailedRef.current[key] = false;
@@ -1708,11 +1747,17 @@ export default function Home() {
     perfWindowRef.current.reset();
     perfReportedAtRef.current = 0;
     setPerfState('Chưa đo');
-    const sessions = Object.values(sessionsRef.current);
+    // The verifier's teardown belongs to its lifecycle, which waits for a run
+    // still executing on it instead of releasing the session underneath.
+    const verifierSession = sessionsRef.current.phoneVerifier;
+    const sessions = Object.values(sessionsRef.current).filter((session) => session !== verifierSession);
     sessionsRef.current = {};
     modelHashRef.current = {};
     setLoadedModels(0);
-    if (releaseInference) void releaseSessions(sessions);
+    if (releaseInference) {
+      void releaseSessions(sessions);
+      if (verifierSession) phoneVerifierLifecycleRef.current.retire(verifierSession);
+    }
     resetDetectionState();
     setLoading(false);
     if (updateUi) {
@@ -2337,8 +2382,53 @@ export default function Home() {
         return;
       }
       const decodeStarted = monotonicNow();
-      const phoneDetections = decodeDetections(raw, manifest.phone, 'phone', new Set([67]));
+      let phoneDetections = decodeDetections(raw, manifest.phone, 'phone', new Set([67]));
       const postureRaw = decodeDetections(raw, manifest.posture, 'posture', new Set([0]));
+      stageTimingRef.current.decode = monotonicNow() - decodeStarted;
+
+      // Dark wallets and held cards get tight COCO phone boxes; a crop classifier
+      // drops only the ones it is confident are a purse, card or bill. Any
+      // failure keeps every box, i.e. falls back to the unverified detector.
+      const phoneVerifierSession = sessionsRef.current.phoneVerifier;
+      const verifierLifecycle = phoneVerifierLifecycleRef.current;
+      if (phoneVerifierSession && verifierLifecycle.usable(phoneVerifierSession) && phoneDetections.length) {
+        try {
+          const verified = await verifyPhones(
+            ort, phoneVerifierSession, manifest.phoneVerifier, frameCanvas, phoneDetections, {
+              isCurrent: () => isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)
+                && sessionsRef.current.phoneVerifier === phoneVerifierSession
+                && verifierLifecycle.usable(phoneVerifierSession),
+              onRun: (run) => verifierLifecycle.track(phoneVerifierSession, run),
+            },
+          );
+          phoneDetections = verified.kept;
+        } catch (error) {
+          if (error instanceof PhoneVerifierTimeoutError) {
+            // The run is still executing and cannot be cancelled. Turn the
+            // verifier off for the document: every adopted session is retired and
+            // freed once its own runs settle, and whatever verifier the current
+            // camera holds (even one loaded after a restart) leaves the set.
+            verifierLifecycle.quarantine();
+            if (sessionsRef.current.phoneVerifier) {
+              delete sessionsRef.current.phoneVerifier;
+              delete modelHashRef.current.phoneVerifier;
+              setLoadedModels(Object.keys(sessionsRef.current).length);
+            }
+            if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+              setLoadingText('Bộ kiểm tra điện thoại không phản hồi nên đã tắt; điện thoại dùng kết quả COCO như trước.');
+            }
+          }
+          if (!(error instanceof PhoneVerifierCancelledError)) {
+            console.warn('Bộ kiểm tra điện thoại lỗi ở khung này; giữ nguyên các box điện thoại.', error);
+          }
+        }
+      }
+      // A failed verifier can also settle after stop/restart. Neither outcome
+      // may let the previous camera frame update the active run's trackers.
+      if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+
+      // A stopped verifier must not overwrite the new camera's stage timing.
+      // Include classification only after confirming this frame still owns it.
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
 
       const deduped = deduplicatePeople(
@@ -2611,11 +2701,18 @@ export default function Home() {
       intrusionTrackIds: parts.intrusionTrackIds,
       intrusionEntries: parts.intrusionEntries ?? [],
       zoneEnabled: zoneConfigRef.current.enabled,
-      modelVersion: modelHashRef.current.phone
-        ? `coco@sha256:${modelHashRef.current.phone.slice(0, 16)}`
-        : MODEL_ASSET_VERSION,
+      modelVersion: detectorModelVersion(),
       configVersion: DECISION_CONFIG_VERSION,
     };
+  }
+
+  /** Identity of the weights behind person/phone decisions. The phone verifier
+   * changes which phone boxes survive, so it is part of that identity when loaded. */
+  function detectorModelVersion() {
+    const coco = modelHashRef.current.phone;
+    if (!coco) return MODEL_ASSET_VERSION;
+    const verifier = sessionsRef.current.phoneVerifier ? modelHashRef.current.phoneVerifier : null;
+    return `coco@sha256:${coco.slice(0, 16)}${verifier ? `+phoneVerifier@sha256:${verifier.slice(0, 16)}` : ''}`;
   }
 
   /** Hand this frame's detections to the collector.
@@ -2643,9 +2740,7 @@ export default function Home() {
       sourceType: videoSource === 'rtsp' ? 'rtsp' : videoSource === 'imou' ? 'imou' : 'webcam',
       capturedAtMs: sample.captureTime,
       capturedAt: new Date().toISOString(),
-      modelVersion: modelHashRef.current.phone
-        ? `coco@sha256:${modelHashRef.current.phone.slice(0, 16)}`
-        : MODEL_ASSET_VERSION,
+      modelVersion: detectorModelVersion(),
       frameWidth,
       frameHeight,
       frameQuality: 'ok',

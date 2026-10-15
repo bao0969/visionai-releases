@@ -1,4 +1,4 @@
-export type ModelKey = 'phone' | 'posture' | 'phoneFallback' | 'weapon' | 'knife';
+export type ModelKey = 'phone' | 'posture' | 'phoneFallback' | 'weapon' | 'knife' | 'phoneVerifier';
 
 export type Detection = {
   x1: number;
@@ -49,6 +49,9 @@ export type ManifestEntry = {
   /** SHA-256 of the ONNX file, checked before the weights are used. */
   sha256?: string;
   inputShape?: number[];
+  /** Absent means a detector with [1, 4 + classes, points] output. A classifier
+   * answers [1, classes] probabilities (app/phone-verifier.ts). */
+  task?: 'detect' | 'classify';
 };
 
 export type ModelManifest = Record<ModelKey, ManifestEntry>;
@@ -56,7 +59,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-10-12-coco-yolo26s';
+export const MODEL_ASSET_VERSION = '2026-10-16-phone-verifier';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -1049,6 +1052,8 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
     posture: '#38d9ff',
     weapon: '#ff496c',
     knife: '#ff8a3d',
+    // Never a detection group (it only filters phone boxes); listed so the map stays total.
+    phoneVerifier: '#a78bfa',
   };
   context.font = '700 14px Arial';
   context.textBaseline = 'top';

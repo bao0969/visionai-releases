@@ -6,6 +6,8 @@ releases/*.exe filter=lfs diff=lfs merge=lfs -text
 # Existing production ONNX files remain normal Git blobs
 public/models/coco/model.onnx -filter -diff -merge -text
 public/models/knife/model.onnx -filter -diff -merge -text
+# Phone-box verifier (app/phone-verifier.ts): served to the browser, so not LFS either.
+public/models/phone-verifier/** -filter -diff -merge -text
 
 # Pose model and MediaPipe runtime, pinned by SHA-256 in app/pose-assets.ts.
 # Normal blobs (Vercel does not fetch LFS), and never line-ending converted:

@@ -31,6 +31,8 @@ export type ModelAvailability = Readonly<{
   expectedInputShape: readonly number[] | null;
   expectedClassCount: number;
   inputSize: number;
+  /** Detector output [1, 4 + classes, points] or classifier output [1, classes]. */
+  task: 'detect' | 'classify';
 }>;
 
 export type ModelRegistry = Readonly<{
@@ -76,6 +78,7 @@ export function resolveModelRegistry(manifest: ModelManifest): ModelRegistry {
       expectedInputShape: extra.inputShape ?? null,
       expectedClassCount: spec.classes.length,
       inputSize: spec.inputSize,
+      task: spec.task === 'classify' ? 'classify' : 'detect',
     };
     models[key] = entry;
     if (published) {
@@ -126,7 +129,24 @@ export function validateSessionContract(
     });
   }
   const outputDims = probe?.outputDims;
-  if (outputDims) {
+  if (outputDims && availability.task === 'classify') {
+    // A classifier answers one probability per class; a different count would
+    // shift every index app/phone-verifier.ts reads.
+    if (outputDims.length !== 2) {
+      violations.push({ field: 'outputRank', expected: '2', actual: String(outputDims.length) });
+    } else {
+      if (outputDims[0] !== 1) {
+        violations.push({ field: 'outputBatch', expected: '1', actual: String(outputDims[0]) });
+      }
+      if (outputDims[1] !== availability.expectedClassCount) {
+        violations.push({
+          field: 'outputClasses',
+          expected: String(availability.expectedClassCount),
+          actual: String(outputDims[1]),
+        });
+      }
+    }
+  } else if (outputDims) {
     if (outputDims.length !== 3) {
       violations.push({ field: 'outputRank', expected: '3', actual: String(outputDims.length) });
     } else {

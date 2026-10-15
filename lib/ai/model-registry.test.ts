@@ -122,9 +122,10 @@ test('manifest production khớp với model thực sự có trên đĩa', () =>
   ) as Record<string, { url: string; published?: boolean; sha256?: string }>;
   const registry = resolveModelRegistry(manifest as unknown as ModelManifest);
 
-  // Only these two ONNX files exist in public/models.
+  // The ONNX files that exist in public/models: COCO (phone + posture), knife and
+  // the phone-box verifier (app/phone-verifier.ts).
   assert.deepEqual(registry.unavailable, ['phoneFallback', 'weapon']);
-  assert.deepEqual(registry.loadable, ['knife', 'phone', 'posture']);
+  assert.deepEqual(registry.loadable, ['knife', 'phone', 'phoneVerifier', 'posture']);
   assert.deepEqual(registry.unverified, [], 'mọi model đã xuất bản phải có hash');
   assert.match(describeRegistry(registry), /không có trong bản build: phoneFallback, weapon/);
 });

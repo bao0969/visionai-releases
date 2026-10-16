@@ -24,6 +24,10 @@ export type Detection = {
   /** Set by the posture stabilizer: which source decided the raw claim
    * (lib/ai/posture-fusion.ts). */
   postureSource?: 'box' | 'pose' | 'pose-not-upright';
+  /** Desk-webcam mode only: an operator-configured ASSUMPTION that this close-up,
+   * bottom-cut person is seated. The recognized posture stays 'unknown'; this
+   * flag never becomes posture evidence (Codex 14:53). */
+  deskAssumedSitting?: boolean;
 };
 
 export type PostureClaim = 'sitting' | 'standing' | 'unknown';
@@ -485,7 +489,8 @@ const DESK_CLOSE_UP_MIN_HEIGHT_RATIO = 0.4;
  * held a phone that COCO boxed correctly.
  *
  * In that geometry a close-up person whose head is inside the frame and whose
- * body runs out of the BOTTOM edge is seated: someone standing up in front of a
+ * body runs out of the BOTTOM edge is ASSUMED seated (an operator setting, not a
+ * recognized posture: posture stays unknown, see `deskAssumedSitting`): someone standing up in front of a
  * desk webcam puts their head above the top edge, and that box stays unknown.
  * A box cut only at a side says nothing (a standing person walking past the
  * edge, Codex 14:33), nor does a tall narrow box, so both stay unknown. Desk mode
@@ -549,7 +554,10 @@ export function inferCoarsePosture(
       && !likelyOccludedSliver && height / frame.height >= DESK_CLOSE_UP_MIN_HEIGHT_RATIO
       && item.y1 <= frame.height * 0.6 && height / width < standingRatio);
     if (deskCloseUp) {
-      return { ...item, classId: 0, label: 'Ngồi', posture: 'sitting' as PostureClaim };
+      // Recognition says nothing here (the body is cut off); the operator's desk
+      // setting says the person in front of the webcam is seated. Keep the two
+      // apart: posture stays unknown and the assumption travels as its own flag.
+      return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const, deskAssumedSitting: true };
     }
     if (likelyOccludedSliver || clippedByFrame) {
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };

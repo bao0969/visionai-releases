@@ -43,6 +43,10 @@ export type PersonObservation = Readonly<{
   /** Share of the track's recent window agreeing with `posture`, in [0,1].
    * See `postureAgreement` in lib/ai/posture-stabilizer.ts. */
   postureAgreement: number;
+  /** Desk-webcam mode: posture is unknown, and the operator configured the
+   * camera as a desk webcam facing a seated person. An assumption, not evidence;
+   * an alert that relies on it says so. */
+  deskAssumedSitting?: boolean;
 }>;
 
 /** Graded claims, kept apart on purpose. Bbox overlap is enough to say an object
@@ -428,7 +432,7 @@ export function evaluateFrame(
     if (phone.association !== 'held_candidate' || phone.ownerTrackId === null) continue;
     const owner = peopleById.get(phone.ownerTrackId);
     if (!owner) continue;
-    if (owner.posture === 'sitting') {
+    if (owner.posture === 'sitting' || (owner.posture === 'unknown' && owner.deskAssumedSitting)) {
       phoneObservations.set(phone.ownerTrackId, 'positive');
       phoneByTrack.set(phone.ownerTrackId, phone);
     } else if (owner.posture === 'unknown') {
@@ -443,15 +447,20 @@ export function evaluateFrame(
 
   for (const [trackId, phone] of phoneByTrack) {
     const entry = phoneUpdate.entries.get(trackId);
+    const assumed = peopleById.get(trackId)?.posture !== 'sitting';
     const emitted = recordIncident(state, {
       behavior: 'sitting_phone',
       cameraId: observation.cameraId,
       trackId,
       level: 'warning',
-      label: `Cảnh báo ngồi cầm điện thoại · người #${trackId}`,
+      label: assumed
+        ? `Cảnh báo cầm điện thoại tại bàn · người #${trackId} (ngồi là giả định theo chế độ webcam đặt trên bàn)`
+        : `Cảnh báo ngồi cầm điện thoại · người #${trackId}`,
       confidence: phone.score,
       confidenceBasis: 'phone_detection_score',
-      reason: `người #${trackId} ở tư thế ngồi, điện thoại gắn với track này liên tục ${Math.round(entry?.heldMs ?? 0)}ms (ngưỡng ${options.phoneConfirmMs}ms)`,
+      reason: assumed
+        ? `người #${trackId}: tư thế CHƯA nhận dạng được (thân bị khung cắt), giả định đang ngồi vì bật chế độ webcam đặt trên bàn; điện thoại gắn với track này liên tục ${Math.round(entry?.heldMs ?? 0)}ms (ngưỡng ${options.phoneConfirmMs}ms)`
+        : `người #${trackId} ở tư thế ngồi, điện thoại gắn với track này liên tục ${Math.round(entry?.heldMs ?? 0)}ms (ngưỡng ${options.phoneConfirmMs}ms)`,
       evidenceKey: 'sitting-phone',
       observation,
       now,
@@ -540,7 +549,9 @@ export function evaluateFrame(
           confirmed: phoneUpdate.confirmed.length > 0,
           pending: phonePending && phoneUpdate.confirmed.length === 0,
           detail: phoneUpdate.confirmed.length
-            ? `${phoneUpdate.confirmed.length} người ngồi cầm điện thoại`
+            ? phoneUpdate.confirmed.some((id) => peopleById.get(id)?.posture !== 'sitting')
+              ? `${phoneUpdate.confirmed.length} người cầm điện thoại tại bàn (ngồi là giả định webcam bàn)`
+              : `${phoneUpdate.confirmed.length} người ngồi cầm điện thoại`
             : phonePending ? 'Đang xác minh ngồi cầm điện thoại' : 'Không phát hiện',
         },
         crowd: {

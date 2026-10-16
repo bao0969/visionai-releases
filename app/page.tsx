@@ -2529,7 +2529,10 @@ export default function Home() {
                 verifierLifecycle.track(phoneVerifierSession, run);
               },
             },
-          ), () => Promise.allSettled(verifierRuns));
+          ), () => Promise.allSettled(verifierRuns), {
+            withinMs: RUNTIME_LOCK_WAIT_MS,
+            onTimeout: () => new InferenceTimeoutError(),
+          });
           phoneDetections = verified.kept;
         } catch (error) {
           if (error instanceof PhoneVerifierTimeoutError) {
@@ -2549,6 +2552,8 @@ export default function Home() {
             // Stop exactly like a timed-out COCO run (quarantine, reload).
             throw new InferenceTimeoutError();
           }
+          // The shared runtime is wedged (lock wait expired): same stop path, never swallowed.
+          if (error instanceof InferenceTimeoutError) throw error;
           if (!(error instanceof PhoneVerifierCancelledError)) {
             console.warn('Bộ kiểm tra điện thoại lỗi ở khung này; giữ nguyên các box điện thoại.', error);
           }
@@ -2575,14 +2580,23 @@ export default function Home() {
         (trackId) => poseClientRef.current?.verdictFor(trackId, sample.captureTime) ?? null,
       );
       postureStabilizerRef.current = stabilized.state;
-      cachedPostureRef.current = stabilized.people;
+      // Desk-webcam assumption, labelled as such: recognition still says unknown.
+      cachedPostureRef.current = stabilized.people.map((person) => (
+        person.deskAssumedSitting && person.posture === 'unknown' && person.postureSource === 'box'
+          ? { ...person, label: 'Ngồi (giả định webcam bàn)' }
+          : person));
 
       if (!phoneDetections.length && sessionsRef.current.phoneFallback && cycleRef.current % 2 === 0) {
         const fallbackSession = sessionsRef.current.phoneFallback;
-        const fallbackRaw = await ortLockRef.current.run(() => runModel(
-          ort, fallbackSession, manifest.phoneFallback,
-          frameCanvas, frameWidth, frameHeight, 'phoneFallback', new Set([0, 67]),
-        ));
+        let fallbackRun: Promise<unknown> = Promise.resolve();
+        const fallbackRaw = await lockedRun(ortLockRef.current, () => {
+          const work = runModel(
+            ort, fallbackSession, manifest.phoneFallback,
+            frameCanvas, frameWidth, frameHeight, 'phoneFallback', new Set([0, 67]),
+          );
+          fallbackRun = work;
+          return withInferenceTimeout(work);
+        }, () => fallbackRun, { withinMs: RUNTIME_LOCK_WAIT_MS, onTimeout: () => new InferenceTimeoutError() });
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         const selected = selectClosePhoneFallback(fallbackRaw, frameWidth, frameHeight);
         cachedFallbackRef.current = confirmSpatialDetections(previousFallbackRef.current, selected);

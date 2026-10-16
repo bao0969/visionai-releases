@@ -35,6 +35,10 @@ export function describePeople(
       detectionScore: person.score,
       posture: postureOf(person),
       postureAgreement: postureAgreement(stabilizer, person.trackId as number).agreement,
+      // Only while recognition has no answer from the box alone: a pose verdict
+      // (sitting, standing, or torso-not-upright) always wins over the setting.
+      deskAssumedSitting: person.deskAssumedSitting === true && postureOf(person) === 'unknown'
+        && person.postureSource === 'box',
     }));
 }
 

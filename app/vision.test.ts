@@ -641,15 +641,16 @@ test('reading only allowed classes decodes exactly what the full class scan did'
   }
 });
 
-test('webcam trên bàn: người ngồi sát camera bị cắt mép dưới được nhận là đang ngồi', () => {
+test('webcam trên bàn: người sát camera bị cắt mép dưới được GIẢ ĐỊNH ngồi (không phải nhận dạng)', () => {
   const frame = { width: 960, height: 540 };
   // Measured layout from the UGREEN 4K webcam: head inside, box cut at the bottom (and right).
   const seated = detection([308, 120, 642, 540], 0, 'posture', 0.9, 'person');
   const seatedCutRight = detection([313, 70, 960, 540], 0, 'posture', 0.94, 'person');
   for (const box of [seated, seatedCutRight]) {
     const [desk] = inferCoarsePosture([box], 2.3, frame, { deskCamera: true });
-    assert.equal(desk.posture, 'sitting');
-    assert.equal(desk.label, 'Ngồi');
+    // Recognition has no body evidence: posture stays unknown, the desk setting is a separate assumption.
+    assert.equal(desk.posture, 'unknown');
+    assert.equal(desk.deskAssumedSitting, true);
     // The CCTV rule is unchanged for every other source.
     const [cctv] = inferCoarsePosture([box], 2.3, frame);
     assert.equal(cctv.posture, 'unknown');
@@ -666,6 +667,7 @@ test('webcam trên bàn vẫn không đoán khi đầu ra ngoài mép trên, h�
   for (const box of cases) {
     const [result] = inferCoarsePosture([detection(box, 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });
     assert.equal(result.posture, 'unknown', JSON.stringify(box));
+    assert.notEqual(result.deskAssumedSitting, true, JSON.stringify(box));
   }
 });
 
@@ -690,6 +692,7 @@ test('chế độ webcam trên bàn không suy ngồi khi chỉ bị cắt mép 
   for (const box of cases) {
     const [result] = inferCoarsePosture([detection(box, 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });
     assert.notEqual(result.posture, 'sitting', JSON.stringify(box));
+    assert.notEqual(result.deskAssumedSitting, true, JSON.stringify(box));
   }
   // Moving the side-cut box 20 px inside the frame gives the ordinary ratio verdict, never a desk shortcut.
   const [inside] = inferCoarsePosture([detection([20, 40, 200, 530], 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });

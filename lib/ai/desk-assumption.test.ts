@@ -140,3 +140,100 @@ test('ngồi nhận dạng thật (khớp xương) giữ lời nhận dạng th�
   }
   assert.deepEqual(confirmedBanner?.[0], 'Cảnh báo: ngồi cầm điện thoại');
 });
+
+// --- Basis per phone run through grace frames (Codex 15:21) ---------------------------------------------
+type Step = { boxes: Array<readonly number[]>; phones: Detection[]; pose?: Array<'sitting' | 'torso-not-upright' | null> };
+
+function script(steps: Array<[number, Step]>) {
+  let stabilizer = createPostureStabilizerState();
+  let state = createDecisionState();
+  const frames: Array<{ t: number; status: BehaviorStatus; banner: readonly [string, string] }> = [];
+  for (const [t, step] of steps) {
+    const raw = inferCoarsePosture(step.boxes.map((b) => person(b)), 2.3, frame, { deskCamera: true });
+    const poseFor: PoseFor = (_trackId, index) => {
+      const kind = step.pose?.[index];
+      if (!kind) return null;
+      const b = step.boxes[index];
+      return {
+        verdict: kind === 'sitting'
+          ? { posture: 'sitting', reason: 'knee-bent' as never, kneeDrop: 0.1 }
+          : { posture: 'unknown', reason: 'torso-not-upright' as never, kneeDrop: null },
+        observedAt: t, box: { x1: b[0], y1: b[1], x2: b[2], y2: b[3] },
+      };
+    };
+    const stabilized = stabilizePostureDetections(stabilizer, raw, t, poseFor);
+    stabilizer = stabilized.state;
+    const result = evaluateFrame(state, {
+      cameraId: 'desk-basis-test',
+      frame: { status: 'fresh', frameId: t / 100 + 1, mediaTime: t / 1000, captureTime: t, frozenForMs: 0, discontinuity: false },
+      quality: { compromised: false, reason: 'ok' },
+      people: describePeople(stabilized.people, stabilizer), phones: describePhones(step.phones, stabilized.people),
+      knives: [], intrusionTrackIds: [], intrusionEntries: [], zoneEnabled: false,
+      modelVersion: 'test', configVersion: 'test',
+    } as Parameters<typeof evaluateFrame>[1]);
+    state = result.state;
+    const status = result.decision.behaviors.sitting_phone;
+    frames.push({ t, status, banner: sittingPhoneBanner(status) });
+  }
+  return frames;
+}
+
+const seen: Step = { boxes: [seatedLookingBox], phones: [phone] };
+const gone: Step = { boxes: [], phones: [] };
+const notUpright: Step = { boxes: [seatedLookingBox], phones: [phone], pose: ['torso-not-upright'] };
+const until = (end: number, step: Step, from = 0): Array<[number, Step]> =>
+  Array.from({ length: (end - from) / 100 + 1 }, (_, i) => [from + i * 100, step]);
+
+function assertAssumptionBanner(f: { status: BehaviorStatus; banner: readonly [string, string] }) {
+  assert.equal(f.status.assumedSitting, true, `t=${JSON.stringify(f.status)}`);
+  assert.match(f.banner[0], /giả định webcam bàn/);
+  assert.doesNotMatch(f.banner[1], /đúng người đang ngồi/);
+}
+
+test('run giả định đã xác nhận: mất người 1 khung vẫn ghi giả định (không thành nhận dạng ngồi)', () => {
+  const frames = script([...until(2500, seen), [2600, gone]]);
+  const lost = frames.at(-1)!;
+  assert.equal(lost.status.confirmed, true, 'the hold bridges one missing frame');
+  assertAssumptionBanner(lost);
+});
+
+test('run giả định đã xác nhận: khớp xương báo thân không thẳng 1 khung vẫn ghi giả định', () => {
+  const frames = script([...until(2500, seen), [2600, notUpright]]);
+  const f = frames.at(-1)!;
+  if (f.status.confirmed || f.status.pending) assertAssumptionBanner(f);
+});
+
+test('run giả định đang chờ: mất người vẫn ghi giả định khi còn chờ', () => {
+  const frames = script([...until(500, seen), [600, gone]]);
+  const f = frames.at(-1)!;
+  assert.ok(f.status.pending || f.status.confirmed);
+  assertAssumptionBanner(f);
+});
+
+test('hết thời gian ân hạn thì run và cơ sở giả định cùng bị xóa', () => {
+  const frames = script([...until(2500, seen), ...until(4000, gone, 2600)]);
+  const end = frames.at(-1)!;
+  assert.equal(end.status.confirmed, false);
+  assert.equal(end.status.pending, false);
+  assert.notEqual(end.status.assumedSitting, true);
+});
+
+test('ngồi nhận dạng thật bằng khớp xương rồi mất người 1 khung vẫn là nhận dạng, không thành giả định', () => {
+  const sittingPose: Step = { boxes: [seatedLookingBox], phones: [phone], pose: ['sitting'] };
+  const frames = script([...until(2500, sittingPose), [2600, gone]]);
+  const f = frames.at(-1)!;
+  assert.equal(f.status.confirmed, true);
+  assert.notEqual(f.status.assumedSitting, true);
+  assert.equal(f.banner[0], 'Cảnh báo: ngồi cầm điện thoại');
+});
+
+test('hai người khác cơ sở: có một run giả định thì banner phải ghi giả định', () => {
+  const left = [40, 120, 420, 540] as const;
+  const right = [520, 120, 900, 540] as const;
+  const phoneLeft: Detection = { ...phone, x1: 200, x2: 240 };
+  const phoneRight: Detection = { ...phone, x1: 680, x2: 720 };
+  const two: Step = { boxes: [left, right], phones: [phoneLeft, phoneRight], pose: ['sitting', null] };
+  const f = script(until(2500, two)).at(-1)!;
+  assert.equal(f.status.confirmed, true);
+  assertAssumptionBanner(f);
+});

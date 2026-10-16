@@ -180,10 +180,8 @@ export type BehaviorStatus = Readonly<{
   assumedSitting?: boolean;
 }>;
 
-/** A person counted as seated only through the desk-webcam assumption. */
-function isDeskAssumed(person: PersonObservation | undefined) {
-  return person?.deskAssumedSitting === true && person.posture !== 'sitting';
-}
+/** Why a phone run's owner counted as seated. */
+export type PhoneBasis = 'recognized' | 'desk-assumed';
 
 /** Headline and body for the sitting-with-phone banner, on every frame (events
  * have cooldowns, the banner does not). An assumption-based alert never reads as
@@ -219,6 +217,11 @@ export type KnifeEvidence = Readonly<{ key: string; box: ObjectBox | null }>;
 
 export type DecisionState = Readonly<{
   phoneHold: HoldTrackerState;
+  /** Per phone run (track): what made the owner count as seated when the run was
+   * last positive. Kept with the run through unknown grace and lost-track frames,
+   * dropped with it, so a held run never switches basis on a frame that carries
+   * no posture evidence. */
+  phoneBasis: ReadonlyMap<number, PhoneBasis>;
   knifeHold: HoldTrackerState;
   knifeEvidence: ReadonlyMap<number, KnifeEvidence>;
   /** Null, not 0: a monotonic clock legitimately reads 0 on the first frame, and
@@ -232,6 +235,7 @@ export type DecisionState = Readonly<{
 export function createDecisionState(): DecisionState {
   return {
     phoneHold: createHoldTrackerState(),
+    phoneBasis: new Map(),
     knifeHold: createHoldTrackerState(),
     knifeEvidence: new Map(),
     crowdSince: null,
@@ -467,11 +471,23 @@ export function evaluateFrame(
     confirmMs: options.phoneConfirmMs,
     unknownGraceMs: options.unknownGraceMs,
   });
-  state = { ...state, phoneHold: phoneUpdate.state };
+  // Basis per live run: refreshed only by a positive frame, carried otherwise,
+  // gone when the hold tracker drops the run (negative, grace expired, reset).
+  const phoneBasis = new Map<number, PhoneBasis>();
+  for (const trackId of phoneUpdate.entries.keys()) {
+    if (phoneByTrack.has(trackId)) {
+      phoneBasis.set(trackId, peopleById.get(trackId)?.posture === 'sitting' ? 'recognized' : 'desk-assumed');
+    } else {
+      const previous = state.phoneBasis.get(trackId);
+      if (previous) phoneBasis.set(trackId, previous);
+    }
+  }
+  const assumedRun = (trackId: number) => phoneBasis.get(trackId) === 'desk-assumed';
+  state = { ...state, phoneHold: phoneUpdate.state, phoneBasis };
 
   for (const [trackId, phone] of phoneByTrack) {
     const entry = phoneUpdate.entries.get(trackId);
-    const assumed = isDeskAssumed(peopleById.get(trackId));
+    const assumed = assumedRun(trackId);
     const emitted = recordIncident(state, {
       behavior: 'sitting_phone',
       cameraId: observation.cameraId,
@@ -572,13 +588,13 @@ export function evaluateFrame(
         sitting_phone: {
           confirmed: phoneUpdate.confirmed.length > 0,
           pending: phonePending && phoneUpdate.confirmed.length === 0,
-          assumedSitting: [...phoneUpdate.entries.keys()].some((id) => isDeskAssumed(peopleById.get(id))),
+          assumedSitting: [...phoneUpdate.entries.keys()].some(assumedRun),
           detail: phoneUpdate.confirmed.length
-            ? phoneUpdate.confirmed.some((id) => peopleById.get(id)?.posture !== 'sitting')
+            ? phoneUpdate.confirmed.some(assumedRun)
               ? `${phoneUpdate.confirmed.length} người cầm điện thoại tại bàn (ngồi là giả định webcam bàn)`
               : `${phoneUpdate.confirmed.length} người ngồi cầm điện thoại`
             : phonePending
-              ? [...phoneUpdate.entries.keys()].some((id) => isDeskAssumed(peopleById.get(id)))
+              ? [...phoneUpdate.entries.keys()].some(assumedRun)
                 ? 'Đang xác minh cầm điện thoại tại bàn (ngồi là giả định webcam bàn)'
                 : 'Đang xác minh ngồi cầm điện thoại'
               : 'Không phát hiện',
@@ -625,6 +641,7 @@ function resetTemporal(state: DecisionState): DecisionState {
   return {
     ...state,
     phoneHold: createHoldTrackerState(),
+    phoneBasis: new Map(),
     knifeHold: createHoldTrackerState(),
     knifeEvidence: new Map(),
     crowdSince: null,

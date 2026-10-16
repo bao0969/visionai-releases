@@ -744,7 +744,17 @@ export default function Home() {
     const refresh = () => void refreshCameras();
     refresh();
     mediaDevices.addEventListener?.('devicechange', refresh);
-    return () => mediaDevices.removeEventListener?.('devicechange', refresh);
+    // Granting camera permission (prompt or address bar) reveals the real names
+    // and ids; refresh so the picker shows them without a reload.
+    let cameraPermission: PermissionStatus | null = null;
+    void navigator.permissions?.query({ name: 'camera' as PermissionName }).then((status) => {
+      cameraPermission = status;
+      status.addEventListener('change', refresh);
+    }).catch(() => undefined);
+    return () => {
+      mediaDevices.removeEventListener?.('devicechange', refresh);
+      cameraPermission?.removeEventListener('change', refresh);
+    };
   }, []);
 
   useEffect(() => {
@@ -1815,18 +1825,39 @@ export default function Home() {
       if (!video) throw new Error('Không khởi tạo được vùng camera.');
       if (videoSource === 'webcam') {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera.');
+        let cameraId = selectedCameraId;
+        if (!cameraId) {
+          // Before camera permission the browser lists one nameless "Camera 1",
+          // so nothing can be chosen and the default (usually the laptop's own
+          // camera) would open and be remembered. Ask for permission first, read
+          // the real list, pick (remembered, else an external USB camera), then
+          // open that one.
+          const permission = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          permission.getTracks().forEach((track) => track.stop());
+          if (generation !== runGenerationRef.current) return;
+          const devices = (await navigator.mediaDevices.enumerateDevices()).filter((item) => item.kind === 'videoinput');
+          let remembered: ReturnType<typeof parseWebcamChoice> = null;
+          try {
+            remembered = parseWebcamChoice(localStorage.getItem(WEBCAM_CHOICE_KEY));
+          } catch {
+            // Storage unavailable: choose from the device list alone.
+          }
+          cameraId = pickWebcam(devices, '', remembered);
+          setCameras(devices);
+          setSelectedCameraId(cameraId);
+        }
         let openedChosenCamera = true;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
               width: { ideal: 1280 }, height: { ideal: 720 },
-              ...(selectedCameraId ? { deviceId: { exact: selectedCameraId } } : { facingMode: 'user' }),
+              ...(cameraId ? { deviceId: { exact: cameraId } } : { facingMode: 'user' }),
             },
             audio: false,
           });
         } catch (reason) {
           if (generation !== runGenerationRef.current) return;
-          const retryDefault = selectedCameraId && reason instanceof DOMException
+          const retryDefault = cameraId && reason instanceof DOMException
             && ['NotFoundError', 'OverconstrainedError'].includes(reason.name);
           if (!retryDefault) throw reason;
           stream = await navigator.mediaDevices.getUserMedia({

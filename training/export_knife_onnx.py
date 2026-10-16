@@ -67,7 +67,12 @@ def main(argv=None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--threshold", type=float, default=0.45)
     parser.add_argument("--manifest-out", type=Path, default=None)
+    parser.add_argument("--input-size", type=int, default=INPUT_SIZE,
+                        help="square model input; the dashboard reads it from the manifest's inputSize")
     args = parser.parse_args(argv)
+    if args.input_size <= 0 or args.input_size % 32:
+        print(json.dumps({"status": "NOT EXPORTED", "reason": "input size must be a positive multiple of 32"}))
+        return 2
     if not args.checkpoint.is_file():
         print(json.dumps({"status": "NOT EXPORTED", "reason": f"checkpoint missing: {args.checkpoint}"}))
         return 2
@@ -77,15 +82,15 @@ def main(argv=None) -> int:
     if len(names) != 1:
         print(json.dumps({"status": "NOT EXPORTED", "reason": f"expected one class, got {names}"}))
         return 2
-    generated = Path(model.export(format="onnx", imgsz=INPUT_SIZE, dynamic=False, simplify=True,
+    generated = Path(model.export(format="onnx", imgsz=args.input_size, dynamic=False, simplify=True,
                                   opset=OPSET, nms=False, half=False, batch=1))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(generated, args.output)
-    check = verify(args.output)
+    check = verify(args.output, args.input_size)
     if check["problems"]:
         print(json.dumps({"status": "NOT EXPORTED", **check}))
         return 2
-    entry = manifest_entry(args.output, args.threshold)
+    entry = manifest_entry(args.output, args.threshold, args.input_size)
     if args.manifest_out:
         args.manifest_out.write_text(json.dumps({"knife": entry}, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": "EXPORTED", "output": str(args.output), **check, "manifest_entry": entry}, indent=1))

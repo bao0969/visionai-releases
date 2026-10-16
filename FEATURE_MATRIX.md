@@ -11,15 +11,17 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 
 | Feature | UI | Code | Model | Tested | Real CCTV | Production |
 |---|---|---|---|---|---|---|
-| person | ✅ | ✅ | ✅ YOLO26s COCO cls 0, threshold 0.35 (since 2026-10-12) | ✅ unit + COCO val2017 (71.2%) | ❌ | ✅ |
-| phone | ✅ | ✅ | ✅ YOLO26s COCO cls 67, threshold 0.45; "held" from hand joints where visible | ✅ unit + COCO val2017 (47.0%) + held phones (82.8%) | ❌ | ⚠️ recall on the office camera unmeasured; YOLO26n's phone alerts there were knife blades |
-| knife | ✅ | ✅ | ✅ knife-v2, threshold 0.20 | ✅ unit + public held-out data + WASM runtime | ❌ | ⚠️ missed both witnessed holds on the office camera (scored 0.01-0.05); a v3 fine-tune on public photos did not fix it; 2026-10-12: found no real knife in 155 office frames, fired on a ceiling seam (guard added); hand joints count held knives 34 → 55 of 91 labelled office frames; camera fine-tunes not promoted; needs more camera data |
+| person | ✅ | ✅ | ✅ YOLO26s COCO cls 0, threshold0.35; containment dedup0.95 | ✅ unit + COCO val2017; measured recall/duplicate trade-off in source review | ❌ | ✅ |
+| phone | ✅ | ✅ | ✅ YOLO26s COCO cls67, threshold0.45 + five-class crop verifier; "held" from hand joints | ✅ unit; Sohas VAL37/46 phones retained, purse31→7/97 and card5→0/16 | ❌ | ⚠️ verifier merged; office-camera recall unmeasured |
+| knife | ✅ | ✅ | ✅ clean-init distilled v4 YOLO11s512, threshold0.35 | ✅ TEST419/461=90.89%; video180/188=95.74%; false22/970=2.27%; browser alert | ❌ | ⚠️ owner-directed interim main release; research NOT_QUALIFIED because false-image cap2% failed; real-camera accuracy unmeasured; `reports/knife-v4/README.md` |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
 | fall | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌ |
 | knife ensemble (local images) | ❌ CLI only | ✅ offline evaluator/image runner | ⚠️ existing knife-v2 + COCO class 43 | ✅ public TEST images found 41.6% -> 43.2%; negatives with false knife 5.3% -> 5.5% | ❌ | 🚫 offline research; legacy gate NOT_BETTER |
 | knife sliced review (local images) | ❌ CLI only | ✅ crop evaluator + new-holdout builder + image runner | ⚠️ existing weights, no new training | ✅ fresh COCO TEST 4 -> 63/117 positives; negative alarms 23 -> 42/400 | ❌ | 🚫 NOT_QUALIFIED; explicit --research, no alerts |
+| knife M512+S640 experiment | ⚠️ local browser tool | ✅ private AMD WebGPU worker | ⚠️ two verified candidates, explicit opt-in | VAL497/610=81.48%; locked TEST585/955=61.26%, negative13/187; integrated live-COCO alert observed | ❌ | 🚫 TEST failed goal; development only; shipped dashboard unchanged; see `docs/knife-ensemble-experiment.md` |
+| knife private WebGPU experiment | ⚠️ local browser tool | ✅ private AMD one-model worker | ✅ same v4 bytes as default WASM, explicit backend opt-in | live-COCO alert4.933s;16 accepted scans P95 239ms, one cold scan1683ms rejected | ❌ | ⚠️ WebGPU path remains experiment; main uses WASM; `reports/knife-v4/README.md` |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
 | running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |

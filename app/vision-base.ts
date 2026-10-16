@@ -59,7 +59,7 @@ export type ModelManifest = Record<ModelKey, ManifestEntry>;
 // Bump this value whenever any exported ONNX file changes. Model responses are
 // cached aggressively because they are large; the versioned query prevents an
 // older browser cache from silently continuing to run obsolete weights.
-export const MODEL_ASSET_VERSION = '2026-10-16-phone-verifier';
+export const MODEL_ASSET_VERSION = '2026-10-16-knife-v4-interim';
 
 type OrtModule = typeof import('onnxruntime-web/webgpu');
 export type OrtSession = import('onnxruntime-web/webgpu').InferenceSession;
@@ -1107,11 +1107,11 @@ export function drawKnifeCandidates(context: CanvasRenderingContext2D, candidate
 // This is deliberately a SEPARATE pipeline from the disconnected 9-class
 // `weapon` model (see reports/security-behavior-callpath-audit.md — that
 // model's binary has never existed on disk, so its "Dao" class has never
-// fired in production). knife-v2 uses Open Images and recording-disjoint
-// OD-WeaponDetection frames; its threshold 0.20 was chosen on validation.
-// See reports/knife-v2-evaluation-20261004.md for the held-out public-data
-// measurements. Real-camera accuracy on the deployed Imou feed is UNMEASURED;
-// this release is for the owner's camera test, not a CCTV accuracy claim.
+// fired in production). The current clean-init distilled v4 model runs at the
+// validation-selected threshold0.35. The owner requested this interim release
+// despite its failed false-image cap (22/970,2.27% versus2%); see
+// reports/home-knife-v4-20261016.md. That research result is unchanged.
+// Real-camera accuracy on the deployed Imou feed remains UNMEASURED.
 
 /** "A knife is visible somewhere in frame." This is NOT the same claim as
  * "a person is holding a knife" — see personsHoldingKnife() below. Keeping

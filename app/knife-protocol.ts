@@ -11,6 +11,13 @@
 
 import type { ScanRegion } from './knife-regions';
 
+/** Explicit local private-WebGPU experiment. Omitting the auxiliary runs only
+ * the primary model; the shipped manifest never enables either mode. */
+export type KnifeEnsembleExperiment = Readonly<{
+  adapterVendor: 'amd';
+  auxiliary?: Readonly<{ url: string; sha256: string; inputSize: number }>;
+}>;
+
 /** One model run of a scan: the region it looked at (in bitmap pixels), its raw
  * output, and the letterbox geometry needed to decode it. */
 export type KnifeRegionOutput = Readonly<{
@@ -29,6 +36,7 @@ export type KnifeWorkerRequest =
     /** From the manifest. The worker refuses bytes that do not match. */
     sha256: string;
     inputSize: number;
+    ensemble?: KnifeEnsembleExperiment;
   }>
   | Readonly<{
     type: 'frame';
@@ -53,7 +61,7 @@ export type KnifeWorkerRequest =
   | Readonly<{ type: 'stop' }>;
 
 export type KnifeWorkerResponse =
-  | Readonly<{ type: 'ready'; backend: 'wasm'; modelBytes: number }>
+  | Readonly<{ type: 'ready'; backend: 'wasm' | 'webgpu'; modelBytes: number }>
   | Readonly<{
     type: 'result';
     generation: number;
@@ -62,6 +70,10 @@ export type KnifeWorkerResponse =
     captureTime: number;
     /** Whole scan, every region. */
     latencyMs: number;
+    /** Spatial regions scanned. Omitted by the single-model worker, where
+     * outputs.length is also the region count. Multiple model outputs for the
+     * same crop must count as one region's combined cost. */
+    regionCount?: number;
     /** The model's raw output per region. Decoded on the page by
      * decodeDetections(), the same function the WebGPU models go through, so
      * there is exactly one decoder in the system. */

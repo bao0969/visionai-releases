@@ -17,6 +17,8 @@
  */
 
 import type { Detection } from '../../app/vision.ts';
+import { confirmAcrossScans, createScanConfirmationState, dropPhonesOnKnives } from '../../app/vision-base.ts';
+import { judgeKnifeResult } from '../../app/knife-worker-policy.ts';
 import {
   createFrameClock,
   sampleFrameClock,
@@ -46,6 +48,7 @@ import {
 } from '../ai/posture-stabilizer.ts';
 import type { FrameQualityReason } from '../../app/behavior.ts';
 import type { PosePostureVerdict } from '../ai/pose-posture.ts';
+import type { HandPoint } from '../ai/hand-evidence.ts';
 
 export type ReplayBox = Readonly<{ bbox: readonly [number, number, number, number]; score: number }>;
 export type ReplayPerson = ReplayBox & Readonly<{
@@ -58,6 +61,15 @@ export type ReplayPerson = ReplayBox & Readonly<{
   /** Optional pose verdict measured on this frame. Fused with `posture` by the
    * same lib/ai/posture-fusion.ts rule the live loop uses. */
   pose?: PosePostureVerdict;
+  /** Fresh hand points measured on this frame; absent points use the same
+   * geometry fallback as the dashboard. These are detections, not truth labels. */
+  hands?: readonly (readonly HandPoint[])[] | null;
+}>;
+
+export type ReplayKnifeScan = Readonly<{
+  frameId: number;
+  captureTimeMs: number;
+  generation: number;
 }>;
 
 export type ReplayFrame = Readonly<{
@@ -73,6 +85,11 @@ export type ReplayFrame = Readonly<{
   people: readonly ReplayPerson[];
   phones: readonly ReplayBox[];
   knives: readonly ReplayBox[];
+  /** Identity/timing of the worker result actually available on this frame.
+   * Reusing an id is a reread, never an independent knife sighting. Null means
+   * not assessed. Omission is a synchronous per-frame detector simulation. */
+  knifeScan?: ReplayKnifeScan | null;
+  cameraGeneration?: number;
   /** Frame quality, when the source recorded it. Defaults to usable. */
   quality?: Readonly<{ compromised: boolean; reason: FrameQualityReason }>;
   /** Conditions for per-condition metric breakdowns. */
@@ -87,6 +104,9 @@ export type ReplayOptions = Readonly<{
   /** Tolerance before a gap in timestamps counts as the stream freezing. Defaults
    * to the live value; a clip sampled at 1 fps needs it raised deliberately. */
   staleAfterMs?: number;
+  /** Input boxes should already be thresholded as the detector would emit them.
+   * Supply this when capturing at a lower score floor than the locked threshold. */
+  knifeThreshold?: number;
 }>;
 
 export type ReplayFrameResult = Readonly<{
@@ -123,6 +143,8 @@ export type ReplayResult = Readonly<{
   tracking: ReplayTrackingStats;
   /** Wall-clock span of the clip, used for per-camera-hour rates. */
   durationMs: number;
+  /** False for raw per-frame detector input without measured worker metadata. */
+  knifeScanTimingMeasured: boolean;
 }>;
 
 const DEFAULT_QUALITY = { compromised: false, reason: 'ok' as FrameQualityReason };
@@ -135,6 +157,12 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
   let stabilizer: PostureStabilizerState = createPostureStabilizerState();
   let intrusion: IntrusionTrackerState = createIntrusionTrackerState();
   let decision: DecisionState = createDecisionState();
+  let knifeConfirmation = createScanConfirmationState();
+  let cameraGeneration: number | undefined;
+  if (options.knifeThreshold !== undefined
+      && (!Number.isFinite(options.knifeThreshold) || options.knifeThreshold <= 0 || options.knifeThreshold >= 1)) {
+    throw new RangeError('knifeThreshold must be finite and strictly between 0 and 1');
+  }
 
   const results: ReplayFrameResult[] = [];
   const events: BehaviorEvent[] = [];
@@ -149,12 +177,31 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
   let framesSkipped = 0;
 
   for (const frame of ordered) {
+    const recordedScan = frame.knifeScan;
+    if ((frame.cameraGeneration !== undefined && (!Number.isSafeInteger(frame.cameraGeneration) || frame.cameraGeneration < 0))
+        || (recordedScan && (!Number.isSafeInteger(recordedScan.frameId) || recordedScan.frameId < 0
+          || !Number.isSafeInteger(recordedScan.generation) || recordedScan.generation < 0
+          || !Number.isFinite(recordedScan.captureTimeMs)))) {
+      throw new RangeError('Recorded knife scan requires integer identity/generation and finite capture time');
+    }
     const clocked = sampleFrameClock(clock, {
       readyState: 4,
       mediaTime: frame.timestampMs / 1000,
       now: frame.timestampMs,
     }, options.staleAfterMs);
     clock = clocked.state;
+    const generation = frame.cameraGeneration ?? 0;
+    if (cameraGeneration !== undefined && generation !== cameraGeneration) {
+      knifeConfirmation = createScanConfirmationState();
+      decision = createDecisionState();
+      stabilizer = createPostureStabilizerState();
+      intrusion = createIntrusionTrackerState();
+    } else if (clocked.sample.discontinuity) {
+      // As in resetTemporalTrackers(): an already consumed pre-freeze scan
+      // cannot count again as the first sighting of the resumed timeline.
+      knifeConfirmation = { ...createScanConfirmationState(), frameId: knifeConfirmation.frameId };
+    }
+    cameraGeneration = generation;
 
     if (clocked.sample.status !== 'fresh') {
       framesSkipped += 1;
@@ -221,10 +268,28 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
       x1: phone.bbox[0], y1: phone.bbox[1], x2: phone.bbox[2], y2: phone.bbox[3],
       score: phone.score, classId: 67, label: 'cell phone', group: 'phone',
     }));
-    const knives: Detection[] = frame.knives.map((knife) => ({
+    const knifeCandidates: Detection[] = frame.knives
+      .filter((knife) => knife.score >= (options.knifeThreshold ?? 0))
+      .map((knife) => ({
       x1: knife.bbox[0], y1: knife.bbox[1], x2: knife.bbox[2], y2: knife.bbox[3],
       score: knife.score, classId: 0, label: 'Dao', group: 'knife',
     }));
+    const scan = frame.knifeScan === undefined
+      ? { frameId: clocked.sample.frameId, captureTimeMs: frame.timestampMs, generation }
+      : frame.knifeScan;
+    const acceptedScan = scan && judgeKnifeResult({
+      resultGeneration: scan.generation, currentGeneration: generation,
+      resultCaptureTimeMs: scan.captureTimeMs, nowMs: frame.timestampMs,
+    }) === 'accept';
+    if (frame.quality?.compromised) {
+      knifeConfirmation = { ...createScanConfirmationState(), frameId: knifeConfirmation.frameId };
+    } else {
+      knifeConfirmation = confirmAcrossScans(knifeConfirmation,
+        acceptedScan ? { frameId: scan.frameId, detections: knifeCandidates } : null, 0.22);
+    }
+    const knives = knifeConfirmation.confirmed;
+    const phonesSeen = dropPhonesOnKnives(phones, knives);
+    const handsFor = (trackId: number) => frame.people[trackIds.indexOf(trackId)]?.hands ?? null;
 
     let intrusionTrackIds: readonly number[] = [];
     let intrusionEntries: readonly number[] = [];
@@ -242,8 +307,8 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
       frame: clocked.sample,
       quality: frame.quality ?? DEFAULT_QUALITY,
       people: describePeople(people, stabilizer),
-      phones: describePhones(phones, people),
-      knives: describeKnives(knives, people),
+      phones: describePhones(phonesSeen, people, handsFor),
+      knives: describeKnives(knives, people, handsFor),
       intrusionTrackIds,
       intrusionEntries,
       zoneEnabled: Boolean(options.zone?.enabled),
@@ -267,6 +332,7 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
     frames: results,
     events,
     durationMs: Math.max(0, last - first),
+    knifeScanTimingMeasured: ordered.length > 0 && ordered.every((frame) => frame.knifeScan !== undefined),
     tracking: {
       framesScored: results.length - framesSkipped,
       framesSkipped,

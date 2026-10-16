@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "status": "OWNER_AUTHORIZED_INTERIM_MAIN_INTEGRATION",
+  "owner_request": "vậy cứ merge trước bản mới nhất vào main đi rồi khi nào claude khắc phục dc nhược điểm thì làm tiếp",
+  "recorded_at": "2026-10-16T11:39:41+07:00",
+  "model": {
+    "sha256": "8dc1f5edb28e448fa79f19870a6a8d77c2f7e88e207c8572857b906beab9a33e",
+    "bytes": 37867856,
+    "inputSize": 512,
+    "threshold": 0.35,
+    "worker": "default isolated WASM"
+  },
+  "previous_model": {
+    "sha256": "e664c528720a3c8a85c0caff76877023dfc6185c0bec155ff2934d439ba50d81",
+    "threshold": 0.2
+  },
+  "research_qualification": "NOT_QUALIFIED",
+  "reason": "False images22/970=2.27% exceeds registered cap19/970 (2%); total/video recall pass",
+  "test_repeated": false,
+  "threshold_retuned_on_test": false,
+  "real_cctv_accuracy_measured": false,
+  "default_browser_verification": {
+    "status": "PASS",
+    "receipt": "default-wasm-browser.json",
+    "sha256": "e197e7d316ac4972f2184af8da35acd082cb40c3bcb7083bde631653dadd0196",
+    "workers": {
+      "status": "ready",
+      "backend": "wasm",
+      "inferences": 18,
+      "droppedBusy": 0,
+      "staleGeneration": 0,
+      "staleFrame": 0,
+      "errors": 0,
+      "restarts": 0,
+      "lastLatencyMs": 448,
+      "p50LatencyMs": 444,
+      "p95LatencyMs": 551,
+      "p50RunMs": 444,
+      "p95RunMs": 551,
+      "lastRegions": 1,
+      "lastInferenceAtMs": 12833.333,
+      "lastError": null
+    },
+    "event_times_seconds": [
+      5.433333,
+      13.033333
+    ],
+    "limits": "short public development clip with live COCO; no CCTV accuracy or external delivery proof"
+  },
+  "included_branches": [
+    "138e54974970087cdf75ca39592fc7233ec09414",
+    "0762fd4"
+  ],
+  "receipts": {
+    "independent-test-audit.json": "0d7e938949bc5aef1bb7d1cfbed28b93b165c1b3366ad5d98be7ddf368a1bb76",
+    "private-amd-browser.json": "be0ca0113c59f575dade85e0e275061c2404066c69853d8c1a0d3f9eded7795e",
+    "test-receipt.json": "fc654308e758e769574f3b191b4fb7a30d838f032ecb518724374fa518c742a2",
+    "val-receipt.json": "b9acf0b8b6b775ec908248894bc21b58dc36c2f0903ee827b73eb02a352ad4a3",
+    "default-wasm-browser.json": "e197e7d316ac4972f2184af8da35acd082cb40c3bcb7083bde631653dadd0196",
+    "student-plan.json": "b4515a7ad58be3d1ab2021bd7eebe40f40ec0c4ec376e2e018adeee8c129eaaa",
+    "teacher-plan.json": "dc56c9db945faf1afe6353f434de8268f112757c22ddf99cad01a0b79bad72be"
+  },
+  "checks": {
+    "web_tests": 1071,
+    "python_tests": 228,
+    "python_subtests": 63,
+    "typecheck": "PASS",
+    "scoped_lint": "PASS",
+    "next_build": "PASS",
+    "npm_security_audits": "PASS using existing configured ignores; no new ignores added"
+  }
+}

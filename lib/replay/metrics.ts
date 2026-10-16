@@ -109,10 +109,10 @@ export function scoreReplay(input: ReplayScoringInput): ReplayReport {
   const byCondition: Record<string, Record<string, number>> = {
     distance: {}, occlusion: {}, lighting: {},
   };
-  const allEvents: BehaviorEvent[] = [];
+  const allEvents: Array<BehaviorEvent & { videoId: string; truthSubject: string | undefined }> = [];
   const allFrames: ReplayFrameResult[] = [];
 
-  for (const result of input.clips.values()) {
+  for (const [videoId, result] of input.clips) {
     frames += result.frames.length;
     framesScored += result.tracking.framesScored;
     framesSkipped += result.tracking.framesSkipped;
@@ -123,7 +123,16 @@ export function scoreReplay(input: ReplayScoringInput): ReplayReport {
     if (result.tracking.unstablePostureFlips !== null) {
       unstableFlips = (unstableFlips ?? 0) + result.tracking.unstablePostureFlips;
     }
-    allEvents.push(...result.events);
+    // Repeat/stale reads retain the last fresh frame id but have no assigned
+    // tracks. They must not replace the frame that actually emitted the alert.
+    const eventFrames = new Map(result.frames.filter((frame) => frame.sample.status === 'fresh')
+      .map((frame) => [frame.sample.frameId, frame]));
+    for (const event of result.events) {
+      const frame = eventFrames.get(event.frameId);
+      const personIndex = event.trackId === null ? -1 : frame?.trackIds.indexOf(event.trackId) ?? -1;
+      allEvents.push({ ...event, videoId,
+        truthSubject: personIndex < 0 ? undefined : frame?.frame.people[personIndex]?.truthTrackId });
+    }
     allFrames.push(...result.frames);
     for (const frame of result.frames) {
       for (const field of ['distance', 'occlusion', 'lighting'] as const) {
@@ -151,6 +160,8 @@ export function scoreReplay(input: ReplayScoringInput): ReplayReport {
 
     for (const alert of alerts) {
       const index = truths.findIndex((truth, truthIndex) => !matchedTruths.has(truthIndex)
+        && alert.videoId === truth.videoId
+        && (truth.subject === undefined || alert.truthSubject === truth.subject)
         && alert.captureTime >= truth.startMs
         && alert.captureTime <= truth.endMs + tolerance);
       if (index < 0) {
@@ -197,6 +208,10 @@ export function scoreReplay(input: ReplayScoringInput): ReplayReport {
   if (!durationMs) caveats.push('clip duration is zero, so per-camera-hour rates are not defined');
   if (idSwitches === null) caveats.push('no ground-truth identities supplied, so ID switches were not measured');
   if (confusion === null) caveats.push('no per-frame posture truth supplied, so no confusion matrix was produced');
+  if (input.groundTruth.some((truth) => truth.subject !== undefined)
+      && firstAlerts.some((event) => event.trackId !== null && event.truthSubject === undefined)) {
+    caveats.push('alerts without ground-truth track identity cannot match subject-specific events');
+  }
 
   return {
     coverage: {

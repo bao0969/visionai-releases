@@ -108,8 +108,11 @@ sau đúng, theo tiêu chí chốt trước khi mở test:
 
 1. `evaluate_golden_cctv.py` trả `BENCHMARKED` và `promotable: true` trên
    `validation`, rồi lặp lại trên `final_test` với **một** threshold đã khóa.
-2. `replay-benchmark` trả `promotable: true`, với false-alarm/giờ camera trên
-   cảnh bình thường và missed-event rate đạt ngưỡng đã định trước.
+2. `replay-benchmark` trả `BENCHMARKED`, `evidenceReady: true`, có thời gian/mã
+   lần quét worker thực đo cho dao, và false-alarm/giờ camera trên cảnh bình
+   thường cùng missed-event rate đạt ngưỡng đã định trước. Công cụ chỉ phát lại
+   decision core nên luôn trả `promotable: false`, `promotionStatus: NOT_EVALUATED`;
+   quyết định promotion cần đủ các bằng chứng còn lại trong danh sách này.
 3. Không có `LEAKED` ở bất kỳ split nào — kể cả near-duplicate và trùng
    video/session, không chỉ trùng byte.
 4. Có model SHA-256 và corpus manifest hash trong báo cáo.

@@ -1,5 +1,219 @@
 # VisionAI Project Status
 
+## Owner-directed interim main update (2026-10-16)
+
+The owner explicitly requested merging the latest version into main now and
+continuing Claude's false-positive improvements later. This supersedes the
+earlier no-promotion decision for this interim release; it does not change the
+research result or its **NOT_QUALIFIED** status. The current knife asset is the
+frozen YOLO11s512 student SHA8dc1f5...ab9a33e at0.35,38MB, with a new cache
+version. The default detector remains an isolated WASM worker. Authentication,
+database fail-closed behavior,1500ms freshness and scan confirmation remain in
+place. The phone-verifier and person-containment0.95 branches are also merged.
+
+The knife TEST finds419/461 (90.89%), video180/188 (95.74%), false22/970 (2.27%).
+The registered false-image cap19/970 fails. No threshold retune or TEST rerun
+was used for this release; company-camera accuracy remains unmeasured. See
+`reports/knife-v4/README.md` and its unchanged receipts for evidence and the
+owner exception. V5 is separate development work, not part of this main update.
+Local full web tests1071 and Next production build pass. Python capture's
+regression fixture was updated from the old0.30 box to0.40 so it still tests
+the shipped threshold against legacy0.45; all228 Python tests and63subtests pass.
+Default-WASM browser verification and remote CI are recorded with the release.
+The default WASM verification now passes:18 accepted scans, P50/P95444/551ms,
+zero stale frames/errors/restarts, danger at5.433s in the public clip. The local
+diagnostic fixes late dependency-optimizer reload and uses SHA-versioned URLs
+to avoid old model cache entries; failed initializations remain incident records.
+
+The sections below preserve the history before the owner's interim decision.
+
+## Home-workstation knife work in progress (2026-10-15)
+
+The owner asked Codex and Claude to continue until knife alerts work and knife
+recognition exceeds 80% on labelled evidence. Image recall and a local alert
+are now demonstrated; the registered research qualification still fails its
+false-image cap, so production promotion remains blocked.
+Coordination and the live GPU owner are recorded in `../COLLAB-CLAUDE-CODEX.md`.
+Latest verified state at11:00 on2026-10-16: the clean-initialized dc56 teacher
+and its b451 student have completed training successfully. The frozen student's
+official VAL v4 selects threshold0.35 by the registered false-positive cap:
+230/263 positive images found (87.45%),18/1197 negative images with boxes (1.50%).
+The CLI peer independently audited the saved VAL evidence and both peers
+confirmed TEST. The single locked TEST `test-20261016T102851-6a44a0ce`
+completed: student419/461 positive images found (90.89%), named video180/188
+(95.74%), negative22/970 (2.27%). Box precision/recall86.84%/89.38%.
+Both recall gates pass; the <=2% false-image cap fails (maximum19/970).
+Status is **NOT_QUALIFIED**, not a production release. Do not rerun or tune
+threshold/checkpoint on this consumed TEST. Receipt SHA is
+`fc654308e758e769574f3b191b4fb7a30d838f032ecb518724374fa518c742a2`.
+Independent app matching on saved evidence and1431 image/label byte hashes
+reproduces all counts, including429TP/65FP/51FN boxes, with no model rerun.
+Older paragraphs below preserve development history and previous queue states.
+The87.45% is validation. The exact student SHA8dc1f5...ab9a33e at0.35 also
+emits a real local browser knife-holder danger at4.933s in the public staged
+clip, hold1300ms, confidence0.7422. Live mainCOCO and a private AMD one-model
+worker produce16 accepted scans atP50/P95193/239ms, zero errors/restarts;
+one cold1683ms scan is rejected as stale (17raw scans,138frame observations).
+Accepted-only timing does not include that cold scan. This is development
+video evidence, not company CCTV accuracy or external notification delivery.
+The owner's short report and exact candidate are saved in the task outputs;
+see `reports/home-knife-v4-20261016.md`. V5 source preparation is being reviewed
+to reduce false images; no new training/TEST or promotion has been launched.
+The recovered public corpus is a new reconstruction from upstream, not the
+company workstation's exact data/knife-v2 ancestry bundle. No new Imou capture
+or production model change has been made.
+
+Claude's completed full-corpus YOLO11s candidate uses a lower learning rate
+(1e-4) and zero rotation. On 1,148 development VAL images at threshold 0.20,
+knife images found increase from 319/610 (52.3%) to 408/610 (66.9%); negative
+images with false knives decrease from 15/538 (2.8%) to 3/538 (0.56%). Candidate
+box precision/recall are 86.5%/64.6%. Its 512px ONNX SHA is
+`69fded5ae82afb00096d50ddb46918ce1eb357d933f9ce9e5a978151990dcba4`.
+These are VAL results, not a passing TEST or camera-alert accuracy. The legacy
+gate is DATA_GAP because VAL lacks positive lab images. Exporting these same
+weights at 640px finds 417/610 (68.4%), with 5/538 negative alarms (0.93%).
+The subsequent 640px fine-tune and hard-group oversampling did not improve that
+operating point. Fixed four-corner tiling on all VAL finds 70.7% but raises
+negative alarms to 6.3%, so it is rejected. TEST remains unopened for these
+candidates. Claude has completed a YOLO11m run with 696 additional Open Images
+TRAIN positives. Full VAL at 0.20 finds 463/610 (75.9%) at 512px, with 7/538
+negative alarms (1.30%); 640px finds 448/610 (73.4%) at the same false rate.
+At the diagnostic 0.10 threshold, 640px finds 485/610 (79.5%) but alarms on
+18/538 negatives (3.35%), exceeding the production reference. None passes the
+requested >80% criterion individually. The fixed full-frame combination
+M512@0.20+S640@0.20 finds497/610 (81.48%) on VAL with10/538 negative alarms
+(1.86%). Its box precision/recall are84.72%/78.83%, a different metric.
+The original guard finds no TEST group/byte/copy overlap with actual M4913
+and S4217 fine-tuning ancestors plus VAL. The single locked TEST FAILED:
+585/955 positive images found (61.26%), negative13/187 (6.95%), box
+precision66.56%/recall59.66%. Its web knife-10 group is311/653, versus
+DefenseKnifeAttack125/130 and RusoClases31/36. The original cohort, labels,
+failed result and lock remain preserved; no TEST threshold sweep is allowed.
+This TEST is now consumed for development; subsequent final proof needs an
+explicitly frozen new protocol and model initialization without heldout ancestry.
+One low-complexity
+VAL-negative dHash collision with distinct product-phone photos is retained
+and flagged, and positive lab VAL is still missing.
+
+The ensemble has an explicitly opt-in AMD WebGPU worker in its own ORT realm,
+separate from primary COCO. Both model hashes are verified. The shipped
+dashboard still uses its existing WASM worker and manifest. The local tool
+`scripts/knife-browser-diagnostic/server.mjs` runs live COCO at most2Hz,
+expires its observations after1000ms, and uses the real knife client,
+decoder, two-of-three confirmation and decision helpers. An initial
+prototype with live COCO produced a knife-holder alert at7.767s with
+scan P50/P95613/775ms. The integrated repository worker subsequently produced
+a danger alert at8.567s, hold1233ms, confidence0.747,14 accepted scans,
+P50/P95775/916ms, zero errors/restarts. Confidence is not recognition rate.
+These are small-sample staged-video measurements, not a camera
+accuracy or external-delivery benchmark. `docs/knife-ensemble-experiment.md`
+documents reproducible local use and the exact two weights.
+
+The subsequent distilled YOLO11s finds430/610 (70.5%) at512px and439/610
+(72.0%) at640px on the old development VAL; neither proves the >80% goal.
+Matched isolated WASM2-thread timings (5 warmups,30 measurements/model) are
+P50/P95187/206ms for v2,472/511ms for distilled512 and743/878ms for distilled640.
+A recorded-COCO hybrid worker run emits an alert with distilled512; per-scan
+P95 is956ms when multiple ROIs are allowed. The ROI budget now uses observed
+P95 region cost rather than only its median, preserving the1500ms evidence
+deadline. Forty targeted tests and1051 web tests, typecheck,lint and Next build
+pass. With live main COCO and the real WASM worker, distilled512 returns
+13 accepted scans atP50/P95472/497ms, zero stale/errors/restarts, and emits
+a danger event at6.967s. Distilled640 returns13 scans at727/797ms but no
+event in that run. rVFC provides only13/14 samples over13.77s despite visible
+pages; COCO's1000ms expiry clears people in some callback gaps. Different
+sample phases and this throttling prevent an alert-recall comparison or
+sustained-camera claim. Raw isolated cost does not prove full-pipeline speed.
+Automatic Vite reruns during source edits
+are invalidated and archived; diagnostic servers now disable HMR and reject
+receipts when their recorded runtime source hashes change.
+
+A disclosed second protocol, revised before fitting after source review, is in
+`../data/datasets/yolo-knife-reviewed-quarantine-v4-20261015`: TRAIN5204 (2996 positive),
+VAL1460 (263 positive), TEST1431 (461 positive). Original exposed VAL/TEST
+become development/TRAIN; metadata-selected groups from original TRAIN are
+reserved before fitting a new model. This is reuse of the existing corpus,
+not an externally fresh dataset. The original61.26% failed TEST stays archived.
+SHA/group/dHash copy guards are clean and all8095 active image/label hashes pass
+preflight. Existing fine-tuned teachers/students are ineligible because they
+saw the new reserve. The proposed next teacher starts from the original
+80-class COCO YOLO11m checkpoint, with no existing knife warm start.
+Its exact planSHA is
+`dc56c9db945faf1afe6353f434de8268f112757c22ddf99cad01a0b79bad72be`.
+The prior b9da, f9c5 and4103 plans are withdrawn before training and blocked by the
+runner. `../NEXT_KNIFE_PLAN.json` is the current queue pointer. Two exact-SHA
+TRAIN examples inherit the repository's existing annotation quarantine
+(fork boxes labelled knife; three knives with one partial blade label).
+VAL/TEST membership, pixels and labels are untouched; original assets remain.
+Numbered web groups are100-image proxies; hash cleanliness alone is not proof
+of different recordings. Source-scene review conservatively co-groups a shared
+gym context and adds68 development frames from three distinct named videos,
+moving16 suspect VAL frames to TRAIN. Future TEST1431 membership and every
+image/label hash stay exact. Complete recording/photographer identities remain
+unavailable, so no camera-independent claim is made. Qualification separately
+requires >80% on the188-frame heldout named-video slice; stock/lab aggregate
+must not conceal video failure.
+An original COCO80 M baseline (exact class43 Gather, no knife fine-tuning)
+finds78/263 (29.66%) on reviewed VAL and10/68 development-video positives,
+with9/1197 negative alarms. This is a starting baseline, not a trained knife
+candidate or a new TEST result. The second reserve remains unscored.
+Cross-confirmation and GPU scheduling with Claude are pending; no new reserve
+inference or production activation has occurred.
+
+Before training, CPU numerical checks found an initialization incompatibility:
+Ultralytics8.4.92 rebuilds SPPF.cv1.act asIdentity while the original COCO M
+checkpoint usesSiLU. Tensor transfer alone cannot preserve this parameter-free
+activation. The project-local CheckpointCompatibleKnifeTrainer now preserves
+the source activation without changing installed packages or active GPU jobs.
+Original80-class-to-knife parity is exact on3random and3TRAIN inputs (bbox and
+score maximum error0.0; optimizer steps0). The frozen dc56 plan pins this
+helper, runtime versions and a before-optimizer startup assertion. DATA v4
+and every VAL/TEST hash remain unchanged. Full Python validation passes228
+tests plus63subtests. This is an initialization fix, not measured accuracy gain.
+
+Claude's subsequent COCO-augmented distilled student finds450/610 (73.8%)
+on old development VAL at640px with11/538 negative alarms (2.04%);512px
+finds431/610 (70.7%) with9/538 (1.67%). It remains below the goal and is
+ineligible for the new reserve because its teacher saw those groups. Claude
+currently owns CUDA for an old-teacher COCO fine-tune; no competing CUDA run
+has been started. Source-frozen live-COCO browser measurement returns13 accepted
+scans/model with zero stale/errors/restarts. Distilled-COCO512 scanP50/P95 is
+458/494ms and emits a knife-holder danger at6.367s;640 is714/763ms and emits at
+7.767s. The visible unfocused panel samples around1Hz over13.77s, so these are
+development-fixture timings and events, not camera coverage or accuracy proof.
+
+A 13.77s public staged knife demonstration exercises the actual browser knife
+client/worker, ROI planner and decision helpers with recorded COCO people and
+phones. Production-v2 and YOLO11s-640 both produce knife-holder events; this is
+a hybrid development fixture, not full camera accuracy or independent TEST.
+On this short isolated-browser fixture, YOLO11s-640 scan P95 is 1,360ms versus
+production-v2 560ms; these are small-sample observations, not a runtime release
+gate. Initial YOLO11m-512 replies under concurrent validation load are too old
+to use. Native ORT cost and real WASM latency are kept separate.
+
+That runtime check exposed a region-budget recovery bug: late current-camera
+scans were discarded before their per-run cost could be learned, leaving the
+default two-region scan stuck above the freshness deadline. The client now uses
+valid current-generation timing to reduce the next region budget while still
+rejecting every stale detection. Old-camera timings cannot affect the active
+budget. The 1,500ms result-age limit is unchanged; 59 relevant worker/replay
+tests and 1,046 web tests, typecheck and scoped lint pass. Subject-specific
+replay scoring also retains the actual alert frame when subsequent repeated
+reads share its frame id. Further runtime comparison is ongoing.
+
+Replay previously bypassed the dashboard's two-of-three knife-scan confirmation.
+It now runs that helper, worker result freshness/generation checks, confirmed
+knife/phone filtering and optional recorded hand evidence. The CLI preserves
+bad-frame quality and refuses to certify a measured knife-alert benchmark when
+worker scan identities/times were not recorded. Targeted replay/CLI tests pass;
+`docs/knife-alert-replay.md` states the contract and its limits. These evaluator
+changes do not themselves improve or establish camera accuracy.
+
+KIT Bimanual was downloaded from the publisher with verified archive SHA-256:
+5,413 labelled images, 1,102 with knives, split by recording day. Image terms
+allow scientific use only; it is a research corpus, not production training or
+promotion evidence. Model/checkpoint/media artifacts remain outside Git.
+
 ## Public-image sliced inference experiment (2026-10-14)
 
 Real Claude Code and Codex independently rescored native VAL: knife-v2 finds

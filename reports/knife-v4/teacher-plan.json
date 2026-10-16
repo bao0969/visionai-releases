@@ -1,0 +1,129 @@
+{
+  "schema": 4,
+  "name": "codex-compatible-m-init-20261015",
+  "purpose": "New original COCO-init teacher; frozen original-TRAIN reserve, explicitly reused public corpus",
+  "dataset": "E:\\du-an-work\\data\\datasets\\yolo-knife-reviewed-quarantine-v4-20261015",
+  "dataset_manifest_sha256": "aaf8d3c76b968edf1b54835a03993d6bcc9c65f93878b3f84c82fa730903cd1d",
+  "metadata_plan_sha256": "eaa35cd13fc0dc3b81aeea829c1377847365a03899e61f87ee6f2805e4aa92c3",
+  "data_yaml_sha256": "3314e9af8d62e1d1b4e0ba034a871fa71d16403fde94a28559a34f3ec6b0b00d",
+  "summary": {
+    "train": {
+      "images": 5204,
+      "positive_images": 2996,
+      "negative_images": 2208
+    },
+    "val": {
+      "images": 1460,
+      "positive_images": 263,
+      "negative_images": 1197
+    },
+    "test": {
+      "images": 1431,
+      "positive_images": 461,
+      "negative_images": 970
+    }
+  },
+  "leakage": {
+    "val": {
+      "group_overlap": [],
+      "group_overlap_count": 0,
+      "byte_identical_count": 0,
+      "copy_count": 0,
+      "similar_frames": 0,
+      "clean": true
+    },
+    "test": {
+      "group_overlap": [],
+      "group_overlap_count": 0,
+      "byte_identical_count": 0,
+      "copy_count": 0,
+      "similar_frames": 81,
+      "clean": true
+    }
+  },
+  "test_used": false,
+  "initial_checkpoint": {
+    "path": "C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\https-github-com-bao0969-du-an\\work\\runs\\weights\\yolo11m.pt",
+    "sha256": "d5ffc1a674953a08e11a8d21e022781b1b23a19b730afc309290bd9fb5305b95",
+    "classes": 80,
+    "knife_class": "knife",
+    "device": "cpu",
+    "epoch": -1
+  },
+  "trainer": "C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\https-github-com-bao0969-du-an\\work\\runs\\codex-compatible-training-plan-20261015\\trainer.py",
+  "trainer_sha256": "563deea6c2b08a0740803261892cc26f84532215e4a1ef3f9b7292cf3c358743",
+  "trainer_source": "C:\\Users\\Uncle Bao\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\Claude\\scratch-workspaces\\5dcdf1d9-40ae-4e86-b28d-d3ec472ea300\\6e6050c3-3530-45bf-ae0a-9db6efb65e47\\scratch-2026-10-15-8fd00f\\warmup_probe.py",
+  "project": "C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\https-github-com-bao0969-du-an\\work\\runs",
+  "extra_args": {
+    "lr0": 0.0001,
+    "degrees": 0.0,
+    "close_mosaic": 2
+  },
+  "epochs": 12,
+  "imgsz": 512,
+  "batch": 4,
+  "workers": 0,
+  "freeze": 0,
+  "amp": false,
+  "distillation": false,
+  "required_peer_confirmation": true,
+  "do_not_interrupt_gpu_owner_pid": 17732,
+  "no_promotion": true,
+  "caveats": [
+    "New evaluation protocol from previously available data, not an externally fresh corpus",
+    "Original failed TEST remains archived61.26%; no relabelling or denominator deletion",
+    "Old fine-tuned checkpoints/teacher cannot be used; they saw future heldout groups",
+    "Choose threshold/checkpoint only on new VAL; future TEST stays sealed until candidate and runtime are locked",
+    "Source-scene reviewed proxy grouping; complete photographer/recording provenance unavailable",
+    "Future TEST1431 memberships/labels unchanged from first metadata freeze; no model scores used for source-review correction",
+    "Old b9da plan withdrawn before training; v3 adds three distinct development videos and co-groups suspected same-gym sources"
+  ],
+  "source_scene_review": {
+    "method": "Visual source-scene review; no detector prediction scores used",
+    "suspect_shared_gym_groups": [
+      "sohas-web:KnifeDefenseKrav",
+      "sohas-web:RusoClases"
+    ],
+    "additional_independent_development_video_groups": [
+      "sohas-web:DefenseAndSurvive",
+      "sohas-web:RealityKnifeAttacks",
+      "sohas-web:sharpenKnife"
+    ],
+    "numbered_groups_are_100_image_proxies": true,
+    "named_video_and_numbered_source_samples": "work/runs/codex-source-recording-audit-20261015",
+    "full_photographer_or_recording_identity_proven": false,
+    "new_test_membership_unchanged": true,
+    "test_membership_sha256": "f2e7b1c617abab36c566a8779dd7275a69c219e4f4238bee811574e6b60c9737"
+  },
+  "superseded_plan_sha256": "4103bd4dffbb44fa03b48b16880887b0a487765db962aa85a03c20e49b9daa6e",
+  "qualification": {
+    "overall_test_knife_image_recall_gt": 0.8,
+    "heldout_named_video_recall_gt": 0.8,
+    "heldout_named_video_group": "sohas-web:KravMagaKnifeDefenseTechniques",
+    "heldout_named_video_images": 188,
+    "max_result_age_ms": 1500,
+    "min_knife_holder_hold_ms": 1200,
+    "no_camera_independent_accuracy_claim_without_recording_provenance": true
+  },
+  "training_quarantine_sha256": [
+    "02b91b50cefe89fff93e98ae325f8c562ff813d506e8d16daaa3d960d081e827",
+    "21167828e12d5f2b98e0a4bdac0200088e7319a675a6c8b823459f3884e21b4d"
+  ],
+  "compatibility_helper": "C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\https-github-com-bao0969-du-an\\work\\runs\\codex-compatible-training-plan-20261015\\training_compatibility.py",
+  "compatibility_helper_sha256": "f1f6c28276f37f087b9c6048a3f22c7b5ce2baa9db2adb342de21b815ed4b13d",
+  "compatibility_helper_source_sha256": "f1f6c28276f37f087b9c6048a3f22c7b5ce2baa9db2adb342de21b815ed4b13d",
+  "runtime_versions": {
+    "torch": "2.5.1+cu121",
+    "ultralytics": "8.4.92",
+    "onnxruntime": "1.29.0"
+  },
+  "initialization_policy": "preserve_checkpoint_sppf_activation",
+  "initialization_parity_sha256": "67317012815b45e597d5e18f0eb4c96753b423171fb285ae9e9bb6eec5e265a8",
+  "expected_activation_transfer": [
+    {
+      "module": "model.9",
+      "constructor": "Identity",
+      "checkpoint": "SiLU"
+    }
+  ]
+}

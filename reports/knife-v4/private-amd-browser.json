@@ -1,0 +1,6919 @@
+{
+  "scope": "browser_knife_private_webgpu_with_live_coco",
+  "profile": {
+    "name": "single-model-private-webgpu",
+    "spec": {
+      "url": "/@fs/C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-protocol-v4-20261016/student-512.onnx",
+      "sha256": "8dc1f5edb28e448fa79f19870a6a8d77c2f7e88e207c8572857b906beab9a33e",
+      "inputSize": 512,
+      "threshold": 0.35,
+      "classes": [
+        "Dao"
+      ],
+      "externalData": [],
+      "published": false
+    }
+  },
+  "liveCoco": true,
+  "cocoModel": {
+    "url": "/@fs/C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/du-an/public/models/coco/model.onnx",
+    "sha256": "4aa95db2bd9d72e5fc1740b4a93e18dfcf0d773b8e872d598a6651675f9d37a9",
+    "inputSize": 640,
+    "threshold": 0.35,
+    "classes": [
+      "Dao"
+    ],
+    "externalData": [],
+    "published": false
+  },
+  "cocoLatencies": [
+    1561.3100000023842,
+    189.74000000953674,
+    211.08500000834465,
+    265.2350000143051,
+    171.87000000476837,
+    148.0600000023842,
+    221.23499999940395,
+    149.38499999046326,
+    158.10500000417233,
+    229.29500000178814,
+    157.15499998629093,
+    153.8449999988079,
+    203.92499999701977,
+    166.2800000011921,
+    165.8999999910593,
+    242.4699999988079,
+    160.87000000476837,
+    154.63500000536442,
+    274.1599999964237,
+    179.38499999046326,
+    178.10999999940395,
+    265.8049999922514,
+    192.5400000065565,
+    177.5400000065565,
+    248.5,
+    160.375
+  ],
+  "runtimeSources": {
+    "app/knife-client.ts": "396972209588d4690cbafdfd94f24156c675d357a196d30f51f421d73071a418",
+    "app/knife-webgpu-worker.ts": "533361b09a8c3bb836989acdee18bf5d4ea4d28a9bec6f33b0ca3d5192a2fd39",
+    "app/knife-protocol.ts": "26362f77c884183744d3cab135e9d99f1cd62a98be00a6594ea4627ec4351654",
+    "app/knife-regions.ts": "1ffcabf428c84f65a48c882b2a3234f9b0fb476cb2109d46531e8233332dec1e",
+    "app/vision-base.ts": "977def325e706fbc4545c131d380704d21247308328c5eec331ac8c437b29ba8",
+    "lib/replay/replay.ts": "3629a87532142ad601620be1029ec0b58459e3abdb007a8a25e5ba74fadc31a1",
+    "scripts/knife-browser-diagnostic/main.ts": "f541cbdec238c5a0fff4255a25e70b3e9aad6cdf6142a94d324be0342e72f9b9"
+  },
+  "exclusiveBrowserLease": "fc2c7f34-a8b2-4bbd-8f46-74aef59c9d53",
+  "ensembleProfile": {
+    "primary": {
+      "url": "/@fs/C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-protocol-v4-20261016/student-512.onnx",
+      "sha256": "8dc1f5edb28e448fa79f19870a6a8d77c2f7e88e207c8572857b906beab9a33e",
+      "inputSize": 512,
+      "threshold": 0.35,
+      "classes": [
+        "Dao"
+      ],
+      "externalData": [],
+      "published": false
+    },
+    "threshold": 0.35,
+    "frameMaxWidth": 960,
+    "cropMode": "full-frame",
+    "backend": "private-webgpu",
+    "adapterVendor": "amd",
+    "maxResultAgeMs": 1500
+  },
+  "ensembleProfileSha256": "1b3f189a3480d1493653d9a352a0e31a8305563767de9b35f8db7bf57bee1c88",
+  "visibility": "visible",
+  "hasFocus": false,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "crossOriginIsolated": true,
+  "hardwareConcurrency": 12,
+  "videoSha256": "3bbe37cbd15627ad9444f9ddb8994248ae60305c0a974f12b4c19b97c718eda4",
+  "workers": {
+    "status": "ready",
+    "backend": "webgpu",
+    "inferences": 16,
+    "droppedBusy": 0,
+    "staleGeneration": 0,
+    "staleFrame": 1,
+    "errors": 0,
+    "restarts": 0,
+    "lastLatencyMs": 234,
+    "p50LatencyMs": 193,
+    "p95LatencyMs": 239,
+    "p50RunMs": 193,
+    "p95RunMs": 1683,
+    "lastRegions": 1,
+    "lastInferenceAtMs": 13133.333,
+    "lastError": null
+  },
+  "rawScans": [
+    {
+      "latencyMs": 1682.8800000101328,
+      "captureTime": 33.333,
+      "returnedAt": 1752.7269999999999,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 117.00499999523163,
+      "captureTime": 1833.333,
+      "returnedAt": 1971.3860000000002,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 222.05500000715256,
+      "captureTime": 2633.333,
+      "returnedAt": 2909.267,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 98.33999998867512,
+      "captureTime": 3433.333,
+      "returnedAt": 3545.114,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 198.98500001430511,
+      "captureTime": 4133.3330000000005,
+      "returnedAt": 4371.581,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 110.45999999344349,
+      "captureTime": 4933.3330000000005,
+      "returnedAt": 5059.708,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 210.48000000417233,
+      "captureTime": 5633.3330000000005,
+      "returnedAt": 5881.405,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 92.31499999761581,
+      "captureTime": 6433.3330000000005,
+      "returnedAt": 6539.214,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 202.79999999701977,
+      "captureTime": 7133.3330000000005,
+      "returnedAt": 7372.969,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 101.00500001013279,
+      "captureTime": 7933.3330000000005,
+      "returnedAt": 8053.092,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 202.69499999284744,
+      "captureTime": 8633.333,
+      "returnedAt": 8872.653,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 104.5549999922514,
+      "captureTime": 9433.332999999999,
+      "returnedAt": 9552.096000000001,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 239.11499999463558,
+      "captureTime": 10133.333,
+      "returnedAt": 10407.758,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 116.70000000298023,
+      "captureTime": 10933.332999999999,
+      "returnedAt": 11063.051,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 192.83500000834465,
+      "captureTime": 11633.333,
+      "returnedAt": 11862.871000000001,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 114.4699999988079,
+      "captureTime": 12433.332999999999,
+      "returnedAt": 12560.704,
+      "regions": 1,
+      "modelRuns": 1
+    },
+    {
+      "latencyMs": 234.23000000417233,
+      "captureTime": 13133.333,
+      "returnedAt": 13400.231,
+      "regions": 1,
+      "modelRuns": 1
+    }
+  ],
+  "events": [
+    {
+      "behavior": "knife_holder",
+      "cameraId": "publisher-demo",
+      "trackId": 2,
+      "level": "danger",
+      "label": "Nguy hiểm: người #2 đang cầm dao",
+      "confidence": 0.7421942353248596,
+      "confidenceBasis": "knife_detection_score",
+      "reason": "dao gắn với người #2 liên tục 1300ms (ngưỡng 1200ms)",
+      "frameId": 50,
+      "mediaTime": 4.933333,
+      "captureTime": 4933.3330000000005,
+      "modelVersion": "1b3f189a3480d1493653d9a352a0e31a8305563767de9b35f8db7bf57bee1c88",
+      "configVersion": "experimental-live-coco-2hz-1000ms-expiry",
+      "incidentKey": "publisher-demo|knife_holder|2|knife:23,14,27,15",
+      "reminder": false
+    }
+  ],
+  "frames": [
+    {
+      "sampleId": "demo-2",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 33.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-5",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-8",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 233.33300000000003,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-11",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 333.33299999999997,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-14",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 433.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-17",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-20",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 633.3330000000001,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-23",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-26",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-29",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 933.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-32",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-35",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1133.3329999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-38",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-41",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-44",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1433.3329999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-47",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": null
+    },
+    {
+      "sampleId": "demo-50",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1633.3329999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 33.333
+    },
+    {
+      "sampleId": "demo-53",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 33.333
+    },
+    {
+      "sampleId": "demo-56",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            661.3874130249023,
+            43.58232879638672,
+            803.5737075805664,
+            534.8066482543945
+          ],
+          "score": 0.9230678677558899,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            384.84203338623047,
+            64.4351806640625,
+            518.727424621582,
+            534.1411743164062
+          ],
+          "score": 0.909603476524353,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 1633.3329999999999
+    },
+    {
+      "sampleId": "demo-59",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 1933.3329999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            661.3874130249023,
+            43.58232879638672,
+            803.5737075805664,
+            534.8066482543945
+          ],
+          "score": 0.9230678677558899,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            384.84203338623047,
+            64.4351806640625,
+            518.727424621582,
+            534.1411743164062
+          ],
+          "score": 0.909603476524353,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [],
+      "cameraGeneration": 1,
+      "knifeScan": null,
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 1633.3329999999999
+    },
+    {
+      "sampleId": "demo-62",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2033.3329999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            661.3874130249023,
+            43.58232879638672,
+            803.5737075805664,
+            534.8066482543945
+          ],
+          "score": 0.9230678677558899,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            384.84203338623047,
+            64.4351806640625,
+            518.727424621582,
+            534.1411743164062
+          ],
+          "score": 0.909603476524353,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 1633.3329999999999
+    },
+    {
+      "sampleId": "demo-65",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            661.3874130249023,
+            43.58232879638672,
+            803.5737075805664,
+            534.8066482543945
+          ],
+          "score": 0.9230678677558899,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            384.84203338623047,
+            64.4351806640625,
+            518.727424621582,
+            534.1411743164062
+          ],
+          "score": 0.909603476524353,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 1633.3329999999999
+    },
+    {
+      "sampleId": "demo-68",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            661.3874130249023,
+            43.58232879638672,
+            803.5737075805664,
+            534.8066482543945
+          ],
+          "score": 0.9230678677558899,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            384.84203338623047,
+            64.4351806640625,
+            518.727424621582,
+            534.1411743164062
+          ],
+          "score": 0.909603476524353,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 1633.3329999999999
+    },
+    {
+      "sampleId": "demo-71",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            411.75384521484375,
+            72.98739624023438,
+            668.5535888671875,
+            535.5826721191406
+          ],
+          "score": 0.9353223443031311,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            631.594596862793,
+            43.632408142089844,
+            810.355842590332,
+            533.5250015258789
+          ],
+          "score": 0.9163396954536438,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2133.333
+    },
+    {
+      "sampleId": "demo-74",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2433.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            411.75384521484375,
+            72.98739624023438,
+            668.5535888671875,
+            535.5826721191406
+          ],
+          "score": 0.9353223443031311,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            631.594596862793,
+            43.632408142089844,
+            810.355842590332,
+            533.5250015258789
+          ],
+          "score": 0.9163396954536438,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2133.333
+    },
+    {
+      "sampleId": "demo-77",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2533.3329999999996,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            411.75384521484375,
+            72.98739624023438,
+            668.5535888671875,
+            535.5826721191406
+          ],
+          "score": 0.9353223443031311,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            631.594596862793,
+            43.632408142089844,
+            810.355842590332,
+            533.5250015258789
+          ],
+          "score": 0.9163396954536438,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2133.333
+    },
+    {
+      "sampleId": "demo-80",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            411.75384521484375,
+            72.98739624023438,
+            668.5535888671875,
+            535.5826721191406
+          ],
+          "score": 0.9353223443031311,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            631.594596862793,
+            43.632408142089844,
+            810.355842590332,
+            533.5250015258789
+          ],
+          "score": 0.9163396954536438,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2133.333
+    },
+    {
+      "sampleId": "demo-83",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            411.75384521484375,
+            72.98739624023438,
+            668.5535888671875,
+            535.5826721191406
+          ],
+          "score": 0.9353223443031311,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            631.594596862793,
+            43.632408142089844,
+            810.355842590332,
+            533.5250015258789
+          ],
+          "score": 0.9163396954536438,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2133.333
+    },
+    {
+      "sampleId": "demo-86",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            411.75384521484375,
+            72.98739624023438,
+            668.5535888671875,
+            535.5826721191406
+          ],
+          "score": 0.9353223443031311,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            631.594596862793,
+            43.632408142089844,
+            810.355842590332,
+            533.5250015258789
+          ],
+          "score": 0.9163396954536438,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            445.5959129333496,
+            320.70055961608887,
+            527.8036308288574,
+            361.19725227355957
+          ],
+          "score": 0.8516488671302795
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 56,
+        "captureTimeMs": 1833.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2133.333
+    },
+    {
+      "sampleId": "demo-89",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 2933.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            562.2526245117188,
+            70.02912139892578,
+            808.9346923828125,
+            535.0873947143555
+          ],
+          "score": 0.9077346324920654,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            439.0675277709961,
+            71.52642059326172,
+            689.8855361938477,
+            534.1421585083008
+          ],
+          "score": 0.9027147889137268,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2633.333
+    },
+    {
+      "sampleId": "demo-92",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3033.3329999999996,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            562.2526245117188,
+            70.02912139892578,
+            808.9346923828125,
+            535.0873947143555
+          ],
+          "score": 0.9077346324920654,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            439.0675277709961,
+            71.52642059326172,
+            689.8855361938477,
+            534.1421585083008
+          ],
+          "score": 0.9027147889137268,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2633.333
+    },
+    {
+      "sampleId": "demo-95",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            562.2526245117188,
+            70.02912139892578,
+            808.9346923828125,
+            535.0873947143555
+          ],
+          "score": 0.9077346324920654,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            439.0675277709961,
+            71.52642059326172,
+            689.8855361938477,
+            534.1421585083008
+          ],
+          "score": 0.9027147889137268,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2633.333
+    },
+    {
+      "sampleId": "demo-98",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            562.2526245117188,
+            70.02912139892578,
+            808.9346923828125,
+            535.0873947143555
+          ],
+          "score": 0.9077346324920654,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            439.0675277709961,
+            71.52642059326172,
+            689.8855361938477,
+            534.1421585083008
+          ],
+          "score": 0.9027147889137268,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 2633.333
+    },
+    {
+      "sampleId": "demo-101",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            434.1185531616211,
+            72.82168579101562,
+            687.8510513305664,
+            535.5615234375
+          ],
+          "score": 0.9208363890647888,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            563.9379272460938,
+            65.51994323730469,
+            809.1282348632812,
+            535.2167816162109
+          ],
+          "score": 0.9038488864898682,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3133.333
+    },
+    {
+      "sampleId": "demo-104",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3433.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            434.1185531616211,
+            72.82168579101562,
+            687.8510513305664,
+            535.5615234375
+          ],
+          "score": 0.9208363890647888,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            563.9379272460938,
+            65.51994323730469,
+            809.1282348632812,
+            535.2167816162109
+          ],
+          "score": 0.9038488864898682,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3133.333
+    },
+    {
+      "sampleId": "demo-107",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3533.3329999999996,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            434.1185531616211,
+            72.82168579101562,
+            687.8510513305664,
+            535.5615234375
+          ],
+          "score": 0.9208363890647888,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            563.9379272460938,
+            65.51994323730469,
+            809.1282348632812,
+            535.2167816162109
+          ],
+          "score": 0.9038488864898682,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            559.5919990539551,
+            328.7353992462158,
+            645.7740211486816,
+            358.331937789917
+          ],
+          "score": 0.8427040576934814
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 80,
+        "captureTimeMs": 2633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3133.333
+    },
+    {
+      "sampleId": "demo-110",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            434.1185531616211,
+            72.82168579101562,
+            687.8510513305664,
+            535.5615234375
+          ],
+          "score": 0.9208363890647888,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            563.9379272460938,
+            65.51994323730469,
+            809.1282348632812,
+            535.2167816162109
+          ],
+          "score": 0.9038488864898682,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3133.333
+    },
+    {
+      "sampleId": "demo-113",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            434.1185531616211,
+            72.82168579101562,
+            687.8510513305664,
+            535.5615234375
+          ],
+          "score": 0.9208363890647888,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            563.9379272460938,
+            65.51994323730469,
+            809.1282348632812,
+            535.2167816162109
+          ],
+          "score": 0.9038488864898682,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3133.333
+    },
+    {
+      "sampleId": "demo-116",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            435.8828430175781,
+            72.71694946289062,
+            691.2792663574219,
+            533.9635620117188
+          ],
+          "score": 0.9205172061920166,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            565.1379776000977,
+            63.64759826660156,
+            809.3397445678711,
+            535.5341949462891
+          ],
+          "score": 0.9089897871017456,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3633.333
+    },
+    {
+      "sampleId": "demo-119",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 3933.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            435.8828430175781,
+            72.71694946289062,
+            691.2792663574219,
+            533.9635620117188
+          ],
+          "score": 0.9205172061920166,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            565.1379776000977,
+            63.64759826660156,
+            809.3397445678711,
+            535.5341949462891
+          ],
+          "score": 0.9089897871017456,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3633.333
+    },
+    {
+      "sampleId": "demo-122",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4033.3329999999996,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            435.8828430175781,
+            72.71694946289062,
+            691.2792663574219,
+            533.9635620117188
+          ],
+          "score": 0.9205172061920166,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            565.1379776000977,
+            63.64759826660156,
+            809.3397445678711,
+            535.5341949462891
+          ],
+          "score": 0.9089897871017456,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3633.333
+    },
+    {
+      "sampleId": "demo-125",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4133.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            435.8828430175781,
+            72.71694946289062,
+            691.2792663574219,
+            533.9635620117188
+          ],
+          "score": 0.9205172061920166,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            565.1379776000977,
+            63.64759826660156,
+            809.3397445678711,
+            535.5341949462891
+          ],
+          "score": 0.9089897871017456,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3633.333
+    },
+    {
+      "sampleId": "demo-128",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            435.8828430175781,
+            72.71694946289062,
+            691.2792663574219,
+            533.9635620117188
+          ],
+          "score": 0.9205172061920166,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            565.1379776000977,
+            63.64759826660156,
+            809.3397445678711,
+            535.5341949462891
+          ],
+          "score": 0.9089897871017456,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3633.333
+    },
+    {
+      "sampleId": "demo-131",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            435.8828430175781,
+            72.71694946289062,
+            691.2792663574219,
+            533.9635620117188
+          ],
+          "score": 0.9205172061920166,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            565.1379776000977,
+            63.64759826660156,
+            809.3397445678711,
+            535.5341949462891
+          ],
+          "score": 0.9089897871017456,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.3439350128174,
+            324.6107769012451,
+            641.0019207000732,
+            356.01284980773926
+          ],
+          "score": 0.7153325080871582
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 104,
+        "captureTimeMs": 3433.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 3633.333
+    },
+    {
+      "sampleId": "demo-134",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4433.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            436.0328063964844,
+            73.6600341796875,
+            687.876708984375,
+            533.7620544433594
+          ],
+          "score": 0.9182541370391846,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            549.6024398803711,
+            64.92247009277344,
+            809.2688369750977,
+            535.5913238525391
+          ],
+          "score": 0.914922833442688,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4133.3330000000005
+    },
+    {
+      "sampleId": "demo-137",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            436.0328063964844,
+            73.6600341796875,
+            687.876708984375,
+            533.7620544433594
+          ],
+          "score": 0.9182541370391846,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            549.6024398803711,
+            64.92247009277344,
+            809.2688369750977,
+            535.5913238525391
+          ],
+          "score": 0.914922833442688,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4133.3330000000005
+    },
+    {
+      "sampleId": "demo-140",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4633.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            436.0328063964844,
+            73.6600341796875,
+            687.876708984375,
+            533.7620544433594
+          ],
+          "score": 0.9182541370391846,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            549.6024398803711,
+            64.92247009277344,
+            809.2688369750977,
+            535.5913238525391
+          ],
+          "score": 0.914922833442688,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4133.3330000000005
+    },
+    {
+      "sampleId": "demo-143",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            436.0328063964844,
+            73.6600341796875,
+            687.876708984375,
+            533.7620544433594
+          ],
+          "score": 0.9182541370391846,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            549.6024398803711,
+            64.92247009277344,
+            809.2688369750977,
+            535.5913238525391
+          ],
+          "score": 0.914922833442688,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4133.3330000000005
+    },
+    {
+      "sampleId": "demo-146",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.94622802734375,
+            75.84553527832031,
+            681.9224853515625,
+            535.4479522705078
+          ],
+          "score": 0.916447639465332,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            553.0596542358398,
+            65.75617218017578,
+            809.2366104125977,
+            535.676628112793
+          ],
+          "score": 0.9115028381347656,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4633.3330000000005
+    },
+    {
+      "sampleId": "demo-149",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 4933.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.94622802734375,
+            75.84553527832031,
+            681.9224853515625,
+            535.4479522705078
+          ],
+          "score": 0.916447639465332,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            553.0596542358398,
+            65.75617218017578,
+            809.2366104125977,
+            535.676628112793
+          ],
+          "score": 0.9115028381347656,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4633.3330000000005
+    },
+    {
+      "sampleId": "demo-152",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.94622802734375,
+            75.84553527832031,
+            681.9224853515625,
+            535.4479522705078
+          ],
+          "score": 0.916447639465332,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            553.0596542358398,
+            65.75617218017578,
+            809.2366104125977,
+            535.676628112793
+          ],
+          "score": 0.9115028381347656,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            552.7044582366943,
+            326.09601974487305,
+            638.9617252349854,
+            357.2328758239746
+          ],
+          "score": 0.7421942353248596
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 125,
+        "captureTimeMs": 4133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4633.3330000000005
+    },
+    {
+      "sampleId": "demo-155",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5133.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.94622802734375,
+            75.84553527832031,
+            681.9224853515625,
+            535.4479522705078
+          ],
+          "score": 0.916447639465332,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            553.0596542358398,
+            65.75617218017578,
+            809.2366104125977,
+            535.676628112793
+          ],
+          "score": 0.9115028381347656,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4633.3330000000005
+    },
+    {
+      "sampleId": "demo-158",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.94622802734375,
+            75.84553527832031,
+            681.9224853515625,
+            535.4479522705078
+          ],
+          "score": 0.916447639465332,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            553.0596542358398,
+            65.75617218017578,
+            809.2366104125977,
+            535.676628112793
+          ],
+          "score": 0.9115028381347656,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 4633.3330000000005
+    },
+    {
+      "sampleId": "demo-161",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1571578979492,
+            77.35821533203125,
+            673.5866775512695,
+            535.4975280761719
+          ],
+          "score": 0.9203652143478394,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            556.23486328125,
+            75.23625183105469,
+            809.0996704101562,
+            535.4366912841797
+          ],
+          "score": 0.9174683094024658,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5133.3330000000005
+    },
+    {
+      "sampleId": "demo-164",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5433.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1571578979492,
+            77.35821533203125,
+            673.5866775512695,
+            535.4975280761719
+          ],
+          "score": 0.9203652143478394,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            556.23486328125,
+            75.23625183105469,
+            809.0996704101562,
+            535.4366912841797
+          ],
+          "score": 0.9174683094024658,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5133.3330000000005
+    },
+    {
+      "sampleId": "demo-167",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1571578979492,
+            77.35821533203125,
+            673.5866775512695,
+            535.4975280761719
+          ],
+          "score": 0.9203652143478394,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            556.23486328125,
+            75.23625183105469,
+            809.0996704101562,
+            535.4366912841797
+          ],
+          "score": 0.9174683094024658,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5133.3330000000005
+    },
+    {
+      "sampleId": "demo-170",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5633.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1571578979492,
+            77.35821533203125,
+            673.5866775512695,
+            535.4975280761719
+          ],
+          "score": 0.9203652143478394,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            556.23486328125,
+            75.23625183105469,
+            809.0996704101562,
+            535.4366912841797
+          ],
+          "score": 0.9174683094024658,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5133.3330000000005
+    },
+    {
+      "sampleId": "demo-173",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1571578979492,
+            77.35821533203125,
+            673.5866775512695,
+            535.4975280761719
+          ],
+          "score": 0.9203652143478394,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            556.23486328125,
+            75.23625183105469,
+            809.0996704101562,
+            535.4366912841797
+          ],
+          "score": 0.9174683094024658,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5133.3330000000005
+    },
+    {
+      "sampleId": "demo-176",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1571578979492,
+            77.35821533203125,
+            673.5866775512695,
+            535.4975280761719
+          ],
+          "score": 0.9203652143478394,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            556.23486328125,
+            75.23625183105469,
+            809.0996704101562,
+            535.4366912841797
+          ],
+          "score": 0.9174683094024658,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            555.5706024169922,
+            328.99088859558105,
+            641.949348449707,
+            360.90039253234863
+          ],
+          "score": 0.7422976493835449
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 149,
+        "captureTimeMs": 4933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5133.3330000000005
+    },
+    {
+      "sampleId": "demo-179",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 5933.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            547.0083618164062,
+            89.16659545898438,
+            808.833984375,
+            535.6719360351562
+          ],
+          "score": 0.919037938117981,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            433.3297348022461,
+            78.23158264160156,
+            667.8504409790039,
+            535.5358428955078
+          ],
+          "score": 0.9138609170913696,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.8829936981201,
+            332.64787673950195,
+            628.9120960235596,
+            363.0278205871582
+          ],
+          "score": 0.7799222469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 170,
+        "captureTimeMs": 5633.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5633.3330000000005
+    },
+    {
+      "sampleId": "demo-182",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            547.0083618164062,
+            89.16659545898438,
+            808.833984375,
+            535.6719360351562
+          ],
+          "score": 0.919037938117981,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            433.3297348022461,
+            78.23158264160156,
+            667.8504409790039,
+            535.5358428955078
+          ],
+          "score": 0.9138609170913696,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.8829936981201,
+            332.64787673950195,
+            628.9120960235596,
+            363.0278205871582
+          ],
+          "score": 0.7799222469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 170,
+        "captureTimeMs": 5633.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5633.3330000000005
+    },
+    {
+      "sampleId": "demo-185",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6133.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            547.0083618164062,
+            89.16659545898438,
+            808.833984375,
+            535.6719360351562
+          ],
+          "score": 0.919037938117981,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            433.3297348022461,
+            78.23158264160156,
+            667.8504409790039,
+            535.5358428955078
+          ],
+          "score": 0.9138609170913696,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.8829936981201,
+            332.64787673950195,
+            628.9120960235596,
+            363.0278205871582
+          ],
+          "score": 0.7799222469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 170,
+        "captureTimeMs": 5633.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5633.3330000000005
+    },
+    {
+      "sampleId": "demo-188",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            547.0083618164062,
+            89.16659545898438,
+            808.833984375,
+            535.6719360351562
+          ],
+          "score": 0.919037938117981,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            433.3297348022461,
+            78.23158264160156,
+            667.8504409790039,
+            535.5358428955078
+          ],
+          "score": 0.9138609170913696,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.8829936981201,
+            332.64787673950195,
+            628.9120960235596,
+            363.0278205871582
+          ],
+          "score": 0.7799222469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 170,
+        "captureTimeMs": 5633.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 5633.3330000000005
+    },
+    {
+      "sampleId": "demo-191",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            544.7188110351562,
+            89.38645935058594,
+            807.7592468261719,
+            534.4802398681641
+          ],
+          "score": 0.921096682548523,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            433.8281707763672,
+            80.35432434082031,
+            658.2861785888672,
+            536.2024383544922
+          ],
+          "score": 0.9203099012374878,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.8829936981201,
+            332.64787673950195,
+            628.9120960235596,
+            363.0278205871582
+          ],
+          "score": 0.7799222469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 170,
+        "captureTimeMs": 5633.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6133.3330000000005
+    },
+    {
+      "sampleId": "demo-194",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6433.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            544.7188110351562,
+            89.38645935058594,
+            807.7592468261719,
+            534.4802398681641
+          ],
+          "score": 0.921096682548523,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            433.8281707763672,
+            80.35432434082031,
+            658.2861785888672,
+            536.2024383544922
+          ],
+          "score": 0.9203099012374878,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.8829936981201,
+            332.64787673950195,
+            628.9120960235596,
+            363.0278205871582
+          ],
+          "score": 0.7799222469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 170,
+        "captureTimeMs": 5633.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6133.3330000000005
+    },
+    {
+      "sampleId": "demo-197",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            544.7188110351562,
+            89.38645935058594,
+            807.7592468261719,
+            534.4802398681641
+          ],
+          "score": 0.921096682548523,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            433.8281707763672,
+            80.35432434082031,
+            658.2861785888672,
+            536.2024383544922
+          ],
+          "score": 0.9203099012374878,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6133.3330000000005
+    },
+    {
+      "sampleId": "demo-200",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6633.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            544.7188110351562,
+            89.38645935058594,
+            807.7592468261719,
+            534.4802398681641
+          ],
+          "score": 0.921096682548523,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            433.8281707763672,
+            80.35432434082031,
+            658.2861785888672,
+            536.2024383544922
+          ],
+          "score": 0.9203099012374878,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6133.3330000000005
+    },
+    {
+      "sampleId": "demo-203",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            544.7188110351562,
+            89.38645935058594,
+            807.7592468261719,
+            534.4802398681641
+          ],
+          "score": 0.921096682548523,
+          "posture": "sitting"
+        },
+        {
+          "bbox": [
+            433.8281707763672,
+            80.35432434082031,
+            658.2861785888672,
+            536.2024383544922
+          ],
+          "score": 0.9203099012374878,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6133.3330000000005
+    },
+    {
+      "sampleId": "demo-206",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.3711318969727,
+            73.01531982421875,
+            807.8055038452148,
+            534.7337951660156
+          ],
+          "score": 0.9221582412719727,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.6781005859375,
+            80.0005874633789,
+            671.8779602050781,
+            535.6688461303711
+          ],
+          "score": 0.9190976619720459,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6633.3330000000005
+    },
+    {
+      "sampleId": "demo-209",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 6933.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.3711318969727,
+            73.01531982421875,
+            807.8055038452148,
+            534.7337951660156
+          ],
+          "score": 0.9221582412719727,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.6781005859375,
+            80.0005874633789,
+            671.8779602050781,
+            535.6688461303711
+          ],
+          "score": 0.9190976619720459,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6633.3330000000005
+    },
+    {
+      "sampleId": "demo-212",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.3711318969727,
+            73.01531982421875,
+            807.8055038452148,
+            534.7337951660156
+          ],
+          "score": 0.9221582412719727,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.6781005859375,
+            80.0005874633789,
+            671.8779602050781,
+            535.6688461303711
+          ],
+          "score": 0.9190976619720459,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6633.3330000000005
+    },
+    {
+      "sampleId": "demo-215",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7133.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.3711318969727,
+            73.01531982421875,
+            807.8055038452148,
+            534.7337951660156
+          ],
+          "score": 0.9221582412719727,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.6781005859375,
+            80.0005874633789,
+            671.8779602050781,
+            535.6688461303711
+          ],
+          "score": 0.9190976619720459,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6633.3330000000005
+    },
+    {
+      "sampleId": "demo-218",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.3711318969727,
+            73.01531982421875,
+            807.8055038452148,
+            534.7337951660156
+          ],
+          "score": 0.9221582412719727,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.6781005859375,
+            80.0005874633789,
+            671.8779602050781,
+            535.6688461303711
+          ],
+          "score": 0.9190976619720459,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 6633.3330000000005
+    },
+    {
+      "sampleId": "demo-221",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1095962524414,
+            83.13693237304688,
+            670.5827865600586,
+            536.2373657226562
+          ],
+          "score": 0.9231625199317932,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            545.1131057739258,
+            70.58029174804688,
+            807.9028244018555,
+            534.56396484375
+          ],
+          "score": 0.9205909371376038,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            548.7339305877686,
+            332.8795337677002,
+            627.4541187286377,
+            362.0862865447998
+          ],
+          "score": 0.7397056818008423
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 194,
+        "captureTimeMs": 6433.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7133.3330000000005
+    },
+    {
+      "sampleId": "demo-224",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7433.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1095962524414,
+            83.13693237304688,
+            670.5827865600586,
+            536.2373657226562
+          ],
+          "score": 0.9231625199317932,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            545.1131057739258,
+            70.58029174804688,
+            807.9028244018555,
+            534.56396484375
+          ],
+          "score": 0.9205909371376038,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7133.3330000000005
+    },
+    {
+      "sampleId": "demo-227",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1095962524414,
+            83.13693237304688,
+            670.5827865600586,
+            536.2373657226562
+          ],
+          "score": 0.9231625199317932,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            545.1131057739258,
+            70.58029174804688,
+            807.9028244018555,
+            534.56396484375
+          ],
+          "score": 0.9205909371376038,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7133.3330000000005
+    },
+    {
+      "sampleId": "demo-230",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7633.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1095962524414,
+            83.13693237304688,
+            670.5827865600586,
+            536.2373657226562
+          ],
+          "score": 0.9231625199317932,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            545.1131057739258,
+            70.58029174804688,
+            807.9028244018555,
+            534.56396484375
+          ],
+          "score": 0.9205909371376038,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7133.3330000000005
+    },
+    {
+      "sampleId": "demo-233",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            433.1095962524414,
+            83.13693237304688,
+            670.5827865600586,
+            536.2373657226562
+          ],
+          "score": 0.9231625199317932,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            545.1131057739258,
+            70.58029174804688,
+            807.9028244018555,
+            534.56396484375
+          ],
+          "score": 0.9205909371376038,
+          "posture": "sitting"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7133.3330000000005
+    },
+    {
+      "sampleId": "demo-236",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            520.1560363769531,
+            59.200218200683594,
+            807.926513671875,
+            536.9651870727539
+          ],
+          "score": 0.9274910688400269,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.28602600097656,
+            80.00289916992188,
+            660.3389739990234,
+            535.9930114746094
+          ],
+          "score": 0.9068853855133057,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7633.3330000000005
+    },
+    {
+      "sampleId": "demo-239",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 7933.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            520.1560363769531,
+            59.200218200683594,
+            807.926513671875,
+            536.9651870727539
+          ],
+          "score": 0.9274910688400269,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.28602600097656,
+            80.00289916992188,
+            660.3389739990234,
+            535.9930114746094
+          ],
+          "score": 0.9068853855133057,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7633.3330000000005
+    },
+    {
+      "sampleId": "demo-242",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8033.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            520.1560363769531,
+            59.200218200683594,
+            807.926513671875,
+            536.9651870727539
+          ],
+          "score": 0.9274910688400269,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.28602600097656,
+            80.00289916992188,
+            660.3389739990234,
+            535.9930114746094
+          ],
+          "score": 0.9068853855133057,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            550.592851638794,
+            330.4900646209717,
+            627.6784801483154,
+            362.2594928741455
+          ],
+          "score": 0.7364663481712341
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 215,
+        "captureTimeMs": 7133.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7633.3330000000005
+    },
+    {
+      "sampleId": "demo-245",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8133.3330000000005,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            520.1560363769531,
+            59.200218200683594,
+            807.926513671875,
+            536.9651870727539
+          ],
+          "score": 0.9274910688400269,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.28602600097656,
+            80.00289916992188,
+            660.3389739990234,
+            535.9930114746094
+          ],
+          "score": 0.9068853855133057,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7633.3330000000005
+    },
+    {
+      "sampleId": "demo-248",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            520.1560363769531,
+            59.200218200683594,
+            807.926513671875,
+            536.9651870727539
+          ],
+          "score": 0.9274910688400269,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            434.28602600097656,
+            80.00289916992188,
+            660.3389739990234,
+            535.9930114746094
+          ],
+          "score": 0.9068853855133057,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 7633.3330000000005
+    },
+    {
+      "sampleId": "demo-251",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            427.2041244506836,
+            81.55462646484375,
+            644.5187759399414,
+            535.8491821289062
+          ],
+          "score": 0.92723149061203,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            646.7125854492188,
+            56.08696746826172,
+            819.7307739257812,
+            534.0302810668945
+          ],
+          "score": 0.9072991013526917,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8133.3330000000005
+    },
+    {
+      "sampleId": "demo-254",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8433.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            427.2041244506836,
+            81.55462646484375,
+            644.5187759399414,
+            535.8491821289062
+          ],
+          "score": 0.92723149061203,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            646.7125854492188,
+            56.08696746826172,
+            819.7307739257812,
+            534.0302810668945
+          ],
+          "score": 0.9072991013526917,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8133.3330000000005
+    },
+    {
+      "sampleId": "demo-257",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            427.2041244506836,
+            81.55462646484375,
+            644.5187759399414,
+            535.8491821289062
+          ],
+          "score": 0.92723149061203,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            646.7125854492188,
+            56.08696746826172,
+            819.7307739257812,
+            534.0302810668945
+          ],
+          "score": 0.9072991013526917,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8133.3330000000005
+    },
+    {
+      "sampleId": "demo-260",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            427.2041244506836,
+            81.55462646484375,
+            644.5187759399414,
+            535.8491821289062
+          ],
+          "score": 0.92723149061203,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            646.7125854492188,
+            56.08696746826172,
+            819.7307739257812,
+            534.0302810668945
+          ],
+          "score": 0.9072991013526917,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8133.3330000000005
+    },
+    {
+      "sampleId": "demo-263",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            427.2041244506836,
+            81.55462646484375,
+            644.5187759399414,
+            535.8491821289062
+          ],
+          "score": 0.92723149061203,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            646.7125854492188,
+            56.08696746826172,
+            819.7307739257812,
+            534.0302810668945
+          ],
+          "score": 0.9072991013526917,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8133.3330000000005
+    },
+    {
+      "sampleId": "demo-266",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            427.2041244506836,
+            81.55462646484375,
+            644.5187759399414,
+            535.8491821289062
+          ],
+          "score": 0.92723149061203,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            646.7125854492188,
+            56.08696746826172,
+            819.7307739257812,
+            534.0302810668945
+          ],
+          "score": 0.9072991013526917,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            585.5701446533203,
+            314.57098960876465,
+            649.3109893798828,
+            342.9536533355713
+          ],
+          "score": 0.36158597469329834
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 239,
+        "captureTimeMs": 7933.3330000000005,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8133.3330000000005
+    },
+    {
+      "sampleId": "demo-269",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 8933.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            402.34334564208984,
+            60.76872253417969,
+            529.5430068969727,
+            535.2256622314453
+          ],
+          "score": 0.9165996313095093,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            679.5319747924805,
+            45.2420654296875,
+            824.2378005981445,
+            532.2953796386719
+          ],
+          "score": 0.9096972942352295,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8633.333
+    },
+    {
+      "sampleId": "demo-272",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            402.34334564208984,
+            60.76872253417969,
+            529.5430068969727,
+            535.2256622314453
+          ],
+          "score": 0.9165996313095093,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            679.5319747924805,
+            45.2420654296875,
+            824.2378005981445,
+            532.2953796386719
+          ],
+          "score": 0.9096972942352295,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8633.333
+    },
+    {
+      "sampleId": "demo-275",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            402.34334564208984,
+            60.76872253417969,
+            529.5430068969727,
+            535.2256622314453
+          ],
+          "score": 0.9165996313095093,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            679.5319747924805,
+            45.2420654296875,
+            824.2378005981445,
+            532.2953796386719
+          ],
+          "score": 0.9096972942352295,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8633.333
+    },
+    {
+      "sampleId": "demo-278",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            402.34334564208984,
+            60.76872253417969,
+            529.5430068969727,
+            535.2256622314453
+          ],
+          "score": 0.9165996313095093,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            679.5319747924805,
+            45.2420654296875,
+            824.2378005981445,
+            532.2953796386719
+          ],
+          "score": 0.9096972942352295,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 8633.333
+    },
+    {
+      "sampleId": "demo-281",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.4833183288574,
+            65.62399291992188,
+            507.00603103637695,
+            535.9024658203125
+          ],
+          "score": 0.9234117865562439,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            661.7254943847656,
+            47.11907958984375,
+            820.1752624511719,
+            533.4342041015625
+          ],
+          "score": 0.9124482870101929,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9133.333
+    },
+    {
+      "sampleId": "demo-284",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9433.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.4833183288574,
+            65.62399291992188,
+            507.00603103637695,
+            535.9024658203125
+          ],
+          "score": 0.9234117865562439,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            661.7254943847656,
+            47.11907958984375,
+            820.1752624511719,
+            533.4342041015625
+          ],
+          "score": 0.9124482870101929,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9133.333
+    },
+    {
+      "sampleId": "demo-287",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.4833183288574,
+            65.62399291992188,
+            507.00603103637695,
+            535.9024658203125
+          ],
+          "score": 0.9234117865562439,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            661.7254943847656,
+            47.11907958984375,
+            820.1752624511719,
+            533.4342041015625
+          ],
+          "score": 0.9124482870101929,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            497.0686912536621,
+            278.42050552368164,
+            556.8570899963379,
+            328.2400703430176
+          ],
+          "score": 0.5007278919219971
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 260,
+        "captureTimeMs": 8633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9133.333
+    },
+    {
+      "sampleId": "demo-290",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.4833183288574,
+            65.62399291992188,
+            507.00603103637695,
+            535.9024658203125
+          ],
+          "score": 0.9234117865562439,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            661.7254943847656,
+            47.11907958984375,
+            820.1752624511719,
+            533.4342041015625
+          ],
+          "score": 0.9124482870101929,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9133.333
+    },
+    {
+      "sampleId": "demo-293",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.4833183288574,
+            65.62399291992188,
+            507.00603103637695,
+            535.9024658203125
+          ],
+          "score": 0.9234117865562439,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            661.7254943847656,
+            47.11907958984375,
+            820.1752624511719,
+            533.4342041015625
+          ],
+          "score": 0.9124482870101929,
+          "posture": "standing"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9133.333
+    },
+    {
+      "sampleId": "demo-296",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.5437545776367,
+            66.1512222290039,
+            521.219123840332,
+            536.7041244506836
+          ],
+          "score": 0.9264722466468811,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            664.7692794799805,
+            38.66551208496094,
+            791.734016418457,
+            535.0155487060547
+          ],
+          "score": 0.8967161774635315,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9633.333
+    },
+    {
+      "sampleId": "demo-299",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 9933.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.5437545776367,
+            66.1512222290039,
+            521.219123840332,
+            536.7041244506836
+          ],
+          "score": 0.9264722466468811,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            664.7692794799805,
+            38.66551208496094,
+            791.734016418457,
+            535.0155487060547
+          ],
+          "score": 0.8967161774635315,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9633.333
+    },
+    {
+      "sampleId": "demo-302",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.5437545776367,
+            66.1512222290039,
+            521.219123840332,
+            536.7041244506836
+          ],
+          "score": 0.9264722466468811,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            664.7692794799805,
+            38.66551208496094,
+            791.734016418457,
+            535.0155487060547
+          ],
+          "score": 0.8967161774635315,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9633.333
+    },
+    {
+      "sampleId": "demo-305",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.5437545776367,
+            66.1512222290039,
+            521.219123840332,
+            536.7041244506836
+          ],
+          "score": 0.9264722466468811,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            664.7692794799805,
+            38.66551208496094,
+            791.734016418457,
+            535.0155487060547
+          ],
+          "score": 0.8967161774635315,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9633.333
+    },
+    {
+      "sampleId": "demo-308",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.5437545776367,
+            66.1512222290039,
+            521.219123840332,
+            536.7041244506836
+          ],
+          "score": 0.9264722466468811,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            664.7692794799805,
+            38.66551208496094,
+            791.734016418457,
+            535.0155487060547
+          ],
+          "score": 0.8967161774635315,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9633.333
+    },
+    {
+      "sampleId": "demo-311",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            372.5437545776367,
+            66.1512222290039,
+            521.219123840332,
+            536.7041244506836
+          ],
+          "score": 0.9264722466468811,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            664.7692794799805,
+            38.66551208496094,
+            791.734016418457,
+            535.0155487060547
+          ],
+          "score": 0.8967161774635315,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            466.6700077056885,
+            262.6367712020874,
+            533.36989402771,
+            309.61084842681885
+          ],
+          "score": 0.7023870944976807
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 284,
+        "captureTimeMs": 9433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 9633.333
+    },
+    {
+      "sampleId": "demo-314",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10433.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            407.31605529785156,
+            72.979248046875,
+            626.9518890380859,
+            536.7785339355469
+          ],
+          "score": 0.9329246878623962,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            616.9471206665039,
+            40.304901123046875,
+            787.6195907592773,
+            535.4391174316406
+          ],
+          "score": 0.9182491302490234,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10133.333
+    },
+    {
+      "sampleId": "demo-317",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            407.31605529785156,
+            72.979248046875,
+            626.9518890380859,
+            536.7785339355469
+          ],
+          "score": 0.9329246878623962,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            616.9471206665039,
+            40.304901123046875,
+            787.6195907592773,
+            535.4391174316406
+          ],
+          "score": 0.9182491302490234,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10133.333
+    },
+    {
+      "sampleId": "demo-320",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            407.31605529785156,
+            72.979248046875,
+            626.9518890380859,
+            536.7785339355469
+          ],
+          "score": 0.9329246878623962,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            616.9471206665039,
+            40.304901123046875,
+            787.6195907592773,
+            535.4391174316406
+          ],
+          "score": 0.9182491302490234,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10133.333
+    },
+    {
+      "sampleId": "demo-323",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            407.31605529785156,
+            72.979248046875,
+            626.9518890380859,
+            536.7785339355469
+          ],
+          "score": 0.9329246878623962,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            616.9471206665039,
+            40.304901123046875,
+            787.6195907592773,
+            535.4391174316406
+          ],
+          "score": 0.9182491302490234,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10133.333
+    },
+    {
+      "sampleId": "demo-326",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.4114074707031,
+            83.2298583984375,
+            657.18310546875,
+            536.5159606933594
+          ],
+          "score": 0.9344513416290283,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            533.9729690551758,
+            117.77371215820312,
+            915.1995162963867,
+            535.6286315917969
+          ],
+          "score": 0.9315382242202759,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10633.333
+    },
+    {
+      "sampleId": "demo-329",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 10933.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.4114074707031,
+            83.2298583984375,
+            657.18310546875,
+            536.5159606933594
+          ],
+          "score": 0.9344513416290283,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            533.9729690551758,
+            117.77371215820312,
+            915.1995162963867,
+            535.6286315917969
+          ],
+          "score": 0.9315382242202759,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10633.333
+    },
+    {
+      "sampleId": "demo-332",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.4114074707031,
+            83.2298583984375,
+            657.18310546875,
+            536.5159606933594
+          ],
+          "score": 0.9344513416290283,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            533.9729690551758,
+            117.77371215820312,
+            915.1995162963867,
+            535.6286315917969
+          ],
+          "score": 0.9315382242202759,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            449.6179533004761,
+            332.28856086730957,
+            528.6670732498169,
+            380.90312004089355
+          ],
+          "score": 0.78584223985672
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 305,
+        "captureTimeMs": 10133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10633.333
+    },
+    {
+      "sampleId": "demo-335",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.4114074707031,
+            83.2298583984375,
+            657.18310546875,
+            536.5159606933594
+          ],
+          "score": 0.9344513416290283,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            533.9729690551758,
+            117.77371215820312,
+            915.1995162963867,
+            535.6286315917969
+          ],
+          "score": 0.9315382242202759,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10633.333
+    },
+    {
+      "sampleId": "demo-338",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.4114074707031,
+            83.2298583984375,
+            657.18310546875,
+            536.5159606933594
+          ],
+          "score": 0.9344513416290283,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            533.9729690551758,
+            117.77371215820312,
+            915.1995162963867,
+            535.6286315917969
+          ],
+          "score": 0.9315382242202759,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 10633.333
+    },
+    {
+      "sampleId": "demo-341",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            541.0577087402344,
+            111.03909301757812,
+            917.7768859863281,
+            535.8048706054688
+          ],
+          "score": 0.9400932192802429,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.61424255371094,
+            85.21861267089844,
+            639.8904876708984,
+            536.5087738037109
+          ],
+          "score": 0.931278645992279,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11133.333
+    },
+    {
+      "sampleId": "demo-344",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11433.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            541.0577087402344,
+            111.03909301757812,
+            917.7768859863281,
+            535.8048706054688
+          ],
+          "score": 0.9400932192802429,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.61424255371094,
+            85.21861267089844,
+            639.8904876708984,
+            536.5087738037109
+          ],
+          "score": 0.931278645992279,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11133.333
+    },
+    {
+      "sampleId": "demo-347",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            541.0577087402344,
+            111.03909301757812,
+            917.7768859863281,
+            535.8048706054688
+          ],
+          "score": 0.9400932192802429,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.61424255371094,
+            85.21861267089844,
+            639.8904876708984,
+            536.5087738037109
+          ],
+          "score": 0.931278645992279,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11133.333
+    },
+    {
+      "sampleId": "demo-350",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            541.0577087402344,
+            111.03909301757812,
+            917.7768859863281,
+            535.8048706054688
+          ],
+          "score": 0.9400932192802429,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.61424255371094,
+            85.21861267089844,
+            639.8904876708984,
+            536.5087738037109
+          ],
+          "score": 0.931278645992279,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11133.333
+    },
+    {
+      "sampleId": "demo-353",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            541.0577087402344,
+            111.03909301757812,
+            917.7768859863281,
+            535.8048706054688
+          ],
+          "score": 0.9400932192802429,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.61424255371094,
+            85.21861267089844,
+            639.8904876708984,
+            536.5087738037109
+          ],
+          "score": 0.931278645992279,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11133.333
+    },
+    {
+      "sampleId": "demo-356",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            541.0577087402344,
+            111.03909301757812,
+            917.7768859863281,
+            535.8048706054688
+          ],
+          "score": 0.9400932192802429,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.61424255371094,
+            85.21861267089844,
+            639.8904876708984,
+            536.5087738037109
+          ],
+          "score": 0.931278645992279,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            545.8744525909424,
+            335.53284645080566,
+            628.1252574920654,
+            370.3829097747803
+          ],
+          "score": 0.7167405486106873
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 329,
+        "captureTimeMs": 10933.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11133.333
+    },
+    {
+      "sampleId": "demo-359",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 11933.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.1078491210938,
+            105.64256286621094,
+            917.4212036132812,
+            535.6275787353516
+          ],
+          "score": 0.936271607875824,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.3987731933594,
+            87.94061279296875,
+            630.8067626953125,
+            536.2680358886719
+          ],
+          "score": 0.924403190612793,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11633.333
+    },
+    {
+      "sampleId": "demo-362",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.1078491210938,
+            105.64256286621094,
+            917.4212036132812,
+            535.6275787353516
+          ],
+          "score": 0.936271607875824,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.3987731933594,
+            87.94061279296875,
+            630.8067626953125,
+            536.2680358886719
+          ],
+          "score": 0.924403190612793,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11633.333
+    },
+    {
+      "sampleId": "demo-365",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.1078491210938,
+            105.64256286621094,
+            917.4212036132812,
+            535.6275787353516
+          ],
+          "score": 0.936271607875824,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.3987731933594,
+            87.94061279296875,
+            630.8067626953125,
+            536.2680358886719
+          ],
+          "score": 0.924403190612793,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11633.333
+    },
+    {
+      "sampleId": "demo-368",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            543.1078491210938,
+            105.64256286621094,
+            917.4212036132812,
+            535.6275787353516
+          ],
+          "score": 0.936271607875824,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.3987731933594,
+            87.94061279296875,
+            630.8067626953125,
+            536.2680358886719
+          ],
+          "score": 0.924403190612793,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 11633.333
+    },
+    {
+      "sampleId": "demo-371",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.38536071777344,
+            87.12419128417969,
+            637.2793121337891,
+            536.3597259521484
+          ],
+          "score": 0.9323562383651733,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            541.3535842895508,
+            97.82652282714844,
+            916.0229415893555,
+            536.0703277587891
+          ],
+          "score": 0.9273175001144409,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12133.333
+    },
+    {
+      "sampleId": "demo-374",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12433.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.38536071777344,
+            87.12419128417969,
+            637.2793121337891,
+            536.3597259521484
+          ],
+          "score": 0.9323562383651733,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            541.3535842895508,
+            97.82652282714844,
+            916.0229415893555,
+            536.0703277587891
+          ],
+          "score": 0.9273175001144409,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12133.333
+    },
+    {
+      "sampleId": "demo-377",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.38536071777344,
+            87.12419128417969,
+            637.2793121337891,
+            536.3597259521484
+          ],
+          "score": 0.9323562383651733,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            541.3535842895508,
+            97.82652282714844,
+            916.0229415893555,
+            536.0703277587891
+          ],
+          "score": 0.9273175001144409,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            544.6776580810547,
+            334.7054958343506,
+            623.6107635498047,
+            369.80652809143066
+          ],
+          "score": 0.7098797559738159
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 350,
+        "captureTimeMs": 11633.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12133.333
+    },
+    {
+      "sampleId": "demo-380",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.38536071777344,
+            87.12419128417969,
+            637.2793121337891,
+            536.3597259521484
+          ],
+          "score": 0.9323562383651733,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            541.3535842895508,
+            97.82652282714844,
+            916.0229415893555,
+            536.0703277587891
+          ],
+          "score": 0.9273175001144409,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12133.333
+    },
+    {
+      "sampleId": "demo-383",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            422.38536071777344,
+            87.12419128417969,
+            637.2793121337891,
+            536.3597259521484
+          ],
+          "score": 0.9323562383651733,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            541.3535842895508,
+            97.82652282714844,
+            916.0229415893555,
+            536.0703277587891
+          ],
+          "score": 0.9273175001144409,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12133.333
+    },
+    {
+      "sampleId": "demo-386",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12833.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            534.4998779296875,
+            108.7921142578125,
+            901.1853332519531,
+            535.9961242675781
+          ],
+          "score": 0.92841637134552,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.2466812133789,
+            95.07685089111328,
+            633.9770736694336,
+            536.4665451049805
+          ],
+          "score": 0.9029335975646973,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12633.333
+    },
+    {
+      "sampleId": "demo-389",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 12933.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            534.4998779296875,
+            108.7921142578125,
+            901.1853332519531,
+            535.9961242675781
+          ],
+          "score": 0.92841637134552,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.2466812133789,
+            95.07685089111328,
+            633.9770736694336,
+            536.4665451049805
+          ],
+          "score": 0.9029335975646973,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12633.333
+    },
+    {
+      "sampleId": "demo-392",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13033.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            534.4998779296875,
+            108.7921142578125,
+            901.1853332519531,
+            535.9961242675781
+          ],
+          "score": 0.92841637134552,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.2466812133789,
+            95.07685089111328,
+            633.9770736694336,
+            536.4665451049805
+          ],
+          "score": 0.9029335975646973,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12633.333
+    },
+    {
+      "sampleId": "demo-395",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13133.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            534.4998779296875,
+            108.7921142578125,
+            901.1853332519531,
+            535.9961242675781
+          ],
+          "score": 0.92841637134552,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.2466812133789,
+            95.07685089111328,
+            633.9770736694336,
+            536.4665451049805
+          ],
+          "score": 0.9029335975646973,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12633.333
+    },
+    {
+      "sampleId": "demo-398",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13233.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            534.4998779296875,
+            108.7921142578125,
+            901.1853332519531,
+            535.9961242675781
+          ],
+          "score": 0.92841637134552,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.2466812133789,
+            95.07685089111328,
+            633.9770736694336,
+            536.4665451049805
+          ],
+          "score": 0.9029335975646973,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12633.333
+    },
+    {
+      "sampleId": "demo-401",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13333.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            534.4998779296875,
+            108.7921142578125,
+            901.1853332519531,
+            535.9961242675781
+          ],
+          "score": 0.92841637134552,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.2466812133789,
+            95.07685089111328,
+            633.9770736694336,
+            536.4665451049805
+          ],
+          "score": 0.9029335975646973,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            558.4232711791992,
+            334.90636825561523,
+            640.3707504272461,
+            368.33295822143555
+          ],
+          "score": 0.6898337602615356
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 374,
+        "captureTimeMs": 12433.332999999999,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 12633.333
+    },
+    {
+      "sampleId": "demo-404",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13433.332999999999,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            536.4246597290039,
+            93.01091766357422,
+            910.6825790405273,
+            536.727424621582
+          ],
+          "score": 0.9363234639167786,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.83358001708984,
+            94.45465850830078,
+            626.8879165649414,
+            536.213493347168
+          ],
+          "score": 0.8979250192642212,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            538.5382747650146,
+            347.7325916290283,
+            621.216516494751,
+            380.6078624725342
+          ],
+          "score": 0.8912194967269897
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 395,
+        "captureTimeMs": 13133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 13133.333
+    },
+    {
+      "sampleId": "demo-407",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13533.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            536.4246597290039,
+            93.01091766357422,
+            910.6825790405273,
+            536.727424621582
+          ],
+          "score": 0.9363234639167786,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.83358001708984,
+            94.45465850830078,
+            626.8879165649414,
+            536.213493347168
+          ],
+          "score": 0.8979250192642212,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            538.5382747650146,
+            347.7325916290283,
+            621.216516494751,
+            380.6078624725342
+          ],
+          "score": 0.8912194967269897
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 395,
+        "captureTimeMs": 13133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 13133.333
+    },
+    {
+      "sampleId": "demo-410",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13633.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            536.4246597290039,
+            93.01091766357422,
+            910.6825790405273,
+            536.727424621582
+          ],
+          "score": 0.9363234639167786,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.83358001708984,
+            94.45465850830078,
+            626.8879165649414,
+            536.213493347168
+          ],
+          "score": 0.8979250192642212,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            538.5382747650146,
+            347.7325916290283,
+            621.216516494751,
+            380.6078624725342
+          ],
+          "score": 0.8912194967269897
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 395,
+        "captureTimeMs": 13133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 13133.333
+    },
+    {
+      "sampleId": "demo-413",
+      "videoId": "public-demo-13s",
+      "cameraId": "publisher-demo",
+      "timestampMs": 13733.333,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "people": [
+        {
+          "bbox": [
+            536.4246597290039,
+            93.01091766357422,
+            910.6825790405273,
+            536.727424621582
+          ],
+          "score": 0.9363234639167786,
+          "posture": "unknown"
+        },
+        {
+          "bbox": [
+            422.83358001708984,
+            94.45465850830078,
+            626.8879165649414,
+            536.213493347168
+          ],
+          "score": 0.8979250192642212,
+          "posture": "unknown"
+        }
+      ],
+      "phones": [],
+      "knives": [
+        {
+          "bbox": [
+            538.5382747650146,
+            347.7325916290283,
+            621.216516494751,
+            380.6078624725342
+          ],
+          "score": 0.8912194967269897
+        }
+      ],
+      "cameraGeneration": 1,
+      "knifeScan": {
+        "frameId": 395,
+        "captureTimeMs": 13133.333,
+        "generation": 1
+      },
+      "quality": {
+        "compromised": false,
+        "reason": "ok"
+      },
+      "cocoCaptureTimeMs": 13133.333
+    }
+  ],
+  "displayedBanner": "CẢNH BÁO: Có người cầm dao · single-model-private-webgpu",
+  "knifeScanTimingMeasured": true,
+  "production_changed": false,
+  "promotable": false,
+  "caveats": [
+    "Single staged demonstration, not independent TEST accuracy",
+    "COCO runs concurrently at most 2Hz; its detections expire after 1000ms; pose model and external notification not tested",
+    "Actual production knife client/worker, ROI planner, decoder, freshness, confirmation and decision helpers used",
+    "No external alert delivery tested; no production model activated"
+  ]
+}

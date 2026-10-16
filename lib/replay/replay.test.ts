@@ -187,6 +187,119 @@ test('hành vi bị bỏ sót được tính vào missed-event rate', () => {
   assert.equal(report.behaviors.sitting_phone.recall, 0);
 });
 
+test('a false knife alert in another video cannot match a missed knife at the same time', () => {
+  const frames = [
+    ...clip({ frames: 20, stepMs: 200, videoId: 'false-alert', people: () => [person(100, 'standing')],
+      knives: () => [{ bbox: [180, 180, 220, 260], score: 0.8 }] }),
+    ...clip({ frames: 20, stepMs: 200, videoId: 'missed-knife', people: () => [person(100, 'standing')] }),
+  ];
+  const { clips } = replayManifest(frames);
+  assert.equal(clips.get('false-alert')?.events.filter((event) => event.behavior === 'knife_holder').length, 1);
+  const report = scoreReplay({ clips, annotatedBehaviors: ['knife_holder'], groundTruth: [
+    { videoId: 'missed-knife', behavior: 'knife_holder', startMs: 0, endMs: 3_800 },
+  ] });
+  assert.deepEqual(report.behaviors.knife_holder.counts, { tp: 0, fp: 1, fn: 1 });
+  assert.equal(report.behaviors.knife_holder.recall, 0);
+  assert.equal(report.behaviors.knife_holder.precision, 0);
+});
+
+test('subject-specific truth requires the alerted track to be that person', () => {
+  const { clips } = replayManifest(clip({ frames: 20, stepMs: 200,
+    people: () => [person(100, 'sitting', { truthTrackId: 'alice' }),
+      person(500, 'sitting', { truthTrackId: 'bob' })],
+    phones: () => [heldPhone(500)],
+  }));
+  for (const [subject, expected] of [
+    ['alice', { tp: 0, fp: 1, fn: 1 }], ['bob', { tp: 1, fp: 0, fn: 0 }],
+  ] as const) {
+    const report = scoreReplay({ clips, annotatedBehaviors: ['sitting_phone'], groundTruth: [
+      { videoId: 'v1', behavior: 'sitting_phone', startMs: 0, endMs: 3_800, subject },
+    ] });
+    assert.deepEqual(report.behaviors.sitting_phone.counts, expected);
+  }
+});
+
+const heldKnife = { bbox: [180, 180, 220, 260] as const, score: 0.8 };
+
+test('a repeated read after an alert cannot overwrite its subject identity', () => {
+  const frames = clip({frames:20,stepMs:200,
+    people:()=>[person(100,'standing',{truthTrackId:'holder'})],knives:()=>[heldKnife]});
+  const first = replayClip(frames).events.find((event)=>event.behavior === 'knife_holder');
+  assert.ok(first);
+  const index = frames.findIndex((frame)=>frame.timestampMs === first.captureTime);
+  frames.splice(index+1,0,{...frames[index],sampleId:'repeat-after-alert',people:[]});
+  const {clips} = replayManifest(frames);
+  const report = scoreReplay({clips,annotatedBehaviors:['knife_holder'],groundTruth:[
+    {videoId:'v1',behavior:'knife_holder',startMs:0,endMs:3_800,subject:'holder'},
+  ]});
+  assert.deepEqual(report.behaviors.knife_holder.counts,{tp:1,fp:0,fn:0});
+});
+
+test('rereading one worker scan cannot manufacture two knife sightings', () => {
+  const frames = clip({ frames: 20, stepMs: 200, people: () => [person(100, 'standing')],
+    knives: () => [heldKnife] }).map((frame) => ({ ...frame,
+    knifeScan: { frameId: 7, captureTimeMs: 0, generation: 0 },
+  }));
+  const replay = replayClip(frames);
+  assert.deepEqual(replay.events.filter((event) => event.behavior === 'knife_holder'), []);
+  assert.equal(replay.knifeScanTimingMeasured, true);
+});
+
+test('knife confirmation and hold time start after a second independent scan', () => {
+  const frames = clip({ frames: 20, stepMs: 200, people: () => [person(100, 'standing')],
+    knives: () => [heldKnife] }).map((frame) => ({ ...frame, knifeScan: {
+    frameId: Math.floor(frame.timestampMs / 800),
+    captureTimeMs: Math.floor(frame.timestampMs / 800) * 800, generation: 0,
+  } }));
+  const events = replayClip(frames).events.filter((event) => event.behavior === 'knife_holder');
+  assert.equal(events.length, 1);
+  assert.equal(events[0].captureTime, 2_000, 'second scan at 800ms, then the unchanged 1200ms hold timer');
+});
+
+test('unassessed, stale, future and previous-generation knife scans never become alerts', () => {
+  const base = clip({ frames: 20, stepMs: 200, people: () => [person(100, 'standing')], knives: () => [heldKnife] });
+  for (const kind of ['unassessed', 'stale', 'future', 'old-generation']) {
+    const frames = base.map((frame, index) => ({ ...frame, cameraGeneration: 1,
+      knifeScan: kind === 'unassessed' ? null : {
+        frameId: index,
+        captureTimeMs: frame.timestampMs + (kind === 'stale' ? -2_000 : kind === 'future' ? 1 : 0),
+        generation: kind === 'old-generation' ? 0 : 1,
+      },
+    }));
+    assert.deepEqual(replayClip(frames).events.filter((event) => event.behavior === 'knife_holder'), [], kind);
+  }
+});
+
+test('a confirmed knife suppresses a phone box on the same blade as on the dashboard', () => {
+  const replay = replayClip(clip({ frames: 20, stepMs: 200,
+    people: () => [person(100, 'sitting')], phones: () => [heldPhone(100)], knives: () => [heldKnife] }));
+  assert.equal(replay.events.filter((event) => event.behavior === 'knife_holder').length, 1);
+  assert.deepEqual(replay.events.filter((event) => event.behavior === 'sitting_phone'), []);
+  assert.equal(replay.knifeScanTimingMeasured, false, 'raw detections cannot claim measured worker timing');
+});
+
+test('recorded hand evidence can reject a geometrically held knife', () => {
+  const replay = replayClip(clip({ frames: 20, stepMs: 200,
+    people: () => [person(100, 'standing', { hands: [[{ x: 0, y: 0 }], [{ x: 800, y: 500 }]] })],
+    knives: () => [heldKnife] }));
+  assert.deepEqual(replay.events.filter((event) => event.behavior === 'knife_holder'), []);
+});
+
+test('a camera generation change discards the old knife confirmation and hold timer', () => {
+  const frames = clip({ frames: 20, stepMs: 200, people: () => [person(100, 'standing')],
+    knives: () => [heldKnife] }).map((frame) => {
+    const generation = frame.timestampMs < 1_200 ? 0 : 1;
+    const origin = generation ? 1_200 : 0;
+    const scanTime = Math.floor((frame.timestampMs-origin) / 800) * 800 + origin;
+    return { ...frame, cameraGeneration: generation, knifeScan: {
+      frameId: (scanTime-origin) / 800, captureTimeMs: scanTime, generation,
+    } };
+  });
+  const events = replayClip(frames).events.filter((event) => event.behavior === 'knife_holder');
+  assert.equal(events.length, 1);
+  assert.equal(events[0].captureTime, 3_200);
+});
+
 test('cảnh báo của hành vi chưa được gán nhãn không được tính là đúng', () => {
   const frames = clip({
     frames: 30,

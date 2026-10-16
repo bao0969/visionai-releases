@@ -54,5 +54,13 @@ that the model recognises the office-camera blade.
   browser pipeline separately. Candidate ONNX weights must load with the correct
   SHA-256 and return fresh results within the worker's 1.5-second evidence limit.
 
+`python -m training.evaluate_cctv_knife --manifest <reviewed.jsonl>` also reads
+the shipped manifest threshold. It uses the ONNX model's static input size,
+960px frame-width limit, grey 0x72 letterbox and shared production decoder/NMS;
+predictions are mapped back to the original media pixels before IoU matching.
+Its report explicitly says `full_frame_detector_only`, records model/manifest
+hashes and never certifies camera alert accuracy. The former hardcoded 0.45,
+640px Ultralytics route did not measure the current knife-v2 operating point.
+
 Training and production model replacement require labelled footage and a scored
 candidate. No new accuracy percentage follows from the capture/evaluation fixes.

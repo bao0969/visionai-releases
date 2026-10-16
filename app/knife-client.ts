@@ -13,15 +13,15 @@
  * posture carry on.
  */
 
-import { maxClassScore, type Detection, type ManifestEntry } from './vision';
-import type { KnifeWorkerRequest, KnifeWorkerResponse } from './knife-protocol';
-import { decodeScan, knifeRegionBudget, type ScanRegion } from './knife-regions';
+import { maxClassScore, type Detection, type ManifestEntry } from './vision.ts';
+import type { KnifeEnsembleExperiment, KnifeWorkerRequest, KnifeWorkerResponse } from './knife-protocol.ts';
+import { decodeScan, knifeRegionBudget, type ScanRegion } from './knife-regions.ts';
 import {
   judgeKnifeResult,
   planKnifeFrame,
   planKnifeRestart,
   type KnifeWorkerStatus,
-} from './knife-worker-policy';
+} from './knife-worker-policy.ts';
 
 type AcceptedResult = Readonly<{
   /** Frame coordinates, merged across regions, at or above the model threshold. */
@@ -37,7 +37,7 @@ type AcceptedResult = Readonly<{
 
 export type KnifeDiagnostics = Readonly<{
   status: KnifeWorkerStatus;
-  backend: 'wasm' | null;
+  backend: 'wasm' | 'webgpu' | null;
   /** Results accepted and decoded. */
   inferences: number;
   /** Frames not sent because a run was still out. */
@@ -50,8 +50,10 @@ export type KnifeDiagnostics = Readonly<{
   lastLatencyMs: number | null;
   p50LatencyMs: number | null;
   p95LatencyMs: number | null;
-  /** Median time of one model run; sets how many regions a scan may hold. */
+  /** Median time of one region's combined model work (diagnostic). */
   p50RunMs: number | null;
+  /** Observed tail cost used to keep the next scan inside its ROI budget. */
+  p95RunMs: number | null;
   lastRegions: number;
   lastInferenceAtMs: number | null;
   lastError: string | null;
@@ -62,7 +64,7 @@ const LATENCY_WINDOW = 40;
 export class KnifeWorkerClient {
   private worker: Worker | null = null;
   private status: KnifeWorkerStatus = 'unavailable';
-  private backend: 'wasm' | null = null;
+  private backend: 'wasm' | 'webgpu' | null = null;
   private inFlight = false;
   private lastSentAtMs = 0;
   private accepted: AcceptedResult | null = null;
@@ -78,21 +80,36 @@ export class KnifeWorkerClient {
   private lastError: string | null = null;
   private lastLatencyMs: number | null = null;
   private lastInferenceAtMs: number | null = null;
+  private readonly spec: ManifestEntry;
+  private readonly currentGeneration: () => number;
+  private readonly nowMs: () => number;
+  private readonly ensemble?: KnifeEnsembleExperiment;
 
   constructor(
-    private readonly spec: ManifestEntry,
+    spec: ManifestEntry,
     /** Current run id. Read on every message so a result that arrives after a
      * restart is judged against the run that is live now, not the one that
      * sent it. */
-    private readonly currentGeneration: () => number,
-    private readonly nowMs: () => number,
-  ) {}
+    currentGeneration: () => number,
+    nowMs: () => number,
+    ensemble?: KnifeEnsembleExperiment,
+  ) {
+    this.spec = spec;
+    this.currentGeneration = currentGeneration;
+    this.nowMs = nowMs;
+    this.ensemble = ensemble;
+  }
 
   /** Spawn the worker and start loading. Safe to call when already running. */
   start(): void {
     if (this.worker) return;
     try {
-      this.worker = new Worker(new URL('./knife-worker.ts', import.meta.url), {
+      if (this.ensemble && this.spec.classes.length !== 1) throw new Error('Knife ensemble requires a one-class model');
+      this.worker = this.ensemble
+        ? new Worker(new URL('./knife-webgpu-worker.ts', import.meta.url), {
+          type: 'module', name: 'visionai-knife',
+        })
+        : new Worker(new URL('./knife-worker.ts', import.meta.url), {
         type: 'module',
         name: 'visionai-knife',
       });
@@ -112,6 +129,7 @@ export class KnifeWorkerClient {
       modelUrl: this.spec.url,
       sha256: this.spec.sha256 ?? '',
       inputSize: this.spec.inputSize,
+      ...(this.ensemble ? { ensemble: this.ensemble } : {}),
     });
   }
 
@@ -146,15 +164,22 @@ export class KnifeWorkerClient {
       nowMs: this.nowMs(),
     });
     if (verdict === 'stale-generation') { this.counters.staleGeneration += 1; return; }
+    const regionCount = message.regionCount !== undefined && Number.isSafeInteger(message.regionCount)
+      && message.regionCount > 0 && message.regionCount <= message.outputs.length
+      ? message.regionCount : message.outputs.length;
+    // A late scan is unusable scene evidence, but still measures this worker's
+    // cost. Learn that cost before rejecting its boxes: otherwise an initial
+    // two-region scan above the freshness limit keeps the default budget of two
+    // forever, even when one region would finish in time.
+    if (regionCount && Number.isFinite(message.latencyMs) && message.latencyMs > 0) {
+      this.runLatencies.push(message.latencyMs / regionCount);
+      if (this.runLatencies.length > LATENCY_WINDOW) this.runLatencies.shift();
+    }
     if (verdict === 'stale-frame') { this.counters.staleFrame += 1; return; }
 
     this.latencies.push(message.latencyMs);
     if (this.latencies.length > LATENCY_WINDOW) this.latencies.shift();
-    if (message.outputs.length) {
-      this.runLatencies.push(message.latencyMs / message.outputs.length);
-      if (this.runLatencies.length > LATENCY_WINDOW) this.runLatencies.shift();
-    }
-    this.lastRegions = message.outputs.length;
+    this.lastRegions = regionCount;
     this.lastLatencyMs = message.latencyMs;
     this.lastInferenceAtMs = message.captureTime;
     this.counters.inferences += 1;
@@ -163,7 +188,7 @@ export class KnifeWorkerClient {
       maxScore: message.outputs.reduce(
         (best, output) => Math.max(best, maxClassScore(output, this.spec.classes.length)), 0,
       ),
-      regions: message.outputs.length,
+      regions: regionCount,
       captureTimeMs: message.captureTime,
       frameId: message.frameId,
       generation: message.generation,
@@ -226,7 +251,11 @@ export class KnifeWorkerClient {
 
   /** How many regions the next scan may hold on this machine. */
   regionBudget(): number {
-    return knifeRegionBudget(median(this.runLatencies));
+    if (this.ensemble) return 1;
+    // A median of445ms permits two regions even when the tail is480ms,
+    // repeatedly overshooting the900ms scan target. Budget for observed tail
+    // work; expired detections are still rejected by the unchanged age guard.
+    return knifeRegionBudget(percentile(this.runLatencies,0.95));
   }
 
   /** Scans sent this run; rotates person crops when there are more people than
@@ -303,6 +332,7 @@ export class KnifeWorkerClient {
   diagnostics(): KnifeDiagnostics {
     const sorted = [...this.latencies].sort((left, right) => left - right);
     const runMedian = median(this.runLatencies);
+    const runTail = percentile(this.runLatencies,0.95);
     const at = (q: number) => sorted.length
       ? Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))])
       : null;
@@ -319,6 +349,7 @@ export class KnifeWorkerClient {
       p50LatencyMs: at(0.5),
       p95LatencyMs: at(0.95),
       p50RunMs: runMedian === null ? null : Math.round(runMedian),
+      p95RunMs: runTail === null ? null : Math.round(runTail),
       lastRegions: this.lastRegions,
       lastInferenceAtMs: this.lastInferenceAtMs,
       lastError: this.lastError,
@@ -339,7 +370,11 @@ export class KnifeWorkerClient {
 }
 
 function median(values: readonly number[]): number | null {
+  return percentile(values,0.5);
+}
+
+function percentile(values: readonly number[],q:number): number | null {
   if (!values.length) return null;
   const sorted = [...values].sort((left, right) => left - right);
-  return sorted[Math.floor(sorted.length / 2)];
+  return sorted[Math.min(sorted.length-1,Math.floor(sorted.length*q))];
 }

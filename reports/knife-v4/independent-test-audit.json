@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "scope": "independent saved-evidence IoU/matching; image/label byte hashes + header dimensions; no inference",
+  "receipt_sha256": "fc654308e758e769574f3b191b4fb7a30d838f032ecb518724374fa518c742a2",
+  "models_evidence_sha_verified": 4,
+  "test_rows_verified": 1431,
+  "student": {
+    "found": [
+      419,
+      461
+    ],
+    "false_alarm": [
+      22,
+      970
+    ],
+    "video_found": [
+      180,
+      188
+    ],
+    "boxes": {
+      "tp": 429,
+      "fp": 65,
+      "fn": 51
+    }
+  },
+  "research_qualification": {
+    "status": "NOT_QUALIFIED",
+    "a_total_over_80": true,
+    "b_video_over_80": true,
+    "c_false_alarm_le_2pct": false,
+    "found": [
+      419,
+      461
+    ],
+    "video_found": [
+      180,
+      188
+    ],
+    "false_alarm": [
+      22,
+      970
+    ]
+  },
+  "production_changed": false
+}

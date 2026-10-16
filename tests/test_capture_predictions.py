@@ -33,12 +33,12 @@ class CaptureThresholdTests(unittest.TestCase):
 
     @staticmethod
     def detector(records, _model, confidence):
-        # A detection between v2's threshold and v1's old cutoff disappears if
-        # main still passes the old default, even if a later sweep asks for 0.20.
+        # A detection above the shipped threshold but below v1's old cutoff
+        # disappears if capture still passes the legacy0.45 default.
         for record in records:
             record["prediction"] = ([{
-                "label": "knife", "bbox": [10, 10, 30, 80], "confidence": 0.30,
-            }] if confidence <= 0.30 else [])
+                "label": "knife", "bbox": [10, 10, 30, 80], "confidence": 0.40,
+            }] if confidence <= 0.40 else [])
             record["prediction_status"] = "ran"
         return records
 
@@ -48,11 +48,11 @@ class CaptureThresholdTests(unittest.TestCase):
                 self.assertEqual(capture.main(self.arguments(*extra)), 0)
         return detector, json.loads(self.output.read_text(encoding="utf-8"))
 
-    def test_default_keeps_a_box_accepted_by_shipped_knife_v2(self):
+    def test_default_keeps_a_box_accepted_by_shipped_manifest(self):
         shipped = json.loads(capture.MODEL_MANIFEST.read_text(encoding="utf-8"))["knife"]["threshold"]
         detector, result = self.run_capture()
         self.assertEqual(detector.call_args.args[2], shipped)
-        self.assertEqual(result["prediction"][0]["confidence"], 0.30)
+        self.assertEqual(result["prediction"][0]["confidence"], 0.40)
         self.assertEqual(result["ground_truth"][0]["bbox"], [10, 10, 30, 80])
 
     def test_custom_manifest_controls_capture(self):

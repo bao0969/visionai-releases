@@ -13,3 +13,6 @@ public/models/phone-verifier/** -filter -diff -merge -text
 # Normal blobs (Vercel does not fetch LFS), and never line-ending converted:
 # a CRLF checkout of the loader would no longer match its declared hash.
 public/models/pose/** -filter -diff -merge -text
+
+# Preserve the frozen research receipts byte-for-byte on Windows checkouts.
+reports/knife-v4/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol

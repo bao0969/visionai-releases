@@ -41,6 +41,44 @@ inputs, batch four and no RAM cache. `progress.json` records completed epochs;
 separate baseline experiment. Downloaded Torch checkpoints are executable model
 inputs: accept only trusted weights; a random GitHub `.pt` is not equivalent.
 
+### Local GPU experiment
+
+The frozen-backbone default learning rate remains 0.001; fine-tuning all layers
+(`--freeze 0`) now defaults to **0.0001**, on CPU or GPU. An explicit
+`--learning-rate` overrides either default. New runs use `degrees=0`: the
+2026-10-15 probes found that 0.001 damaged the YOLO11s initialization when all
+layers were unfrozen, while 30-degree rotation loosened thin knife boxes.
+On a CUDA workstation,
+`--device 0 --batch-size 4 --freeze 0 --base-model yolo11s` selects the first
+local GPU and fine-tunes every layer of the official larger initialization.
+The runner refuses an unavailable GPU and records the actual Torch/Ultralytics
+versions, GPU name and initial checkpoint SHA. These options change the
+experiment, not production; keep a separate output directory and compare the
+exported candidate on validation. The run remains bounded to at most 20 epochs.
+
+```powershell
+python -m training.train_public_knife_pilot --dataset 'C:/data/audited-public-pilot' --out 'C:/reports/knife-yolo11s-gpu' --device 0 --batch-size 4 --freeze 0 --base-model yolo11s --epochs 20 --threads 4 --workers 2 --learning-rate 0.0001
+```
+
+`--workers` requests 0..8 data loader processes (default 0).
+Start with 2 on Windows and reduce it if memory is tight; `--threads` separately
+controls Torch CPU threads. The worker count can also be changed on resume.
+Ultralytics currently forces data loader workers to zero for CPU training;
+the requested worker count recorded in `progress.json` mainly controls GPU runs.
+Coordinate GPU ownership in `../COLLAB-CLAUDE-CODEX.md` before a training run.
+Ultralytics may repair corrupt JPEGs in place during dataset scanning: train
+from a separate working copy and verify protected image hashes afterward.
+
+Resume must repeat the original device, batch, freeze, epoch and learning-rate
+options with `--resume`; saved optimizer/dataset settings are checked. In
+particular, resuming an old `--freeze 0` run at 0.001 requires explicitly
+passing `--learning-rate 0.001`. Resume retains the checkpoint's augmentation
+settings (including its original rotation); use a new output directory for the
+corrected recipe. A new
+corpus reconstructed from upstream is not yesterday's exact dataset, and it
+does not establish the shipped knife-v2 checkpoint's training ancestry. Do not
+claim an ancestry-cleared baseline comparison without that original manifest.
+
 If training is interrupted, resume its own saved optimizer/checkpoint rather
 than silently restarting from the base model:
 

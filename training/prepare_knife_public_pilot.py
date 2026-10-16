@@ -15,11 +15,13 @@ from pathlib import Path
 PUBLIC_SOURCES = {"coco-2017", "od-weapon-sohas", "od-weapon-knife-detection",
                   "open-images-v7", "open-images-v7-train"}
 SEED = "visionai-public-knife-pilot-20261012"
-# Independently inspected by Claude on public images. Exclude only training;
+# Visually inspected public training images. Exclude only training;
 # never remove a difficult holdout in response to a model's predictions.
 TRAIN_ANNOTATION_QUARANTINE = {
     "21167828e12d5f2b98e0a4bdac0200088e7319a675a6c8b823459f3884e21b4d":
         "Open Images test/69a9aabce57dbb6d: boxes enclose forks, not knives",
+    "02b91b50cefe89fff93e98ae325f8c562ff813d506e8d16daaa3d960d081e827":
+        "Sohas knife_296.jpg: three visible knives, only one blade annotated; training-only exclusion",
 }
 
 

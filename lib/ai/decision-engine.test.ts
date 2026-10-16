@@ -391,7 +391,7 @@ test('dao đã xác nhận vẫn giữ cảnh báo qua 2 lần quét bỏ sót, 
   ]);
   assert.equal(decisions[1].behaviors.knife_holder.confirmed, true);
   assert.equal(decisions[3].headline, 'knife_holder', 'bỏ sót 1600ms vẫn trong ân hạn');
-  assert.notEqual(decisions[4].headline, 'knife_holder', 'bỏ sót 2600ms: hết ân hạn, cảnh báo tắt');
+  assert.notEqual(decisions[4].headline, 'knife_holder', '2600ms từ lần cuối thấy dao: run bị quên, cảnh báo tắt');
 });
 
 test('dao đã xác nhận vẫn là tiêu đề khi một lần quét bỏ sót', () => {
@@ -405,6 +405,37 @@ test('dao đã xác nhận vẫn là tiêu đề khi một lần quét bỏ sót
   assert.equal(decisions[2].headline, 'knife_holder');
   assert.equal(decisions[2].level, 'danger');
   assert.match(decisions[2].behaviors.knife_holder.detail, /chưa thấy lại dao/);
+});
+
+test('dao được xác nhận, bỏ sót quá incidentClearMs nhưng còn trong ân hạn: thấy lại không báo trùng', () => {
+  const people = [standing(1)];
+  const { events, decisions } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_300, 2, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(2_100, 3, { people, knives: [] }),
+    frame(3_300, 4, { people, knives: [] }),
+    frame(3_700, 5, { people, knives: [knifeAt(1, 100, 200)] }),
+  ]);
+  assert.equal(decisions[3].behaviors.knife_holder.confirmed, true, 'bỏ sót 2000ms: run vẫn sống');
+  assert.equal(decisions[4].behaviors.knife_holder.confirmed, true);
+  const knifeEvents = events.filter((event) => event.behavior === 'knife_holder');
+  assert.equal(knifeEvents.length, 1, 'cùng dao, cùng run: incident không được mở lại thành sự kiện mới');
+  assert.equal(knifeEvents[0].frameId, 2);
+});
+
+test('run dao kết thúc thì incident vẫn đóng sau incidentClearMs: lần cầm dao mới là sự kiện mới', () => {
+  const people = [standing(1)];
+  const { events } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_300, 2, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(2_100, 3, { people, knives: [] }),
+    frame(4_000, 4, { people, knives: [] }),
+    frame(6_500, 5, { people, knives: [] }),
+    frame(7_000, 6, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(8_300, 7, { people, knives: [knifeAt(1, 100, 200)] }),
+  ]);
+  const knifeEvents = events.filter((event) => event.behavior === 'knife_holder');
+  assert.deepEqual(knifeEvents.map((event) => [event.frameId, event.reminder]), [[2, false], [7, false]]);
 });
 
 test('hai dao trên cùng người: dao tiếp nối chuỗi được ưu tiên', () => {

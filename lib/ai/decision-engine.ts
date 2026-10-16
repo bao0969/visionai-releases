@@ -129,11 +129,14 @@ export type DecisionOptions = Readonly<{
  * Raised from 1000 to 2500 ms (2026-10-16): on the owner's UGREEN 4K webcam the
  * S3 model's misses on a held knife come in clusters (two or three scans: blade
  * turned or washed out by the window behind), so one scan of grace let the
- * alert flip on and off. Replayed at the scan cadence on a 30 s recording with
- * the knife raised for ~16 s: alert on for 40% of knife-in-view time with 4
- * switches at 1000 ms, 70% with 3 at 2500 ms. The cost is that the alert can
- * outlast a put-down knife by up to 2.5 s. Longer gaps (a 4 s run of misses with
- * the blade flat against the backlight) are a model limitation, not bridged. */
+ * alert flip on and off. This is a single development recording, not a
+ * measured accuracy: replays of its saved scores improve how long the alert
+ * stays on, but by how much depends on the replay assumptions. The hold
+ * tracker also forgets a run 2500 ms (DEFAULT_FORGET_MS) after its last
+ * positive, so in practice the run ends 2.5 s after the knife was last seen,
+ * and the alert can outlast a put-down knife by that much. Longer gaps (a 4 s
+ * run of misses with the blade flat against the backlight) are a model
+ * limitation, not bridged. */
 export const DEFAULT_KNIFE_MISS_GRACE_MS = 2_500;
 
 export const DEFAULT_DECISION_OPTIONS: DecisionOptions = Object.freeze({
@@ -425,7 +428,10 @@ export function evaluateFrame(
     if (emitted.event) events.push(emitted.event);
   }
   const knifeConfirmed = knifeUpdate.confirmed.length > 0;
-  state = retainIncidents(state, 'knife_holder', new Set(knifeHolders.map((knife) => knife.ownerTrackId as number)), now, options);
+  // An incident lives as long as its run: a run bridged across missed scans can
+  // outlast incidentClearMs, and clearing its incident would re-alert (as a new
+  // event, not a reminder) when the same knife is seen again.
+  state = retainIncidents(state, 'knife_holder', new Set(knifeUpdate.entries.keys()), now, options);
 
   // --- Intrusion -----------------------------------------------------------
   for (const trackId of observation.intrusionTrackIds) {

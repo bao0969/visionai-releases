@@ -416,12 +416,18 @@ export function intersectionOverSmaller(a: Detection, b: Detection) {
 
 /** A box this far inside another is the same person seen twice, not two people.
  *
- * Deliberately high. Two people genuinely standing one behind the other overlap
- * heavily but rarely past four fifths of the nearer one's area, so this keeps
- * the pair while removing the nested duplicates a single detector produces on
- * one body. Lowering it trades a real second person for a tidier picture, which
- * is the wrong trade for a system whose job is to notice people. */
-const PERSON_CONTAINMENT_THRESHOLD = 0.8;
+ * Deliberately high. The nested duplicates a single detector produces on one
+ * body (a torso or head box inside the full-body box) sit essentially entirely
+ * inside it, so they are removed at any value below 1. A real second person
+ * partly hidden behind or in front of someone else can easily have 80-95% of
+ * their box covered, and 0.8 was deleting them: on licensed COCO val2017 people
+ * through this exact pipeline (work/person_eval, 2026-10-16; differential-tested
+ * against these functions), 0.95 instead of 0.8 kept 25 more real people out of
+ * 1,663 on the confirm half (recall 63.3% -> 64.8%, overlapped people 54.1% ->
+ * 59.2%, count error 1.02 -> 0.97) for 4 more double-counted people, with
+ * empty scenes unchanged. Lowering it trades a real second person for a tidier
+ * picture, which is the wrong trade for a system whose job is to notice people. */
+const PERSON_CONTAINMENT_THRESHOLD = 0.95;
 
 /** Remove duplicate posture boxes for the same person, regardless of class.
  * Sitting and standing are mutually exclusive, so class-wise NMS can otherwise

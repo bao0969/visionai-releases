@@ -302,6 +302,24 @@ test('hai người thật đứng chồng nhau vẫn phải được giữ cả 
   assert.equal(kept.length, 2);
 });
 
+test('người bị che 80–95% sau người khác vẫn được giữ', () => {
+  // A second person mostly covered by a nearer, larger box: about 89% of the
+  // smaller box is inside the larger one and IoU is about 0.2. The old 0.8
+  // containment threshold deleted this person; 0.95 keeps both.
+  const near = detection([100, 100, 500, 900], 1, 'posture', 0.9, 'Đứng');
+  const partlyHidden = detection([80, 300, 260, 700], 1, 'posture', 0.6, 'Đứng');
+  const covered = intersectionOverSmaller(near, partlyHidden);
+  assert.ok(covered > 0.8 && covered < 0.95, `IoS ${covered}`);
+  assert.equal(deduplicatePeople([near, partlyHidden]).length, 2);
+});
+
+test('khung nằm gần trọn (>95%) trong khung khác vẫn là một người', () => {
+  const wholeBody = detection([100, 100, 500, 900], 1, 'posture', 0.9, 'Đứng');
+  const nearlyInside = detection([95, 150, 275, 550], 1, 'posture', 0.7, 'Đứng');
+  assert.ok(intersectionOverSmaller(wholeBody, nearlyInside) > 0.95);
+  assert.deepEqual(deduplicatePeople([wholeBody, nearlyInside]), [wholeBody]);
+});
+
 test('ngưỡng chứa đựng đo theo khung nhỏ hơn', () => {
   const big = detection([0, 0, 400, 400], 1, 'posture', 0.9, 'Đứng');
   const smallInside = detection([100, 100, 200, 200], 1, 'posture', 0.5, 'Đứng');

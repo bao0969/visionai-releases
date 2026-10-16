@@ -122,10 +122,19 @@ export type DecisionOptions = Readonly<{
 /** The knife detector answers about once every 700-800ms and finds roughly 56-60%
  * of knives it is shown (reports/knife-model-benchmark.md). Treating one missed
  * scan as proof the knife was put down restarted the run so often that a knife
- * held for several seconds could stay unconfirmed. One scan's worth of grace
- * bridges a single miss; two misses in a row still end the run. The bridged time
- * is never credited as hold time. */
-export const DEFAULT_KNIFE_MISS_GRACE_MS = 1_000;
+ * held for several seconds could stay unconfirmed. The bridged time is never
+ * credited as hold time, so grace cannot confirm a run that was never seen for
+ * knifeConfirmMs; it only keeps an existing run alive.
+ *
+ * Raised from 1000 to 2500 ms (2026-10-16): on the owner's UGREEN 4K webcam the
+ * S3 model's misses on a held knife come in clusters (two or three scans: blade
+ * turned or washed out by the window behind), so one scan of grace let the
+ * alert flip on and off. Replayed at the scan cadence on a 30 s recording with
+ * the knife raised for ~16 s: alert on for 40% of knife-in-view time with 4
+ * switches at 1000 ms, 70% with 3 at 2500 ms. The cost is that the alert can
+ * outlast a put-down knife by up to 2.5 s. Longer gaps (a 4 s run of misses with
+ * the blade flat against the backlight) are a model limitation, not bridged. */
+export const DEFAULT_KNIFE_MISS_GRACE_MS = 2_500;
 
 export const DEFAULT_DECISION_OPTIONS: DecisionOptions = Object.freeze({
   phoneConfirmMs: 1_500,

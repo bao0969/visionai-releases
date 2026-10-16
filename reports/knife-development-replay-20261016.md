@@ -18,7 +18,8 @@ The equal false-image count does not mean identical false detections; S3 also
 has more false-positive boxes. Paired records show15 newly found positive
 images and1 lost relative to v4;14 negative false images are shared, with4
 removed and4 newly introduced by S3. These are development observations, not measured
-company-camera accuracy. Production remains v4; its original TEST still has
+company-camera accuracy. At replay freeze production was v4; during integration Claude shipped S3 as an
+owner-requested unqualified trial in20646e4. The original v4 TEST still has
 22/970 false images and remains **NOT_QUALIFIED** under the registered2%cap.
 No old TEST image/label payload, old result, threshold, or training run changed.
 
@@ -48,8 +49,16 @@ and source/soup architectures and activation classes match. This verifies the
 implemented construction; it does not establish that averaging BN statistics
 is optimal or justify changing that frozen experiment after seeing results.
 
-Before a model update, the next task is admission of a new source/recording
+Before a qualified model release, the next task is admission of a new source/recording
 challenge with verified labels and negatives, freezing the comparison before
 model inference, and verifying actual browser latency/alert behavior. The
 currently reviewed public-camera sample has63 images from one context and no
 verified negatives; it cannot qualify deployment.
+
+The exact S3 trial asset also passed an actual in-app-browser smoke of the
+production WASM knife worker with live COCO on the staged13.77s public clip:
+19 accepted scans, P50/P95434/670ms, zero stale frames/errors/restarts, and a
+knife-holder danger event at5.533s with the unchanged1200ms hold. Receipt SHA
+is recorded in the local outputs alongside the raw browser receipt. This is
+runtime/alert evidence on development video; it does not measure independent
+camera accuracy or external alert delivery.

@@ -1,5 +1,30 @@
 # VisionAI Project Status
 
+## Recognition evidence work (2026-10-16 evening)
+
+The owner delegated technical decisions and joint Codex/Claude review. The
+deployed knife remains the interim v4 SHA8dc1f5...ab9a33e at0.35; its consumed
+TEST result remains **NOT_QUALIFIED**. A/B and S1/S2/S3 did not win their original
+registered replacement rule. The camera/runtime and assumption-label fixes
+through e31e876 are already deployed.
+
+A separate, explicitly exploratory replay at fixed0.35 now preserves decoded
+predictions for independent IoU rematching: v4 finds230/263, S3 finds244/263;
+both raise boxes on18/1197 negative VAL images. Rematching agrees with the
+frozen evaluator. Repeated VAL is development, not a new TEST or camera proof.
+The candidate S3 SHA9ed7faf9...0462f03 needs a new admitted blind challenge and
+browser verification before a model change. A source-only audit found63
+public-camera originals with no SHA/dHash<=2 overlap against8095 old metadata
+records (including mirrored checks), but only one scene and no verified
+negatives; this source is not admitted for qualification.
+
+`training/knife_prediction_evidence.py` and its regression tests add strict,
+create-once evidence storage and independent rematching; see
+`docs/knife-prediction-evidence.md`. These tools do not enter the dashboard's
+runtime or authorize promotion. Raw exploratory evidence and its frozen plan
+are retained locally under `../runs/codex-pair-development-replay-20261016/`;
+the plan SHA is c992dc83bb58ce5e844a333d39136c36ebb6407ac6f43339f50ceb277bf27345.
+
 ## Owner-directed interim main update (2026-10-16)
 
 The owner explicitly requested merging the latest version into main now and

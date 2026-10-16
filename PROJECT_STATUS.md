@@ -14,6 +14,26 @@ bump MODEL_ASSET_VERSION. Details: COLLAB-CLAUDE-CODEX.md (21:53 pre-registratio
 
 ## Recognition evidence work (2026-10-16 evening)
 
+The S3 owner trial also uses a 2500ms knife miss grace (previously1000ms),
+reviewed jointly after one selected UGREEN webcam recording showed clustered
+misses with horizontal blades/backlight. This stabilizes an existing run; it
+does not improve per-frame model recall. Unknown intervals earn no confirmation
+time; the1200ms observed-positive requirement and stale/unusable/discontinuity/
+quality resets remain. On fresh evaluations the existing2500ms track-forget
+limit caps retention since the last positive; the alert may persist after the
+knife is put down until the next evaluation. A real put-down tail was not in
+the selected clip. Claude's preliminary40%→70% replay summary is not independently
+reproduced from the rounded score file and is not a release accuracy claim.
+Codex's explicit cadence/phase sensitivity replay supports only a modest
+stability improvement in this selected sequence; exact timestamps, associations,
+unrounded scores and independent annotations are still needed. No new inference
+or consumed TEST replay was used for this grace review.
+The review also found and fixed a lifecycle regression: knife incidents now
+survive with the live hold run during grace, so the same knife returning within
+2500ms does not open a duplicate event after the shorter2000ms incident clear
+timeout. A regression test fails before the fix, preserves the original
+openedAt through the bridge, and verifies expiry and a newly confirmed run.
+
 The owner delegated technical decisions and joint Codex/Claude review. The
 shipped S3 trial is recorded above; the previous v4 SHA8dc1f5...ab9a33e at0.35
 remains the fixed comparison baseline. Its consumed TEST remains **NOT_QUALIFIED**. A/B and S1/S2/S3 did not win their original

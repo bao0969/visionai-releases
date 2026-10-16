@@ -394,6 +394,39 @@ test('dao đã xác nhận vẫn giữ cảnh báo qua 2 lần quét bỏ sót, 
   assert.notEqual(decisions[4].headline, 'knife_holder', 'bỏ sót 2600ms: hết ân hạn, cảnh báo tắt');
 });
 
+test('ân hạn dao giữ cùng incident qua bỏ sót, không báo trùng, hết run mới mở lại', () => {
+  const people = [standing(1)];
+  let state = createDecisionState();
+  const step = (time: number, id: number, present: boolean) => {
+    const result = evaluateFrame(state, frame(time, id, {
+      people, knives: present ? [knifeAt(1, 100, 200)] : [],
+    }));
+    state = result.state;
+    return result.decision;
+  };
+  step(0, 1, true);
+  const first = step(1_300, 2, true).events.find((event) => event.behavior === 'knife_holder');
+  assert.ok(first);
+  assert.equal(state.incidents.get(first.incidentKey)?.openedAt, 1_300);
+  step(2_100, 3, false);
+  assert.equal(step(3_300, 4, false).behaviors.knife_holder.confirmed, true);
+  assert.equal(state.incidents.get(first.incidentKey)?.openedAt, 1_300,
+    'incident phải còn sống cùng run, dù đã quá incidentClearMs');
+  assert.equal(step(3_700, 5, true).events.filter((event) => event.behavior === 'knife_holder').length, 0,
+    'cùng dao trở lại trong ân hạn không được mở sự kiện trùng');
+  assert.equal(state.incidents.get(first.incidentKey)?.openedAt, 1_300);
+  step(4_500, 6, false);
+  assert.equal(step(6_201, 7, false).behaviors.knife_holder.confirmed, false);
+  assert.equal(state.knifeHold.tracks.size, 0);
+  assert.equal(state.incidents.has(first.incidentKey), false);
+  step(6_300, 8, true);
+  const next = step(7_600, 9, true).events.find((event) => event.behavior === 'knife_holder');
+  assert.ok(next, 'run mới đủ thời gian phải báo trở lại');
+  assert.equal(next.incidentKey, first.incidentKey);
+  assert.equal(next.reminder, false);
+  assert.equal(state.incidents.get(next.incidentKey)?.openedAt, 7_600);
+});
+
 test('dao đã xác nhận vẫn là tiêu đề khi một lần quét bỏ sót', () => {
   const people = [standing(1)];
   const { decisions } = drive([

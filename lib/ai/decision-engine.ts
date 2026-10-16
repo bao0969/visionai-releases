@@ -175,7 +175,31 @@ export type BehaviorStatus = Readonly<{
   confirmed: boolean;
   pending: boolean;
   detail: string;
+  /** sitting_phone only: at least one pending/confirmed track is "sitting" only by
+   * the desk-webcam ASSUMPTION (recognized posture unknown). The UI must say so. */
+  assumedSitting?: boolean;
 }>;
+
+/** A person counted as seated only through the desk-webcam assumption. */
+function isDeskAssumed(person: PersonObservation | undefined) {
+  return person?.deskAssumedSitting === true && person.posture !== 'sitting';
+}
+
+/** Headline and body for the sitting-with-phone banner, on every frame (events
+ * have cooldowns, the banner does not). An assumption-based alert never reads as
+ * a recognized seated posture. */
+export function sittingPhoneBanner(status: BehaviorStatus): readonly [string, string] {
+  if (status.assumedSitting) {
+    return status.confirmed
+      ? ['Cảnh báo cầm điện thoại tại bàn (ngồi là giả định webcam bàn)',
+        'Tư thế chưa nhận dạng được; giả định đang ngồi theo chế độ webcam đặt trên bàn. Điện thoại gắn với người này qua nhiều khung hình liên tiếp.']
+      : ['Đang xác minh cầm điện thoại tại bàn (ngồi là giả định webcam bàn)',
+        'Tư thế chưa nhận dạng được; giả định đang ngồi theo chế độ webcam đặt trên bàn. Đang kiểm tra liên tục để tránh nhận nhầm.'];
+  }
+  return status.confirmed
+    ? ['Cảnh báo: ngồi cầm điện thoại', 'Điện thoại đã được ghép với đúng người đang ngồi qua nhiều khung hình liên tiếp.']
+    : ['Đang xác minh ngồi cầm điện thoại', 'Đang kiểm tra liên tục để tránh nhận nhầm vật thể hoặc người bên cạnh.'];
+}
 
 export type FrameDecision = Readonly<{
   /** The behaviour whose headline the operator should read. Priority only. */
@@ -447,7 +471,7 @@ export function evaluateFrame(
 
   for (const [trackId, phone] of phoneByTrack) {
     const entry = phoneUpdate.entries.get(trackId);
-    const assumed = peopleById.get(trackId)?.posture !== 'sitting';
+    const assumed = isDeskAssumed(peopleById.get(trackId));
     const emitted = recordIncident(state, {
       behavior: 'sitting_phone',
       cameraId: observation.cameraId,
@@ -548,11 +572,16 @@ export function evaluateFrame(
         sitting_phone: {
           confirmed: phoneUpdate.confirmed.length > 0,
           pending: phonePending && phoneUpdate.confirmed.length === 0,
+          assumedSitting: [...phoneUpdate.entries.keys()].some((id) => isDeskAssumed(peopleById.get(id))),
           detail: phoneUpdate.confirmed.length
             ? phoneUpdate.confirmed.some((id) => peopleById.get(id)?.posture !== 'sitting')
               ? `${phoneUpdate.confirmed.length} người cầm điện thoại tại bàn (ngồi là giả định webcam bàn)`
               : `${phoneUpdate.confirmed.length} người ngồi cầm điện thoại`
-            : phonePending ? 'Đang xác minh ngồi cầm điện thoại' : 'Không phát hiện',
+            : phonePending
+              ? [...phoneUpdate.entries.keys()].some((id) => isDeskAssumed(peopleById.get(id)))
+                ? 'Đang xác minh cầm điện thoại tại bàn (ngồi là giả định webcam bàn)'
+                : 'Đang xác minh ngồi cầm điện thoại'
+              : 'Không phát hiện',
         },
         crowd: {
           confirmed: crowdConfirmed,

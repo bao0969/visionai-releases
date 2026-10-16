@@ -72,6 +72,7 @@ import { describeKnives, describePeople, describePhones } from '../lib/ai/observ
 import {
   createDecisionState,
   DEFAULT_DECISION_OPTIONS,
+  sittingPhoneBanner,
   evaluateFrame,
   type BehaviorEvent,
   type FrameObservation,
@@ -2237,12 +2238,7 @@ export default function Home() {
         `Cảnh báo: ${decision.behaviors.intrusion.detail}`,
         'Điểm chân người đã nằm trong vùng giám sát đủ thời gian xác nhận.',
       ],
-      sitting_phone: [
-        decision.behaviors.sitting_phone.confirmed ? 'Cảnh báo: ngồi cầm điện thoại' : 'Đang xác minh ngồi cầm điện thoại',
-        decision.behaviors.sitting_phone.confirmed
-          ? 'Điện thoại đã được ghép với đúng người đang ngồi qua nhiều khung hình liên tiếp.'
-          : 'Đang kiểm tra liên tục để tránh nhận nhầm vật thể hoặc người bên cạnh.',
-      ],
+      sitting_phone: [...sittingPhoneBanner(decision.behaviors.sitting_phone)],
       crowd: [
         `Cảnh báo: ${decision.behaviors.crowd.detail}`,
         `Mật độ người vượt ngưỡng ${DEFAULT_DECISION_OPTIONS.crowdPersonThreshold} và đã duy trì đủ thời gian xác nhận.`,

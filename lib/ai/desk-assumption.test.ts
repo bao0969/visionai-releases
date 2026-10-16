@@ -3,7 +3,7 @@ import test from 'node:test';
 import { inferCoarsePosture, type Detection } from '../../app/vision-base.ts';
 import { createPostureStabilizerState, stabilizePostureDetections } from './posture-stabilizer.ts';
 import { describePeople, describePhones } from './observation.ts';
-import { createDecisionState, evaluateFrame } from './decision-engine.ts';
+import { createDecisionState, evaluateFrame, sittingPhoneBanner, type BehaviorStatus } from './decision-engine.ts';
 
 // Full pipeline, real functions (Codex 14:53): box -> stabilizer -> observation -> decision engine.
 const frame = { width: 960, height: 540 };
@@ -19,6 +19,7 @@ function drive(deskCamera: boolean, poseFor: PoseFor = () => null) {
   let stabilizer = createPostureStabilizerState();
   let state = createDecisionState();
   const events: Array<{ behavior: string; label: string; reason: string }> = [];
+  const banners: Array<{ status: BehaviorStatus; banner: readonly [string, string]; eventThisFrame: boolean }> = [];
   let people: Detection[] = [];
   for (let captureTime = 0; captureTime <= 2500; captureTime += 100) {
     const raw = inferCoarsePosture([person(seatedLookingBox)], 2.3, frame, { deskCamera });
@@ -35,8 +36,13 @@ function drive(deskCamera: boolean, poseFor: PoseFor = () => null) {
     } as Parameters<typeof evaluateFrame>[1]);
     state = result.state;
     events.push(...result.decision.events.map((event) => ({ behavior: event.behavior, label: event.label, reason: event.reason })));
+    const status = result.decision.behaviors.sitting_phone;
+    if (status.pending || status.confirmed) {
+      banners.push({ status, banner: sittingPhoneBanner(status),
+        eventThisFrame: result.decision.events.some((event) => event.behavior === 'sitting_phone') });
+    }
   }
-  return { person: people[0], events };
+  return { person: people[0], events, banners };
 }
 
 test('chế độ webcam bàn: tư thế nhận dạng vẫn là unknown, ngồi chỉ là giả định có ghi rõ', () => {
@@ -59,7 +65,7 @@ test('tắt chế độ webcam bàn: hộp bị cắt không suy ra gì và khô
 });
 
 test('khớp xương nói đứng thì giả định webcam bàn bị bỏ, không cảnh báo ngồi cầm điện thoại', () => {
-  const standing: PoseFor = (_trackId, _index) => ({
+  const standing: PoseFor = () => ({
     verdict: { posture: 'standing', reason: 'knee-straight' as never, kneeDrop: 1 },
     observedAt: 0,
     box: { x1: seatedLookingBox[0], y1: seatedLookingBox[1], x2: seatedLookingBox[2], y2: seatedLookingBox[3] },
@@ -91,4 +97,46 @@ test('khớp xương nói đứng thì giả định webcam bàn bị bỏ, khô
   assert.equal(last?.posture, 'standing');
   assert.equal(last?.postureSource, 'pose');
   assert.equal(alerts, 0);
+});
+
+test('banner chính ghi rõ giả định ở mọi khung: chờ xác minh, đã xác nhận, và khung không phát event (cooldown)', () => {
+  const { banners } = drive(true);
+  assert.ok(banners.some((b) => b.status.pending && !b.status.confirmed), 'a pending phase exists');
+  assert.ok(banners.some((b) => b.status.confirmed && !b.eventThisFrame), 'a confirmed frame without a new event exists');
+  for (const { status, banner: [title, body] } of banners) {
+    assert.equal(status.assumedSitting, true);
+    assert.match(title, /giả định webcam bàn/);
+    assert.match(body, /chưa nhận dạng được/);
+    assert.doesNotMatch(body, /đúng người đang ngồi/);
+  }
+});
+
+test('ngồi nhận dạng thật (khớp xương) giữ lời nhận dạng thông thường, không ghi giả định', () => {
+  let now = 0;
+  const poseSitting: PoseFor = () => ({
+    verdict: { posture: 'sitting', reason: 'knee-bent' as never, kneeDrop: 0.1 }, observedAt: now,
+    box: { x1: seatedLookingBox[0], y1: seatedLookingBox[1], x2: seatedLookingBox[2], y2: seatedLookingBox[3] },
+  });
+  let stabilizer = createPostureStabilizerState();
+  let state = createDecisionState();
+  let confirmedBanner: readonly [string, string] | null = null;
+  for (let captureTime = 0; captureTime <= 2500; captureTime += 100) {
+    now = captureTime;
+    const raw = inferCoarsePosture([person(seatedLookingBox)], 2.3, frame, { deskCamera: true });
+    const stabilized = stabilizePostureDetections(stabilizer, raw, captureTime, poseSitting);
+    stabilizer = stabilized.state;
+    const result = evaluateFrame(state, {
+      cameraId: 'desk-assumption-test',
+      frame: { status: 'fresh', frameId: captureTime / 100 + 1, mediaTime: captureTime / 1000, captureTime, frozenForMs: 0, discontinuity: false },
+      quality: { compromised: false, reason: 'ok' },
+      people: describePeople(stabilized.people, stabilizer), phones: describePhones([phone], stabilized.people),
+      knives: [], intrusionTrackIds: [], intrusionEntries: [], zoneEnabled: false,
+      modelVersion: 'test', configVersion: 'test',
+    } as Parameters<typeof evaluateFrame>[1]);
+    state = result.state;
+    const status = result.decision.behaviors.sitting_phone;
+    if (status.confirmed) confirmedBanner = sittingPhoneBanner(status);
+    assert.notEqual(status.assumedSitting, true);
+  }
+  assert.deepEqual(confirmedBanner?.[0], 'Cảnh báo: ngồi cầm điện thoại');
 });

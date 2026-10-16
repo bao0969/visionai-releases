@@ -17,7 +17,6 @@ import {
   deduplicatePeople,
   filterDeskPeople,
   drawDetections,
-  drawKnifeCandidates,
   dropPhonesOnKnives,
   filterKnifeDetections,
   freshSpatialDetections,
@@ -2700,7 +2699,6 @@ export default function Home() {
           held: knifeObservations.filter((item) => item.association === 'held_candidate').length,
         });
       }
-      const unconfirmedKnives = knifeCandidates.filter((item) => !freshKnives.includes(item));
 
       // --- Intrusion zone ---------------------------------------------------
       let intrusionTrackIds: readonly number[] = [];
@@ -2758,7 +2756,6 @@ export default function Home() {
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
       drawDetections(context, [...overlay]);
-      drawKnifeCandidates(context, unconfirmedKnives);
       overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);

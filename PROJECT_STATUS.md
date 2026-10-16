@@ -766,8 +766,10 @@ The lab frames are one room: no camera accuracy claim follows.
 last scan's gate and highest score, e.g. "lần quét cuối: không thấy (điểm 0.02,
 1 vùng)". The performance line counts scans -> candidates -> confirmed in 2/3
 scans -> attached to a person, with the run's best score. Unconfirmed
-single-scan boxes are drawn dashed ("Dao? 0.23") on the live overlay only,
-never into alert evidence.
+single-scan boxes were drawn dashed ("Dao? 0.23") on the live overlay only;
+removed 2026-10-16 at the owner's request (they read as the alert stuttering).
+The candidate count in the performance line still shows them; confirmation
+logic is unchanged.
 
 **Imou HD is opt-in:** `IMOU_STREAM_QUALITY=hd` selects stream 0; the default
 stays the SD sub-stream. Not measured: the extra bandwidth proxied through

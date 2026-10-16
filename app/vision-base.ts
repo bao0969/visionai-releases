@@ -1139,31 +1139,6 @@ export function drawDetections(context: CanvasRenderingContext2D, detections: De
   }
 }
 
-/** Knife boxes a single scan found that have not (yet) been confirmed across
- * scans. Drawn dashed on the live overlay only — never into an alert's evidence
- * frame — so a camera test can see what the model sees before the confirmation
- * window, the association and the hold timer have had their say. */
-export function drawKnifeCandidates(context: CanvasRenderingContext2D, candidates: readonly Detection[]) {
-  if (!candidates.length) return;
-  context.save();
-  context.font = '700 12px Arial';
-  context.textBaseline = 'top';
-  context.setLineDash([6, 4]);
-  context.lineWidth = 2;
-  context.strokeStyle = '#ff8a3d';
-  for (const item of candidates) {
-    context.strokeRect(item.x1, item.y1, item.x2 - item.x1, item.y2 - item.y1);
-    const label = `Dao? ${item.score.toFixed(2)}`;
-    const labelWidth = context.measureText(label).width + 10;
-    const top = Math.max(0, item.y1 - 19);
-    context.fillStyle = 'rgba(6, 16, 28, 0.75)';
-    context.fillRect(item.x1, top, labelWidth, 17);
-    context.fillStyle = '#ff8a3d';
-    context.fillText(label, item.x1 + 5, top + 3);
-  }
-  context.restore();
-}
-
 // --- Standalone knife-only detector (public/models/knife/model.onnx) ---
 //
 // This is deliberately a SEPARATE pipeline from the disconnected 9-class

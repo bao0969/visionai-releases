@@ -1,5 +1,17 @@
 # VisionAI Project Status
 
+## Owner-directed knife trial: S3 model soup (2026-10-16, evening)
+
+The owner asked to put the averaged knife model S3 on the web to try it, without a fresh holdout. S3 is the
+equal-weight average of the v4 student and its plan-B fine-tune (same YOLO11s512 architecture, same runtime cost,
+isolated WASM worker unchanged), shipped at threshold 0.35 under a new cache version. **This is a trial, not a
+qualified release.** Evidence is development-only on the reused VAL split: at 0.35, 244/263 knife images found
+with 18/1197 negative images boxed (v4: 230/263, 18/1197); under the pre-registered threshold rule it scored
+246/263 with 20/1197 and did not qualify. Plans A (227/19) and B (240/19) did not qualify either. Accuracy on the
+owner's camera is unmeasured; a recording from that camera is the way to confirm or roll back. Rollback: restore
+public/models/knife/model.onnx and the knife sha256/bytes in public/models/manifest.json from commit e31e876 and
+bump MODEL_ASSET_VERSION. Details: COLLAB-CLAUDE-CODEX.md (21:53 pre-registration and results), knife_v5/soups/.
+
 ## Owner-directed interim main update (2026-10-16)
 
 The owner explicitly requested merging the latest version into main now and

@@ -472,6 +472,48 @@ export function deduplicatePeople(
  * resolvable at that size anyway. */
 const POSTURE_MIN_WIDTH_RATIO = 0.06;
 
+/** Desk webcam: a close-up box at least this share of the frame tall. */
+const DESK_CLOSE_UP_MIN_HEIGHT_RATIO = 0.4;
+
+/**
+ * A webcam on the desk sees the seated operator from the chest up: the box is
+ * always cut at the bottom (and often a side) by the frame, so the CCTV rule
+ * above reported "unknown" for the one person in front of it — no posture and,
+ * because sitting-with-phone needs a sitting owner, never a phone alert either.
+ * Measured on a 4K USB webcam (2026-10-16): 52/52 pose runs "not enough body
+ * visible", posture unknown for the whole session while the operator sat and
+ * held a phone that COCO boxed correctly.
+ *
+ * In that geometry a close-up person whose head is inside the frame is seated:
+ * someone standing up in front of a desk webcam puts their head above the top
+ * edge, and that box stays unknown. Only the webcam source opts in; CCTV and
+ * Imou keep the strict rule, where a cut box really says nothing.
+ */
+export type PostureOptions = Readonly<{ deskCamera?: boolean }>;
+
+/** Desk webcam: a person box cut by the frame edge must be at least this confident. */
+export const DESK_CLIPPED_PERSON_MIN_SCORE = 0.65;
+/** Decoded boxes stop a few pixels short of the edge they are cut by (measured: 534 of 540 px). */
+const DESK_EDGE_BAND = 0.02;
+
+/**
+ * Drop weak person boxes that only exist at the frame edge of a desk webcam.
+ * Measured on the UGREEN 4K webcam (2026-10-16, 120 frames): the seated operator
+ * scored 0.69-0.94; a pile of clothes on a chair at the edge scored 0.36-0.57 in
+ * 15 frames and showed up as a second "person". A fully visible person keeps the
+ * normal threshold, so someone further back in the room is not lost.
+ */
+export function filterDeskPeople<T extends Pick<Detection, 'x1' | 'y1' | 'x2' | 'y2' | 'score'>>(
+  people: T[],
+  frame: { width: number; height: number },
+): T[] {
+  return people.filter((item) => {
+    const clipped = item.x1 <= frame.width * DESK_EDGE_BAND || item.y1 <= frame.height * DESK_EDGE_BAND
+      || item.x2 >= frame.width * (1 - DESK_EDGE_BAND) || item.y2 >= frame.height * (1 - DESK_EDGE_BAND);
+    return !clipped || item.score >= DESK_CLIPPED_PERSON_MIN_SCORE;
+  });
+}
+
 export function inferCoarsePosture(
   detections: Detection[],
   // Raised from 1.55 to 2.3 after a user-reported case: someone sitting
@@ -486,6 +528,7 @@ export function inferCoarsePosture(
   // than the reverse.
   standingRatio = 2.3,
   frame?: { width: number; height: number },
+  options: PostureOptions = {},
 ) {
   return detections.map((item) => {
     const width = Math.max(1, item.x2 - item.x1);
@@ -497,6 +540,13 @@ export function inferCoarsePosture(
       || item.y1 <= frame.height * 0.01
       || item.x2 >= frame.width * 0.99
       || item.y2 >= frame.height * 0.99 : false;
+    const headInsideFrame = frame ? item.y1 > frame.height * 0.01 : false;
+    const deskCloseUp = Boolean(options.deskCamera && frame && clippedByFrame && headInsideFrame
+      && !likelyOccludedSliver && height / frame.height >= DESK_CLOSE_UP_MIN_HEIGHT_RATIO
+      && item.y1 <= frame.height * 0.6);
+    if (deskCloseUp) {
+      return { ...item, classId: 0, label: 'Ngồi', posture: 'sitting' as PostureClaim };
+    }
     if (likelyOccludedSliver || clippedByFrame) {
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };
     }

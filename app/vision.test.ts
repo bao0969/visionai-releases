@@ -20,6 +20,7 @@ import {
   freshSpatialDetections,
   InferenceTimeoutError,
   inferCoarsePosture,
+  filterDeskPeople,
   objectEvidenceKey,
   personsHoldingKnife,
   postureOf,
@@ -638,4 +639,43 @@ test('reading only allowed classes decodes exactly what the full class scan did'
       assert.deepEqual(produced, nonMaxSuppression(expected));
     }
   }
+});
+
+test('webcam trên bàn: người ngồi sát camera bị cắt mép dưới được nhận là đang ngồi', () => {
+  const frame = { width: 960, height: 540 };
+  // Measured layout from the UGREEN 4K webcam: head inside, box cut at the bottom (and right).
+  const seated = detection([308, 120, 642, 540], 0, 'posture', 0.9, 'person');
+  const seatedCutRight = detection([313, 70, 960, 540], 0, 'posture', 0.94, 'person');
+  for (const box of [seated, seatedCutRight]) {
+    const [desk] = inferCoarsePosture([box], 2.3, frame, { deskCamera: true });
+    assert.equal(desk.posture, 'sitting');
+    assert.equal(desk.label, 'Ngồi');
+    // The CCTV rule is unchanged for every other source.
+    const [cctv] = inferCoarsePosture([box], 2.3, frame);
+    assert.equal(cctv.posture, 'unknown');
+  }
+});
+
+test('webcam trên bàn vẫn không đoán khi đầu ra ngoài mép trên, hộp nhỏ hoặc là mảnh hẹp', () => {
+  const frame = { width: 960, height: 540 };
+  const cases: Array<[number, number, number, number]> = [
+    [300, 0, 700, 540],    // standing up in front of the desk: head above the top edge
+    [700, 400, 800, 540],  // small figure cut at the bottom (background), under 40% of frame height
+    [940, 100, 960, 540],  // sliver at the right edge
+  ];
+  for (const box of cases) {
+    const [result] = inferCoarsePosture([detection(box, 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });
+    assert.equal(result.posture, 'unknown', JSON.stringify(box));
+  }
+});
+
+test('webcam trên bàn: vật bị cắt mép với điểm người yếu không bị tính là người', () => {
+  const frame = { width: 960, height: 540 };
+  const operator = detection([214, 141, 612, 540], 0, 'posture', 0.78, 'person');
+  const clothesPile = detection([0, 62, 323, 533], 0, 'posture', 0.36, 'person');   // measured false box
+  const clothesPileStrong = detection([55, 258, 323, 534], 0, 'posture', 0.57, 'person'); // 6 px short of the edge
+  const farPerson = detection([700, 150, 780, 400], 0, 'posture', 0.4, 'person');    // fully visible, weak
+  const weakestOperator = detection([214, 141, 612, 537], 0, 'posture', 0.69, 'person');
+  assert.deepEqual(filterDeskPeople([operator, clothesPile, clothesPileStrong, farPerson, weakestOperator], frame),
+    [operator, farPerson, weakestOperator]);
 });

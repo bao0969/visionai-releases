@@ -15,6 +15,7 @@ import {
   probeSessionShape,
   releaseSessions,
   deduplicatePeople,
+  filterDeskPeople,
   drawDetections,
   drawKnifeCandidates,
   dropPhonesOnKnives,
@@ -172,6 +173,8 @@ import {
 } from './hls-recovery';
 import { hlsCatchUpPosition } from './live-edge-policy';
 import { lazyFrameImage, NO_FRAME_IMAGE } from './frame-evidence';
+import { parseWebcamChoice, pickWebcam, serializeWebcamChoice, WEBCAM_CHOICE_KEY } from './webcam-choice';
+import { createOrtLock, lockedRun } from './ort-lock';
 
 // Stability mode keeps these panels off by default, and the flags are only read
 // at runtime, so a static import shipped their code to every dashboard load.
@@ -451,7 +454,11 @@ export default function Home() {
   // Sole owner of phone-verifier teardown: every session is released exactly once,
   // never under a run still executing, and a timed-out run turns the verifier off
   // for this document (people, phones and knives keep running without it).
-  const phoneVerifierLifecycleRef = useRef(createPhoneVerifierLifecycle((session) => releaseSessions([session])));
+  // Every create/probe/run/release of the main runtime takes turns (see app/ort-lock.ts).
+  const ortLockRef = useRef(createOrtLock());
+  const phoneVerifierLifecycleRef = useRef(createPhoneVerifierLifecycle(
+    (session) => ortLockRef.current.run(() => releaseSessions([session])),
+  ));
   const manifestRef = useRef<ModelManifest | null>(null);
   const registryRef = useRef<ModelRegistry | null>(null);
   /** Result of an actual adapter request, resolved before the runtime is created
@@ -699,6 +706,7 @@ export default function Home() {
     }, 0);
     // Created once per component; captured so the cleanup uses the same owner.
     const verifierLifecycle = phoneVerifierLifecycleRef.current;
+    const ortLock = ortLockRef.current;
     return () => {
       window.clearTimeout(restoreTimer);
       runningRef.current = false;
@@ -719,7 +727,7 @@ export default function Home() {
       const sessions = Object.values(sessionsRef.current).filter((session) => session !== verifierSession);
       sessionsRef.current = {};
       modelHashRef.current = {};
-      void releaseSessions(sessions);
+      void ortLock.run(() => releaseSessions(sessions));
       if (verifierSession) verifierLifecycle.retire(verifierSession);
     };
   }, []);
@@ -771,11 +779,13 @@ export default function Home() {
     try {
       const devices = (await navigator.mediaDevices.enumerateDevices()).filter((item) => item.kind === 'videoinput');
       setCameras(devices);
-      setSelectedCameraId((current) => (
-        current && devices.some((device) => device.deviceId === current)
-          ? current
-          : devices[0]?.deviceId || ''
-      ));
+      let remembered: ReturnType<typeof parseWebcamChoice> = null;
+      try {
+        remembered = parseWebcamChoice(localStorage.getItem(WEBCAM_CHOICE_KEY));
+      } catch {
+        // Storage can be unavailable (privacy mode); fall back to the device list.
+      }
+      setSelectedCameraId((current) => pickWebcam(devices, current, remembered));
     } catch {
       // Some browsers reject enumeration until camera permission is granted.
     }
@@ -1254,7 +1264,10 @@ export default function Home() {
     // Download/create may finish after stop or quarantine. Do not issue a new
     // create/probe on a verifier that has already been disabled.
     assertLoadCurrent();
-    const loaded = await createModelSession(ort, spec, preferWebGpu, fetched?.bytes ?? spec.url);
+    // The download above runs freely; entering the runtime waits its turn.
+    const loaded = await ortLockRef.current.run(
+      () => createModelSession(ort, spec, preferWebGpu, fetched?.bytes ?? spec.url),
+    );
 
     // Probe, validate, then register — or release. A session that cannot prove it
     // runs must never reach sessionsRef: nothing frees it until the operator stops
@@ -1262,10 +1275,10 @@ export default function Home() {
     await commitProbedSession(label, {
       probe: () => {
         assertLoadCurrent();
-        return probeSessionShape(ort, loaded.session, spec.inputSize);
+        return ortLockRef.current.run(() => probeSessionShape(ort, loaded.session, spec.inputSize));
       },
       validate: (probe) => validateSessionContract(availability, loaded.session, probe),
-      release: () => releaseSessions([loaded.session]),
+      release: () => ortLockRef.current.run(() => releaseSessions([loaded.session])),
       register: () => {
         // Throwing here is the cancellation path: commitProbedSession() releases
         // the session because registration did not happen.
@@ -1755,7 +1768,7 @@ export default function Home() {
     modelHashRef.current = {};
     setLoadedModels(0);
     if (releaseInference) {
-      void releaseSessions(sessions);
+      void ortLockRef.current.run(() => releaseSessions(sessions));
       if (verifierSession) phoneVerifierLifecycleRef.current.retire(verifierSession);
     }
     resetDetectionState();
@@ -1802,6 +1815,7 @@ export default function Home() {
       if (!video) throw new Error('Không khởi tạo được vùng camera.');
       if (videoSource === 'webcam') {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera.');
+        let openedChosenCamera = true;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
@@ -1818,6 +1832,18 @@ export default function Home() {
           stream = await navigator.mediaDevices.getUserMedia({
             video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
           });
+          // The chosen camera is missing (unplugged); the default stands in for
+          // this session only and must not overwrite the remembered choice.
+          openedChosenCamera = false;
+        }
+        const openedTrack = stream.getVideoTracks()[0];
+        const openedId = openedTrack?.getSettings().deviceId;
+        if (openedChosenCamera && openedId) {
+          try {
+            localStorage.setItem(WEBCAM_CHOICE_KEY, serializeWebcamChoice({ deviceId: openedId, label: openedTrack.label }));
+          } catch {
+            // Remembering the camera is a convenience; monitoring continues without it.
+          }
         }
       } else if (videoSource === 'rtsp') {
         if (!selectedRtspId) throw new Error('Chưa chọn camera RTSP. Hãy thêm một camera trước.');
@@ -2371,9 +2397,14 @@ export default function Home() {
       // combined-allowlist pass would not: the decoder takes an argmax over
       // allowed classes, so "person" would mask the phone candidate.
       const inferenceStarted = monotonicNow();
-      const raw = await withInferenceTimeout(
-        runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight),
-      );
+      // The timeout answers this loop on time; the lock stays held until the run
+      // itself settles, so a background model load never enters mid-run.
+      let cocoRun: Promise<unknown> = Promise.resolve();
+      const raw = await lockedRun(ortLockRef.current, () => {
+        const work = runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight);
+        cocoRun = work;
+        return withInferenceTimeout(work);
+      }, () => cocoRun);
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
       stageTimingRef.current.inference = monotonicNow() - inferenceStarted;
       if (!raw) {
@@ -2383,7 +2414,10 @@ export default function Home() {
       }
       const decodeStarted = monotonicNow();
       let phoneDetections = decodeDetections(raw, manifest.phone, 'phone', new Set([67]));
-      const postureRaw = decodeDetections(raw, manifest.posture, 'posture', new Set([0]));
+      const decodedPeople = decodeDetections(raw, manifest.posture, 'posture', new Set([0]));
+      const postureRaw = videoSource === 'webcam'
+        ? filterDeskPeople(decodedPeople, { width: frameWidth, height: frameHeight })
+        : decodedPeople;
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
 
       // Dark wallets and held cards get tight COCO phone boxes; a crop classifier
@@ -2393,14 +2427,18 @@ export default function Home() {
       const verifierLifecycle = phoneVerifierLifecycleRef.current;
       if (phoneVerifierSession && verifierLifecycle.usable(phoneVerifierSession) && phoneDetections.length) {
         try {
-          const verified = await verifyPhones(
+          const verifierRuns: Promise<unknown>[] = [];
+          const verified = await lockedRun(ortLockRef.current, () => verifyPhones(
             ort, phoneVerifierSession, manifest.phoneVerifier, frameCanvas, phoneDetections, {
               isCurrent: () => isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)
                 && sessionsRef.current.phoneVerifier === phoneVerifierSession
                 && verifierLifecycle.usable(phoneVerifierSession),
-              onRun: (run) => verifierLifecycle.track(phoneVerifierSession, run),
+              onRun: (run) => {
+                verifierRuns.push(run);
+                verifierLifecycle.track(phoneVerifierSession, run);
+              },
             },
-          );
+          ), () => Promise.allSettled(verifierRuns));
           phoneDetections = verified.kept;
         } catch (error) {
           if (error instanceof PhoneVerifierTimeoutError) {
@@ -2432,7 +2470,7 @@ export default function Home() {
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
 
       const deduped = deduplicatePeople(
-        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }),
+        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }, { deskCamera: videoSource === 'webcam' }),
       );
       // From here the frame contributes evidence, so a later reset has something
       // real to throw away again.
@@ -2447,10 +2485,11 @@ export default function Home() {
       cachedPostureRef.current = stabilized.people;
 
       if (!phoneDetections.length && sessionsRef.current.phoneFallback && cycleRef.current % 2 === 0) {
-        const fallbackRaw = await runModel(
-          ort, sessionsRef.current.phoneFallback, manifest.phoneFallback,
+        const fallbackSession = sessionsRef.current.phoneFallback;
+        const fallbackRaw = await ortLockRef.current.run(() => runModel(
+          ort, fallbackSession, manifest.phoneFallback,
           frameCanvas, frameWidth, frameHeight, 'phoneFallback', new Set([0, 67]),
-        );
+        ));
         if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
         const selected = selectClosePhoneFallback(fallbackRaw, frameWidth, frameHeight);
         cachedFallbackRef.current = confirmSpatialDetections(previousFallbackRef.current, selected);

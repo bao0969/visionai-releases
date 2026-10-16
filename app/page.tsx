@@ -2576,10 +2576,10 @@ export default function Home() {
         (trackId) => poseClientRef.current?.verdictFor(trackId, sample.captureTime) ?? null,
       );
       postureStabilizerRef.current = stabilized.state;
-      // Desk-webcam assumption, labelled as such: recognition still says unknown.
+      // Compact overlay label; recognition and its assumption flag stay unchanged.
       cachedPostureRef.current = stabilized.people.map((person) => (
         person.deskAssumedSitting && person.posture === 'unknown' && person.postureSource === 'box'
-          ? { ...person, label: 'Ngồi (giả định webcam bàn)' }
+          ? { ...person, label: 'Ngồi' }
           : person));
 
       if (!phoneDetections.length && sessionsRef.current.phoneFallback && cycleRef.current % 2 === 0) {

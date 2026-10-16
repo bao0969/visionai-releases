@@ -484,10 +484,13 @@ const DESK_CLOSE_UP_MIN_HEIGHT_RATIO = 0.4;
  * visible", posture unknown for the whole session while the operator sat and
  * held a phone that COCO boxed correctly.
  *
- * In that geometry a close-up person whose head is inside the frame is seated:
- * someone standing up in front of a desk webcam puts their head above the top
- * edge, and that box stays unknown. Only the webcam source opts in; CCTV and
- * Imou keep the strict rule, where a cut box really says nothing.
+ * In that geometry a close-up person whose head is inside the frame and whose
+ * body runs out of the BOTTOM edge is seated: someone standing up in front of a
+ * desk webcam puts their head above the top edge, and that box stays unknown.
+ * A box cut only at a side says nothing (a standing person walking past the
+ * edge, Codex 14:33), nor does a tall narrow box, so both stay unknown. Desk mode
+ * is an explicit operator setting (default on for the webcam source, off for
+ * everything else); CCTV, Imou and RTSP keep the strict rule.
  */
 export type PostureOptions = Readonly<{ deskCamera?: boolean }>;
 
@@ -541,9 +544,10 @@ export function inferCoarsePosture(
       || item.x2 >= frame.width * 0.99
       || item.y2 >= frame.height * 0.99 : false;
     const headInsideFrame = frame ? item.y1 > frame.height * 0.01 : false;
-    const deskCloseUp = Boolean(options.deskCamera && frame && clippedByFrame && headInsideFrame
+    const cutAtBottom = frame ? item.y2 >= frame.height * 0.99 : false;
+    const deskCloseUp = Boolean(options.deskCamera && frame && cutAtBottom && headInsideFrame
       && !likelyOccludedSliver && height / frame.height >= DESK_CLOSE_UP_MIN_HEIGHT_RATIO
-      && item.y1 <= frame.height * 0.6);
+      && item.y1 <= frame.height * 0.6 && height / width < standingRatio);
     if (deskCloseUp) {
       return { ...item, classId: 0, label: 'Ngồi', posture: 'sitting' as PostureClaim };
     }

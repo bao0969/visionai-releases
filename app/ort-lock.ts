@@ -37,10 +37,31 @@ export function createOrtLock(): OrtLock {
  * session enter while the timed-out run is still executing inside the runtime.
  * The deadline also starts only once the task holds the lock, so waiting behind
  * a background model load never counts as a slow inference.
+ *
+ * `acquireWithinMs` bounds the wait for the lock itself. Without it a run that
+ * never settles (a wedged verifier run, a hung create/probe) would leave the
+ * detection loop waiting forever while the dashboard still said it was watching.
+ * When the wait expires the caller is rejected with `onAcquireTimeout()` and the
+ * queued task is abandoned: if the lock frees later it returns without starting.
  */
-export function lockedRun<T>(lock: OrtLock, start: () => Promise<T>, settled: () => Promise<unknown> = async () => undefined): Promise<T> {
+export function lockedRun<T>(
+  lock: OrtLock,
+  start: () => Promise<T>,
+  settled: () => Promise<unknown> = async () => undefined,
+  acquire?: Readonly<{ withinMs: number; onTimeout: () => Error }>,
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
+    let abandoned = false;
+    let acquired = false;
+    const timer = acquire ? globalThis.setTimeout(() => {
+      if (acquired) return;
+      abandoned = true;
+      reject(acquire.onTimeout());
+    }, acquire.withinMs) : undefined;
     void lock.run(async () => {
+      acquired = true;
+      if (timer !== undefined) globalThis.clearTimeout(timer);
+      if (abandoned) return;   // the caller already gave up; never start late work on a stopped run
       const answer = Promise.resolve().then(start);   // a synchronous throw still answers the caller
       answer.then(resolve, reject);
       await Promise.allSettled([answer]);

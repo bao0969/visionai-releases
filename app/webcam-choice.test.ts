@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isBuiltInCamera, parseWebcamChoice, pickWebcam, serializeWebcamChoice } from './webcam-choice.ts';
+import {
+  isBuiltInCamera, mayRememberWebcam, parseWebcamChoice, pickWebcam, pickWebcamChoice, serializeWebcamChoice,
+} from './webcam-choice.ts';
 
 const hp = { deviceId: 'hp-id', label: 'HP Wide Vision HD Camera (04f2:b735)' };
 const ugreen = { deviceId: 'ugreen-id', label: 'UGREEN Camera 4K (eba4:6579)' };
@@ -49,4 +51,22 @@ test('đọc/ghi lựa chọn an toàn với dữ liệu hỏng', () => {
   assert.equal(parseWebcamChoice('{not json'), null);
   assert.equal(parseWebcamChoice('{"deviceId":1,"label":"x"}'), null);
   assert.equal(parseWebcamChoice('{"deviceId":"","label":""}'), null);
+});
+
+test('UGREEN đã nhớ bị rút ra: HP chỉ đứng thay tạm, không được ghi đè lựa chọn', () => {
+  const remembered = { deviceId: 'ugreen-id', label: ugreen.label };
+  const unplugged = pickWebcamChoice([hp], '', remembered);
+  assert.deepEqual(unplugged, { deviceId: 'hp-id', reason: 'remembered-missing' });
+  assert.equal(mayRememberWebcam(unplugged.reason), false);
+  // Plugged back in (new id) or reloaded: the remembered UGREEN is chosen again.
+  const back = pickWebcamChoice([hp, { deviceId: 'ugreen-new', label: ugreen.label }], '', remembered);
+  assert.deepEqual(back, { deviceId: 'ugreen-new', reason: 'remembered' });
+});
+
+test('người dùng tự chọn HP thì được phép nhớ HP', () => {
+  assert.equal(mayRememberWebcam('explicit'), true);
+  assert.equal(mayRememberWebcam('remembered'), true);
+  assert.equal(mayRememberWebcam('external'), true);
+  assert.equal(mayRememberWebcam('none'), false);
+  assert.equal(mayRememberWebcam('current'), false, 'current keeps the earlier reason; it is never a reason by itself');
 });

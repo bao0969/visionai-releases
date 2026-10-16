@@ -66,3 +66,28 @@ test('thời gian chờ chỉ tính khi đã giữ khóa, không tính lúc xế
   assert.equal(await run, 'ok');
   assert.ok(startedAt - queuedAt >= 25, 'the task starts only after the load releases the lock');
 });
+
+test('chờ khóa quá hạn thì báo lỗi cho vòng lặp và tác vụ bỏ dở không bao giờ chạy muộn', async () => {
+  const { lockedRun } = await import('./ort-lock.ts');
+  const lock = createOrtLock();
+  let releaseWedged!: () => void;
+  // A verifier run that does not settle keeps the runtime (and the lock) busy.
+  void lock.run(() => new Promise<void>((resolve) => { releaseWedged = resolve; }));
+  let cocoStarted = false;
+  const coco = lockedRun(lock, async () => { cocoStarted = true; return 'frame'; }, undefined,
+    { withinMs: 10, onTimeout: () => new Error('runtime wedged') });
+  await assert.rejects(coco, /runtime wedged/);
+  assert.equal(cocoStarted, false);
+  releaseWedged();               // the wedged run settles late
+  await tick(10);
+  assert.equal(cocoStarted, false, 'an abandoned frame must not run on a stopped camera');
+  assert.equal(await lock.run(async () => 'next'), 'next', 'the lock still works afterwards');
+});
+
+test('hạn chờ khóa không áp dụng khi đã vào khóa kịp', async () => {
+  const { lockedRun } = await import('./ort-lock.ts');
+  const lock = createOrtLock();
+  const result = await lockedRun(lock, async () => { await tick(30); return 'slow but owned'; }, undefined,
+    { withinMs: 10, onTimeout: () => new Error('should not fire') });
+  assert.equal(result, 'slow but owned');
+});

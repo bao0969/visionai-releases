@@ -42,21 +42,48 @@ export function serializeWebcamChoice(choice: WebcamChoice) {
   return JSON.stringify({ deviceId: choice.deviceId, label: choice.label });
 }
 
+/** Why a camera was selected. Only an explicit pick or a real preference may be
+ * remembered; a stand-in for a remembered camera that is missing must not be. */
+export type WebcamChoiceReason =
+  | 'explicit'            // the operator picked it in the camera list
+  | 'current'             // already selected and still present (reason unchanged)
+  | 'remembered'          // the remembered camera, matched by id or label
+  | 'external'            // nothing remembered: an external camera over a built-in one
+  | 'default'             // nothing remembered and nothing to prefer: browser order
+  | 'remembered-missing'  // the remembered camera is absent; something else stands in
+  | 'none';               // no usable id yet (before camera permission)
+
+export function mayRememberWebcam(reason: WebcamChoiceReason) {
+  return reason === 'explicit' || reason === 'remembered' || reason === 'external' || reason === 'default';
+}
+
 /**
- * The device id to select, given the current inputs. Before permission is
+ * The device to select, given the current inputs, and why. Before permission is
  * granted browsers report empty ids and labels; then nothing can be matched and
  * the result is '' (open the browser default and learn the real list after).
  */
-export function pickWebcam(devices: readonly VideoInput[], current: string, remembered: WebcamChoice | null): string {
+export function pickWebcamChoice(
+  devices: readonly VideoInput[],
+  current: string,
+  remembered: WebcamChoice | null,
+): Readonly<{ deviceId: string; reason: WebcamChoiceReason }> {
   const usable = devices.filter((device) => device.deviceId);
-  if (current && usable.some((device) => device.deviceId === current)) return current;
+  if (!usable.length) return { deviceId: '', reason: 'none' };
+  if (current && usable.some((device) => device.deviceId === current)) return { deviceId: current, reason: 'current' };
   if (remembered) {
     const byId = remembered.deviceId && usable.find((device) => device.deviceId === remembered.deviceId);
-    if (byId) return byId.deviceId;
+    if (byId) return { deviceId: byId.deviceId, reason: 'remembered' };
     const byLabel = remembered.label && usable.find((device) => device.label === remembered.label);
-    if (byLabel) return byLabel.deviceId;
+    if (byLabel) return { deviceId: byLabel.deviceId, reason: 'remembered' };
   }
   const external = usable.find((device) => device.label && !isBuiltInCamera(device.label));
-  if (external && usable.some((device) => isBuiltInCamera(device.label))) return external.deviceId;
-  return usable[0]?.deviceId || '';
+  const fallbackReason = remembered ? 'remembered-missing' : null;
+  if (external && usable.some((device) => isBuiltInCamera(device.label))) {
+    return { deviceId: external.deviceId, reason: fallbackReason ?? 'external' };
+  }
+  return { deviceId: usable[0].deviceId, reason: fallbackReason ?? 'default' };
+}
+
+export function pickWebcam(devices: readonly VideoInput[], current: string, remembered: WebcamChoice | null): string {
+  return pickWebcamChoice(devices, current, remembered).deviceId;
 }

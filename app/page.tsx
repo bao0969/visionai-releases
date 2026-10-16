@@ -173,8 +173,18 @@ import {
 } from './hls-recovery';
 import { hlsCatchUpPosition } from './live-edge-policy';
 import { lazyFrameImage, NO_FRAME_IMAGE } from './frame-evidence';
-import { parseWebcamChoice, pickWebcam, serializeWebcamChoice, WEBCAM_CHOICE_KEY } from './webcam-choice';
+import {
+  mayRememberWebcam, parseWebcamChoice, pickWebcamChoice, serializeWebcamChoice, WEBCAM_CHOICE_KEY,
+  type WebcamChoiceReason,
+} from './webcam-choice';
 import { createOrtLock, lockedRun } from './ort-lock';
+
+/** Longest a frame may wait for the shared runtime before it counts as wedged.
+ * Covers a legitimate optional model create/probe (WebGPU shader compile) with
+ * room to spare; well beyond it the runtime is stuck, not busy. */
+const RUNTIME_LOCK_WAIT_MS = 15_000;
+
+const DESK_CAMERA_KEY = 'visionai.deskCamera.v1';
 
 // Stability mode keeps these panels off by default, and the flags are only read
 // at runtime, so a static import shipped their code to every dashboard load.
@@ -554,6 +564,13 @@ export default function Home() {
   const [reviewDownload, setReviewDownload] = useState<{ url: string; name: string } | null>(null);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
+  // Why the selected webcam was selected; only some reasons may be remembered.
+  const webcamChoiceReasonRef = useRef<WebcamChoiceReason>('none');
+  // Explicit operator setting: the webcam sits on the desk facing a seated person.
+  // Default on for the webcam source (a laptop/desk camera); a room-view USB camera
+  // turns it off. It gates the desk posture rule and the edge-box filter only.
+  const [deskCamera, setDeskCamera] = useState(true);
+  const deskCameraRef = useRef(true);
   const [videoSource, setVideoSource] = useState<VideoSource>('webcam');
   /** Active-learning dataset collection. A side channel: nothing below reads
    * its result, and nothing it does can fail a frame. Experimental, and not
@@ -784,6 +801,33 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    // Restored after mount, like the other saved settings, so the server render
+    // and the first client render agree.
+    const restore = window.setTimeout(() => {
+      try {
+        const stored = localStorage.getItem(DESK_CAMERA_KEY);
+        if (stored === '0' || stored === '1') {
+          deskCameraRef.current = stored === '1';
+          setDeskCamera(stored === '1');
+        }
+      } catch {
+        // Storage unavailable: keep the default.
+      }
+    }, 0);
+    return () => window.clearTimeout(restore);
+  }, []);
+
+  function changeDeskCamera(enabled: boolean) {
+    deskCameraRef.current = enabled;
+    setDeskCamera(enabled);
+    try {
+      localStorage.setItem(DESK_CAMERA_KEY, enabled ? '1' : '0');
+    } catch {
+      // A convenience only.
+    }
+  }
+
   async function refreshCameras() {
     if (!navigator.mediaDevices?.enumerateDevices) return;
     try {
@@ -795,7 +839,11 @@ export default function Home() {
       } catch {
         // Storage can be unavailable (privacy mode); fall back to the device list.
       }
-      setSelectedCameraId((current) => pickWebcam(devices, current, remembered));
+      setSelectedCameraId((current) => {
+        const choice = pickWebcamChoice(devices, current, remembered);
+        if (choice.reason !== 'current') webcamChoiceReasonRef.current = choice.reason;
+        return choice.deviceId;
+      });
     } catch {
       // Some browsers reject enumeration until camera permission is granted.
     }
@@ -1842,7 +1890,9 @@ export default function Home() {
           } catch {
             // Storage unavailable: choose from the device list alone.
           }
-          cameraId = pickWebcam(devices, '', remembered);
+          const choice = pickWebcamChoice(devices, '', remembered);
+          cameraId = choice.deviceId;
+          webcamChoiceReasonRef.current = choice.reason;
           setCameras(devices);
           setSelectedCameraId(cameraId);
         }
@@ -1869,7 +1919,9 @@ export default function Home() {
         }
         const openedTrack = stream.getVideoTracks()[0];
         const openedId = openedTrack?.getSettings().deviceId;
-        if (openedChosenCamera && openedId) {
+        // A stand-in for a remembered camera that is missing must not replace it;
+        // an explicit pick or a real preference may be remembered.
+        if (openedChosenCamera && openedId && mayRememberWebcam(webcamChoiceReasonRef.current)) {
           try {
             localStorage.setItem(WEBCAM_CHOICE_KEY, serializeWebcamChoice({ deviceId: openedId, label: openedTrack.label }));
           } catch {
@@ -2435,7 +2487,14 @@ export default function Home() {
         const work = runSession(ort, cocoSession, manifest.phone, frameCanvas, frameWidth, frameHeight);
         cocoRun = work;
         return withInferenceTimeout(work);
-      }, () => cocoRun);
+      }, () => cocoRun, {
+        // A run that never settles (a wedged verifier run, a hung optional
+        // create/probe) would otherwise keep this loop waiting forever while the
+        // dashboard still said it was watching. Same outcome as a timed-out run:
+        // quarantine the runtime and ask for a reload (see the catch below).
+        withinMs: RUNTIME_LOCK_WAIT_MS,
+        onTimeout: () => new InferenceTimeoutError(),
+      });
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
       stageTimingRef.current.inference = monotonicNow() - inferenceStarted;
       if (!raw) {
@@ -2446,7 +2505,8 @@ export default function Home() {
       const decodeStarted = monotonicNow();
       let phoneDetections = decodeDetections(raw, manifest.phone, 'phone', new Set([67]));
       const decodedPeople = decodeDetections(raw, manifest.posture, 'posture', new Set([0]));
-      const postureRaw = videoSource === 'webcam'
+      const deskMode = videoSource === 'webcam' && deskCameraRef.current;
+      const postureRaw = deskMode
         ? filterDeskPeople(decodedPeople, { width: frameWidth, height: frameHeight })
         : decodedPeople;
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
@@ -2483,9 +2543,11 @@ export default function Home() {
               delete modelHashRef.current.phoneVerifier;
               setLoadedModels(Object.keys(sessionsRef.current).length);
             }
-            if (isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
-              setLoadingText('Bộ kiểm tra điện thoại không phản hồi nên đã tắt; điện thoại dùng kết quả COCO như trước.');
-            }
+            // Its native run is still executing inside the one runtime COCO also
+            // needs, and nothing can cancel it: carrying on would leave the next
+            // frame queued behind it while the screen claimed to be monitoring.
+            // Stop exactly like a timed-out COCO run (quarantine, reload).
+            throw new InferenceTimeoutError();
           }
           if (!(error instanceof PhoneVerifierCancelledError)) {
             console.warn('Bộ kiểm tra điện thoại lỗi ở khung này; giữ nguyên các box điện thoại.', error);
@@ -2501,7 +2563,7 @@ export default function Home() {
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
 
       const deduped = deduplicatePeople(
-        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }, { deskCamera: videoSource === 'webcam' }),
+        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }, { deskCamera: deskMode }),
       );
       // From here the frame contributes evidence, so a later reset has something
       // real to throw away again.
@@ -3004,7 +3066,10 @@ export default function Home() {
             loading={loading}
             cameras={cameras}
             selectedCameraId={selectedCameraId}
-            onSelectedCameraIdChange={setSelectedCameraId}
+            onSelectedCameraIdChange={(deviceId) => {
+              webcamChoiceReasonRef.current = 'explicit';
+              setSelectedCameraId(deviceId);
+            }}
             rtspCameras={rtspCameras}
             selectedRtspId={selectedRtspId}
             onSelectedRtspIdChange={setSelectedRtspId}
@@ -3014,6 +3079,18 @@ export default function Home() {
             fps={fps}
             onStopCamera={() => stopCamera()}
           />
+          {videoSource === 'webcam' && (
+            <label className="desk-camera-toggle">
+              <input
+                type="checkbox"
+                checked={deskCamera}
+                disabled={running || loading}
+                onChange={(event) => changeDeskCamera(event.target.checked)}
+              />
+              {' '}Webcam đặt trên bàn, người ngồi trước máy (người ở gần, thấy đầu và bị cắt ở mép dưới được tính là đang ngồi).
+              Tắt nếu camera USB nhìn toàn phòng.
+            </label>
+          )}
           {running && (
             <div>
               <button type="button" onClick={downloadReviewFrame}>Lưu ảnh gốc để gán nhãn</button>

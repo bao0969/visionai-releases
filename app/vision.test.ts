@@ -679,3 +679,19 @@ test('webcam trên bàn: vật bị cắt mép với điểm người yếu khô
   assert.deepEqual(filterDeskPeople([operator, clothesPile, clothesPileStrong, farPerson, weakestOperator], frame),
     [operator, farPerson, weakestOperator]);
 });
+
+test('chế độ webcam trên bàn không suy ngồi khi chỉ bị cắt mép bên hoặc hộp cao hẹp (Codex 14:33)', () => {
+  const frame = { width: 960, height: 540 };
+  const cases: Array<[number, number, number, number]> = [
+    [0, 40, 180, 530],    // Codex counterexample: standing, cut at the left edge only (ratio 2.72)
+    [780, 40, 960, 530],  // the same at the right edge
+    [400, 40, 600, 540],  // cut at the bottom but tall and narrow (ratio 2.5): standing close to the camera
+  ];
+  for (const box of cases) {
+    const [result] = inferCoarsePosture([detection(box, 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });
+    assert.notEqual(result.posture, 'sitting', JSON.stringify(box));
+  }
+  // Moving the side-cut box 20 px inside the frame gives the ordinary ratio verdict, never a desk shortcut.
+  const [inside] = inferCoarsePosture([detection([20, 40, 200, 530], 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });
+  assert.equal(inside.posture, 'standing');
+});

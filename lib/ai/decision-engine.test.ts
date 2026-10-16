@@ -353,13 +353,45 @@ test('bỏ sót dao lâu hơn thời gian ân hạn thì chuỗi kết thúc', (
   const { events } = drive([
     frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
     frame(700, 2, { people, knives: [knifeAt(1, 100, 200)] }),
-    frame(1_000, 3, { people, knives: [] }),
-    frame(2_100, 4, { people, knives: [] }),
-    frame(2_200, 5, { people, knives: [knifeAt(1, 100, 200)] }),
-    frame(2_900, 6, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_500, 3, { people, knives: [] }),
+    frame(2_300, 4, { people, knives: [] }),
+    frame(3_300, 5, { people, knives: [] }),
+    frame(3_400, 6, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(4_100, 7, { people, knives: [knifeAt(1, 100, 200)] }),
   ]);
   assert.deepEqual(events.filter((event) => event.behavior === 'knife_holder'), [],
-    'sau khi chuỗi đứt phải tích lại từ đầu: 700ms mới, chưa đủ ngưỡng');
+    'bỏ sót 2600ms > 2500ms: chuỗi đứt, phải tích lại từ đầu: 700ms mới, chưa đủ ngưỡng');
+});
+
+test('hai lần quét liên tiếp bỏ sót dao (camera UGREEN) vẫn được bắc cầu, không cộng thời gian', () => {
+  const people = [standing(1)];
+  const { events, decisions } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(700, 2, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_500, 3, { people, knives: [] }),
+    frame(2_300, 4, { people, knives: [] }),
+    frame(3_000, 5, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(3_400, 6, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(3_500, 7, { people, knives: [knifeAt(1, 100, 200)] }),
+  ]);
+  assert.equal(decisions[5].behaviors.knife_holder.confirmed, false, '700 + 400ms, 2300ms bắc cầu không được cộng');
+  const knifeEvents = events.filter((event) => event.behavior === 'knife_holder');
+  assert.equal(knifeEvents.length, 1);
+  assert.equal(knifeEvents[0].frameId, 7, '700 + 500 = 1200ms mới đủ ngưỡng');
+});
+
+test('dao đã xác nhận vẫn giữ cảnh báo qua 2 lần quét bỏ sót, rồi tắt sau 2500ms', () => {
+  const people = [standing(1)];
+  const { decisions } = drive([
+    frame(0, 1, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(1_300, 2, { people, knives: [knifeAt(1, 100, 200)] }),
+    frame(2_100, 3, { people, knives: [] }),
+    frame(2_900, 4, { people, knives: [] }),
+    frame(3_900, 5, { people, knives: [] }),
+  ]);
+  assert.equal(decisions[1].behaviors.knife_holder.confirmed, true);
+  assert.equal(decisions[3].headline, 'knife_holder', 'bỏ sót 1600ms vẫn trong ân hạn');
+  assert.notEqual(decisions[4].headline, 'knife_holder', 'bỏ sót 2600ms: hết ân hạn, cảnh báo tắt');
 });
 
 test('dao đã xác nhận vẫn là tiêu đề khi một lần quét bỏ sót', () => {

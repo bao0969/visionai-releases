@@ -115,7 +115,15 @@ export type MonitorSnapshot = Readonly<{
   alertError: string | null;
 }>;
 
-export type MonitorOutcome = Readonly<{ ran: boolean; settings: MonitorSettings; events: MonitorEvent[] }>;
+/** What one run concluded, for the platform log (no ids or raw data). */
+export type MonitorSummary = Readonly<{
+  state: SensingState; presence: boolean; motion: number; reports: number; calibrated: boolean;
+  busyCalibration: boolean; refinements: number; thresholds: ReturnType<WifiSensingEngine['thresholds']>;
+}>;
+
+export type MonitorOutcome = Readonly<{
+  ran: boolean; settings: MonitorSettings; events: MonitorEvent[]; summary?: MonitorSummary;
+}>;
 
 export async function migrateWifiSensingMonitor(database: DatabaseAdapter) {
   await database.batch([
@@ -424,7 +432,10 @@ export async function runMonitor(
     ] : []),
   ]);
   if (written.rowsAffected === 0) return { ran: false, settings, events: [] };
-  return { ran: true, settings, events };
+  return { ran: true, settings, events, summary: {
+    state: reading.state, presence: reading.presence, motion: Math.round(reading.motion * 100) / 100,
+    reports: packets.length, calibrated: engine.getBaseline() !== null, busyCalibration: engine.calibrationLooksBusy(),
+    refinements: engine.autoRefinements(), thresholds: engine.thresholds() } };
 }
 
 function parseAlert(value: unknown): PendingAlert | null {

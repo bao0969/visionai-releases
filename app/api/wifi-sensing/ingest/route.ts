@@ -45,6 +45,26 @@ const CANDIDATE_WRITE_BUDGET = 30;
 
 /** Remembers a refused post for the owner to see (lib/wifi-sensing/candidates.ts).
  * Best effort and invisible to the sender: the answer is the same 401. */
+/** Last monitor summary this instance logged, so the log carries one a minute. */
+let lastSummaryLogAt = 0;
+
+/**
+ * The server monitor's conclusions in the platform log: every event (rare:
+ * calibration, presence and motion episodes, alerts) and a state summary once
+ * a minute. This is how the deployment can be checked without a dashboard
+ * session. No device id, token or CSI values; the request log already ties
+ * the line to the ingest route.
+ */
+function logMonitor(outcome: Awaited<ReturnType<typeof runMonitor>>, now: number) {
+  for (const event of outcome.events) {
+    console.info('[wifi-sensing] monitor event', { kind: event.kind, state: event.state,
+      motion: Math.round(event.motion * 100) / 100, at: new Date(event.at).toISOString() });
+  }
+  if (!outcome.summary || now - lastSummaryLogAt < 60_000) return;
+  lastSummaryLogAt = now;
+  console.info('[wifi-sensing] monitor state', { ...outcome.summary, armed: outcome.settings.armed });
+}
+
 /** Last time this instance logged each refusal outcome: at most one line a minute each. */
 const loggedOutcomes = new Map<string, number>();
 
@@ -139,7 +159,9 @@ export async function POST(request: NextRequest) {
   let settings = settingsOf(device.monitorEnabled, device.monitorArmed);
   if (outcome.result !== 'rate_limited') {
     try {
-      settings = (await runMonitor(database, deviceId, parsed.lines, now)).settings;
+      const monitored = await runMonitor(database, deviceId, parsed.lines, now);
+      settings = monitored.settings;
+      logMonitor(monitored, now);
     } catch (error) {
       // The batch is already stored for any viewer; a monitor failure must not
       // make the board retry it.

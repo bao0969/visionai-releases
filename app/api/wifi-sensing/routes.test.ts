@@ -60,6 +60,26 @@ test('pairing and reading need a session; pairing also needs the same origin', a
   });
 });
 
+test('server empty-room calibration requires a same-origin session and enables full-rate capture without arming', async () => {
+  await withEnvironment(async (session) => {
+    const { id, token } = await (await pair(browser('/api/wifi-sensing/devices', 'POST', session))).json() as { id: string; token: string };
+    const request = (cookie?: string, origin = 'http://localhost', extra = {}) => new NextRequest('http://localhost/api/wifi-sensing/monitor', {
+      method: 'PATCH', headers: { origin, host: 'localhost', 'content-type': 'application/json', ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}) },
+      body: JSON.stringify({ device: id, calibrateEmpty: true, ...extra }),
+    });
+    assert.equal((await setMonitor(request())).status, 401);
+    assert.equal((await setMonitor(request(session, 'https://attacker.example'))).status, 403);
+    assert.equal((await setMonitor(request(session, 'http://localhost', { armed: true }))).status, 400);
+    assert.equal((await setMonitor(request(session))).status, 200);
+    const result = await ingest(board(id, token, [status, frame]));
+    assert.equal(result.status, 202);
+    assert.equal((await result.json() as { intervalMs: number }).intervalMs, 4000, 'not armed, no viewer, still requests complete batches');
+    const read = await (await monitor(browser('/api/wifi-sensing/monitor', 'GET', session))).json() as { monitors: { armed: boolean; state: string }[] };
+    assert.equal(read.monitors[0].armed, false);
+    assert.equal(read.monitors[0].state, 'CALIBRATING');
+  });
+});
+
 test('a paired board posts, the dashboard reads, and a wrong token is refused', async () => {
   await withEnvironment(async (session) => {
     const paired = await pair(browser('/api/wifi-sensing/devices', 'POST', session));

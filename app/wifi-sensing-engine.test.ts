@@ -25,6 +25,28 @@ function calibrated(jitter = 0.02) {
   return engine;
 }
 
+test('an operator-empty reference survives a quiet occupied refinement and a server reload', () => {
+  let engine = new WifiSensingEngine();
+  engine.startCalibration(1000, true);
+  for (let i = 0; i <= 100; i++) engine.ingest(roomPacket(i + 1, 0.06, 0.08), 1000 + i * 200);
+  const empty = engine.getBaseline()!;
+  assert.equal(empty.emptyReferenceAt, 21000);
+  const initialThreshold = engine.thresholds()!.motion;
+  // A shifted but quiet channel, representing a stationary body, must not become "empty".
+  for (let i = 0; i < 1100; i++) {
+    const next = { ...roomPacket(200 + i, 0.01, 0.015), amplitude: packet(200 + i, 500).amplitude };
+    engine.ingest(next, 22000 + i * 200);
+    if (i === 500) engine = WifiSensingEngine.fromState(engine.exportState(), 22000 + i * 200);
+  }
+  assert.ok(engine.autoRefinements() > 0);
+  assert.ok(engine.thresholds()!.motion < initialThreshold, 'motion thresholds can still refine');
+  assert.deepEqual(engine.getBaseline()!.bins, empty.bins.map(v => Math.round(v * 1e5) / 1e5));
+  assert.equal(engine.getBaseline()!.emptyReferenceAt, empty.emptyReferenceAt);
+  assert.equal(engine.getReading(242000)?.presence, true, 'not erased by learning the seated person as empty');
+  assert.equal(new WifiSensingEngine().restoreBaseline(engine.getBaseline(), 21000 + 86_400_001), false,
+    'refinements cannot extend an operator empty reference forever');
+});
+
 test('calibration needs 20 seconds and at least 30 reports', () => {
   const engine = new WifiSensingEngine();
   assert.equal(engine.ingest(packet(1), 1000).state, 'UNCALIBRATED');

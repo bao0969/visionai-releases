@@ -151,7 +151,7 @@ export async function createDevice(database: DatabaseAdapter, now = Date.now()) 
 /** What ingestBatch needs to know about a device before it writes. */
 export type DeviceIngestState = Readonly<{ lastBatchAt: unknown; lastViewedAt: unknown;
   /** The board's monitor row, when it has one (lib/wifi-sensing/monitor.ts). */
-  monitorEnabled?: unknown; monitorArmed?: unknown }>;
+  monitorEnabled?: unknown; monitorArmed?: unknown; fullRateUntil?: unknown }>;
 
 /** The device's ingest state when the id is well formed and its stored hash
  * matches the token, else null. Read in the same query as the hash so a board
@@ -166,7 +166,7 @@ export async function authenticateDeviceForIngest(
   await ensureMigrated(database);
   const result = await database.execute({
     sql: `SELECT d.token_hash, d.created_at, d.last_seen_at, d.last_batch_at, d.last_viewed_at,
-      m.enabled AS monitor_enabled, m.armed AS monitor_armed
+      m.enabled AS monitor_enabled, m.armed AS monitor_armed, m.full_rate_until
       FROM wifi_sensing_devices d LEFT JOIN wifi_sensing_monitor m ON m.device_id = d.id WHERE d.id = ?`,
     args: [id],
   });
@@ -178,7 +178,7 @@ export async function authenticateDeviceForIngest(
   // not a later pairing has deleted its row yet.
   if ((row.last_seen_at === null || row.last_seen_at === undefined) && now - Number(row.created_at) > PENDING_PAIRING_TTL_MS) return null;
   return { lastBatchAt: row.last_batch_at, lastViewedAt: row.last_viewed_at,
-    monitorEnabled: row.monitor_enabled, monitorArmed: row.monitor_armed };
+    monitorEnabled: row.monitor_enabled, monitorArmed: row.monitor_armed, fullRateUntil: row.full_rate_until };
 }
 
 /** True only for a well-formed id whose stored hash matches the token. */

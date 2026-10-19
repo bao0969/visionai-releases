@@ -47,6 +47,14 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 
 ## What the ⚠️ marks actually mean
 
+**Wi-Fi recognition, 2026-10-19:** server empty-room calibration now pins an
+operator-declared reference and temporarily requests complete 4-second batches.
+The dashboard records operator-labelled local trials; stationary presence is
+scored only beyond the two-minute hold, using report time and missing-data coverage.
+These changes do not qualify stationary-person accuracy at the owner's site.
+The gain-normalized candidate was rejected for increased empty-room false presence.
+See `docs/wifi-recognition-validation.md`. A new Claude review is pending its quota reset.
+
 **Posture (sitting/standing)** is not a trained posture classifier. Where the MediaPipe pose
 worker has a fresh verdict for a tracked person (hips, knees and thigh angle visible), that
 verdict is the claim; otherwise it is inferred from the geometry of the COCO person box

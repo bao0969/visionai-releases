@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
   }
   // The board streams full batches whenever anyone listens: a viewer or the monitor.
   const active = outcome.active || settings.enabled;
-  const intervalMs = postInterval(outcome.active, settings, ACTIVE_INTERVAL_MS, IDLE_INTERVAL_MS);
+  const intervalMs = postInterval(outcome.active, settings, ACTIVE_INTERVAL_MS, IDLE_INTERVAL_MS, device.fullRateUntil, now);
   return NextResponse.json(
     { result: outcome.result, active, intervalMs },
     { status: outcome.result === 'rate_limited' ? 429 : 202, headers: noStoreHeaders },

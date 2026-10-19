@@ -23,6 +23,8 @@ export type Baseline = {
    * stored with the baseline so a reload cannot make a raised baseline the new reference. */
   calibratedMotionNoise?: number;
   calibratedSlowMotionNoise?: number | null;
+  /** Operator-declared empty reference. Quiet occupied windows must never replace its shape. */
+  emptyReferenceAt?: number;
 };
 export type SensingReading = {
   state: SensingState; presence: boolean; confidence: number; motion: number;
@@ -118,6 +120,7 @@ export type EngineState = Readonly<{
   v: 1;
   baseline: Baseline | null;
   calibrationStart: number;
+  calibrationEmpty?: boolean;
   calibration: CalibrationFrame[];
   previous: number[] | null;
   smoothed: number[] | null;
@@ -190,6 +193,7 @@ const RAISE_CAP = 4;
 export class WifiSensingEngine {
   private baseline: Baseline | null = null;
   private calibrationStart = 0;
+  private calibrationEmpty = false;
   private calibration: CalibrationFrame[] = [];
   private previous: number[] | null = null;
   private smoothed: number[] | null = null;
@@ -212,6 +216,7 @@ export class WifiSensingEngine {
     const baseline = (value: Baseline): Baseline => ({ ...value, bins: roundAll(value.bins),
       presenceNoise: round(value.presenceNoise), motionNoise: round(value.motionNoise) });
     return { v: 1, baseline: this.baseline && baseline(this.baseline), calibrationStart: this.calibrationStart,
+      calibrationEmpty: this.calibrationEmpty,
       calibration: this.calibration.map(roundFrame), previous: this.previous && roundAll(this.previous),
       smoothed: this.smoothed && roundAll(this.smoothed), recentMotion: roundAll(this.recentMotion),
       recentSlow: roundAll(this.recentSlow), presentVotes: this.presentVotes, lastPositiveAt: this.lastPositiveAt,
@@ -228,7 +233,8 @@ export class WifiSensingEngine {
     const probe = new WifiSensingEngine();
     const validBaseline = (b: unknown) => probe.restoreBaseline(b as Baseline, now);
     const ok = (state.baseline === null || validBaseline(state.baseline))
-      && finite(state.calibrationStart) && Array.isArray(state.calibration) && state.calibration.length <= MAX_CALIBRATION_FRAMES
+      && finite(state.calibrationStart) && (state.calibrationEmpty === undefined || typeof state.calibrationEmpty === 'boolean')
+      && Array.isArray(state.calibration) && state.calibration.length <= MAX_CALIBRATION_FRAMES
       && state.calibration.every(isFrame)
       && (state.previous === null || numbers(state.previous, 64)) && (state.smoothed === null || numbers(state.smoothed, 64))
       && numbers(state.recentMotion, MOTION_WINDOW) && numbers(state.recentSlow, MOTION_WINDOW)
@@ -242,6 +248,7 @@ export class WifiSensingEngine {
     if (!ok) return engine;
     Object.assign(engine, {
       baseline: state.baseline, calibrationStart: state.calibrationStart, calibration: [...state.calibration],
+      calibrationEmpty: state.calibrationEmpty ?? false,
       previous: state.previous, smoothed: state.smoothed, recentMotion: [...state.recentMotion],
       recentSlow: [...state.recentSlow], presentVotes: state.presentVotes, lastPositiveAt: state.lastPositiveAt,
       present: state.present, lastAt: state.lastAt, current: state.current && typeof state.current === 'object' ? state.current : null,
@@ -259,14 +266,17 @@ export class WifiSensingEngine {
       || !Number.isFinite(value.motionNoise) || value.motionNoise < 0
       || !(value.slowMotionNoise === null || (Number.isFinite(value.slowMotionNoise) && value.slowMotionNoise >= 0))
       || !Number.isInteger(value.channel) || !Number.isInteger(value.csiLen)
-      || !Number.isFinite(value.createdAt) || now - value.createdAt > BASELINE_MAX_AGE_MS) return false;
+      || !Number.isFinite(value.createdAt) || now - value.createdAt > BASELINE_MAX_AGE_MS
+      || (value.emptyReferenceAt !== undefined && (!Number.isFinite(value.emptyReferenceAt)
+        || value.emptyReferenceAt > now || now - value.emptyReferenceAt > BASELINE_MAX_AGE_MS))) return false;
     const finiteOrNull = (n: unknown) => n === undefined || n === null || (Number.isFinite(n) && (n as number) >= 0);
     if (!finiteOrNull(value.calibratedMotionNoise) || !finiteOrNull(value.calibratedSlowMotionNoise)) return false;
     this.baseline = value;
     return true;
   }
-  startCalibration(now = Date.now()) {
+  startCalibration(now = Date.now(), emptyRoom = false) {
     this.calibrationStart = now;
+    this.calibrationEmpty = emptyRoom;
     this.calibration = [];
     this.baseline = null;
     this.previous = null;
@@ -277,6 +287,10 @@ export class WifiSensingEngine {
     this.presentVotes = 0;
     this.lastPositiveAt = null;
     this.current = null;
+    this.refineWindow = [];
+    this.refineHistory = [];
+    this.reportsSinceRefine = 0;
+    this.refinements = 0;
   }
   resetSignal() {
     this.previous = null;
@@ -332,8 +346,10 @@ export class WifiSensingEngine {
   private finishCalibration(packet: CsiPacket, now: number) {
     const measured = this.computeBaseline(this.calibration, packet, now);
     this.baseline = { ...measured,
+      ...(this.calibrationEmpty ? { emptyReferenceAt: now } : {}),
       calibratedMotionNoise: measured.motionNoise, calibratedSlowMotionNoise: measured.slowMotionNoise };
     this.calibrationStart = 0;
+    this.calibrationEmpty = false;
     this.calibration = [];
     this.refineWindow = [];
     this.refineHistory = [];
@@ -370,7 +386,8 @@ export class WifiSensingEngine {
     const slowNotWorse = candidate.slowMotionNoise === null || current.slowMotionNoise === null
       || candidate.slowMotionNoise <= current.slowMotionNoise;
     if ((fastQuieter || slowQuieter) && fastNotWorse && slowNotWorse) {
-      this.baseline = candidate;
+      this.baseline = current.emptyReferenceAt === undefined ? candidate : { ...candidate,
+        bins: current.bins, presenceNoise: current.presenceNoise, emptyReferenceAt: current.emptyReferenceAt };
       this.refinements++;
       return;
     }

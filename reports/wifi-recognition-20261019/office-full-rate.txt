@@ -1,0 +1,3 @@
+{"scenario":"office, full-rate disarmed, 4 s posts","seed":1,"walksWithMotion":"17/19","posts":668,"duplicatePosts":34,"droppedLineShare":0,"events":{"calibrated":1,"presence_start":1,"motion_start":1}}
+{"scenario":"office, full-rate disarmed, 4 s posts","seed":2,"walksWithMotion":"19/19","posts":668,"duplicatePosts":39,"droppedLineShare":0,"events":{"calibrated":1,"presence_start":1,"motion_start":1}}
+{"scenario":"office, full-rate disarmed, 4 s posts","seed":3,"walksWithMotion":"17/19","posts":668,"duplicatePosts":35,"droppedLineShare":0,"events":{"calibrated":1,"presence_start":1,"motion_start":1}}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { startEmptyRoomCalibration, startRecognitionTrial, RECOGNITION_TRIAL_MS } from './monitor.ts';
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import { createDevice } from './remote-store.ts';
 import {
@@ -55,6 +56,52 @@ async function paired(db: DatabaseAdapter) {
 
 const kinds = async (db: DatabaseAdapter, id: string) => (await readMonitor(db, [{ id, lastSeenAt: null }])).events
   .map(e => e.kind).reverse();
+
+test('server empty-room calibration ignores old queued reports, pins a new reference, and never arms', async () => {
+  const db = memory();
+  try {
+    const board = await paired(db);
+    const start = board.bootAt + 40_000;
+    await board.stream(0, 40_000);
+    assert.equal(await startEmptyRoomCalibration(db, board.id, start), 'started');
+    await board.stream(40_000, 12_000, true); // operator is still leaving
+    let snapshot = (await readMonitor(db, [{ id: board.id, lastSeenAt: start }], start)).monitors[0];
+    assert.equal(snapshot.state, 'CALIBRATING');
+    assert.equal(snapshot.presence, false);
+    await board.stream(52_000, 40_000);
+    snapshot = (await readMonitor(db, [{ id: board.id, lastSeenAt: board.bootAt + 92_000 }], board.bootAt + 92_000)).monitors[0];
+    assert.ok(snapshot.emptyReferenceAt! >= start + 35_000);
+    assert.equal(snapshot.calibrationAfter, null);
+    assert.equal(snapshot.armed, false);
+    assert.equal(snapshot.state, 'NO PRESENCE');
+    assert.equal(await pendingAlert(db, board.id), null);
+    const settings = { enabled: true, armed: false };
+    assert.equal(postInterval(false, settings, 2000, 15000, snapshot.fullRateUntil, start + 1000), 4000);
+    assert.equal(postInterval(false, settings, 2000, 15000, snapshot.fullRateUntil, start + RECOGNITION_TRIAL_MS), 10000);
+    await updateMonitorSettings(db, board.id, { armed: true });
+    assert.equal(await startEmptyRoomCalibration(db, board.id, start), 'armed');
+    assert.equal(await startEmptyRoomCalibration(db, 'esp-000000000000', start), 'missing');
+  } finally { db.close(); }
+});
+
+test('an occupied-office trial increases capture rate without changing the learned background or asserting empty', async () => {
+  const db = memory();
+  try {
+    const board = await paired(db);
+    await board.stream(0, 40_000);
+    const before = (await db.execute({ sql: 'SELECT engine_state FROM wifi_sensing_monitor WHERE device_id = ?', args: [board.id] })).rows[0].engine_state;
+    const now = board.bootAt + 40_000;
+    assert.equal(await startRecognitionTrial(db, board.id, now), 'started');
+    const row = (await db.execute({ sql: 'SELECT * FROM wifi_sensing_monitor WHERE device_id = ?', args: [board.id] })).rows[0];
+    assert.equal(row.engine_state, before);
+    assert.equal(row.armed, 0);
+    assert.equal(row.calibration_after, null);
+    assert.equal(row.full_rate_until, now + RECOGNITION_TRIAL_MS);
+    await updateMonitorSettings(db, board.id, { armed: true });
+    assert.equal(await startRecognitionTrial(db, board.id, now), 'armed');
+    assert.equal(await startRecognitionTrial(db, 'esp-000000000000', now), 'missing');
+  } finally { db.close(); }
+});
 
 test('a monitored board calibrates itself from its posts and records events without any dashboard', async () => {
   const db = memory();

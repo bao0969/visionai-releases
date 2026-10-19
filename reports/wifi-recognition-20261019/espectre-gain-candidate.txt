@@ -1,0 +1,19 @@
+label/chip                 recs  mean MOTION share  mean presence share  recordings mostly "present"
+empty C3                      3              0.000                0.000  0/3
+empty C5                      2              0.000                0.000  0/2
+empty C6                      4              0.220                0.506  2/4
+empty ESP32                   2              0.000                0.000  0/2
+empty S3                      7              0.010                0.346  2/7
+empty                        18              0.053                0.247  4/18
+motion C3                     6              0.641                1.000  6/6
+motion C5                     2              0.944                1.000  2/2
+motion C6                     8              0.999                1.000  8/8
+motion ESP32                  5              0.344                1.000  5/5
+motion S3                     9              0.978                1.000  9/9
+motion                       30              0.808                1.000  30/30
+static_presence C3            6              0.169                1.000  6/6
+static_presence C5            2              0.000                0.000  0/2
+static_presence C6            8              0.324                1.000  8/8
+static_presence ESP32         5              0.091                1.000  5/5
+static_presence S3            9              0.441                1.000  9/9
+static_presence              30              0.268                0.933  28/30

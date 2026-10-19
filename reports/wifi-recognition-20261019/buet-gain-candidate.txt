@@ -1,0 +1,7 @@
+label/chip                 recs  mean MOTION share  mean presence share  recordings mostly "present"
+empty S3                     18              0.000                0.111  2/18
+empty                        18              0.000                0.111  2/18
+motion S3                    24              0.470                0.820  20/24
+motion                       24              0.470                0.820  20/24
+static_presence S3           36              0.005                0.507  18/36
+static_presence              36              0.005                0.507  18/36

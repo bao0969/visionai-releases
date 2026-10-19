@@ -1,5 +1,52 @@
 # VisionAI Project Status
 
+## Wi-Fi recognition: operator-empty server reference and measurable local trial (2026-10-19)
+
+Owner priority: empty versus occupied (including stationary people), plus walking.
+The owner clarified the office always has people: a quiet stretch cannot be
+declared empty. The primary trial therefore captures the existing office background,
+local walking, sitting still and leaving the board area; it requests full-rate
+data without resetting the background or claiming an empty reference. An empty
+reference is an optional operation only when the region is actually emptied.
+Codex reproduced live production MOTION/PRESENCE but these are unlabelled conclusions,
+not site accuracy. Real Claude Code was invoked for an independent audit; its account
+returned a session-limit error (reset 13:10 Asia/Bangkok), so no new Claude review is claimed.
+
+Fixed: the empty-room calibration button previously reset only the browser, leaving
+the 24/7 server on its old reference. A same-origin authenticated server command now
+waits 15 seconds for the operator to leave, ignores older queued reports, then takes
+20 seconds of CSI. It refuses an armed board. This operator-declared empty shape
+and noise reference survives quieter-window motion refinements and server reloads;
+its 24-hour lifetime cannot be extended by refinements. Quiet occupied windows can
+still lower motion thresholds but cannot replace that empty shape. Calibration and
+missing input no longer count as observed quiet toward an armed episode.
+
+The command also requests complete 4-second batches for ten minutes, disarmed,
+without a dashboard or firmware update. Afterwards the normal 10-second cadence
+returns. This is bounded: permanently increasing cadence would materially increase
+function usage. Recorded office replay at three deterministic latency/retry seeds:
+10-second cadence found 17/19 each, with 47% of queue lines dropped; 4-second cadence
+found 17/19, 19/19, 17/19, with zero queue overflow. This is reused development data,
+not a new real-site trial and not proof of stationary-person detection.
+
+The dashboard can now record a ten-minute real paired-board trial with explicit
+operator labels (empty, walking, still), raw CSI batches and server conclusions.
+Labels use mapped board report time rather than HTTP arrival; duplicates, transition
+guards and unready/lost data are excluded. Still-person agreement starts only after
+130 seconds, beyond the occupancy hold. Exports include missing-data coverage and
+point-sample agreement, and never claim independent validation. No notifications
+are enabled by recording. Offline rescoring: `scripts/score-wifi-trial.ts`.
+
+Not solved: stationary-person reliability at the owner's site. A gain-normalized
+amplitude candidate raised BUET still-session detection 13/36 -> 18/36 but raised
+false empty sessions 1/18 -> 2/18 and espectre 3/18 -> 4/18; rejected. Pinning a known
+empty reference preserves existing public replay results, not an accuracy gain.
+Next evidence in the shared office: background-only, local walking, sitting
+still for three minutes, then background-only again. This cannot establish vacancy
+accuracy or isolate one stationary person while others perturb the same link. A trained room profile or new
+firmware feature is justified only after that evidence shows what separates classes.
+Details, limitations and Claude handoff: `docs/wifi-recognition-validation.md`.
+
 ## Wi-Fi firmware 0.6.2: per-boot id (2026-10-19, not flashed)
 
 Firmware 0.6.0 sends no boot identifier, so the server monitor told a reboot from a replayed post by

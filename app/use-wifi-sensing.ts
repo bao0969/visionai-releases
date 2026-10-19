@@ -412,13 +412,16 @@ export function useWifiSensing(enabled = true) {
   }, [enabled, refreshMonitor]);
 
   /** Arms or disarms a board, or turns its server monitoring on or off. */
-  const changeMonitor = useCallback(async (device: string, change: { armed?: boolean; enabled?: boolean }) => {
+  const changeMonitor = useCallback(async (device: string, change: { armed?: boolean; enabled?: boolean; calibrateEmpty?: true }) => {
     try {
       const response = await fetch('/api/wifi-sensing/monitor', {
         method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ device, ...change }),
       });
-      if (!response.ok) throw new Error('Máy chủ không đổi được chế độ giám sát.');
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error || 'Máy chủ không đổi được chế độ giám sát.');
+      }
       await refreshMonitor();
     } catch (reason) {
       setMonitorError(operatorMessage(reason, 'Máy chủ không đổi được chế độ giám sát.'));

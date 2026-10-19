@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
 import { listDevices, wifiSensingDatabase } from '../../../../lib/wifi-sensing/remote-store.ts';
-import { readMonitor, updateMonitorSettings } from '../../../../lib/wifi-sensing/monitor.ts';
+import { readMonitor, startEmptyRoomCalibration, startRecognitionTrial, updateMonitorSettings } from '../../../../lib/wifi-sensing/monitor.ts';
 import { listCandidates } from '../../../../lib/wifi-sensing/candidates.ts';
 
 export const runtime = 'nodejs';
@@ -43,7 +43,21 @@ export async function PATCH(request: NextRequest) {
   if (!await signedIn(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   let body: unknown;
   try { body = await request.json(); } catch { body = null; }
-  const { device, armed, enabled } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const { device, armed, enabled, calibrateEmpty, trial } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  if (calibrateEmpty !== undefined || trial !== undefined) {
+    if (typeof device !== 'string' || !DEVICE_ID.test(device)
+      || !((calibrateEmpty === true && trial === undefined) || (trial === true && calibrateEmpty === undefined))
+      || armed !== undefined || enabled !== undefined) {
+      return NextResponse.json({ error: 'Yêu cầu hiệu chuẩn không hợp lệ.' }, { status: 400, headers: noStoreHeaders });
+    }
+    try {
+      const database = await wifiSensingDatabase();
+      const result = calibrateEmpty === true ? await startEmptyRoomCalibration(database, device) : await startRecognitionTrial(database, device);
+      if (result === 'armed') return NextResponse.json({ error: 'Tắt canh gác trước khi ghi thử hoặc hiệu chuẩn.' }, { status: 409, headers: noStoreHeaders });
+      if (result === 'missing') return NextResponse.json({ error: 'Không có thiết bị này.' }, { status: 404, headers: noStoreHeaders });
+      return NextResponse.json({ result, ...(calibrateEmpty ? { leaveSeconds: 15, calibrationSeconds: 20 } : {}), fullRateSeconds: 600 }, { headers: noStoreHeaders });
+    } catch { return unavailable(); }
+  }
   const valid = typeof device === 'string' && DEVICE_ID.test(device)
     && (armed === undefined || typeof armed === 'boolean') && (enabled === undefined || typeof enabled === 'boolean')
     && (armed !== undefined || enabled !== undefined);

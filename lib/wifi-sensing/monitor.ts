@@ -56,6 +56,9 @@ const CONFIRM_REPORTS = 10;
 export const ALERT_COOLDOWN_MS = 5 * 60_000;
 /** A board silent (or only heartbeating) this long reads as SIGNAL LOST. */
 export const MONITOR_STALE_MS = 60_000;
+/** Bounded full-rate trial: firmware 0.6.0 can send every report at 4 s. */
+export const RECOGNITION_TRIAL_MS = 10 * 60_000;
+export const EMPTY_ROOM_LEAVE_MS = 15_000;
 /** Reports are 200 ms apart; a longer step between two is a hole. */
 const REPORT_GAP_MS = 1_500;
 /**
@@ -113,6 +116,11 @@ export type MonitorSnapshot = Readonly<{
   calibrated: boolean; busyCalibration: boolean; autoRefinements: number;
   /** Why the last alert could not be delivered yet, if it could not. */
   alertError: string | null;
+  fullRateUntil: number | null;
+  emptyReferenceAt: number | null;
+  calibrationAfter: number | null;
+  /** Board report time mapped onto the server clock, rather than when its HTTP post arrived. */
+  sensedAt: number | null;
 }>;
 
 /** What one run concluded, for the platform log (no ids or raw data). */
@@ -170,7 +178,7 @@ export async function migrateWifiSensingMonitor(database: DatabaseAdapter) {
     { sql: 'CREATE INDEX IF NOT EXISTS idx_wifi_sensing_events_device ON wifi_sensing_events(device_id, at DESC)' },
   ]);
   for (const [column, definition] of [['alert_lease_until', 'INTEGER'], ['alert_lease_owner', 'TEXT'], ['behind_since', 'INTEGER'], ['behind_seq', 'INTEGER'],
-    ['boot_id', 'INTEGER'], ['prev_boot_id', 'INTEGER']]) {
+    ['boot_id', 'INTEGER'], ['prev_boot_id', 'INTEGER'], ['full_rate_until', 'INTEGER'], ['calibration_after', 'INTEGER']]) {
     await addColumnIfMissing(database, 'wifi_sensing_monitor', column, definition);
   }
 }
@@ -194,8 +202,10 @@ export async function monitorSettings(database: DatabaseAdapter, deviceId: strin
 }
 
 /** How often the board should post, given who is listening. */
-export function postInterval(viewerActive: boolean, settings: MonitorSettings, viewerMs: number, idleMs: number) {
+export function postInterval(viewerActive: boolean, settings: MonitorSettings, viewerMs: number, idleMs: number,
+  fullRateUntil: unknown = null, now = Date.now()) {
   if (viewerActive) return viewerMs;
+  if (settings.enabled && (num(fullRateUntil) ?? 0) > now) return ARMED_INTERVAL_MS;
   if (settings.armed) return ARMED_INTERVAL_MS;
   return settings.enabled ? MONITOR_INTERVAL_MS : idleMs;
 }
@@ -239,6 +249,43 @@ export async function updateMonitorSettings(
   return { enabled, armed };
 }
 
+/** Operator-declared empty reference. Wait for them to leave; invalidate old in-flight runs.
+ * This never arms a board or sends a notification. */
+export async function startEmptyRoomCalibration(database: DatabaseAdapter, deviceId: string, now = Date.now()) {
+  const row = await loadRow(database, deviceId);
+  if (flag(row?.armed)) return 'armed' as const;
+  await database.execute({
+    sql: `INSERT INTO wifi_sensing_monitor (device_id, enabled, armed)
+      SELECT ?, 1, 0 WHERE EXISTS (SELECT 1 FROM wifi_sensing_devices WHERE id = ?)
+      ON CONFLICT(device_id) DO NOTHING`, args: [deviceId, deviceId],
+  });
+  const changed = await database.execute({
+    sql: `UPDATE wifi_sensing_monitor SET engine_state = NULL, sensing_state = 'CALIBRATING',
+      presence = 0, motion = 0, confidence = 0, moving_reports = 0, in_episode = 0, quiet_ms = 0,
+      last_motion_at = NULL, busy = 0, refinements = 0, enabled = 1,
+      calibration_after = ?, full_rate_until = ?, updated_at = ?, version = version + 1
+      WHERE device_id = ? AND armed = 0`,
+    args: [now + EMPTY_ROOM_LEAVE_MS, now + RECOGNITION_TRIAL_MS, now, deviceId],
+  });
+  return changed.rowsAffected ? 'started' as const : row ? 'armed' as const : 'missing' as const;
+}
+
+/** Capture motion against an occupied office background without claiming it is an empty room. */
+export async function startRecognitionTrial(database: DatabaseAdapter, deviceId: string, now = Date.now()) {
+  const row = await loadRow(database, deviceId);
+  if (flag(row?.armed)) return 'armed' as const;
+  await database.execute({
+    sql: `INSERT INTO wifi_sensing_monitor (device_id, enabled, armed)
+      SELECT ?, 1, 0 WHERE EXISTS (SELECT 1 FROM wifi_sensing_devices WHERE id = ?)
+      ON CONFLICT(device_id) DO NOTHING`, args: [deviceId, deviceId],
+  });
+  const changed = await database.execute({
+    sql: `UPDATE wifi_sensing_monitor SET enabled = 1, full_rate_until = ?, version = version + 1
+      WHERE device_id = ? AND armed = 0`, args: [now + RECOGNITION_TRIAL_MS, deviceId],
+  });
+  return changed.rowsAffected ? 'started' as const : row ? 'armed' as const : 'missing' as const;
+}
+
 /**
  * Runs the engine over one accepted batch and commits state, events and any
  * new alert together. `lines` are the protocol lines parseIngestBody accepted;
@@ -274,6 +321,7 @@ export async function runMonitor(
   let present = flag(row?.presence);
   let calibrated = engine.getBaseline() !== null;
   const updatedAt = num(row?.updated_at);
+  let calibrationAfter = num(row?.calibration_after);
   const behindSince = num(row?.behind_since);
   const behindSeq = num(row?.behind_seq);
   let forceEpoch = behindSince !== null && behindSeq !== null && receivedAt - behindSince > SUSTAINED_BEHIND_MS;
@@ -337,12 +385,16 @@ export async function runMonitor(
     if (step === null || step > REPORT_GAP_MS) {
       engine.breakContinuity();
       movingReports = 0;
-    } else if (movingReports === 0) {
-      quietMs += step; // only observed stillness counts
     }
     lastSeq = packet.seq;
     lastTimeMs = packet.timeMs;
     const at = packet.timeMs + offset;
+    if (calibrationAfter !== null) {
+      if (at < calibrationAfter) continue;
+      engine.startCalibration(at, true);
+      calibrationAfter = null;
+      calibrated = false;
+    }
     if (!engine.getBaseline() && !engine.isCalibrating()) engine.startCalibration(at);
     const current = engine.ingest(packet as CsiPacket, at);
     reading = current;
@@ -354,6 +406,8 @@ export async function runMonitor(
     present = current.presence;
 
     const moving = current.state === 'MOTION' || current.state === 'HIGH MOTION';
+    if (!moving && !movingReports && step !== null && step <= REPORT_GAP_MS
+      && current.calibrationProgress === 1) quietMs += step; // only calibrated, observed stillness
     movingReports = moving ? movingReports + 1 : 0;
     if (moving) { quietMs = 0; lastMotionAt = at; }
     if (inEpisode && quietMs >= EPISODE_QUIET_MS) { inEpisode = false; event('motion_end'); }
@@ -388,7 +442,7 @@ export async function runMonitor(
     moving_reports: movingReports, in_episode: inEpisode ? 1 : 0, quiet_ms: Math.round(quietMs),
     last_motion_at: lastMotionAt, last_alert_at: lastAlertAt, busy: engine.calibrationLooksBusy() ? 1 : 0,
     refinements: engine.autoRefinements(), updated_at: receivedAt, revision, behind_since: null, behind_seq: null,
-    boot_id: bootId, prev_boot_id: prevBootId,
+    boot_id: bootId, prev_boot_id: prevBootId, calibration_after: calibrationAfter,
   };
   const names = Object.keys(columns);
   const values = Object.values(columns);
@@ -506,6 +560,13 @@ function snapshotOf(deviceId: string, row: Row | undefined, lastSeenAt: number |
   const stale = lastSeenAt === null || now - lastSeenAt > MONITOR_STALE_MS
     || updatedAt === null || now - updatedAt > MONITOR_STALE_MS;
   const state = typeof row?.sensing_state === 'string' ? row.sensing_state as SensingState : null;
+  let emptyReferenceAt: number | null = null;
+  let sensedAt: number | null = null;
+  try {
+    const engineState = JSON.parse(String(row?.engine_state));
+    emptyReferenceAt = num(engineState?.baseline?.emptyReferenceAt);
+    sensedAt = num(engineState?.current?.receivedAt);
+  } catch { /* no baseline */ }
   return {
     deviceId, ...settings,
     waitingForQuiet: settings.armed && flag(row?.in_episode),
@@ -517,6 +578,8 @@ function snapshotOf(deviceId: string, row: Row | undefined, lastSeenAt: number |
     calibrated: state !== null && state !== 'CALIBRATING' && state !== 'UNCALIBRATED',
     busyCalibration: flag(row?.busy), autoRefinements: num(row?.refinements) ?? 0,
     alertError: typeof row?.alert_error === 'string' ? row.alert_error : null,
+    fullRateUntil: num(row?.full_rate_until), calibrationAfter: num(row?.calibration_after), emptyReferenceAt,
+    sensedAt,
   };
 }
 

@@ -22,6 +22,7 @@
 import type { MockScenario, PairingState, RemoteDevice, ServerMonitor, WifiConnectionStatus, WifiSourceMode } from './use-wifi-sensing';
 import type { MonitorEventKind } from '../lib/wifi-sensing/monitor';
 import type { WifiSensingSample } from './wifi-sensing';
+import WifiRecognitionTrialPanel from './wifi-recognition-trial-panel';
 
 export type WifiSensingPanelProps = Readonly<{
   status: WifiConnectionStatus;
@@ -65,7 +66,7 @@ export type WifiSensingPanelProps = Readonly<{
   /** The server's own detection from the boards' posts; it runs with no dashboard open. */
   serverMonitor?: ServerMonitor | null;
   monitorError?: string;
-  onChangeMonitor?: (device: string, change: { armed?: boolean; enabled?: boolean }) => void;
+  onChangeMonitor?: (device: string, change: { armed?: boolean; enabled?: boolean; calibrateEmpty?: true }) => void;
   /** Adopts a refused board by the handle it was listed with. */
   onAdoptBoard?: (handle: string) => void;
   /** The hook's clock, for "x ago" texts. */
@@ -134,6 +135,9 @@ export default function WifiSensingPanel({
               <div><span>TRẠNG THÁI</span><strong>{!m.enabled ? 'Tắt giám sát' : m.state ?? 'Chờ dữ liệu'}</strong></div>
               <div><span>CHUYỂN ĐỘNG GẦN NHẤT</span><strong>{m.lastMotionAt === null || !now ? '—' : ago(Math.max(0, now - m.lastMotionAt))}</strong></div>
               <div><span>CANH GÁC</span><strong>{!m.armed ? 'Tắt' : m.waitingForQuiet ? 'Bật · chờ phòng yên 2 phút' : 'Bật · đang canh'}</strong></div>
+              <div><span>MỐC PHÒNG TRỐNG DO BẠN XÁC NHẬN</span><strong>{m.emptyReferenceAt ? clockTime(m.emptyReferenceAt) : 'Chưa có · đang tự ước lượng'}</strong></div>
+              {m.calibrationAfter !== null && <p>Rời phòng và giữ phòng trống. Máy chủ bỏ các mẫu cũ, rồi đo mốc phòng trống mới trong 20 giây.</p>}
+              {m.fullRateUntil !== null && m.fullRateUntil > now && <p>Đang thử đủ dữ liệu: gửi 4 giây/lần tới {clockTime(m.fullRateUntil)}, không cần bật cảnh báo.</p>}
               {m.alertError && <p className="wifi-error">Cảnh báo chưa gửi được: {m.alertError}</p>}
               {m.busyCalibration && <p className="wifi-error">Máy chủ hiệu chuẩn lúc có người cử động; ngưỡng sẽ tự hạ khi phòng yên.</p>}
               {onChangeMonitor && (
@@ -144,10 +148,14 @@ export default function WifiSensingPanel({
                   <button type="button" onClick={() => onChangeMonitor(m.deviceId, { enabled: !m.enabled })}>
                     {m.enabled ? 'Tắt giám sát 24/7' : 'Bật giám sát 24/7'}
                   </button>
+                  <button type="button" disabled={m.armed} onClick={() => onChangeMonitor(m.deviceId, { calibrateEmpty: true })}>
+                    Tôi sẽ để phòng trống · hiệu chuẩn máy chủ sau 15 giây
+                  </button>
                 </div>
               )}
             </div>
           ))}
+          {serverMonitor.monitors.filter(m => m.enabled).slice(0, 1).map(m => <WifiRecognitionTrialPanel key={m.deviceId} device={m.deviceId} />)}
           {serverMonitor.events.length > 0 && (
             <ol className="wifi-events">
               {serverMonitor.events.slice(0, 8).map(e => (
@@ -218,7 +226,7 @@ export default function WifiSensingPanel({
         )}
         {mode !== 'simulation' && <button type="button" disabled={!supported || status === 'connecting'} onClick={onReconnect}>Kết nối lại</button>}
         {mode !== 'simulation' && <button type="button" onClick={onSimulation}>Chạy mô phỏng</button>}
-        {status === 'connected' && <button type="button" onClick={onCalibrate}>Calibrate empty room · 20s</button>}
+        {status === 'connected' && mode !== 'remote' && <button type="button" onClick={onCalibrate}>Hiệu chuẩn trình duyệt · 20s</button>}
         {mode === 'live' && status === 'connected' && onPair && (
           <button type="button" disabled={pairing === 'pairing'} onClick={onPair}>
             {pairing === 'pairing' ? 'Đang ghép nối…' : pairing === 'paired' ? 'Ghép nối lại Wi‑Fi' : 'Ghép nối Wi‑Fi'}

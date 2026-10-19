@@ -179,3 +179,40 @@ test('a reboot inside one poll and the previous poll never make time go backward
   assert.deepEqual(times, [...times].sort((a, b) => a - b));
   assert.ok(times.every(at => at >= 19_900 && at <= 20_000));
 });
+
+/** Firmware 0.6.2 puts its boot id right after the protocol version. */
+const withBoot = (line: string, boot: unknown) => line.replace('"protocolVersion":1,', `"protocolVersion":1,"boot":${JSON.stringify(boot)},`);
+
+test('firmware 0.6.2 boot ids parse on hello, status and csi_features; older lines still parse without one', () => {
+  for (const line of [arduinoHello, arduinoStatus, arduinoFrame]) {
+    const result = parseWifiProtocolLine(withBoot(line, 4_294_967_295));
+    assert.equal(result.kind === 'packet' && result.packet.boot, 4_294_967_295);
+    const old = parseWifiProtocolLine(line);
+    assert.equal(old.kind, 'packet');
+    assert.equal(old.kind === 'packet' && old.packet.boot, undefined);
+  }
+  assert.equal(parseWifiProtocolLine(withBoot(arduinoFrame, 0)).kind, 'packet');
+});
+
+test('a boot id must be a non-negative safe integer', () => {
+  for (const bad of [-1, 1.5, '7', null, 2 ** 53, true]) {
+    for (const line of [arduinoHello, arduinoStatus, arduinoFrame]) {
+      assert.deepEqual(parseWifiProtocolLine(withBoot(line, bad)), { kind: 'error', reason: 'invalid boot id' }, `${bad}`);
+    }
+  }
+});
+
+test('a new boot id starts a new sequence epoch even when uptime did not go back', () => {
+  const sequence = new PacketSequence();
+  const packet = (boot: number, seq: number, timeMs: number) => {
+    const result = parseWifiProtocolLine(withBoot(csiAt(seq, timeMs), boot));
+    assert.equal(result.kind, 'packet');
+    return (result as Extract<typeof result, { kind: 'packet' }>).packet;
+  };
+  assert.equal(sequence.accept(packet(7, 50, 10_000)), true);
+  assert.equal(sequence.accept(packet(7, 50, 10_000)), false, 'the same boot and seq is a duplicate');
+  // Rebooted and back online at a similar uptime: the counters alone look like a replay.
+  assert.equal(sequence.accept(packet(9, 40, 9_000)), true);
+  assert.equal(sequence.accept(packet(9, 41, 9_200)), true);
+  assert.equal(sequence.accept(packet(9, 41, 9_200)), false);
+});

@@ -1,5 +1,25 @@
 # VisionAI Project Status
 
+## Wi-Fi firmware 0.6.2: per-boot id (2026-10-19, not flashed)
+
+Firmware 0.6.0 sends no boot identifier, so the server monitor told a reboot from a replayed post by
+its counters, and an identical early-boot batch replayed minutes later passed for a reboot. Firmware
+0.6.2 draws a random 32-bit `boot` id at startup (`esp_random()` with the bootloader entropy source on,
+before Wi-Fi starts) and sends it on `hello`, `status` and `csi_features` (worst-case report line 374
+bytes, under the 480-byte uplink limit). The protocol parser accepts it as an optional non-negative
+safe integer; lines without it still parse. `lib/wifi-sensing/monitor.ts` stores the current and the
+previous boot id per board and, when reports carry one, uses it as the epoch key: a new id is a reboot
+at once, the same id with an already-counted `seq` is a replay, the previous boot's id is a late retry;
+the counter heuristics remain only for boards without it. Regression tests cover the replayed early-boot
+batch (rejected with ids, still taken without), an immediate reboot at a later uptime, a late retry of
+the old boot, the 0.6.1 -> 0.6.2 change and millis() wrapping within one boot. The browser's
+`PacketSequence` also starts a new epoch on a new boot id.
+
+**Not flashed.** The deployed board still runs 0.6.0 and is treated by the heuristics until the owner
+plugs it into USB (COM3) and it is reflashed with 0.6.2 and the owner's `wifi_secrets.h`; pairing in NVS
+survives a normal upload. The sketch cannot be compiled on this PC (application control blocks
+`cc1plus.exe`); `.github/workflows/firmware.yml` compiles it in CI.
+
 ## Wi-Fi sensing detects without a dashboard; 12 audited bugs fixed (2026-10-19)
 
 The owner asked Codex and Claude Code to find the remaining hidden bugs together and to make Wi-Fi

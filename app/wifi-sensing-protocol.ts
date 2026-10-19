@@ -1,18 +1,24 @@
 export const WIFI_PROTOCOL_VERSION = 1;
 export const MAX_SERIAL_LINE_BYTES = 2048;
 
-export type HelloPacket = {
+/**
+ * Firmware 0.6.2+: a random id drawn once per boot and sent on every line. A new
+ * id is a reboot; the same id with a `seq` already seen is a replay. Older
+ * firmware leaves it out, and reboots are then told from the counters alone.
+ */
+type BootId = { boot?: number };
+export type HelloPacket = BootId & {
   type: 'hello'; protocolVersion: 1; seq: number; timeMs: number;
   chip: 'ESP32-C6'; firmwareVersion: string; bins: number;
 };
-export type StatusPacket = {
+export type StatusPacket = BootId & {
   type: 'status'; protocolVersion: 1; seq: number; timeMs: number;
   wifi: 'connected' | 'connecting' | 'disconnected' | 'unconfigured';
   rssi: number; channel: number; csiEnabled: boolean; firmwareVersion: string; csiPackets: number; dropped: number;
   /** CSI frames per second from the associated AP over the last status period (Arduino firmware). */
   pps?: number;
 };
-export type CsiPacket = {
+export type CsiPacket = BootId & {
   type: 'csi_features'; protocolVersion: 1; seq: number; timeMs: number;
   csiPackets: number; windowPackets: number; dropped: number;
   rssi: number; channel: number; csiLen: number; amplitude: number[];
@@ -46,6 +52,7 @@ export function parseWifiProtocolLine(line: string): PacketParseResult {
   if (typeof p.type === 'string' && !KNOWN_TYPES.has(p.type)) return { kind: 'ignored', type: p.type.slice(0, 32) };
   if (p.protocolVersion !== WIFI_PROTOCOL_VERSION) return { kind: 'error', reason: 'unsupported protocol version' };
   if (!integer(p.seq) || !integer(p.timeMs)) return { kind: 'error', reason: 'invalid sequence or time' };
+  if (p.boot !== undefined && !integer(p.boot)) return { kind: 'error', reason: 'invalid boot id' };
   if (p.type === 'hello') {
     if (p.chip !== 'ESP32-C6' || typeof p.firmwareVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(p.firmwareVersion)
       || !integer(p.bins, 1) || (p.bins as number) > 64) return { kind: 'error', reason: 'invalid hello' };
@@ -113,10 +120,15 @@ const REBOOT_TIME_STEP_MS = 5_000;
 export class PacketSequence {
   private last: number | null = null;
   private lastTimeMs: number | null = null;
+  private boot: number | null = null;
   accept(packet: WifiProtocolPacket): boolean {
     // A reboot restarts both counters. Over the network the board's hello is
-    // usually never seen, so a large step back in uptime starts a new epoch too.
-    const rebooted = this.lastTimeMs !== null && packet.timeMs + REBOOT_TIME_STEP_MS < this.lastTimeMs;
+    // usually never seen, so a large step back in uptime starts a new epoch too,
+    // and so does a new boot id from firmware that sends one.
+    const boot = packet.boot ?? null;
+    const rebooted = boot !== this.boot && this.last !== null
+      || this.lastTimeMs !== null && packet.timeMs + REBOOT_TIME_STEP_MS < this.lastTimeMs;
+    this.boot = boot;
     if (packet.type === 'hello' || rebooted) {
       this.last = packet.seq;
       this.lastTimeMs = packet.timeMs;
@@ -127,7 +139,7 @@ export class PacketSequence {
     this.lastTimeMs = packet.timeMs;
     return true;
   }
-  reset() { this.last = null; this.lastTimeMs = null; }
+  reset() { this.last = null; this.lastTimeMs = null; this.boot = null; }
 }
 
 /** A stored batch this much older than the board's last post is backlog from an

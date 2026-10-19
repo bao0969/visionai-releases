@@ -9,9 +9,13 @@
 #include <Preferences.h>
 #include <WiFi.h>
 
+#if __has_include("bootloader_random.h")
+#include "bootloader_random.h"
+#endif
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_idf_version.h"
+#include "esp_random.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -31,7 +35,7 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.6.1";
+constexpr const char *kFirmwareVersion = "0.6.2";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
@@ -73,6 +77,10 @@ volatile uint32_t csiNearAp = 0;     // non-AP frames whose MAC differs from the
 volatile uint32_t pingReplies = 0;
 volatile uint32_t pingTimeouts = 0;
 uint32_t sequence = 0;
+// Drawn once per boot and sent as "boot" on hello, status and csi_features, so
+// the server can tell a reboot (a new id) from a replayed post (the same id
+// with a seq it has already seen) without guessing from the counters.
+uint32_t bootId = 0;
 esp_ping_handle_t pingHandle = nullptr;
 bool credentialsConfigured = false;
 // Results of the CSI setup calls. Repeated in the 5 s diagnostic line because a
@@ -460,11 +468,11 @@ void reportFeatures(uint32_t nowMs) {
 
   char line[512];
   int length = snprintf(line, sizeof(line),
-      "{\"type\":\"csi_features\",\"protocolVersion\":%d,\"seq\":%lu,\"timeMs\":%lu,"
+      "{\"type\":\"csi_features\",\"protocolVersion\":%d,\"boot\":%lu,\"seq\":%lu,\"timeMs\":%lu,"
       "\"csiPackets\":%lu,\"windowPackets\":%lu,\"dropped\":%lu,\"rssi\":%ld,\"channel\":%u,"
       "\"csiLen\":%u,\"pps\":%lu,\"amplitudeMean\":%.1f,\"amplitudeVariance\":%.1f,%s\"amplitude\":[",
-      kProtocolVersion, static_cast<unsigned long>(++sequence), static_cast<unsigned long>(nowMs),
-      static_cast<unsigned long>(__atomic_load_n(&csiReceived, __ATOMIC_RELAXED)),
+      kProtocolVersion, static_cast<unsigned long>(bootId), static_cast<unsigned long>(++sequence),
+      static_cast<unsigned long>(nowMs), static_cast<unsigned long>(__atomic_load_n(&csiReceived, __ATOMIC_RELAXED)),
       static_cast<unsigned long>(used),
       static_cast<unsigned long>(__atomic_load_n(&csiDropped, __ATOMIC_RELAXED)),
       static_cast<long>(rssiSum / static_cast<int32_t>(used)), channel, len,
@@ -495,11 +503,11 @@ void reportStatus(uint32_t nowMs) {
   const bool connected = wifiConnected;
   char line[384];
   snprintf(line, sizeof(line),
-      "{\"type\":\"status\",\"protocolVersion\":%d,\"seq\":%lu,\"timeMs\":%lu,\"wifi\":\"%s\","
+      "{\"type\":\"status\",\"protocolVersion\":%d,\"boot\":%lu,\"seq\":%lu,\"timeMs\":%lu,\"wifi\":\"%s\","
       "\"rssi\":%d,\"channel\":%u,\"csiEnabled\":%s,\"firmwareVersion\":\"%s\","
       "\"csiPackets\":%lu,\"dropped\":%lu,\"pps\":%lu}",
-      kProtocolVersion, static_cast<unsigned long>(++sequence), static_cast<unsigned long>(nowMs),
-      wifiState(), connected ? static_cast<int>(WiFi.RSSI()) : 0,
+      kProtocolVersion, static_cast<unsigned long>(bootId), static_cast<unsigned long>(++sequence),
+      static_cast<unsigned long>(nowMs), wifiState(), connected ? static_cast<int>(WiFi.RSSI()) : 0,
       connected ? static_cast<unsigned>(WiFi.channel()) : 0u,
       csiEnableResult == ESP_OK ? "true" : "false", kFirmwareVersion,
       static_cast<unsigned long>(received),
@@ -841,12 +849,22 @@ void setup() {
   Serial.setTxTimeoutMs(0);  // never stall the firmware when no host is reading
 #endif
   delay(300);
-  char hello[256];
+  // Before Wi-Fi starts the RNG has no RF noise to draw on; the bootloader's
+  // internal entropy source makes this first draw truly random. It must be off
+  // again before Wi-Fi starts, so it is enabled only around this one call.
+#if __has_include("bootloader_random.h")
+  bootloader_random_enable();
+  bootId = esp_random();
+  bootloader_random_disable();
+#else
+  bootId = esp_random();
+#endif
+  char hello[320];
   snprintf(hello, sizeof(hello),
-      "{\"type\":\"hello\",\"protocolVersion\":%d,\"seq\":%lu,\"timeMs\":%lu,\"chip\":\"ESP32-C6\","
+      "{\"type\":\"hello\",\"protocolVersion\":%d,\"boot\":%lu,\"seq\":%lu,\"timeMs\":%lu,\"chip\":\"ESP32-C6\","
       "\"firmwareVersion\":\"%s\",\"firmware\":\"arduino-csi\",\"bins\":%d,\"core\":\"%s\",\"idf\":\"%s\"}",
-      kProtocolVersion, static_cast<unsigned long>(++sequence), static_cast<unsigned long>(millis()),
-      kFirmwareVersion, kBins, ESP_ARDUINO_VERSION_STR, esp_get_idf_version());
+      kProtocolVersion, static_cast<unsigned long>(bootId), static_cast<unsigned long>(++sequence),
+      static_cast<unsigned long>(millis()), kFirmwareVersion, kBins, ESP_ARDUINO_VERSION_STR, esp_get_idf_version());
   emitLine(hello);
 
 #ifdef CSI_DEBUG_STREAM

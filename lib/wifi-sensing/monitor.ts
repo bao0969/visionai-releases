@@ -59,11 +59,17 @@ export const MONITOR_STALE_MS = 60_000;
 /** Reports are 200 ms apart; a longer step between two is a hole. */
 const REPORT_GAP_MS = 1_500;
 /**
- * Firmware 0.6.0 sends no boot id, so a reboot is told from a replayed post by
- * its counters. A retry repeats reports at most ~25 s old (7 s queue age plus
- * two 8 s attempts); a reboot restarts both `seq` and uptime from zero, and a
- * board posts within minutes of booting. Uptime that went back while `seq`
- * still advanced is millis() wrapping (49.7 days). Anything else is a replay.
+ * Firmware 0.6.2 tags every line with a random per-boot id, which is then the
+ * epoch key: a new id is a reboot, the same id with a `seq` already counted is
+ * a replay, and an id the board has already moved on from is a late retry.
+ *
+ * Firmware 0.6.0 and 0.6.1 send no boot id, so a reboot is told from a
+ * replayed post by its counters. A retry repeats reports at most ~25 s old (7 s
+ * queue age plus two 8 s attempts); a reboot restarts both `seq` and uptime
+ * from zero, and a board posts within minutes of booting. Uptime that went back
+ * while `seq` still advanced is millis() wrapping (49.7 days). Anything else is
+ * a replay. An identical early-boot batch replayed minutes later still passes
+ * for a reboot there; only a boot id tells the two apart.
  */
 const REPLAY_LAG_MS = 30_000;
 const REBOOT_MAX_UPTIME_MS = 10 * 60_000;
@@ -135,6 +141,8 @@ export async function migrateWifiSensingMonitor(database: DatabaseAdapter) {
       alert_lease_owner TEXT,
       behind_since INTEGER,
       behind_seq INTEGER,
+      boot_id INTEGER,
+      prev_boot_id INTEGER,
       alert_error TEXT,
       busy INTEGER NOT NULL DEFAULT 0,
       refinements INTEGER NOT NULL DEFAULT 0,
@@ -153,7 +161,8 @@ export async function migrateWifiSensingMonitor(database: DatabaseAdapter) {
     )` },
     { sql: 'CREATE INDEX IF NOT EXISTS idx_wifi_sensing_events_device ON wifi_sensing_events(device_id, at DESC)' },
   ]);
-  for (const [column, definition] of [['alert_lease_until', 'INTEGER'], ['alert_lease_owner', 'TEXT'], ['behind_since', 'INTEGER'], ['behind_seq', 'INTEGER']]) {
+  for (const [column, definition] of [['alert_lease_until', 'INTEGER'], ['alert_lease_owner', 'TEXT'], ['behind_since', 'INTEGER'], ['behind_seq', 'INTEGER'],
+    ['boot_id', 'INTEGER'], ['prev_boot_id', 'INTEGER']]) {
     await addColumnIfMissing(database, 'wifi_sensing_monitor', column, definition);
   }
 }
@@ -260,6 +269,8 @@ export async function runMonitor(
   const behindSince = num(row?.behind_since);
   const behindSeq = num(row?.behind_seq);
   let forceEpoch = behindSince !== null && behindSeq !== null && receivedAt - behindSince > SUSTAINED_BEHIND_MS;
+  let bootId = num(row?.boot_id);
+  let prevBootId = num(row?.prev_boot_id);
   let maxBehindSeq: number | null = null;
   let accepted = 0;
   let droppedBehind = 0;
@@ -279,13 +290,26 @@ export async function runMonitor(
     // below the last one is a replay unless the board rebooted. Uptime alone
     // misread a retried batch that spanned the millis() wrap: its pre-wrap
     // reports looked newer than the post-wrap ones already stored.
-    const repeated = lastSeq !== null && packet.seq <= lastSeq;
-    const rebooted = repeated && packet.seq < lastSeq! && plausibleBootSeq(packet.seq, packet.timeMs)
-      && ((forceEpoch && packet.seq > behindSeq!) || (packet.timeMs < REBOOT_MAX_UPTIME_MS
-        && ((lastTimeMs !== null && packet.timeMs + REPLAY_LAG_MS < lastTimeMs)
-          || (expectedUptime !== null && expectedUptime - packet.timeMs > REPLAY_LAG_MS))));
-    const wrapped = !repeated && lastTimeMs !== null && packet.timeMs <= lastTimeMs;
+    const boot = packet.boot ?? null;
+    let repeated = lastSeq !== null && packet.seq <= lastSeq;
+    let rebooted: boolean;
+    let stale = false;
+    if (boot !== null || bootId !== null) {
+      // A boot id on either side (firmware 0.6.2+, or the change to or from
+      // it, which takes a reboot): the id decides, not the counters.
+      stale = boot !== null && boot === prevBootId;
+      rebooted = !stale && boot !== bootId;
+      if (rebooted) { prevBootId = bootId; bootId = boot; repeated = false; }
+    } else {
+      rebooted = repeated && packet.seq < lastSeq! && plausibleBootSeq(packet.seq, packet.timeMs)
+        && ((forceEpoch && packet.seq > behindSeq!) || (packet.timeMs < REBOOT_MAX_UPTIME_MS
+          && ((lastTimeMs !== null && packet.timeMs + REPLAY_LAG_MS < lastTimeMs)
+            || (expectedUptime !== null && expectedUptime - packet.timeMs > REPLAY_LAG_MS))));
+    }
+    if (stale) continue; // a late retry from the boot before this one
+    const wrapped = !repeated && !rebooted && lastTimeMs !== null && packet.timeMs <= lastTimeMs;
     const behind = repeated && !rebooted;
+    if (behind && bootId !== null) continue; // a replay within this boot; no reboot to watch for
     if (wrapped || rebooted) {
       forceEpoch = false;
       // A new clock epoch and a hole in the data.
@@ -356,6 +380,7 @@ export async function runMonitor(
     moving_reports: movingReports, in_episode: inEpisode ? 1 : 0, quiet_ms: Math.round(quietMs),
     last_motion_at: lastMotionAt, last_alert_at: lastAlertAt, busy: engine.calibrationLooksBusy() ? 1 : 0,
     refinements: engine.autoRefinements(), updated_at: receivedAt, revision, behind_since: null, behind_seq: null,
+    boot_id: bootId, prev_boot_id: prevBootId,
   };
   const names = Object.keys(columns);
   const values = Object.values(columns);

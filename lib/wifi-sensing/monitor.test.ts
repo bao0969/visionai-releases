@@ -13,12 +13,13 @@ const memory = () => createDatabaseAdapter({ localFilename: ':memory:', environm
 /** Deterministic noise so a failing threshold is reproducible. */
 const noise = (seed: number) => { const x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x) - 0.5; };
 
-/** One csi_features line; `moving` raises the firmware's jitter the way a walking person does. */
-function line(seq: number, timeMs: number, moving = false) {
+/** One csi_features line; `moving` raises the firmware's jitter the way a walking person does.
+ * `boot` is firmware 0.6.2's per-boot id; older firmware sends none. */
+function line(seq: number, timeMs: number, moving = false, boot?: number) {
   const jitter = moving ? 0.3 + 0.1 * noise(seq) : 0.02 + 0.004 * noise(seq);
   const slow = moving ? 0.4 + 0.1 * noise(seq + 7) : 0.03 + 0.006 * noise(seq + 7);
   const amplitude = Array.from({ length: 8 }, (_, i) => Math.round((800 + i * 120) * (1 + 0.02 * noise(seq * 8 + i))));
-  return JSON.stringify({ type: 'csi_features', protocolVersion: 1, seq, timeMs, csiPackets: seq * 9, windowPackets: 9,
+  return JSON.stringify({ type: 'csi_features', protocolVersion: 1, boot, seq, timeMs, csiPackets: seq * 9, windowPackets: 9,
     dropped: 0, rssi: -55, channel: 10, csiLen: 512, pps: 45, jitter: Number(jitter.toFixed(5)),
     jitterSlow: Number(slow.toFixed(5)), amplitude });
 }
@@ -307,4 +308,74 @@ test('a batch spanning the uptime wrap keeps its order and lands on the new cloc
   // And again minutes later, with nothing fresh in between: still a replay.
   assert.equal((await runMonitor(db, board.id, spanning, 5_003_500 + 120_000)).ran, false);
   assert.equal((await runMonitor(db, board.id, spanning, 5_003_500 + 240_000)).ran, false);
+});
+
+const counters = async (db: DatabaseAdapter) => {
+  const row = (await db.execute({ sql: 'SELECT last_seq, last_time_ms, boot_id, prev_boot_id, version FROM wifi_sensing_monitor' })).rows[0];
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value === null ? null : Number(value)]));
+};
+
+test('with boot ids, an early-boot batch replayed minutes later is rejected, where the counters alone take it again', async () => {
+  for (const boot of [undefined, 3_000_000_001]) {
+    const db = memory();
+    const board = await paired(db);
+    const batch = (from: number, uptime: number) => Array.from({ length: 20 }, (_, i) => line(from + i, uptime + i * 200, false, boot));
+    const early = batch(1, 3000);
+    assert.equal((await runMonitor(db, board.id, early, 1_008_000)).ran, true);
+    // Five minutes of normal posts from the same boot.
+    let seq = 21;
+    for (let uptime = 7000; uptime < 300_000; uptime += 4000, seq += 20) {
+      await runMonitor(db, board.id, batch(seq, uptime), 1_000_000 + uptime + 5000);
+    }
+    const before = await counters(db);
+    const replayed = await runMonitor(db, board.id, early, 1_000_000 + 600_000);
+    if (boot === undefined) {
+      // The documented limit of firmware without a boot id: it passes for a reboot.
+      assert.equal(replayed.ran, true);
+    } else {
+      assert.equal(replayed.ran, false, 'same boot id, seq already counted: a replay');
+      assert.deepEqual(await counters(db), before, 'nothing about the stored state moved');
+      assert.equal(before.boot_id, boot);
+    }
+  }
+});
+
+test('a new boot id is a reboot at once, whatever the uptime, and a late retry of the old boot is dropped', async () => {
+  const db = memory();
+  const board = await paired(db);
+  const [first, second] = [111, 222];
+  const batch = (boot: number, from: number, uptime: number) =>
+    Array.from({ length: 20 }, (_, i) => line(from + i, uptime + i * 200, false, boot));
+  // An hour of uptime on the first boot.
+  assert.equal((await runMonitor(db, board.id, batch(first, 18_000, 3_600_000), 5_000_000)).ran, true);
+  // Rebooted and offline, back at 12 minutes of uptime: the counters would wait a
+  // minute of posts before believing this (SUSTAINED_BEHIND_MS); the id needs none.
+  assert.equal((await runMonitor(db, board.id, batch(second, 4000, 720_000), 5_000_000 + 900_000)).ran, true);
+  assert.deepEqual([(await counters(db)).boot_id, (await counters(db)).prev_boot_id], [second, first]);
+  // A retry from the first boot that arrives late, with a larger seq than anything
+  // of the second boot: not newer data, and not a third epoch.
+  const before = await counters(db);
+  assert.equal((await runMonitor(db, board.id, batch(first, 18_020, 3_604_000), 5_000_000 + 901_000)).ran, false);
+  assert.deepEqual(await counters(db), before);
+  // The second boot goes on as before.
+  assert.equal((await runMonitor(db, board.id, batch(second, 4020, 724_000), 5_000_000 + 905_000)).ran, true);
+  assert.equal((await counters(db)).last_seq, 4039);
+});
+
+test('a board updated to 0.6.2 starts a new epoch on its first boot id, and millis() wrapping keeps the boot', async () => {
+  const db = memory();
+  const board = await paired(db);
+  // Firmware 0.6.1, no boot id, a long-running board.
+  const old = Array.from({ length: 20 }, (_, i) => line(90_000 + i, 2 ** 32 - 30_000 + i * 200));
+  assert.equal((await runMonitor(db, board.id, old, 7_000_000)).ran, true);
+  // Reflashed: seq starts again with a boot id, and is taken at once.
+  const boot = 2 ** 32 - 1;
+  const fresh = Array.from({ length: 20 }, (_, i) => line(1 + i, 2 ** 32 - 8000 + i * 200, false, boot));
+  assert.equal((await runMonitor(db, board.id, fresh, 7_100_000)).ran, true);
+  assert.equal((await counters(db)).boot_id, boot);
+  // The same boot across the uptime wrap: seq advances, uptime restarts.
+  const wrapped = Array.from({ length: 20 }, (_, i) => line(21 + i, (2 ** 32 - 2000 + i * 200) % 2 ** 32, false, boot));
+  assert.equal((await runMonitor(db, board.id, wrapped, 7_104_000)).ran, true);
+  assert.deepEqual([(await counters(db)).last_seq, (await counters(db)).last_time_ms], [40, 1800]);
+  assert.equal((await runMonitor(db, board.id, wrapped, 7_104_500)).ran, false, 'and its retry is a replay');
 });

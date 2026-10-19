@@ -82,6 +82,9 @@ paired/active, interval, success and failure counts and the last HTTP status.
 - `amplitudeMean`: mean per-frame power. `amplitudeVariance`: variance of the
   per-frame power across the frames in one window, a motion-related feature.
 - `pps`: AP CSI frames per second.
+- `boot` (0.6.2+, on `hello`, `status` and `csi_features`): a random 32-bit
+  id drawn once per boot. The server uses it to tell a reboot (a new id) from
+  a replayed post (the same id with a `seq` already counted).
 
 Lines beginning with `#` are diagnostics that the web parser ignores: a boot
 scan (`configured_ssid channel=… rssi=…` or `not found on 2.4 GHz`, never

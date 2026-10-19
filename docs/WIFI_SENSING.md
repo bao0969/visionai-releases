@@ -85,7 +85,11 @@ intentionally suppressed. The repository has no credential to infer.
 115200 baud, UTF-8 JSON Lines. ESP-IDF boot logs may appear on the same USB
 stream; the browser ignores non-JSON lines. Data lines are strictly parsed,
 limited to 2048 bytes, and carry a monotonically increasing `seq`.
-`hello` starts a new sequence epoch.
+`hello` starts a new sequence epoch. Firmware 0.6.2 and later add `boot`, a
+random 32-bit id drawn once per boot (`esp_random()` with the bootloader
+entropy source on, before Wi-Fi starts), to `hello`, `status` and
+`csi_features`; a new `boot` also starts a new epoch. It is optional: lines
+without it, from older firmware, parse as before.
 
 ```json
 {"type":"hello","protocolVersion":1,"seq":1,"timeMs":0,"chip":"ESP32-C6","firmwareVersion":"0.1.0","bins":8}
@@ -240,17 +244,29 @@ with Codex; no firmware change, so the deployed 0.6.0 board takes part as is.
   alert is committed with the state as a pending record, written to the alert
   history (`cameraId` `wifi:<board>`) and sent to Telegram after the response
   (`after()`), and retried by the next post until both succeed.
-- **Known limit: no boot id.** Firmware 0.6.0 numbers its lines from boot but
-  sends no boot identifier, so the server tells a reboot from a replayed post
-  by its counters (sequence first; a reboot needs a small uptime and a `seq`
-  no larger than ~8 lines per second of uptime, or a minute of posts whose
-  `seq` keeps growing). An identical early-boot batch replayed minutes later
-  is indistinguishable from a real reboot and is taken again. The firmware
-  never does that (it retries only within one post, and those retries are
-  dropped) and HTTPS rules out the network; only a holder of the device token
-  could, and it can already post forged reports. Agreed with Codex as
-  non-blocking; the fix is a random per-boot id in firmware 0.6.2, used as the
-  epoch key when present (needs the board reflashed).
+- **Boot id (firmware 0.6.2).** Every line carries `boot`, a random id drawn
+  once per boot, and the server keeps the current one per board
+  (`wifi_sensing_monitor.boot_id`, plus the one before it in `prev_boot_id`).
+  When reports carry it, it is the epoch key and the counter heuristics below
+  are skipped: a different id is a reboot and starts a new epoch at once,
+  whatever the uptime; the same id with a `seq` at or below the last counted
+  one is a replay and is dropped; an id equal to the previous boot's is a late
+  retry from before the reboot and is dropped too. Uptime going back while
+  `seq` still advances within one boot is millis() wrapping, as before. The
+  change from a board without an id to one with it (or back) is itself taken
+  as a reboot, since it needs a reflash.
+- **Boards without a boot id (firmware 0.6.0/0.6.1).** The server tells a
+  reboot from a replayed post by its counters (sequence first; a reboot needs
+  a small uptime and a `seq` no larger than ~8 lines per second of uptime, or
+  a minute of posts whose `seq` keeps growing). An identical early-boot batch
+  replayed minutes later is indistinguishable from a real reboot and is taken
+  again; with a boot id the same replay is rejected (regression test in
+  `lib/wifi-sensing/monitor.test.ts`). The firmware never does that (it
+  retries only within one post, and those retries are dropped) and HTTPS
+  rules out the network; only a holder of the device token could, and it can
+  already post forged reports. Agreed with Codex as non-blocking for 0.6.0.
+  **The deployed board still runs 0.6.0** until the owner plugs it into USB
+  (COM3) and it is reflashed with 0.6.2; until then the heuristics apply.
 - **Signal loss** is derived when the state is read: a board silent for 60 s
   reads SIGNAL LOST, whatever it last concluded.
 - **Dashboard.** The Wi-Fi panel shows each board's server state, last

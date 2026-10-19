@@ -84,6 +84,22 @@ test('server empty-room calibration ignores old queued reports, pins a new refer
   } finally { db.close(); }
 });
 
+test('reports resuming long after the empty-room command calibrate without claiming an empty room', async () => {
+  const db = memory();
+  try {
+    const board = await paired(db);
+    const start = board.bootAt + 40_000;
+    await board.stream(0, 40_000);
+    assert.equal(await startEmptyRoomCalibration(db, board.id, start), 'started');
+    // The board was offline; it next reports ten minutes later, when nobody vouched for the room.
+    await board.stream(640_000, 40_000);
+    const snapshot = (await readMonitor(db, [{ id: board.id, lastSeenAt: board.bootAt + 680_000 }], board.bootAt + 680_000)).monitors[0];
+    assert.equal(snapshot.calibrationAfter, null);
+    assert.equal(snapshot.emptyReferenceAt, null);
+    assert.equal(snapshot.calibrated, true);
+  } finally { db.close(); }
+});
+
 test('an occupied-office trial increases capture rate without changing the learned background or asserting empty', async () => {
   const db = memory();
   try {

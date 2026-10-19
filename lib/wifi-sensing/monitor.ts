@@ -59,6 +59,9 @@ export const MONITOR_STALE_MS = 60_000;
 /** Bounded full-rate trial: firmware 0.6.0 can send every report at 4 s. */
 export const RECOGNITION_TRIAL_MS = 10 * 60_000;
 export const EMPTY_ROOM_LEAVE_MS = 15_000;
+/** The operator vouches only for the moments after leaving: a calibration that cannot start
+ * this soon after (the board was offline) is an automatic estimate, not an empty reference. */
+const EMPTY_ROOM_START_SLACK_MS = 10_000;
 /** Reports are 200 ms apart; a longer step between two is a hole. */
 const REPORT_GAP_MS = 1_500;
 /**
@@ -391,7 +394,7 @@ export async function runMonitor(
     const at = packet.timeMs + offset;
     if (calibrationAfter !== null) {
       if (at < calibrationAfter) continue;
-      engine.startCalibration(at, true);
+      engine.startCalibration(at, at - calibrationAfter <= EMPTY_ROOM_START_SLACK_MS);
       calibrationAfter = null;
       calibrated = false;
     }

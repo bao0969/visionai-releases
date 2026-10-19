@@ -17,10 +17,15 @@ export const STILL_PROOF_WAIT_MS = 130_000;
 export function trialSignalQuality(trial: RecognitionTrial) {
   let previous: CsiPacket | null = null;
   let reports = 0, observedMs = 0, spanMs = 0, longestGapMs = 0;
+  // A retried post repeats reports already counted, possibly after newer ones.
+  const seen = new Set<string>();
   for (const batch of trial.batches) for (const line of batch.lines) {
     const parsed = parseWifiProtocolLine(line);
     if (parsed.kind !== 'packet' || parsed.packet.type !== 'csi_features') continue;
     const packet = parsed.packet;
+    const key = `${packet.boot ?? ''}:${packet.seq}:${packet.timeMs}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (previous && packet.boot === previous.boot && packet.seq <= previous.seq && packet.timeMs >= previous.timeMs) continue;
     reports++;
     if (previous && packet.boot === previous.boot && packet.seq > previous.seq && packet.timeMs > previous.timeMs) {

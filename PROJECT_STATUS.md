@@ -20,6 +20,21 @@ plugs it into USB (COM3) and it is reflashed with 0.6.2 and the owner's `wifi_se
 survives a normal upload. The sketch cannot be compiled on this PC (application control blocks
 `cc1plus.exe`); `.github/workflows/firmware.yml` compiles it in CI.
 
+## Wi-Fi sensing: the production board was refused; one-click recovery (2026-10-19, later)
+
+Asked to test whether Wi-Fi sensing recognises for real: the Vercel request logs show the real board
+posting every ~15 s and receiving **401 on every post**, already on the 2026-10-16 deployment. The
+server had lost its credentials, so production never saw its data. Codex confirmed the mechanism:
+each timed-out or repeated pairing left a device row and the five-device cap evicted the oldest,
+i.e. the board in use. Fixed: a board that has posted is never evicted (unused pairings expire after
+an hour, a full house refuses pairing), and refused boards are listed on the dashboard ("tự khai,
+chưa xác minh") with **Nhận board này**, which adopts the board from the hash of the token it is
+already sending; no USB needed. Security rules for adoption were set by Codex (handle-bound click,
+unknown ids only, bounded writes, identical 401, unarmed start). Details: `docs/WIFI_SENSING.md`.
+**Owner step:** open the dashboard, click "Nhận board này" on the board listed under "Board đang gửi
+nhưng bị từ chối"; the board is accepted within a minute. Still not verified: recognition on the real
+board after adoption.
+
 ## Wi-Fi sensing detects without a dashboard; 12 audited bugs fixed (2026-10-19)
 
 The owner asked Codex and Claude Code to find the remaining hidden bugs together and to make Wi-Fi

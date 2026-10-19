@@ -210,6 +210,40 @@ board switched from 15 s heartbeats to 2 s batches within one heartbeat, and
 26 posts succeeded with no failures while the panel showed 40–65 frames/s,
 packet age ≤ 1.6 s and 0 parse errors.
 
+## The production board was refused: why, and recovery without USB (2026-10-19)
+
+Checked with the Vercel request logs (read-only) after the server monitor
+shipped: the real board posts to `/api/wifi-sensing/ingest` every ~15 s and
+every post gets **401**, on the 2026-10-16 deployment as well as today's. So
+production had never received its data in the visible window, and that, more
+than the engine, is why Wi-Fi sensing looked like a demo. The server no longer
+knows the board's credentials. The confirmed mechanism (Codex reviewed it):
+pairing mints a device before the board acknowledges it, every timed-out or
+repeated pairing left a row, and the five-device cap dropped the oldest-created
+rows, which included the board actually posting. Database changes or an
+explicit unpair would end the same way. Unexplained: committed 0.6.0 backs off
+to 60 s after a 401, but the log shows pairs of posts 2 s apart every 15 s, so
+the board may run a different build; reading its serial `#` line would tell.
+
+Fixed:
+
+- **Pairing never revokes a board that has posted.** Pairings whose board never
+  posted expire after an hour and are dropped first when room is needed; with
+  five boards in use pairing is refused (409) instead of evicting one.
+- **Refused boards are visible and can be adopted with one click.** A refused
+  post with a well-formed id and token and at least one valid protocol line is
+  kept as a candidate (id, SHA-256 of the token, claimed firmware, server
+  timestamps; at most one write a minute per candidate, ten candidates, one
+  hour, a shared budget of 30 writes a minute). The sender still gets the same
+  401. The dashboard lists them as "tự khai, chưa xác minh"; "Nhận board này"
+  creates the device from the stored hash, bound to an opaque handle that
+  changes if the presented token changes, only for ids that do not exist and
+  while there is room. The board's next post (within a minute) is accepted and
+  monitoring starts, unarmed. Decided with Codex: anyone who can reach the
+  endpoint can become a candidate, but adoption needs the owner's click and
+  admits at most a sender of forged CSI, which any paired token holder already
+  is. A token mismatch on an existing id stays diagnosis only (re-pair on USB).
+
 ## Server-side monitor: detection without an open dashboard (2026-10-19)
 
 Until this change the engine ran only in a browser tab, so with no dashboard

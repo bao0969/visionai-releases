@@ -3,6 +3,7 @@ import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/htt
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
 import { listDevices, wifiSensingDatabase } from '../../../../lib/wifi-sensing/remote-store.ts';
 import { readMonitor, updateMonitorSettings } from '../../../../lib/wifi-sensing/monitor.ts';
+import { listCandidates } from '../../../../lib/wifi-sensing/candidates.ts';
 
 export const runtime = 'nodejs';
 
@@ -25,7 +26,10 @@ export async function GET(request: NextRequest) {
     const devices = await listDevices(database);
     // The paired boards too, so one poll also tells the dashboard a board came online.
     const summary = devices.map(({ id, lastSeenAt }) => ({ id, lastSeenAt }));
-    return NextResponse.json({ devices: summary, ...await readMonitor(database, devices) }, { headers: noStoreHeaders });
+    // Refused boards too: a board posting with credentials the server no longer
+    // knows used to be invisible, so its sensing silently never happened.
+    return NextResponse.json({ devices: summary, ...await readMonitor(database, devices),
+      candidates: await listCandidates(database) }, { headers: noStoreHeaders });
   } catch {
     return unavailable();
   }

@@ -21,6 +21,7 @@ import path from 'node:path';
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import { parseWifiProtocolLine } from '../../app/wifi-sensing-protocol.ts';
 import { migrateWifiSensingMonitor } from './monitor.ts';
+import { migrateWifiSensingCandidates } from './candidates.ts';
 
 export const MAX_DEVICES = 5;
 export const MAX_LINES_PER_BATCH = 30;
@@ -71,6 +72,7 @@ export async function migrateWifiSensingRemote(database: DatabaseAdapter) {
     { sql: 'CREATE INDEX IF NOT EXISTS idx_wifi_sensing_batches_device ON wifi_sensing_batches(device_id, id)' },
   ]);
   await migrateWifiSensingMonitor(database);
+  await migrateWifiSensingCandidates(database);
 }
 
 /** Adapters whose tables are known to exist. Every request used to repeat the
@@ -85,23 +87,64 @@ async function ensureMigrated(database: DatabaseAdapter) {
   migrated.add(database);
 }
 
-/** Creates a device and returns its token once. The oldest devices beyond the cap are removed. */
+/** A pairing whose board never posted is dropped after this long. */
+export const PENDING_PAIRING_TTL_MS = 60 * 60_000;
+
+/** All paired boards have posted at least once and the cap is reached. */
+export class DeviceCapacityError extends Error {
+  constructor() {
+    super(`Đã có ${MAX_DEVICES} board đang dùng. Huỷ ghép nối một board trước khi ghép board mới.`);
+    this.name = 'DeviceCapacityError';
+  }
+}
+
+/**
+ * Never-used pairings to drop before adding one: every one past its hour, then
+ * the oldest while the house is full. Evaluated inside the write transaction, so
+ * a board whose first post lands meanwhile is no longer "never used".
+ */
+function staleDevicesQuery(now: number) {
+  return {
+    sql: `SELECT id FROM wifi_sensing_devices WHERE last_seen_at IS NULL AND (created_at < ? OR id IN (
+      SELECT id FROM wifi_sensing_devices WHERE last_seen_at IS NULL ORDER BY created_at, id
+      LIMIT MAX(0, (SELECT COUNT(*) FROM wifi_sensing_devices
+        WHERE last_seen_at IS NOT NULL OR created_at >= ?) - ${MAX_DEVICES - 1}))
+    )`,
+    args: [now - PENDING_PAIRING_TTL_MS, now - PENDING_PAIRING_TTL_MS],
+  };
+}
+
+/**
+ * Creates a device and returns its token once.
+ *
+ * The device cap used to drop the oldest-created devices. Pairing mints the
+ * device before the board acknowledges it, so every pairing that timed out or
+ * was retried left a row behind, and five of them silently revoked the board
+ * that was actually posting: it then got 401 on every post for good. Now a board
+ * that has posted is never removed here. Pairings that never posted are dropped
+ * after an hour (and refused at authentication after it), and first when room
+ * is needed; with five boards in use the request is refused instead. Choosing,
+ * deleting and inserting happen in one transaction, so two pairings at once
+ * cannot exceed the cap and a first post cannot be deleted under it.
+ */
 export async function createDevice(database: DatabaseAdapter, now = Date.now()) {
   await ensureMigrated(database);
   // randomBytes' ambient type differs between runtimes; normalize to Buffer before encoding (as lib/media-ticket.ts does).
   const id = `esp-${Buffer.from(randomBytes(6)).toString('hex')}`;
   const token = Buffer.from(randomBytes(32)).toString('base64url');
-  await database.batch([
-    { sql: 'INSERT INTO wifi_sensing_devices (id, token_hash, created_at) VALUES (?, ?, ?)', args: [id, hashToken(token), now] },
-    { sql: `DELETE FROM wifi_sensing_batches WHERE device_id IN (
-      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
-    { sql: `DELETE FROM wifi_sensing_events WHERE device_id IN (
-      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
-    { sql: `DELETE FROM wifi_sensing_monitor WHERE device_id IN (
-      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
-    { sql: `DELETE FROM wifi_sensing_devices WHERE id IN (
-      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
+  const stale = staleDevicesQuery(now);
+  const results = await database.batch([
+    ...['wifi_sensing_batches', 'wifi_sensing_events', 'wifi_sensing_monitor'].map(table => ({
+      sql: `DELETE FROM ${table} WHERE device_id IN (${stale.sql})`, args: stale.args,
+    })),
+    { sql: `DELETE FROM wifi_sensing_devices WHERE id IN (${stale.sql})`, args: stale.args },
+    {
+      sql: `INSERT INTO wifi_sensing_devices (id, token_hash, created_at)
+        SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM wifi_sensing_devices) < ${MAX_DEVICES}`,
+      args: [id, hashToken(token), now],
+    },
   ]);
+  if (results.at(-1)!.rowsAffected === 0) throw new DeviceCapacityError();
   return { id, token };
 }
 
@@ -117,11 +160,13 @@ export async function authenticateDeviceForIngest(
   database: DatabaseAdapter,
   id: string,
   token: string,
+  now = Date.now(),
 ): Promise<DeviceIngestState | null> {
   if (!DEVICE_ID.test(id) || !TOKEN.test(token)) return null;
   await ensureMigrated(database);
   const result = await database.execute({
-    sql: `SELECT d.token_hash, d.last_batch_at, d.last_viewed_at, m.enabled AS monitor_enabled, m.armed AS monitor_armed
+    sql: `SELECT d.token_hash, d.created_at, d.last_seen_at, d.last_batch_at, d.last_viewed_at,
+      m.enabled AS monitor_enabled, m.armed AS monitor_armed
       FROM wifi_sensing_devices d LEFT JOIN wifi_sensing_monitor m ON m.device_id = d.id WHERE d.id = ?`,
     args: [id],
   });
@@ -129,13 +174,16 @@ export async function authenticateDeviceForIngest(
   const stored = row?.token_hash;
   if (typeof stored !== 'string' || stored.length !== 64) return null;
   if (!timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(hashToken(token), 'hex'))) return null;
+  // A pairing whose board never posted within the hour has expired, whether or
+  // not a later pairing has deleted its row yet.
+  if ((row.last_seen_at === null || row.last_seen_at === undefined) && now - Number(row.created_at) > PENDING_PAIRING_TTL_MS) return null;
   return { lastBatchAt: row.last_batch_at, lastViewedAt: row.last_viewed_at,
     monitorEnabled: row.monitor_enabled, monitorArmed: row.monitor_armed };
 }
 
 /** True only for a well-formed id whose stored hash matches the token. */
-export async function authenticateDevice(database: DatabaseAdapter, id: string, token: string) {
-  return (await authenticateDeviceForIngest(database, id, token)) !== null;
+export async function authenticateDevice(database: DatabaseAdapter, id: string, token: string, now = Date.now()) {
+  return (await authenticateDeviceForIngest(database, id, token, now)) !== null;
 }
 
 export type IngestParse =

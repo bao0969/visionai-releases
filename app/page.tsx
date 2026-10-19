@@ -3206,6 +3206,7 @@ export default function Home() {
               serverMonitor={wifi.serverMonitor}
               monitorError={wifi.monitorError}
               onChangeMonitor={(device, change) => { void wifi.changeMonitor(device, change); }}
+              onAdoptBoard={(handle) => { void wifi.adoptBoard(handle); }}
               now={wifi.now}
             />
           )}

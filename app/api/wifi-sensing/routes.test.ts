@@ -7,22 +7,25 @@ import { DELETE, GET as listDevices, POST as pair } from './devices/route.ts';
 import { POST as ingest } from './ingest/route.ts';
 import { GET as stream } from './stream/route.ts';
 import { GET as monitor, PATCH as setMonitor } from './monitor/route.ts';
+import { GET as candidates, POST as adopt } from './candidates/route.ts';
 
 const SECRET = 'wifi-sensing-route-test-session-secret';
 const status = '{"type":"status","protocolVersion":1,"seq":2,"timeMs":1000,"wifi":"connected","rssi":-55,"channel":10,"csiEnabled":true,"firmwareVersion":"0.6.0","csiPackets":40,"dropped":0,"pps":40}';
 const frame = '{"type":"csi_features","protocolVersion":1,"seq":3,"timeMs":1200,"csiPackets":49,"windowPackets":9,"dropped":0,"rssi":-55,"channel":10,"csiLen":512,"pps":45,"jitter":0.02,"jitterSlow":0.03,"amplitude":[1,2,3,4,5,6,7,8]}';
 
 async function withEnvironment(run: (session: string) => Promise<void>) {
-  const previous = { secret: process.env.VISIONAI_SESSION_SECRET, db: process.env.VISIONAI_WIFI_SENSING_DB, vercel: process.env.VERCEL };
+  const previous = { secret: process.env.VISIONAI_SESSION_SECRET, db: process.env.VISIONAI_WIFI_SENSING_DB, vercel: process.env.VERCEL, auth: process.env.VISIONAI_AUTH_DB };
   process.env.VISIONAI_SESSION_SECRET = SECRET;
   process.env.VISIONAI_WIFI_SENSING_DB = ':memory:';
+  // Refused posts consume a shared write budget; keep its counter out of data/.
+  process.env.VISIONAI_AUTH_DB = ':memory:';
   delete process.env.VERCEL;
   closeWifiSensingDatabaseForTests();
   try {
     await run(await createSessionToken());
   } finally {
     closeWifiSensingDatabaseForTests();
-    for (const [key, value] of [['VISIONAI_SESSION_SECRET', previous.secret], ['VISIONAI_WIFI_SENSING_DB', previous.db], ['VERCEL', previous.vercel]] as const) {
+    for (const [key, value] of [['VISIONAI_SESSION_SECRET', previous.secret], ['VISIONAI_WIFI_SENSING_DB', previous.db], ['VERCEL', previous.vercel], ['VISIONAI_AUTH_DB', previous.auth]] as const) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
@@ -121,5 +124,40 @@ test('the server monitor is read with a session and armed only with a session fr
       monitors: { deviceId: string; enabled: boolean; armed: boolean }[]; events: unknown[];
     };
     assert.deepEqual(read.monitors.map(m => [m.deviceId, m.enabled, m.armed]), [[id, false, false]]);
+  });
+});
+
+function adoptRequest(session: string | undefined, handle: string, origin = 'http://localhost') {
+  const headers = new Headers({ host: 'localhost', origin, 'content-type': 'application/json' });
+  if (session) headers.set('cookie', `${SESSION_COOKIE}=${session}`);
+  return new NextRequest('http://localhost/api/wifi-sensing/candidates', { method: 'POST', headers, body: JSON.stringify({ handle }) });
+}
+
+test('a board the server no longer knows is shown to the owner and taken in with one click', async () => {
+  await withEnvironment(async (session) => {
+    await pair(browser('/api/wifi-sensing/devices', 'POST', session)); // creates the tables
+    const lostId = 'esp-0123456789ab';
+    const lostToken = 'C'.repeat(43);
+    const refused = await ingest(board(lostId, lostToken, [status, frame]));
+    assert.equal(refused.status, 401);
+    assert.deepEqual(await refused.json(), { error: 'unauthorized' }, 'the sender learns nothing new');
+
+    assert.equal((await candidates(browser('/api/wifi-sensing/candidates', 'GET'))).status, 401);
+    const shown = await (await monitor(browser('/api/wifi-sensing/monitor', 'GET', session))).json() as {
+      candidates: { handle: string; deviceId: string; adoptable: boolean; firmwareVersion: string }[];
+    };
+    assert.equal(shown.candidates.length, 1);
+    assert.equal(shown.candidates[0].deviceId, lostId);
+    assert.equal(shown.candidates[0].firmwareVersion, '0.6.0');
+    const { handle } = shown.candidates[0];
+
+    assert.equal((await adopt(adoptRequest(undefined, handle))).status, 401);
+    assert.equal((await adopt(adoptRequest(session, handle, 'https://attacker.example'))).status, 403);
+    assert.equal((await adopt(adoptRequest(session, handle))).status, 201);
+    assert.equal((await adopt(adoptRequest(session, handle))).status, 409, 'single use');
+
+    await new Promise(resolve => setTimeout(resolve, 850));
+    const accepted = await ingest(board(lostId, lostToken, [status, frame]));
+    assert.equal(accepted.status, 202, 'the board is recognised again without USB');
   });
 });

@@ -66,6 +66,8 @@ export type WifiSensingPanelProps = Readonly<{
   serverMonitor?: ServerMonitor | null;
   monitorError?: string;
   onChangeMonitor?: (device: string, change: { armed?: boolean; enabled?: boolean }) => void;
+  /** Adopts a refused board by the handle it was listed with. */
+  onAdoptBoard?: (handle: string) => void;
   /** The hook's clock, for "x ago" texts. */
   now?: number;
 }>;
@@ -111,6 +113,7 @@ export default function WifiSensingPanel({
   serverMonitor = null,
   monitorError = '',
   onChangeMonitor,
+  onAdoptBoard,
   now = 0,
 }: WifiSensingPanelProps) {
   const seenAgo = remoteSeenAgeMs === null ? 'chưa thấy' : `${Math.round(remoteSeenAgeMs / 1000)}s trước`;
@@ -153,6 +156,27 @@ export default function WifiSensingPanel({
             </ol>
           )}
           <small>Máy chủ chạy cùng bộ nhận diện trên dữ liệu board gửi lên (10 giây/lần, 4 giây khi canh gác), kể cả khi không ai mở trang này.</small>
+        </section>
+      )}
+      {serverMonitor && serverMonitor.candidates.length > 0 && (
+        <section className="wifi-monitor" aria-label="Board bị máy chủ từ chối">
+          <p className="eyebrow">BOARD ĐANG GỬI NHƯNG BỊ TỪ CHỐI</p>
+          <p className="wifi-error">Máy chủ không nhận dữ liệu của board dưới đây vì mã ghép nối không còn hợp lệ, nên chưa có nhận diện nào từ nó. Danh tính do board tự khai, chưa xác minh: chỉ nhận nếu đây là board của bạn.</p>
+          {serverMonitor.candidates.map(c => (
+            <div key={c.handle} className="wifi-grid">
+              <div><span>BOARD (TỰ KHAI)</span><strong>{c.deviceId}</strong></div>
+              <div><span>FIRMWARE (TỰ KHAI)</span><strong>{c.firmwareVersion ?? '—'}</strong></div>
+              <div><span>MÁY CHỦ THẤY LẦN CUỐI</span><strong>{now ? ago(Math.max(0, now - c.lastAt)) : '—'}</strong></div>
+              <div><span>LẦN BỊ TỪ CHỐI (MẪU)</span><strong>{c.attempts}</strong></div>
+              {c.adoptable && onAdoptBoard ? (
+                <div className="wifi-actions">
+                  <button type="button" onClick={() => onAdoptBoard(c.handle)}>Nhận board này</button>
+                </div>
+              ) : (
+                <p className="wifi-copy">Mã board này đã có nhưng mật mã không khớp: cắm USB và bấm Ghép nối lại Wi‑Fi.</p>
+              )}
+            </div>
+          ))}
         </section>
       )}
       {monitorError && <p className="wifi-error">{monitorError}</p>}

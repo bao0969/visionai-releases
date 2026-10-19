@@ -12,6 +12,8 @@ import {
 } from '../../../../lib/wifi-sensing/remote-store.ts';
 import { postInterval, runMonitor, settingsOf } from '../../../../lib/wifi-sensing/monitor.ts';
 import { deliverPendingWifiAlert } from '../../../../lib/wifi-sensing/monitor-delivery.ts';
+import { CANDIDATE_WRITE_INTERVAL_MS, recordRefusedPost } from '../../../../lib/wifi-sensing/candidates.ts';
+import { consumeSharedRateLimit } from '../../../../lib/http/shared-rate-limit-store.ts';
 
 export const runtime = 'nodejs';
 
@@ -33,6 +35,31 @@ function tooManyFailures(address: string, now: number) {
   const recent = (failures.get(address) ?? []).filter(at => now - at < FAILURE_WINDOW_MS);
   failures.set(address, recent);
   return recent.length >= MAX_FAILURES_PER_WINDOW;
+}
+
+/** Refused boards written as candidates by this instance, so a board retrying
+ * every few seconds costs no database work between the minute-long writes. */
+const recentlyRecorded = new Map<string, number>();
+/** Candidate writes allowed per minute across every instance. */
+const CANDIDATE_WRITE_BUDGET = 30;
+
+/** Remembers a refused post for the owner to see (lib/wifi-sensing/candidates.ts).
+ * Best effort and invisible to the sender: the answer is the same 401. */
+async function rememberRefusedPost(request: NextRequest, database: Awaited<ReturnType<typeof wifiSensingDatabase>>,
+  deviceId: string, token: string, now: number) {
+  try {
+    const last = recentlyRecorded.get(deviceId);
+    if (last !== undefined && now - last < CANDIDATE_WRITE_INTERVAL_MS) return;
+    recentlyRecorded.set(deviceId, now);
+    if (recentlyRecorded.size > 200) recentlyRecorded.delete(recentlyRecorded.keys().next().value as string);
+    // The shared counter only: its per-process fallback would give every
+    // instance its own budget.
+    const budget = await consumeSharedRateLimit('wifi-sensing-candidates', CANDIDATE_WRITE_BUDGET, 60_000, now);
+    if (!budget.allowed || budget.scope !== 'shared') return;
+    await recordRefusedPost(database, deviceId, token, await request.json(), now);
+  } catch {
+    // Diagnostics only.
+  }
 }
 
 function recordFailure(address: string, now: number) {
@@ -63,9 +90,10 @@ export async function POST(request: NextRequest) {
   let device: DeviceIngestState | null;
   try {
     database = await wifiSensingDatabase();
-    device = await authenticateDeviceForIngest(database, deviceId, token);
+    device = await authenticateDeviceForIngest(database, deviceId, token, now);
     if (!device) {
       recordFailure(address, now);
+      await rememberRefusedPost(request, database, deviceId, token, now);
       return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: noStoreHeaders });
     }
   } catch {

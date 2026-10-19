@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server.js';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
-import { createDevice, deleteDevice, listDevices, wifiSensingDatabase } from '../../../../lib/wifi-sensing/remote-store.ts';
+import { createDevice, deleteDevice, DeviceCapacityError, listDevices, wifiSensingDatabase } from '../../../../lib/wifi-sensing/remote-store.ts';
 
 export const runtime = 'nodejs';
 
@@ -39,7 +39,8 @@ export async function POST(request: NextRequest) {
     const device = await createDevice(await wifiSensingDatabase());
     const ingestUrl = new URL('/api/wifi-sensing/ingest', request.nextUrl.origin).toString();
     return NextResponse.json({ ...device, ingestUrl }, { status: 201, headers: noStoreHeaders });
-  } catch {
+  } catch (error) {
+    if (error instanceof DeviceCapacityError) return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders });
     return unavailable();
   }
 }

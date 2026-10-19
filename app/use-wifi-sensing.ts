@@ -8,6 +8,7 @@ import {
 } from './wifi-sensing-protocol';
 import { operatorMessage } from './inference-error.ts';
 import type { MonitorEvent, MonitorSnapshot } from '../lib/wifi-sensing/monitor.ts';
+import type { Candidate } from '../lib/wifi-sensing/candidates.ts';
 
 export type WifiConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
 /** live = USB Web Serial; remote = a paired board posting over Wi-Fi to the server. */
@@ -16,7 +17,9 @@ export type PairingState = 'idle' | 'pairing' | 'paired' | 'error';
 export type RemoteDevice = { id: string; lastSeenAt: number | null };
 export type MockScenario = 'empty' | 'entering' | 'standing' | 'walking' | 'sudden' | 'lost';
 /** What the server concluded from the boards' own posts, with or without this tab. */
-export type ServerMonitor = Readonly<{ monitors: MonitorSnapshot[]; events: MonitorEvent[] }>;
+export type ServerMonitor = Readonly<{ monitors: MonitorSnapshot[]; events: MonitorEvent[];
+  /** Boards that post but are refused; adopting one takes it in without USB. */
+  candidates: Candidate[] }>;
 
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null;
@@ -391,7 +394,7 @@ export function useWifiSensing(enabled = true) {
         return;
       }
       const body = await response.json() as ServerMonitor & { devices: RemoteDevice[] };
-      setServerMonitor({ monitors: body.monitors, events: body.events });
+      setServerMonitor({ monitors: body.monitors, events: body.events, candidates: body.candidates ?? [] });
       // The board list used to be read once at load, so a board that came
       // online later was never offered for live viewing.
       setRemoteDevices(body.devices);
@@ -419,6 +422,24 @@ export function useWifiSensing(enabled = true) {
       await refreshMonitor();
     } catch (reason) {
       setMonitorError(operatorMessage(reason, 'Máy chủ không đổi được chế độ giám sát.'));
+    }
+  }, [refreshMonitor]);
+
+  /** Takes in a refused board the owner recognises (lib/wifi-sensing/candidates.ts). */
+  const adoptBoard = useCallback(async (handle: string) => {
+    try {
+      const response = await fetch('/api/wifi-sensing/candidates', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ handle }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error || 'Máy chủ không nhận được board này.');
+      }
+      setMonitorError('');
+      await refreshMonitor();
+    } catch (reason) {
+      setMonitorError(operatorMessage(reason, 'Máy chủ không nhận được board này.'));
     }
   }, [refreshMonitor]);
 
@@ -478,7 +499,7 @@ export function useWifiSensing(enabled = true) {
     supported: status !== 'unsupported', connect: () => connect(false), reconnect: () => connect(true),
     disconnect: stop, startSimulation, changeScenario, calibrate,
     pairing, pairOverUsb, remoteDevice, startRemote,
-    serverMonitor, monitorError, changeMonitor, now: clock,
+    serverMonitor, monitorError, changeMonitor, adoptBoard, now: clock,
     remoteSeenAgeMs: remoteDevice?.lastSeenAt == null ? null : Math.max(0, clock - remoteDevice.lastSeenAt),
     remoteAvailable: remoteDevices.find(d => d.lastSeenAt !== null && clock - d.lastSeenAt <= REMOTE_RECENT_MS) ?? null,
     lastPacketAgeMs: metrics.lastPacketAt === null ? null : Math.max(0, clock - metrics.lastPacketAt),

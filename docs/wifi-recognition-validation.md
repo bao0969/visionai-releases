@@ -86,7 +86,17 @@ else is unchanged. Aggregates are saved under `reports/wifi-recognition-20261019
 The 4-second replay uses `postInterval` with an active `fullRateUntil` and the
 same queue/drop/latency model as `scripts/score-wifi-monitor.ts`.
 
-## Claude review handoff
+## Claude review (2026-10-19, afternoon)
+
+Claude Code reviewed this change once its quota reset. Two defects were fixed with regression
+tests (9277557): a board that was offline when the empty-room command was given calibrated on
+reports arriving minutes or hours later and pinned that as the operator-empty reference for 24 h
+(the reference is now operator-empty only if calibration starts within 10 s of the leave period);
+and a retried post of older reports inflated the trial's report count and coverage. The calibration
+CAS (version check), the 15 s wait and the queued-report skip were checked and are sound. The
+follow-up learned-model benchmark is in `reports/wifi-har-benchmark-20261019/`.
+
+## Claude review handoff (earlier, superseded)
 
 Real Claude Code invocation on 2026-10-19 returned a session-limit error, resetting
 at 13:10 Asia/Bangkok. It did not complete an independent audit or review these

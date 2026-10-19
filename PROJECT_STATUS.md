@@ -1,5 +1,57 @@
 # VisionAI Project Status
 
+## Wi-Fi Sensing AI V3: learned-model benchmark on public CSI (2026-10-19, afternoon)
+
+Owner directive: Claude Code supervises and reviews, Codex implements and trains. Both agents
+actually ran: Codex CLI 0.162 (`exec -s workspace-write`, session resumed per review round) wrote
+the code; its Windows sandbox is denied launching Python, so Claude ran every Python test and
+benchmark on this PC and returned the logs. No GPU here (Intel UHD; CPU torch), so models are small.
+
+| Task | Owner | Status | Evidence |
+| --- | --- | --- | --- |
+| Review of 7eb5a07 (trial + server empty calibration) | Claude | VERIFIED, 2 fixes | 9277557: an offline board's late calibration was pinned as operator-empty for 24 h; a retried post inflated trial coverage. Regression tests fail before, pass after. |
+| WIFI-V3-T1 benchmark | Codex (code), Claude (runs, review) | VERIFIED as an evaluation; **no candidate** | `training/wifi_har/`, `reports/wifi-har-benchmark-20261019/` (README.md, EXPERIMENTS.md, compact JSON); 3 review rounds |
+| WIFI-V3-T2 site-trial ingestion | Codex | IN_PROGRESS | see below |
+
+**T1 measured (public ESP32 CSI: BUET S3 lab, espectre C3/C5/C6/S3/ESP32 rooms; never the owner's
+site).** Heuristic engine vs logistic, 1D-CNN, TCN, Transformer and CNN-Transformer on (A) what
+firmware 0.6 uplinks (8 amplitude bins + jitter, 5 Hz) and (B) full subcarrier CSI (32 bands, 20 Hz),
+with subject-, room- and dataset-held-out splits, both receivers of a session in one split, a
+duplicate-window audit that refuses to score, and train-only augmentation. 286 primary fits (18 min)
+plus 1,170 control fits (12 min). Claude recomputed the headline figures from raw confusion matrices.
+- No learned model beat the heuristic on both empty false presence and static recall: 0/40 rows.
+  BUET leave-one-subject-out macro-F1: heuristic 0.566, logistic A 0.619, logistic B 0.677, but
+  logistic raises false presence (5/18 empty sessions mostly "present" vs heuristic 3/18). The small
+  neural models are 0.13-0.46 and near chance across rooms and datasets.
+- Full CSI (B) is not consistently better: ≥5 pp gain in 5/20 model/protocol pairs, none in every protocol.
+  Giving the learned models the heuristic's empty-room calibration recording helps on both empty false
+  presence and static recall in only 3/20 pairs.
+- Uplink loss: production at 10 s posts delivers 25 of 50 reports (queue model reproduces the live
+  25/post). Paired 25-report windows vs all 50: mean -0.006 macro-F1, 3/20 pairs lose ≥5 pp. Not the
+  binding constraint today; no permanent 4 s cadence is justified.
+- **Confound (Claude, from capture timestamps):** BUET's nine empty sessions were recorded in one
+  15-minute block, sit/stand 16-93 minutes later, most walks 4.7 days earlier; espectre empties are
+  mostly on other dates. A drift control (both classes empty, early vs late) is separable by logistic
+  regression with AUC 0.87. Every public empty-vs-static figure is therefore CONFOUNDED.
+
+**Answer to "is current CSI enough for a stationary person?": undetermined.** Public data cannot
+decide it, and nothing here justifies a firmware change or a deep model. No model ships (BUET has no
+licence, espectre is GPL-3.0); no inference was integrated, nothing changed in production, no board was
+flashed. The ≥90 % macro-F1 target is not met on any grouped split.
+
+**Next (T2, safe, in progress):** `training/wifi_har/site_trial.py` turns the dashboard's operator-labelled
+trial export into benchmark sessions (dedupe, board-time mapping, guard and 130 s still-hold, windows never
+cross segments, leave-one-trial-out) with an alternating protocol (background/walk/still repeated) so
+time cannot stand in for the label. **Owner step that unblocks everything:** record two 10-minute trials
+per `docs/wifi-trial-recording.md` on different occasions. If still vs background is not separable there,
+the next lever is a debug build that streams per-frame subcarrier power over USB (`-DCSI_DEBUG_STREAM`),
+which needs the owner's permission to flash.
+
+Resume checkpoint: rerun nothing; full outputs are in `runs/wifi-har/` (gitignored: checkpoints,
+predictions, `full-reports/*-full.json`). Regenerate the compact reports with
+`python -m training.wifi_har.compact --primary runs/wifi-har/full-reports/summary-full.json --experiments runs/wifi-har/full-reports/experiments-full.json --out reports/wifi-har-benchmark-20261019`.
+Codex briefs and logs for each round are summarised in `reports/wifi-har-benchmark-20261019/REVIEW.md`.
+
 ## Wi-Fi recognition: operator-empty server reference and measurable local trial (2026-10-19)
 
 Owner priority: empty versus occupied (including stationary people), plus walking.

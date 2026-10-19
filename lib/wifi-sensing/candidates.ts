@@ -71,25 +71,35 @@ export async function migrateWifiSensingCandidates(database: DatabaseAdapter) {
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /** The firmware version a refused body claims, from a validated status or hello line. */
-export function claimedFirmware(body: unknown): { valid: boolean; firmwareVersion: string | null } {
+export function claimedFirmware(body: unknown): {
+  valid: boolean; firmwareVersion: string | null; lines: number; firstProblem: string | null;
+} {
   const lines = body && typeof body === 'object' && Array.isArray((body as { lines?: unknown }).lines)
     ? (body as { lines: unknown[] }).lines.slice(0, 30) : [];
   let valid = false;
   let firmwareVersion: string | null = null;
+  // Why the first line that is not a packet was refused: a fixed parser
+  // reason or a line kind, never the line itself.
+  let firstProblem: string | null = Array.isArray((body as { lines?: unknown } | null)?.lines) ? null : 'no lines array';
   for (const line of lines) {
-    if (typeof line !== 'string') continue;
+    if (typeof line !== 'string') { firstProblem ??= 'non-string line'; continue; }
     const result = parseWifiProtocolLine(line);
-    if (result.kind !== 'packet') continue;
+    if (result.kind !== 'packet') {
+      firstProblem ??= result.kind === 'error' ? result.reason : result.kind === 'ignored' ? 'ignored type' : 'not JSON';
+      continue;
+    }
     valid = true;
     if (result.packet.type !== 'csi_features') firmwareVersion = result.packet.firmwareVersion.slice(0, 16);
   }
-  return { valid, firmwareVersion };
+  return { valid, firmwareVersion, lines: lines.length, firstProblem };
 }
+
+export type RefusedPostOutcome = 'recorded' | 'cooldown' | 'bad-device-id' | 'bad-token' | 'no-protocol-lines';
 
 /**
  * Remembers one refused post. Returns without writing for malformed ids or
- * tokens and for bodies with no valid protocol line. Never throws to the caller's
- * response: the route answers 401 regardless.
+ * tokens and for bodies with no valid protocol line, saying which. The route
+ * answers 401 regardless.
  */
 export async function recordRefusedPost(
   database: DatabaseAdapter,
@@ -97,10 +107,11 @@ export async function recordRefusedPost(
   token: string,
   body: unknown,
   now = Date.now(),
-) {
-  if (!DEVICE_ID.test(deviceId) || !TOKEN.test(token)) return false;
+): Promise<RefusedPostOutcome> {
+  if (!DEVICE_ID.test(deviceId)) return 'bad-device-id';
+  if (!TOKEN.test(token)) return 'bad-token';
   const claimed = claimedFirmware(body);
-  if (!claimed.valid) return false;
+  if (!claimed.valid) return 'no-protocol-lines';
   const tokenHash = hashToken(token);
   const handle = Buffer.from(randomBytes(16)).toString('base64url');
   const reservation = Buffer.from(randomBytes(12)).toString('base64url');
@@ -132,7 +143,7 @@ export async function recordRefusedPost(
         SELECT device_id FROM wifi_sensing_candidates ORDER BY last_at DESC, device_id LIMIT ${MAX_CANDIDATES})`,
     },
   ]);
-  return upsert.rowsAffected > 0;
+  return upsert.rowsAffected > 0 ? 'recorded' : 'cooldown';
 }
 
 export async function listCandidates(database: DatabaseAdapter, now = Date.now()): Promise<Candidate[]> {

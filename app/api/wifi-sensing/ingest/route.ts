@@ -12,7 +12,7 @@ import {
 } from '../../../../lib/wifi-sensing/remote-store.ts';
 import { postInterval, runMonitor, settingsOf } from '../../../../lib/wifi-sensing/monitor.ts';
 import { deliverPendingWifiAlert } from '../../../../lib/wifi-sensing/monitor-delivery.ts';
-import { CANDIDATE_WRITE_INTERVAL_MS, recordRefusedPost } from '../../../../lib/wifi-sensing/candidates.ts';
+import { CANDIDATE_WRITE_INTERVAL_MS, claimedFirmware, recordRefusedPost } from '../../../../lib/wifi-sensing/candidates.ts';
 import { consumeSharedRateLimit } from '../../../../lib/http/shared-rate-limit-store.ts';
 
 export const runtime = 'nodejs';
@@ -45,20 +45,46 @@ const CANDIDATE_WRITE_BUDGET = 30;
 
 /** Remembers a refused post for the owner to see (lib/wifi-sensing/candidates.ts).
  * Best effort and invisible to the sender: the answer is the same 401. */
+/** Last time this instance logged each refusal outcome: at most one line a minute each. */
+const loggedOutcomes = new Map<string, number>();
+
+/**
+ * Says in the platform log why a refused post was or was not kept as a
+ * candidate, so a board that the dashboard never lists can be diagnosed from
+ * the request log alone. Shapes and fixed reasons only: never the id, the
+ * token or a line.
+ */
+function logRefusal(outcome: string, now: number, detail: Record<string, unknown>) {
+  const last = loggedOutcomes.get(outcome);
+  if (last !== undefined && now - last < 60_000) return;
+  loggedOutcomes.set(outcome, now);
+  console.warn('[wifi-sensing] refused board post', { outcome, ...detail });
+}
+
 async function rememberRefusedPost(request: NextRequest, database: Awaited<ReturnType<typeof wifiSensingDatabase>>,
   deviceId: string, token: string, now: number) {
+  const shape = {
+    deviceIdShape: /^esp-[0-9a-f]{12}$/.test(deviceId) ? 'esp-<12 hex>' : `length ${deviceId.length}`,
+    tokenShape: /^[A-Za-z0-9_-]{43}$/.test(token) ? '43 base64url' : `length ${token.length}`,
+  };
   try {
     const last = recentlyRecorded.get(deviceId);
     if (last !== undefined && now - last < CANDIDATE_WRITE_INTERVAL_MS) return;
     recentlyRecorded.set(deviceId, now);
     if (recentlyRecorded.size > 200) recentlyRecorded.delete(recentlyRecorded.keys().next().value as string);
+    const body: unknown = await request.json().catch(() => null);
+    const claimed = claimedFirmware(body);
+    const detail = { ...shape, lines: claimed.lines, firstProblem: claimed.firstProblem, firmware: claimed.firmwareVersion };
     // The shared counter only: its per-process fallback would give every
     // instance its own budget.
     const budget = await consumeSharedRateLimit('wifi-sensing-candidates', CANDIDATE_WRITE_BUDGET, 60_000, now);
-    if (!budget.allowed || budget.scope !== 'shared') return;
-    await recordRefusedPost(database, deviceId, token, await request.json(), now);
-  } catch {
-    // Diagnostics only.
+    if (!budget.allowed || budget.scope !== 'shared') {
+      logRefusal(budget.allowed ? 'budget-not-shared' : 'budget-exhausted', now, detail);
+      return;
+    }
+    logRefusal(await recordRefusedPost(database, deviceId, token, body, now), now, detail);
+  } catch (error) {
+    logRefusal('error', now, { ...shape, error: error instanceof Error ? error.name : 'unknown' });
   }
 }
 

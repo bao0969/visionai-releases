@@ -19,7 +19,7 @@ const TOKEN_B = 'B'.repeat(43);
 
 test('a refused post with protocol lines becomes a candidate; its token is never stored', async () => {
   const db = await memory();
-  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 10_000), true);
+  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 10_000), 'recorded');
   const [candidate] = await listCandidates(db, 10_000);
   assert.equal(candidate.deviceId, ID);
   assert.equal(candidate.reason, 'unknown_device');
@@ -31,18 +31,18 @@ test('a refused post with protocol lines becomes a candidate; its token is never
 
 test('nothing is recorded without a well-formed id, token and at least one protocol line', async () => {
   const db = await memory();
-  assert.equal(await recordRefusedPost(db, 'esp-zz', TOKEN_A, body, 1), false);
-  assert.equal(await recordRefusedPost(db, ID, 'short', body, 1), false);
-  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, { lines: ['# log', '{"type":"x"}'] }, 1), false);
-  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, 'junk', 1), false);
+  assert.equal(await recordRefusedPost(db, 'esp-zz', TOKEN_A, body, 1), 'bad-device-id');
+  assert.equal(await recordRefusedPost(db, ID, 'short', body, 1), 'bad-token');
+  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, { lines: ['# log', '{"type":"x"}'] }, 1), 'no-protocol-lines');
+  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, 'junk', 1), 'no-protocol-lines');
   assert.deepEqual(await listCandidates(db, 1), []);
 });
 
 test('a candidate is rewritten at most once a minute, and only ten are kept for an hour', async () => {
   const db = await memory();
   await recordRefusedPost(db, ID, TOKEN_A, body, 10_000);
-  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 20_000), false, 'inside the minute: no write');
-  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 10_000 + CANDIDATE_WRITE_INTERVAL_MS), true);
+  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 20_000), 'cooldown', 'inside the minute: no write');
+  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 10_000 + CANDIDATE_WRITE_INTERVAL_MS), 'recorded');
   assert.equal((await listCandidates(db, 80_000))[0].attempts, 2);
   for (let i = 0; i < MAX_CANDIDATES + 5; i++) {
     await recordRefusedPost(db, `esp-${String(i).padStart(12, '0')}`, TOKEN_A, body, 100_000 + i);
@@ -56,7 +56,7 @@ test('a candidate pushed out of the ten kept is still not rewritten within its m
   await recordRefusedPost(db, ID, TOKEN_A, body, 10_000);
   for (let i = 0; i < MAX_CANDIDATES; i++) await recordRefusedPost(db, `esp-${String(i).padStart(12, '0')}`, TOKEN_A, body, 10_001 + i);
   assert.ok(!(await listCandidates(db, 10_020)).some(c => c.deviceId === ID), 'evicted from the list');
-  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 10_020), false, 'its reservation still holds');
+  assert.equal(await recordRefusedPost(db, ID, TOKEN_A, body, 10_020), 'cooldown', 'its reservation still holds');
 });
 
 test('adopting the shown candidate admits that board, unarmed; the handle is single-use', async () => {

@@ -35,6 +35,12 @@ unknown ids only, bounded writes, identical 401, unarmed start). Details: `docs/
 nhưng bị từ chối"; the board is accepted within a minute. Still not verified: recognition on the real
 board after adoption.
 
+**Adopted on production (03:24:19 UTC):** the owner clicked "Nhận board này"; the board's next post
+(03:24:20) was accepted (202) and it has since posted exactly every 10 s, the monitored cadence the
+server asks for, with no monitor errors in the request log. Recognition on the real board (MOTION on a
+walk, quiet when empty) has not been observed yet: it needs someone to move near the board while the
+dashboard's "GIÁM SÁT 24/7 · MÁY CHỦ" box is watched.
+
 ## Wi-Fi sensing detects without a dashboard; 12 audited bugs fixed (2026-10-19)
 
 The owner asked Codex and Claude Code to find the remaining hidden bugs together and to make Wi-Fi

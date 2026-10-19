@@ -37,9 +37,13 @@ board after adoption.
 
 **Adopted on production (03:24:19 UTC):** the owner clicked "Nhận board này"; the board's next post
 (03:24:20) was accepted (202) and it has since posted exactly every 10 s, the monitored cadence the
-server asks for, with no monitor errors in the request log. Recognition on the real board (MOTION on a
-walk, quiet when empty) has not been observed yet: it needs someone to move near the board while the
-dashboard's "GIÁM SÁT 24/7 · MÁY CHỦ" box is watched.
+server asks for, with no monitor errors in the request log. From 66b2328 the ingest route logs every monitor event and
+a per-minute state summary (no ids, tokens or CSI values). First live readings, occupied office,
+Monday 10:32-10:35 ICT: calibrated on its own, 3 automatic refinements, 25 reports per post, motion
+threshold 0.042 / slow 0.107, state HIGH MOTION -> PRESENCE (motion 0) -> MOTION. So the server now
+detects on the real board without any dashboard open. Not yet measured: accuracy against ground
+truth on this board (an empty-room period and labelled walks); read the summaries with
+`vc logs -p visionai --environment production --json` and filter `[wifi-sensing] monitor`.
 
 ## Wi-Fi sensing detects without a dashboard; 12 audited bugs fixed (2026-10-19)
 

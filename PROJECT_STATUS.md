@@ -11,7 +11,7 @@ benchmark on this PC and returned the logs. No GPU here (Intel UHD; CPU torch), 
 | --- | --- | --- | --- |
 | Review of 7eb5a07 (trial + server empty calibration) | Claude | VERIFIED, 2 fixes | 9277557: an offline board's late calibration was pinned as operator-empty for 24 h; a retried post inflated trial coverage. Regression tests fail before, pass after. |
 | WIFI-V3-T1 benchmark | Codex (code), Claude (runs, review) | VERIFIED as an evaluation; **no candidate** | `training/wifi_har/`, `reports/wifi-har-benchmark-20261019/` (README.md, EXPERIMENTS.md, compact JSON); 3 review rounds |
-| WIFI-V3-T2 site-trial ingestion | Codex | IN_PROGRESS | see below |
+| WIFI-V3-T2 site-trial ingestion | Codex (code), Claude (runs, review) | VERIFIED (tooling); no site data yet | `training/wifi_har/site_trial.py`, `tests/test_wifi_har_site.py` (36 synthetic tests), `docs/wifi-trial-recording.md`; end-to-end on the real 2026-10-01 office C6 recording split into two trial exports: retried post de-duplicated, legacy clock mapped, leave-one-trial-out ran (scores meaningless: weak labels, 5-10 walking windows). One test assertion fixed by Claude. |
 
 **T1 measured (public ESP32 CSI: BUET S3 lab, espectre C3/C5/C6/S3/ESP32 rooms; never the owner's
 site).** Heuristic engine vs logistic, 1D-CNN, TCN, Transformer and CNN-Transformer on (A) what
@@ -39,10 +39,10 @@ decide it, and nothing here justifies a firmware change or a deep model. No mode
 licence, espectre is GPL-3.0); no inference was integrated, nothing changed in production, no board was
 flashed. The ≥90 % macro-F1 target is not met on any grouped split.
 
-**Next (T2, safe, in progress):** `training/wifi_har/site_trial.py` turns the dashboard's operator-labelled
+**T2 (done, tooling only):** `training/wifi_har/site_trial.py` turns the dashboard's operator-labelled
 trial export into benchmark sessions (dedupe, board-time mapping, guard and 130 s still-hold, windows never
 cross segments, leave-one-trial-out) with an alternating protocol (background/walk/still repeated) so
-time cannot stand in for the label. **Owner step that unblocks everything:** record two 10-minute trials
+time cannot stand in for the label; the dashboard trial panel now shows that alternating order. **Owner step that unblocks everything:** record two 10-minute trials
 per `docs/wifi-trial-recording.md` on different occasions. If still vs background is not separable there,
 the next lever is a debug build that streams per-frame subcarrier power over USB (`-DCSI_DEBUG_STREAM`),
 which needs the owner's permission to flash.

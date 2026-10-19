@@ -93,7 +93,7 @@ export default function WifiRecognitionTrialPanel({ device }: { device: string }
   const score = trial && scoreRecognitionTrial(trial);
   return <section className="wifi-monitor" aria-label="Kiểm chứng Wi-Fi tại phòng">
     <p className="eyebrow">KIỂM CHỨNG TẠI PHÒNG · BOARD THẬT</p>
-    <p>Văn phòng luôn có người: ghi nền chung 1 phút → bạn đi lại gần board 1 phút → ngồi yên 3 phút → rời xa board 1 phút.
+    <p>Văn phòng luôn có người: nền 1 phút → đi lại 1 phút → ngồi yên 3 phút → nền 1 phút → ngồi yên 3 phút → đi lại 1 phút (lặp xen kẽ để thời gian không thay cho nhãn; xem docs/wifi-trial-recording.md).
       Chỉ chọn phòng trống khi mọi người thực sự đã ra ngoài; bạn có 15 giây để rời đi sau khi bấm nhãn đó.</p>
     <p>Ngồi yên được chấm sau 130 giây để loại thời gian giữ hiện diện. Dữ liệu mất hoặc chưa hiệu chuẩn không được tính là phòng trống.
       Người khác vẫn có thể làm CSI báo hiện diện lúc bạn ngồi yên, nên kết quả chưa tách riêng được bạn.

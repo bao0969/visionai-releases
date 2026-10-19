@@ -33,6 +33,7 @@ export type FetchLike = (url: string, init: {
   credentials: 'same-origin';
   headers: Record<string, string>;
   body: string;
+  signal?: AbortSignal;
 }) => Promise<FetchResponseLike>;
 
 export type DeliveryEnvironment = Readonly<{
@@ -40,6 +41,8 @@ export type DeliveryEnvironment = Readonly<{
   sleep(ms: number): Promise<void>;
   /** Delay before each retry. Its length is the retry budget. */
   retryDelaysMs?: readonly number[];
+  /** How long one attempt may take before it counts as a network failure. */
+  attemptTimeoutMs?: number;
 }>;
 
 export type DeliveryResult = Readonly<{
@@ -55,6 +58,41 @@ export type DeliveryResult = Readonly<{
 }>;
 
 const DEFAULT_RETRY_DELAYS_MS = [400, 1_200, 3_000] as const;
+/** Deliveries run one after another on the dashboard, so a request that never
+ * answers held up every later alert, its history row and its Telegram push.
+ * Generous for a slow mobile link and Telegram's own 8 s limit on the server. */
+const DEFAULT_ATTEMPT_TIMEOUT_MS = 20_000;
+
+class AttemptTimeout extends Error {
+  constructor() { super('Máy chủ không phản hồi kịp khi gửi cảnh báo.'); this.name = 'AttemptTimeout'; }
+}
+
+/** Resolves with the fetch, or rejects once the deadline passes even if the
+ * fetch ignores the abort signal. */
+async function withDeadline<T>(start: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { controller.abort(); reject(new AttemptTimeout()); }, timeoutMs);
+  });
+  try {
+    return await Promise.race([start(controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** A notification is delivered when the server says it was sent, not when the
+ * request merely succeeded. */
+async function notificationError(response: FetchResponseLike) {
+  try {
+    const payload = await response.json() as { sent?: unknown; reason?: unknown };
+    if (payload?.sent === true) return null;
+    return typeof payload?.reason === 'string' ? `Không gửi được thông báo (${payload.reason}).` : 'Không gửi được thông báo.';
+  } catch {
+    return 'Không gửi được thông báo.';
+  }
+}
 
 /** Stable across retries, reloads and processes: same event, same key.
  *
@@ -115,17 +153,29 @@ export async function deliverJson(
   for (let attempt = 0; attempt <= delays.length; attempt += 1) {
     attempts += 1;
     try {
-      const response = await env.fetch(url, {
-        method,
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
-        body: JSON.stringify(body),
-      });
+      // The body is read inside the deadline too: headers can arrive and the
+      // body then stall, which would hold the delivery queue just the same.
+      const outcome = await withDeadline(async (signal) => {
+        const response = await env.fetch(url, {
+          method,
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+          body: JSON.stringify(body),
+          signal,
+        });
+        if (!response.ok) return { response, error: await errorMessage(response) };
+        return { response, error: target === 'notification' ? await notificationError(response) : null };
+      }, env.attemptTimeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS);
+      const response = outcome.response;
       lastStatus = response.status;
       if (response.ok) {
-        return { target, ok: true, status: response.status, attempts, error: null, idempotencyKey, retryable: false };
+        if (outcome.error === null) {
+          return { target, ok: true, status: response.status, attempts, error: null, idempotencyKey, retryable: false };
+        }
+        // 200 without "sent": nothing will change on a retry (e.g. not configured).
+        return { target, ok: false, status: response.status, attempts, error: outcome.error, idempotencyKey, retryable: false };
       }
-      lastError = await errorMessage(response);
+      lastError = outcome.error ?? `HTTP ${response.status}`;
       retryable = retryableStatus(response.status);
       if (!retryable) break;
     } catch (reason) {

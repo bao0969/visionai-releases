@@ -99,6 +99,26 @@ const REQUIRED_COLUMNS: ReadonlyArray<{ table: string; column: string; definitio
   { table: 'voice_interactions', column: 'action_result', definition: 'TEXT' },
 ];
 
+/**
+ * A deployment (Vercel, or any Turso configuration) must not acknowledge a
+ * settings change it did not store: turning Voice PTZ off and being told "off"
+ * while the stored value stays on is a permission that silently remains. Only a
+ * local desktop/dev store may keep working without persistence.
+ */
+export class VoiceStoreUnavailableError extends Error {
+  constructor(options?: { cause?: unknown }) {
+    super('Kho cài đặt giọng nói tạm thời không sẵn sàng; thay đổi chưa được lưu.', options);
+    this.name = 'VoiceStoreUnavailableError';
+  }
+}
+
+function persistenceRequired() {
+  // Either Turso variable: half a configuration makes the adapter refuse to
+  // start, which must not fall back to acknowledging unsaved changes.
+  return process.env.VERCEL === '1' || Boolean(process.env.TURSO_DATABASE_URL?.trim())
+    || Boolean(process.env.TURSO_AUTH_TOKEN?.trim());
+}
+
 function warnUnavailable(error: unknown) {
   if (warned) return;
   warned = true;
@@ -133,8 +153,12 @@ async function getDatabase(): Promise<DatabaseAdapter | null> {
       database = createDatabaseAdapter({ localFilename: filename });
       await migrateVoiceStore(database);
     } catch (error) {
+      database?.close();
       database = null;
       warnUnavailable(error);
+      // A deployment retries on the next call instead of running without its
+      // store until the instance is recycled.
+      if (persistenceRequired()) databasePromise = undefined;
     }
     return database ?? null;
   })();
@@ -202,9 +226,19 @@ export async function getVoiceSettings(cameraId: string): Promise<VoiceSettings>
 }
 
 export async function saveVoiceSettings(cameraId: string, patch: Partial<VoiceSettings>): Promise<VoiceSettings> {
-  const current = await getVoiceSettings(cameraId);
-  const next = { ...current, ...patch, camera_id: cameraId, created_at: current.created_at, updated_at: new Date().toISOString() };
   const db = await getDatabase();
+  if (!db && persistenceRequired()) throw new VoiceStoreUnavailableError();
+  let current: VoiceSettings;
+  try {
+    const row = db ? (await db.execute({ sql: 'SELECT * FROM voice_assistant_settings WHERE camera_id = ?', args: [cameraId] })).rows[0] : undefined;
+    current = row ? toSettings(row) : defaults(cameraId);
+  } catch (error) {
+    // Defaults merged with the patch would overwrite the stored settings.
+    if (persistenceRequired()) throw new VoiceStoreUnavailableError({ cause: error });
+    warnUnavailable(error);
+    current = defaults(cameraId);
+  }
+  const next = { ...current, ...patch, camera_id: cameraId, created_at: current.created_at, updated_at: new Date().toISOString() };
   if (!db) return next;
   try {
     await db.execute({
@@ -219,6 +253,7 @@ export async function saveVoiceSettings(cameraId: string, patch: Partial<VoiceSe
         next.stt_provider, next.tts_provider, next.voice, Number(next.voice_ptz_enabled), next.created_at, next.updated_at],
     });
   } catch (error) {
+    if (persistenceRequired()) throw new VoiceStoreUnavailableError({ cause: error });
     warnUnavailable(error);
   }
   return next;

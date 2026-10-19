@@ -226,9 +226,12 @@ export function videoEventDedupKey(
   windowSeconds = getVideoEventDedupSeconds(),
 ): string {
   const trackId = event.attributes.track_id;
-  const identity = trackId == null || trackId === ''
+  // A phone warning and a knife danger for the same person are two events: keyed
+  // on the track alone they merged into one row labelled with the first.
+  const behavior = event.attributes.behavior;
+  const identity = (trackId == null || trackId === ''
     ? `type:${event.objectType.toLowerCase()}|zone:${(event.zone || '').toLowerCase()}`
-    : `track:${String(trackId)}`;
+    : `track:${String(trackId)}`) + (typeof behavior === 'string' && behavior ? `|behavior:${behavior}` : '');
   const bucket = Math.floor(occurredAtMs / Math.max(1, windowSeconds * 1000));
   return `v1|${event.cameraId}|${identity}|${bucket}`;
 }
@@ -346,6 +349,7 @@ export async function insertVideoEvent(input: VideoEventInput): Promise<VideoEve
         const trackId = event.attributes.track_id;
         const duplicate = candidates.find((row) => {
           const candidate = mapEvent(row);
+          if (candidate.attributes.behavior !== event.attributes.behavior) return false;
           const candidateTrackId = candidate.attributes.track_id;
           if (trackId != null && candidateTrackId != null) return String(trackId) === String(candidateTrackId);
           return candidate.objectType.toLowerCase() === event.objectType.toLowerCase()
@@ -399,12 +403,16 @@ async function mergeEvidence(
   event: VideoEvent,
 ): Promise<VideoEvent> {
   const betterEvidence = event.confidence > existing.confidence;
+  // The label and attributes (frame, media time, reason) describe the snapshot,
+  // so they move with it; otherwise the row showed one frame's image with
+  // another frame's description.
+  const describe = betterEvidence && event.snapshot ? event : existing;
   const results = await db.batch([
     {
-      sql: `UPDATE video_events SET occurred_at = ?, confidence = ?, snapshot = ?
+      sql: `UPDATE video_events SET occurred_at = ?, confidence = ?, snapshot = ?, label = ?, attributes = ?
         WHERE id = ? AND confidence <= ?`,
       args: [event.occurredAt, betterEvidence ? event.confidence : existing.confidence,
-        betterEvidence && event.snapshot ? event.snapshot : existing.snapshot,
+        describe.snapshot, describe.label, JSON.stringify(describe.attributes),
         existing.id, existing.confidence],
     },
     { sql: 'SELECT * FROM video_events WHERE id = ?', args: [existing.id] },

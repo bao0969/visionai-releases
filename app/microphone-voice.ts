@@ -1,5 +1,5 @@
-import { PcmVoiceActivityDetector, type VadEvent } from '@/lib/voice/vad';
-import { encodePcm16Wav } from '@/lib/voice/wav';
+import { PcmVoiceActivityDetector, type VadEvent } from '../lib/voice/vad.ts';
+import { encodePcm16Wav } from '../lib/voice/wav.ts';
 
 type VadConfig = { speechStartThreshold: number; speechEndTimeoutMs: number; maxUtteranceSeconds: number; minUtteranceSeconds: number };
 export type MicrophoneState = 'listening' | 'hearing' | 'silence' | 'error';
@@ -12,6 +12,9 @@ export class MicrophoneVoiceCapture {
   private processor: ScriptProcessorNode | null = null;
   private detector: PcmVoiceActivityDetector;
   private active = false;
+  /** Bumped by every start and stop: a start that awaited permission or audio
+   * startup while stop() ran is stale, and must not become the live capture. */
+  private attempt = 0;
   private sampleRate = 0;
   private readonly onUtterance: (wav: Uint8Array) => void;
   private readonly onState: (state: MicrophoneState) => void;
@@ -27,8 +30,14 @@ export class MicrophoneVoiceCapture {
   async start() {
     if (this.active) return;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Máy tính không hỗ trợ microphone trong ứng dụng này.');
+    const attempt = ++this.attempt;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (attempt !== this.attempt) {
+        // Cancelled while the permission prompt was open: release what it granted.
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       this.stream = stream;
       const context = new AudioContext();
       this.context = context;
@@ -54,9 +63,11 @@ export class MicrophoneVoiceCapture {
         track.onmute = disconnected;
       });
       await context.resume();
+      if (attempt !== this.attempt) return; // stop() ran meanwhile and released all of it
       this.active = true;
       this.onState('listening');
     } catch (error) {
+      if (attempt !== this.attempt) return; // a cancelled start has nothing to report
       await this.stop(false);
       throw error;
     }
@@ -77,6 +88,7 @@ export class MicrophoneVoiceCapture {
       if (event) this.handle(event);
     }
     this.active = false;
+    this.attempt += 1;
     if (this.processor) { this.processor.onaudioprocess = null; this.processor.disconnect(); this.processor = null; }
     this.source?.disconnect(); this.source = null;
     this.stream?.getTracks().forEach((track) => { track.onended = null; track.onmute = null; track.stop(); }); this.stream = null;

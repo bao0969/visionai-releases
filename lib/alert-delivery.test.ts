@@ -271,3 +271,47 @@ test('push của cảnh báo nguy hiểm không chờ hai lần ghi cơ sở d�
   assert.equal(report.synced, true);
   assert.deepEqual(report.results.map((result) => result.target), ['alert_history', 'video_index', 'notification']);
 });
+
+test('một yêu cầu treo không chặn mãi: hết hạn thì tính là lỗi mạng và thử lại', async () => {
+  let calls = 0;
+  const environment: DeliveryEnvironment = {
+    retryDelaysMs: [1],
+    attemptTimeoutMs: 20,
+    sleep: async () => undefined,
+    fetch: async () => {
+      calls += 1;
+      if (calls === 1) return new Promise<FetchResponseLike>(() => undefined);
+      return ok();
+    },
+  };
+  const result = await deliverJson(environment, 'alert_history', '/api/alerts', {}, 'evt_hang');
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+});
+
+test('thông báo chỉ thành công khi máy chủ nói đã gửi', async () => {
+  const notSent: FetchResponseLike = { ok: true, status: 200, json: async () => ({ sent: false, reason: 'not-configured' }) };
+  const refused = await deliverJson(env([notSent]).environment, 'notification', '/api/alerts/notify', {}, 'evt_n');
+  assert.equal(refused.ok, false);
+  assert.equal(refused.retryable, false);
+  assert.match(refused.error ?? '', /not-configured/);
+  const sent: FetchResponseLike = { ok: true, status: 200, json: async () => ({ sent: true }) };
+  assert.equal((await deliverJson(env([sent]).environment, 'notification', '/api/alerts/notify', {}, 'evt_n')).ok, true);
+  const transient = await deliverJson(env([fail(503), sent]).environment, 'notification', '/api/alerts/notify', {}, 'evt_n');
+  assert.equal(transient.ok, true);
+  assert.equal(transient.attempts, 2, 'a 503 from a Telegram timeout is retried');
+});
+
+test('thân phản hồi treo sau khi đã có header cũng bị hết hạn', async () => {
+  let calls = 0;
+  const stalledBody: FetchResponseLike = { ok: true, status: 200, json: () => new Promise(() => undefined) };
+  const environment: DeliveryEnvironment = {
+    retryDelaysMs: [1],
+    attemptTimeoutMs: 20,
+    sleep: async () => undefined,
+    fetch: async () => { calls += 1; return calls === 1 ? stalledBody : { ok: true, status: 200, json: async () => ({ sent: true }) }; },
+  };
+  const result = await deliverJson(environment, 'notification', '/api/alerts/notify', {}, 'evt_body');
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+});

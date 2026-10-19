@@ -78,6 +78,21 @@ test('track IDs take priority over the camera, object, and zone heuristic', () =
   assert.equal((await queryVideoEvents()).length, 2);
 }));
 
+test('different behaviours of one tracked person are separate events, and a merge keeps the image and its description together', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'phone', label: 'Ngồi cầm điện thoại', attributes: { track_id: 1, behavior: 'sitting_phone', frame_id: 10 } }));
+  const knife = await insertVideoEvent(event({ id: 'knife', label: 'Cầm dao', confidence: 0.8, snapshot: 'data:image/jpeg;base64,AAAA',
+    attributes: { track_id: 1, behavior: 'held_knife', frame_id: 30 }, occurredAt: '2026-08-27T08:00:02.000Z' }));
+  assert.equal(knife?.id, 'knife');
+  assert.equal((await queryVideoEvents()).length, 2);
+  const merged = await insertVideoEvent(event({ id: 'phone-better', label: 'Ngồi cầm điện thoại (rõ hơn)', confidence: 0.9,
+    snapshot: 'data:image/jpeg;base64,BBBB', attributes: { track_id: 1, behavior: 'sitting_phone', frame_id: 40 },
+    occurredAt: '2026-08-27T08:00:04.000Z' }));
+  assert.equal(merged?.id, 'phone');
+  assert.equal(merged?.snapshot, 'data:image/jpeg;base64,BBBB');
+  assert.equal(merged?.label, 'Ngồi cầm điện thoại (rõ hơn)');
+  assert.equal(merged?.attributes.frame_id, 40, 'the frame id describes the stored snapshot');
+}));
+
 test('preserves event and search-history semantics through the mocked Turso path', async () => {
   const sqlite = new Database(':memory:');
   const original = {

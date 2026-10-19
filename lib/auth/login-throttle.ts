@@ -31,6 +31,10 @@ export type FailureOutcome = {
   /** Attempts remaining before the address is locked. 0 means it just locked. */
   attemptsLeft: number;
   lockedForSeconds: number;
+  /** Which attempt in the current window this was. Above MAX_FAILED_ATTEMPTS it
+   * is over budget: the login route counts an attempt before checking the
+   * password, so concurrent requests cannot all be checked first. */
+  attempt: number;
 };
 
 export const LOGIN_THROTTLE_SCHEMA = `CREATE TABLE IF NOT EXISTS login_attempts (
@@ -108,6 +112,7 @@ export async function recordFailure(
   return {
     attemptsLeft: Math.max(0, MAX_FAILED_ATTEMPTS - failures),
     lockedForSeconds: lock === undefined || lock === null ? 0 : secondsUntil(readNumber(lock), now),
+    attempt: failures,
   };
 }
 
@@ -173,6 +178,7 @@ export function createInProcessThrottle(): InProcessThrottle {
       return {
         attemptsLeft: Math.max(0, MAX_FAILED_ATTEMPTS - failures),
         lockedForSeconds: lockedUntil ? secondsUntil(lockedUntil, now) : 0,
+        attempt: failures,
       };
     },
     clearFailures(address) {

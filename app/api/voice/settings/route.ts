@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
 import { VOICE_SPEECH_START_THRESHOLD, VOICE_SPEECH_END_TIMEOUT_MS, VOICE_MAX_UTTERANCE_SECONDS, VOICE_MIN_UTTERANCE_SECONDS } from '@/lib/voice/vad';
-import { getLastVoiceInteraction, getVoiceSettings, saveVoiceSettings } from '@/lib/voice/voice-store';
+import { getLastVoiceInteraction, getVoiceSettings, saveVoiceSettings, VoiceStoreUnavailableError } from '@/lib/voice/voice-store';
 import type { VoiceActivationMode } from '@/lib/voice/activation';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
 
@@ -53,9 +53,17 @@ export async function PUT(request: NextRequest) {
     ...(typeof body.wake_phrase === 'string' ? { wake_phrase: body.wake_phrase.trim().slice(0, 80) || 'ai' } : {}),
     ...(typeof body.language === 'string' && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(body.language) ? { language: body.language } : {}),
   };
+  let settings;
+  try {
+    settings = await saveVoiceSettings(cameraId, patch);
+  } catch (error) {
+    // Never acknowledge a change that was not stored (e.g. Voice PTZ still on).
+    if (error instanceof VoiceStoreUnavailableError) return NextResponse.json({ error: error.message }, { status: 503, headers });
+    throw error;
+  }
   return NextResponse.json({
     feature_enabled: true,
     ptz_feature_enabled: isVoicePtzEnabled(),
-    settings: await saveVoiceSettings(cameraId, patch),
+    settings,
   }, { headers });
 }

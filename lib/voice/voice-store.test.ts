@@ -144,3 +144,36 @@ test('session thoại được ghi lại qua adapter', async () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('a deployment never reports a settings change it could not store', async () => {
+  const { setTursoClientFactoryForTests } = await import('../db/adapter.ts');
+  const { VoiceStoreUnavailableError } = await import('./voice-store.ts');
+  const backing = new Database(':memory:');
+  let failWrites = false;
+  const run = (statement: { sql: string; args?: unknown[] }) => {
+    if (failWrites && /^\s*INSERT INTO voice_assistant_settings/.test(statement.sql)) throw new Error('write refused');
+    const prepared = backing.prepare(statement.sql);
+    const args = (statement.args ?? []) as unknown[];
+    return prepared.reader ? { rows: prepared.all(...args), rowsAffected: 0 } : { rows: [], rowsAffected: prepared.run(...args).changes };
+  };
+  setTursoClientFactoryForTests(() => ({
+    execute: async (statement: { sql: string; args?: unknown[] }) => run(statement),
+    batch: async (statements: { sql: string; args?: unknown[] }[]) => statements.map(run),
+    close: () => undefined,
+  }) as never);
+  process.env.TURSO_DATABASE_URL = 'libsql://voice-store-test.invalid';
+  process.env.TURSO_AUTH_TOKEN = 'test-token';
+  closeVoiceStoreForTests();
+  try {
+    assert.equal((await saveVoiceSettings('camera-1', { voice_ptz_enabled: true })).voice_ptz_enabled, true);
+    failWrites = true;
+    await assert.rejects(saveVoiceSettings('camera-1', { voice_ptz_enabled: false }), VoiceStoreUnavailableError);
+    assert.equal((await getVoiceSettings('camera-1')).voice_ptz_enabled, true, 'the stored value is what the caller must be told');
+  } finally {
+    closeVoiceStoreForTests();
+    setTursoClientFactoryForTests();
+    delete process.env.TURSO_DATABASE_URL;
+    delete process.env.TURSO_AUTH_TOKEN;
+    backing.close();
+  }
+});

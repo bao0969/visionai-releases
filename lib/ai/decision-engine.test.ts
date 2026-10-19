@@ -496,3 +496,21 @@ test('người rời khung hình lâu thì lần tái phạm sau là sự kiện
   assert.equal(phoneEvents.length, 2);
   assert.deepEqual(phoneEvents.map((event) => event.reminder), [false, false]);
 });
+
+// --- Regression: track ids are reissued after a discontinuity ------------------
+// The dashboard restarts its person tracker on a stall or reconnect, so the next
+// person is #1 again. The old #1's incident kept its reminder cooldown and
+// swallowed the new person's alert.
+
+test('sau gián đoạn, người mới mang lại trackId cũ vẫn được cảnh báo', () => {
+  const people = [sitting(1)];
+  const phones = [heldPhone(1)];
+  const { events } = drive([
+    frame(0, 1, { people, phones }),
+    frame(1_600, 2, { people, phones }),
+    frame(2_000, 3, { people, phones, frame: { status: 'fresh', frameId: 3, mediaTime: 0.3, captureTime: 2_000, frozenForMs: 0, discontinuity: true } }),
+    frame(3_700, 4, { people, phones }),
+  ]);
+  const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone' && !event.reminder);
+  assert.equal(phoneEvents.length, 2, 'the person after the reset is a new incident');
+});

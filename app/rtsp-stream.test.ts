@@ -90,6 +90,7 @@ class FakeVideo implements MediaElementLike {
     this.listeners.set(type, (this.listeners.get(type) ?? []).filter((item) => item !== listener));
   }
   emit(type: string) { for (const listener of [...(this.listeners.get(type) ?? [])]) listener(); }
+  listenerCount(type: string) { return (this.listeners.get(type) ?? []).length; }
 }
 
 type Harness = ReturnType<typeof harness>;
@@ -915,4 +916,15 @@ test('không truyền recorder thì luồng chạy y như cũ', async () => {
   bench.sendData('s1', continuationChunk());
   assert.equal(recorder.runtime.length, 0);
   assert.equal(controller.state(), 'playing');
+});
+
+test('một lần kết nối lại chưa có hình rồi dừng không để lại listener trên video', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  const { controller } = playing(bench, video);
+  bench.sendError('s1', 'Mất kết nối RTSP.');
+  bench.advance(60_000);
+  assert.ok(bench.sources.length >= 2, 'a reconnect attached again');
+  await controller.stop();
+  assert.equal(video.listenerCount('loadeddata'), 0);
 });

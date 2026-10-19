@@ -439,6 +439,9 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
       settleStartup(null);
     };
     video.addEventListener('loadeddata', onLoadedData);
+    // Removed on detach too: an attach that failed before its first frame left
+    // its listener on the shared video element, one more per failed reconnect.
+    unsubscribers.push(() => video.removeEventListener('loadeddata', onLoadedData));
     video.srcObject = null;
     video.src = created.url;
 

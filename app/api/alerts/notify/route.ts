@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
-import { sendTelegramAlert, telegramConfigured } from '@/lib/notify';
-import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
-import { consumeSharedRateLimit } from '@/lib/http/shared-rate-limit-store';
+import { NextRequest, NextResponse } from 'next/server.js';
+import { verifySessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
+import { sendTelegramAlert, telegramConfigured } from '../../../../lib/notify.ts';
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
+import { claimSharedDelivery, consumeSharedRateLimit, settleSharedDelivery } from '../../../../lib/http/shared-rate-limit-store.ts';
 
 export const runtime = 'nodejs';
 
@@ -59,6 +59,22 @@ export async function POST(request: NextRequest) {
   const image = typeof body.image === 'string' && body.image.length <= MAX_BODY_BYTES ? body.image : undefined;
   if (!label) return NextResponse.json({ error: 'Thiếu nội dung cảnh báo.' }, { status: 400, headers: noStoreHeaders });
 
+  // The browser retries with the same Idempotency-Key when it misses the answer;
+  // a message that already went out must not go out again.
+  const rawKey = request.headers.get('idempotency-key') ?? '';
+  const key = /^[A-Za-z0-9_-]{1,100}$/.test(rawKey) ? `telegram:${rawKey}` : null;
+  if (key) {
+    const claim = await claimSharedDelivery(key);
+    if (claim === 'already-sent') return NextResponse.json({ sent: true, duplicate: true }, { headers: noStoreHeaders });
+    if (claim === 'in-progress') {
+      return NextResponse.json({ sent: false, reason: 'in-progress' }, { status: 503, headers: { ...noStoreHeaders, 'Retry-After': '5' } });
+    }
+  }
   const result = await sendTelegramAlert({ label, level, time, image });
-  return NextResponse.json(result, { headers: noStoreHeaders });
+  if (key) await settleSharedDelivery(key, result.sent);
+  // A message that did not go out is not a 200: the caller's delivery report
+  // used to count a Telegram timeout as delivered and never retried it.
+  // Transient failures are 503 (retried), a rejection is 424 (not retried).
+  const status = result.sent ? 200 : result.reason === 'rejected' ? 424 : 503;
+  return NextResponse.json(result, { status, headers: noStoreHeaders });
 }

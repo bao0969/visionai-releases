@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyPassword } from '@/lib/password';
-import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/session';
-import { trustedClientAddress } from '@/app/trusted-client-address';
+import { NextRequest, NextResponse } from 'next/server.js';
+import { verifyPassword } from '../../../../lib/password.ts';
+import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '../../../../lib/session.ts';
+import { trustedClientAddress } from '../../../trusted-client-address.ts';
 // The failed-attempt ledger lives in the shared database, not in this module's
 // scope: on serverless every instance had its own Map, so the five-attempt
 // budget was really five per instance and a cold start forgot an active lockout.
@@ -10,8 +10,8 @@ import {
   LoginThrottleUnavailableError,
   loginLockoutSeconds,
   recordLoginFailure,
-} from '@/lib/auth/login-throttle-store';
-import { LOCKOUT_MILLISECONDS } from '@/lib/auth/login-throttle';
+} from '../../../../lib/auth/login-throttle-store.ts';
+import { LOCKOUT_MILLISECONDS, MAX_FAILED_ATTEMPTS } from '../../../../lib/auth/login-throttle.ts';
 
 export const runtime = 'nodejs';
 
@@ -91,16 +91,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Dữ liệu đăng nhập không hợp lệ.' }, { status: 400, headers: noStoreHeaders });
   }
 
+  // The attempt is counted before the password is checked. Counting only the
+  // failures afterwards let a burst of concurrent requests all pass the lockout
+  // check above before the fifth failure was written, so every password in the
+  // burst was tried. A correct password clears the count below.
+  let attemptsLeft: number;
+  let lockedForSeconds: number;
+  let attempt: number;
+  try {
+    ({ attemptsLeft, lockedForSeconds, attempt } = await recordLoginFailure(address));
+  } catch (error) {
+    return throttleUnavailable(error);
+  }
+  if (attempt > MAX_FAILED_ATTEMPTS) {
+    return NextResponse.json(
+      { error: `Đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil((lockedForSeconds || LOCKOUT_MILLISECONDS / 1000) / 60)} phút.` },
+      { status: 429, headers: { ...noStoreHeaders, 'Retry-After': String(lockedForSeconds || LOCKOUT_MILLISECONDS / 1000) } },
+    );
+  }
+
   if (!(await verifyPassword(password))) {
-    let attemptsLeft: number;
-    let lockedForSeconds: number;
-    try {
-      ({ attemptsLeft, lockedForSeconds } = await recordLoginFailure(address));
-    } catch (error) {
-      // Deliberately indistinguishable from the check above: this answer must
-      // not become an oracle for whether the password was right.
-      return throttleUnavailable(error);
-    }
     await new Promise((resolve) => setTimeout(resolve, 700));
     const error = attemptsLeft
       ? `Mật khẩu không đúng. Còn ${attemptsLeft} lần thử.`

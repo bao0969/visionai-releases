@@ -1,5 +1,41 @@
 # VisionAI Project Status
 
+## Wi-Fi sensing detects without a dashboard; 12 audited bugs fixed (2026-10-19)
+
+The owner asked Codex and Claude Code to find the remaining hidden bugs together and to make Wi-Fi
+sensing recognise for real instead of only showing a panel. Codex audited everything outside Wi-Fi
+(read-only; its write access was refused by this session's permission classifier, so Claude Code
+applied the fixes), co-designed the Wi-Fi change and reviewed the result.
+
+**Wi-Fi sensing** (details: `docs/WIFI_SENSING.md`, "Server-side monitor"). The engine used to run
+only in an open browser tab, so with no dashboard nothing was detected, stored or reported. Every
+post from a paired board now runs the same engine on the server, with its state in Turso, events
+recorded, and (only when the owner arms a board) one alert per motion episode written to the alert
+history and sent to Telegram. Monitoring is on by default for up to two boards; the ingest response
+asks firmware 0.6.0 for full batches every 10 s (4 s armed, 2 s watched), so no reflash is needed.
+Scored end to end with the firmware queue model (`scripts/score-wifi-monitor.ts`): office walks
+17/19 at 10 s posts; armed alerts BUET 23/24 with 0 false in 0.28 h, espectre 9/15 with 2 false in
+1.67 h (all misses in one drifting C6 room). A motionless person is still not detected. Cost to
+watch: one board at 10 s is ~260 000 function calls a month on Vercel Hobby. Not yet run against the
+real board in production: the board was not on USB here and the production session was not
+available.
+
+**Fixed from Codex's audit** (each with a regression test): concurrent logins could check more
+passwords than the 5-attempt budget (an attempt is now reserved before the password is checked);
+Voice PTZ settings acknowledged writes that failed in deployments (now 503); a stale incident of an
+old track id muted the next person's alert after a tracker reset; Telegram failures were reported as
+delivered and a browser retry could send a message twice (honest 503/424 statuses plus a shared
+idempotency ledger); one stalled delivery request blocked every later alert (per-attempt deadline,
+body included); video-search merged a phone and a knife event of one person; mandatory model loads
+and microphone starts could outlive a stop; RTSP reconnects leaked a video listener; mobile could
+show camera A under camera B after a reload and orphan a gateway view. Also fixed in Wi-Fi: the
+camera blind-spot hint vanished while the engine held presence, and a board that came online after
+the page loaded was never offered.
+
+Verified locally: 1,139 web tests, typecheck (web and mobile), ESLint, secret and model gates, Next
+production build, HTTP smoke (9 checks), and a local end-to-end run of the production build with a
+fake 0.6.0 board posting 4 minutes of the recorded office CSI over HTTP.
+
 ## Owner-directed knife trial: S3 model soup (2026-10-16, evening)
 
 The owner asked to put the averaged knife model S3 on the web to try it, without a fresh holdout. S3 is the

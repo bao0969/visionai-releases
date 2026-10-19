@@ -73,6 +73,7 @@ import {
   DEFAULT_DECISION_OPTIONS,
   sittingPhoneBanner,
   evaluateFrame,
+  resetTemporal,
   type BehaviorEvent,
   type FrameObservation,
 } from '../lib/ai/decision-engine.ts';
@@ -1483,6 +1484,10 @@ export default function Home() {
     resets.lastReason = reason;
     resets.lastAt = monotonicNow();
     postureStabilizerRef.current = createPostureStabilizerState();
+    // Track ids restart at #1 with the stabilizer; incidents about the old ids must
+    // not mute the next person's alert. Not every reason reaches evaluateFrame
+    // (an inference failure does not), so it is done here as well.
+    decisionRef.current = resetTemporal(decisionRef.current);
     intrusionTrackerRef.current = createIntrusionTrackerState();
     cachedPostureRef.current = [];
     cachedFallbackRef.current = [];
@@ -2119,8 +2124,12 @@ export default function Home() {
       // that has already faulted on WebGPU does not ask again.
       const preferWebGpu = !webGpuDisabledRef.current && await webGpuAdapterAvailable();
       preferWebGpuRef.current = preferWebGpu;
-      await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu);
-      await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu);
+      // Guarded like the optional loads: without it a camera stopped mid-download
+      // still registered the session after stopCamera() emptied the refs, and
+      // nothing ever released it.
+      const startIsCurrent = () => generation === runGenerationRef.current;
+      await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu, startIsCurrent);
+      await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu, startIsCurrent);
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
         releaseStream();
@@ -2923,7 +2932,9 @@ export default function Home() {
     if (!people.length) {
       const fusion = fuseCameraWithWifi(0, wifiSampleRef.current);
       return fusion.cameraBlindSpot && wifiSampleRef.current
-        ? `CSI gợi ý hiện diện ngoài khung · ${Math.round(wifiSampleRef.current.confidence * 100)}%`
+        ? wifiSampleRef.current.motion >= 0.25
+          ? `CSI: có chuyển động ngoài khung · ${Math.round(wifiSampleRef.current.motion * 100)}%`
+          : 'CSI: có người trong 2 phút gần nhất, ngoài khung'
         : 'Không thấy người';
     }
     const best = [...people].sort((a, b) => b.score - a.score)[0];
@@ -2993,12 +3004,18 @@ export default function Home() {
       : wifi.status === 'unsupported' ? 'KHÔNG HỖ TRỢ'
         : wifi.status === 'error' ? 'MẤT KẾT NỐI'
           : 'CHƯA KẾT NỐI';
+  // With no USB board and no live view, the server's own detection is still
+  // running on the board's posts; say what it concluded instead of "not connected".
+  const serverWifi = wifi.serverMonitor?.monitors.find((monitor) => monitor.enabled && monitor.state !== null) ?? null;
+  const serverWifiLabel = serverWifi
+    ? `Máy chủ · ${serverWifi.state === 'SIGNAL LOST' ? 'mất tín hiệu board' : serverWifi.presence ? 'có người' : 'không thấy chuyển động'}${serverWifi.armed ? ' · đang canh gác' : ''}`
+    : null;
   const wifiStateLabel = wifi.mode === 'simulation' && !wifi.sample ? 'SIMULATION · đang hiệu chuẩn'
     : wifi.sample
     ? `${wifi.mode === 'simulation' ? 'Mô phỏng · ' : 'CSI thử nghiệm · '}${wifi.sample.presence ? 'có tín hiệu' : 'không có tín hiệu'} · ${Math.round(wifi.sample.confidence * 100)}%`
     : wifi.status === 'connected'
       ? wifi.lastSample ? 'Mẫu CSI đã hết hạn' : 'Đang chờ ESP32 gửi dữ liệu'
-      : wifiStatusLabel;
+      : serverWifiLabel ?? wifiStatusLabel;
   const liveStatus = running
     ? { className: 'active', label: 'ĐANG CHẠY' }
     : loading
@@ -3186,6 +3203,10 @@ export default function Home() {
               remoteAvailable={wifi.remoteAvailable}
               onPair={() => { void wifi.pairOverUsb(); }}
               onWatchRemote={(device) => { void wifi.startRemote(device); }}
+              serverMonitor={wifi.serverMonitor}
+              monitorError={wifi.monitorError}
+              onChangeMonitor={(device, change) => { void wifi.changeMonitor(device, change); }}
+              now={wifi.now}
             />
           )}
 

@@ -18,10 +18,18 @@ import {
   ensureRateLimitSchema,
   type RateLimitOutcome,
 } from './shared-rate-limit.ts';
+import {
+  claimDelivery,
+  createInProcessDeliveryLedger,
+  ensureDeliveryLedgerSchema,
+  settleDelivery,
+  type ClaimOutcome,
+} from './delivery-ledger.ts';
 
 export type SharedRateLimitAnswer = RateLimitOutcome & { scope: 'shared' | 'in-process' };
 
 const fallback = createInProcessRateLimit();
+const fallbackLedger = createInProcessDeliveryLedger();
 let databasePromise: Promise<DatabaseAdapter> | undefined;
 let warned = false;
 
@@ -33,6 +41,7 @@ async function sharedDatabase() {
       || path.join(process.cwd(), 'data', 'alert-history.db');
     const database = createDatabaseAdapter({ localFilename: filename });
     await ensureRateLimitSchema(database);
+    await ensureDeliveryLedgerSchema(database);
     return database;
   })();
   // Never cache a rejection: one outage would otherwise pin this instance to the
@@ -61,6 +70,25 @@ export async function consumeSharedRateLimit(
       });
     }
     return { ...fallback.consume(key, limit, windowMs, now), scope: 'in-process' };
+  }
+}
+
+/** Claims an outbound notification's idempotency key (lib/http/delivery-ledger.ts).
+ * Like the limit above, an unreachable table falls back to this process. */
+export async function claimSharedDelivery(key: string, now = Date.now()): Promise<ClaimOutcome> {
+  try {
+    return await claimDelivery(await sharedDatabase(), key, now);
+  } catch {
+    return fallbackLedger.claim(key, now);
+  }
+}
+
+export async function settleSharedDelivery(key: string, sent: boolean, now = Date.now()) {
+  fallbackLedger.settle(key, sent, now);
+  try {
+    await settleDelivery(await sharedDatabase(), key, sent, now);
+  } catch {
+    // The claim expires on its own; the fallback above already recorded it.
   }
 }
 

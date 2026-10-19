@@ -218,7 +218,9 @@ export type FrameDecision = Readonly<{
   skipped: string | null;
 }>;
 
-type IncidentRecord = { openedAt: number; lastAlertAt: number; lastSeenAt: number };
+type IncidentRecord = { openedAt: number; lastAlertAt: number; lastSeenAt: number;
+  /** The person the incident is about; null for camera-wide ones (quality, crowd). */
+  trackId: number | null };
 
 /** The knife a person's open run is about: the key it was first seen under, and
  * where it was last seen. */
@@ -647,8 +649,14 @@ export function sameKnife(previous: KnifeEvidence, knife: KnifeObservation): boo
 }
 
 /** Discard everything time-based. Used when the frame cannot be trusted, not as
- * part of normal operation. */
-function resetTemporal(state: DecisionState): DecisionState {
+ * part of normal operation.
+ *
+ * Person incidents go too. Every caller of this is a point where the dashboard
+ * also restarts its person tracker, and track ids are reissued from #1: an open
+ * incident of the old #1 kept its reminder cooldown and silently swallowed the
+ * first alert of whoever became #1 next. Camera-wide incidents stay. */
+export function resetTemporal(state: DecisionState): DecisionState {
+  const incidents = new Map([...state.incidents].filter(([, record]) => record.trackId === null));
   return {
     ...state,
     phoneHold: createHoldTrackerState(),
@@ -656,6 +664,7 @@ function resetTemporal(state: DecisionState): DecisionState {
     knifeHold: createHoldTrackerState(),
     knifeEvidence: new Map(),
     crowdSince: null,
+    incidents,
   };
 }
 
@@ -705,6 +714,7 @@ function recordIncident(
     openedAt: existing?.openedAt ?? input.now,
     lastAlertAt: input.now,
     lastSeenAt: input.now,
+    trackId: input.trackId,
   });
   const event: BehaviorEvent = {
     behavior: input.behavior,

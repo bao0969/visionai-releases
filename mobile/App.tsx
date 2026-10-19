@@ -37,6 +37,9 @@ export default function App() {
   const starting = useRef(false);
   const activeCamera = useRef('');
   const activeConfig = useRef<GatewayConfig | null>(null);
+  /** Bumped by every view request and every camera/connection change; only the
+   * newest request may put its view on screen. */
+  const viewGeneration = useRef(0);
 
   useEffect(() => {
     void loadConfig().then((saved) => { if (saved) { setAddress(saved.url); setAccessToken(saved.token); } });
@@ -81,23 +84,36 @@ export default function App() {
     } catch (reason) { setPhase('Lỗi'); setError(reason instanceof Error ? reason.message : 'Không kết nối được máy VisionAI.'); }
   }
 
+  /** Opens a view of `camera` and shows it only if that camera and connection are
+   * still the selected ones when it arrives. Otherwise nothing will play it, and
+   * on the PC it is an FFmpeg process holding one of four slots, so it is closed.
+   * The reload button used to show a late answer for camera A under camera B,
+   * while commands went to B; checking the camera alone still let an older
+   * reload of A (A, then B, then A again) replace the newer view. */
+  function openView(target: GatewayConfig, camera: string) {
+    const generation = ++viewGeneration.current;
+    const current = () => generation === viewGeneration.current
+      && activeCamera.current === camera && activeConfig.current === target;
+    void request<{ url: string }>(target, `/api/cameras/${camera}/view`, { method: 'POST' }).then((stream) => {
+      if (current()) { setVideoUrl(`${target.url}${stream.url}`); return; }
+      const token = viewToken(stream.url);
+      if (token) void request(target, `/api/views/${token}`, { method: 'DELETE' }).catch(() => {});
+    }).catch((reason) => { if (current()) setError(reason instanceof Error ? reason.message : 'Không mở được camera.'); });
+  }
+
   useEffect(() => {
     activeCamera.current = cameraId;
     ExpoSpeechRecognitionModule.abort();
     utteranceId.current = ''; sent.current = false;
     if (!config || !cameraId) return;
     let live = true;
-    void Promise.all([
-      request<Capabilities>(config, `/api/cameras/${cameraId}/capabilities`),
-      request<{ url: string }>(config, `/api/cameras/${cameraId}/view`, { method: 'POST' }),
-    ]).then(([ptz, stream]) => {
-      if (live) { setCapabilities(ptz); setVideoUrl(`${config.url}${stream.url}`); return; }
-      // The camera or connection changed while this view was opening: nothing will
-      // play it, and on the PC it is an FFmpeg process holding one of four slots.
-      const token = viewToken(stream.url);
-      if (token) void request(config, `/api/views/${token}`, { method: 'DELETE' }).catch(() => {});
-    }).catch((reason) => { if (live) setError(reason instanceof Error ? reason.message : 'Không mở được camera.'); });
-    return () => { live = false; };
+    // Independent requests: a failed capability check used to discard a view
+    // that had opened, leaving it running on the PC until the idle reaper.
+    openView(config, cameraId);
+    void request<Capabilities>(config, `/api/cameras/${cameraId}/capabilities`)
+      .then((ptz) => { if (live) setCapabilities(ptz); })
+      .catch((reason) => { if (live) setError(reason instanceof Error ? reason.message : 'Không kiểm tra được PTZ.'); });
+    return () => { live = false; viewGeneration.current += 1; };
   }, [cameraId, config]);
 
   // A view lives exactly as long as its URL is the one on screen: switching
@@ -167,7 +183,10 @@ export default function App() {
       <ScrollView horizontal style={{ maxHeight: 44 }}>{cameras.map((camera) => <Pressable key={camera.id} style={[styles.tab, cameraId === camera.id && styles.selected]} onPress={() => { if (camera.id !== cameraId) { setVideoUrl(''); setCapabilities(null); setCameraId(camera.id); } }}><Text style={styles.buttonText}>{camera.name}</Text></Pressable>)}</ScrollView>
       <Text style={styles.hint}>{selected?.source.toUpperCase()} · {capabilities?.ptz ? 'PTZ sẵn sàng' : capabilities?.reason || 'Đang kiểm tra PTZ'}</Text>
       {videoUrl ? <CameraVideo key={videoUrl} url={videoUrl} onError={setError} /> : <View style={styles.video}><Text style={styles.hint}>Đang mở luồng camera…</Text></View>}
-      <Button label="Tải lại video" onPress={() => { setVideoUrl(''); if (config) void request<{ url: string }>(config, `/api/cameras/${cameraId}/view`, { method: 'POST' }).then((stream) => setVideoUrl(`${config.url}${stream.url}`)).catch((reason) => setError(String(reason))); }} />
+      <Button label="Tải lại video" onPress={() => {
+        setVideoUrl('');
+        if (config) openView(config, cameraId);
+      }} />
     </View>}
     {selected && <View style={styles.card}><Text style={styles.heading}>Điều khiển bằng giọng nói</Text>
       <Text style={styles.hint}>Nhấn để nói, nhấn lần nữa để kết thúc. Ví dụ “AI quay sang trái”, “phóng to”, “dừng lại”.</Text>

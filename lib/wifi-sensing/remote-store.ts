@@ -20,6 +20,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import { parseWifiProtocolLine } from '../../app/wifi-sensing-protocol.ts';
+import { migrateWifiSensingMonitor } from './monitor.ts';
 
 export const MAX_DEVICES = 5;
 export const MAX_LINES_PER_BATCH = 30;
@@ -69,6 +70,7 @@ export async function migrateWifiSensingRemote(database: DatabaseAdapter) {
     )` },
     { sql: 'CREATE INDEX IF NOT EXISTS idx_wifi_sensing_batches_device ON wifi_sensing_batches(device_id, id)' },
   ]);
+  await migrateWifiSensingMonitor(database);
 }
 
 /** Adapters whose tables are known to exist. Every request used to repeat the
@@ -93,6 +95,10 @@ export async function createDevice(database: DatabaseAdapter, now = Date.now()) 
     { sql: 'INSERT INTO wifi_sensing_devices (id, token_hash, created_at) VALUES (?, ?, ?)', args: [id, hashToken(token), now] },
     { sql: `DELETE FROM wifi_sensing_batches WHERE device_id IN (
       SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
+    { sql: `DELETE FROM wifi_sensing_events WHERE device_id IN (
+      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
+    { sql: `DELETE FROM wifi_sensing_monitor WHERE device_id IN (
+      SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
     { sql: `DELETE FROM wifi_sensing_devices WHERE id IN (
       SELECT id FROM wifi_sensing_devices ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ${MAX_DEVICES})` },
   ]);
@@ -100,7 +106,9 @@ export async function createDevice(database: DatabaseAdapter, now = Date.now()) 
 }
 
 /** What ingestBatch needs to know about a device before it writes. */
-export type DeviceIngestState = Readonly<{ lastBatchAt: unknown; lastViewedAt: unknown }>;
+export type DeviceIngestState = Readonly<{ lastBatchAt: unknown; lastViewedAt: unknown;
+  /** The board's monitor row, when it has one (lib/wifi-sensing/monitor.ts). */
+  monitorEnabled?: unknown; monitorArmed?: unknown }>;
 
 /** The device's ingest state when the id is well formed and its stored hash
  * matches the token, else null. Read in the same query as the hash so a board
@@ -113,14 +121,16 @@ export async function authenticateDeviceForIngest(
   if (!DEVICE_ID.test(id) || !TOKEN.test(token)) return null;
   await ensureMigrated(database);
   const result = await database.execute({
-    sql: 'SELECT token_hash, last_batch_at, last_viewed_at FROM wifi_sensing_devices WHERE id = ?',
+    sql: `SELECT d.token_hash, d.last_batch_at, d.last_viewed_at, m.enabled AS monitor_enabled, m.armed AS monitor_armed
+      FROM wifi_sensing_devices d LEFT JOIN wifi_sensing_monitor m ON m.device_id = d.id WHERE d.id = ?`,
     args: [id],
   });
   const row = result.rows[0];
   const stored = row?.token_hash;
   if (typeof stored !== 'string' || stored.length !== 64) return null;
   if (!timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(hashToken(token), 'hex'))) return null;
-  return { lastBatchAt: row.last_batch_at, lastViewedAt: row.last_viewed_at };
+  return { lastBatchAt: row.last_batch_at, lastViewedAt: row.last_viewed_at,
+    monitorEnabled: row.monitor_enabled, monitorArmed: row.monitor_armed };
 }
 
 /** True only for a well-formed id whose stored hash matches the token. */
@@ -261,8 +271,10 @@ export async function readBatches(database: DatabaseAdapter, deviceId: string, a
 export async function deleteDevice(database: DatabaseAdapter, deviceId: string) {
   if (!DEVICE_ID.test(deviceId)) return false;
   await ensureMigrated(database);
-  const [, removed] = await database.batch([
+  const [, , , removed] = await database.batch([
     { sql: 'DELETE FROM wifi_sensing_batches WHERE device_id = ?', args: [deviceId] },
+    { sql: 'DELETE FROM wifi_sensing_events WHERE device_id = ?', args: [deviceId] },
+    { sql: 'DELETE FROM wifi_sensing_monitor WHERE device_id = ?', args: [deviceId] },
     { sql: 'DELETE FROM wifi_sensing_devices WHERE id = ?', args: [deviceId] },
   ]);
   return removed.rowsAffected > 0;

@@ -27,7 +27,9 @@ over the board (see the 0.4 section). The production flag was enabled on
 ```
 
 The callback only performs bounded work. Phase is ignored. Neither firmware
-nor web sends sensing telemetry to the server. Wi-Fi sensing remains behind
+nor web sends sensing telemetry to the server over USB; a board paired over
+Wi‑Fi posts its features and the server runs the engine on them (see
+"Server-side monitor"). Wi-Fi sensing remains behind
 `NEXT_PUBLIC_VISIONAI_WIFI_SENSING=true`; camera alerts are unchanged. The
 existing camera display may mention a CSI candidate outside the camera view,
 but CSI never creates a danger alert. Simulation is excluded from camera
@@ -203,6 +205,78 @@ Measured with a local server on the LAN: the dashboard found the board, the
 board switched from 15 s heartbeats to 2 s batches within one heartbeat, and
 26 posts succeeded with no failures while the panel showed 40–65 frames/s,
 packet age ≤ 1.6 s and 0 parse errors.
+
+## Server-side monitor: detection without an open dashboard (2026-10-19)
+
+Until this change the engine ran only in a browser tab, so with no dashboard
+open nothing was detected, recorded or reported, and an unwatched board sent
+only a status heartbeat. Now every post from a paired board runs the same
+engine on the server (`lib/wifi-sensing/monitor.ts`), with its state carried
+between posts in Turso (`wifi_sensing_monitor`), and its conclusions written as
+events (`wifi_sensing_events`, last 500 per board / 7 days). Designed together
+with Codex; no firmware change, so the deployed 0.6.0 board takes part as is.
+
+- **Cadence** (the ingest response's `active`/`intervalMs`, which 0.6.0
+  obeys): 2 s while a dashboard watches, 4 s while armed, 10 s while only
+  monitored, 15 s status heartbeat when monitoring is off. 0.6.0 keeps a
+  40-line drop-oldest queue and posts the oldest 30, so a 10 s post carries
+  about 5 s of contiguous reports; 4 s carries all of them. At most two boards
+  are monitored by default (one board at 10 s is ~260 000 posts a month on
+  Vercel Hobby).
+- **Time and holes.** Reports keep the board's own uptime spacing via one
+  offset per boot (the smallest observed lag, relaxing slowly for crystal
+  drift). A gap of more than 1.5 s between reports restarts the engine's
+  rolling windows and presence votes (`breakContinuity`), and motion needs at
+  least three samples after a start or gap. Missing data never counts as quiet.
+- **Duplicates and reboots.** A firmware retry repeats reports already
+  counted and is dropped; a reboot (uptime far behind where the board's clock
+  should be) starts a new epoch. Two overlapping posts cannot both write a
+  state built from the same old one (version check); events are committed in
+  the same transaction, only if that write won.
+- **Alerts (armed only).** One per motion episode: about 2 s of consecutive
+  MOTION reports after at least 2 minutes of observed quiet, and at most one
+  per 5 minutes per board. Arming starts in "waiting for quiet", like an
+  alarm's exit delay, so arming an occupied room does not alert at once. The
+  alert is committed with the state as a pending record, written to the alert
+  history (`cameraId` `wifi:<board>`) and sent to Telegram after the response
+  (`after()`), and retried by the next post until both succeed.
+- **Known limit: no boot id.** Firmware 0.6.0 numbers its lines from boot but
+  sends no boot identifier, so the server tells a reboot from a replayed post
+  by its counters (sequence first; a reboot needs a small uptime and a `seq`
+  no larger than ~8 lines per second of uptime, or a minute of posts whose
+  `seq` keeps growing). An identical early-boot batch replayed minutes later
+  is indistinguishable from a real reboot and is taken again. The firmware
+  never does that (it retries only within one post, and those retries are
+  dropped) and HTTPS rules out the network; only a holder of the device token
+  could, and it can already post forged reports. Agreed with Codex as
+  non-blocking; the fix is a random per-boot id in firmware 0.6.2, used as the
+  epoch key when present (needs the board reflashed).
+- **Signal loss** is derived when the state is read: a board silent for 60 s
+  reads SIGNAL LOST, whatever it last concluded.
+- **Dashboard.** The Wi-Fi panel shows each board's server state, last
+  motion, arm and monitoring switches, and the latest events, refreshed every
+  10 s; the board list refreshes with it, so a board that comes online after
+  the page loaded is offered for live viewing (it used to be read once).
+
+Scored end to end through the server code with `scripts/score-wifi-monitor.ts`,
+which models the firmware queue, 0.3-1.5 s latency and 5 % duplicated posts:
+
+| Set | Setting | Result |
+| --- | --- | --- |
+| Office, 45 min, 19 walks | monitored, 10 s posts | 17/19 walks reached MOTION (19/19 with the live 2 s stream) |
+| espectre, 15 armed person scenarios (empty recordings, then motion) | armed, 4 s | 9/15 alerted, median 5.3 s; all 6 misses are one C6 bedroom whose empty room read MOTION for ten minutes (its calibration was from another day) |
+| espectre empty rooms | armed | 2 false alerts in 1.67 h |
+| BUET lab, 24 walks after the empty sessions | armed, 4 s | 23/24 alerted, median 4.7 s; 0 false alerts in 0.28 h |
+| BUET still person | armed | 12/36 alerted: a motionless person is still not detected |
+
+The motion confirmation length (10 reports) was chosen on these same sets by a
+sweep of 2/5/10/15/25; at 2, single jitter bursts in empty rooms alerted and
+held the episode open over the real walk that followed (BUET 12/24). There is
+no held-out set yet, so these are tuning numbers, not an accuracy claim for a
+new room. A local end-to-end run (production build, a fake 0.6.0 board posting
+4 minutes of the office recording over HTTP) showed the server calibrating
+itself, reporting HIGH MOTION during the walk, the cadence moving 10 s -> 4 s
+(armed) -> 2 s (watched) and 0 parse errors or duplicates.
 
 ## A motionless person: what was tried, and occupancy instead
 

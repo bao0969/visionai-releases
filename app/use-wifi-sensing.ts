@@ -7,6 +7,7 @@ import {
   PacketSequence, SerialLineDecoder, parseWifiProtocolLine, scheduleRemoteBatches, type CsiPacket, type WifiProtocolPacket,
 } from './wifi-sensing-protocol';
 import { operatorMessage } from './inference-error.ts';
+import type { MonitorEvent, MonitorSnapshot } from '../lib/wifi-sensing/monitor.ts';
 
 export type WifiConnectionStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
 /** live = USB Web Serial; remote = a paired board posting over Wi-Fi to the server. */
@@ -14,6 +15,8 @@ export type WifiSourceMode = 'live' | 'remote' | 'simulation' | 'none';
 export type PairingState = 'idle' | 'pairing' | 'paired' | 'error';
 export type RemoteDevice = { id: string; lastSeenAt: number | null };
 export type MockScenario = 'empty' | 'entering' | 'standing' | 'walking' | 'sudden' | 'lost';
+/** What the server concluded from the boards' own posts, with or without this tab. */
+export type ServerMonitor = Readonly<{ monitors: MonitorSnapshot[]; events: MonitorEvent[] }>;
 
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null;
@@ -49,6 +52,8 @@ const BASELINE_KEY = 'visionai.csi.baseline.v4';
 const REMOTE_RECENT_MS = 120_000;
 const REMOTE_POLL_MS = 2_000;
 const PAIRING_TIMEOUT_MS = 6_000;
+/** The server monitor and the paired-board list are refreshed this often. */
+const MONITOR_POLL_MS = 10_000;
 
 function restoreSavedBaseline(engine: WifiSensingEngine) {
   try {
@@ -104,6 +109,8 @@ export function useWifiSensing(enabled = true) {
   const remoteActiveRef = useRef(false);
   const modeRef = useRef<WifiSourceMode>('none');
   useEffect(() => { modeRef.current = mode; }, [mode]);
+  const [serverMonitor, setServerMonitor] = useState<ServerMonitor | null>(null);
+  const [monitorError, setMonitorError] = useState('');
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -376,6 +383,45 @@ export function useWifiSensing(enabled = true) {
     }
   }, [refreshRemoteDevices]);
 
+  const refreshMonitor = useCallback(async () => {
+    try {
+      const response = await fetch('/api/wifi-sensing/monitor', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) {
+        setMonitorError(response.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Chưa đọc được trạng thái giám sát Wi‑Fi từ máy chủ.');
+        return;
+      }
+      const body = await response.json() as ServerMonitor & { devices: RemoteDevice[] };
+      setServerMonitor({ monitors: body.monitors, events: body.events });
+      // The board list used to be read once at load, so a board that came
+      // online later was never offered for live viewing.
+      setRemoteDevices(body.devices);
+      setMonitorError('');
+    } catch {
+      setMonitorError('Chưa đọc được trạng thái giám sát Wi‑Fi từ máy chủ.');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const first = window.setTimeout(() => void refreshMonitor(), 0);
+    const timer = window.setInterval(() => void refreshMonitor(), MONITOR_POLL_MS);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, [enabled, refreshMonitor]);
+
+  /** Arms or disarms a board, or turns its server monitoring on or off. */
+  const changeMonitor = useCallback(async (device: string, change: { armed?: boolean; enabled?: boolean }) => {
+    try {
+      const response = await fetch('/api/wifi-sensing/monitor', {
+        method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device, ...change }),
+      });
+      if (!response.ok) throw new Error('Máy chủ không đổi được chế độ giám sát.');
+      await refreshMonitor();
+    } catch (reason) {
+      setMonitorError(operatorMessage(reason, 'Máy chủ không đổi được chế độ giám sát.'));
+    }
+  }, [refreshMonitor]);
+
   // Without USB, pick up a board that is posting over Wi-Fi.
   useEffect(() => {
     if (!enabled) return undefined;
@@ -432,6 +478,7 @@ export function useWifiSensing(enabled = true) {
     supported: status !== 'unsupported', connect: () => connect(false), reconnect: () => connect(true),
     disconnect: stop, startSimulation, changeScenario, calibrate,
     pairing, pairOverUsb, remoteDevice, startRemote,
+    serverMonitor, monitorError, changeMonitor, now: clock,
     remoteSeenAgeMs: remoteDevice?.lastSeenAt == null ? null : Math.max(0, clock - remoteDevice.lastSeenAt),
     remoteAvailable: remoteDevices.find(d => d.lastSeenAt !== null && clock - d.lastSeenAt <= REMOTE_RECENT_MS) ?? null,
     lastPacketAgeMs: metrics.lastPacketAt === null ? null : Math.max(0, clock - metrics.lastPacketAt),

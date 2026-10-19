@@ -19,7 +19,8 @@
  * Presentational: no hooks, no state, no fetching. The caller owns the port.
  */
 
-import type { MockScenario, PairingState, RemoteDevice, WifiConnectionStatus, WifiSourceMode } from './use-wifi-sensing';
+import type { MockScenario, PairingState, RemoteDevice, ServerMonitor, WifiConnectionStatus, WifiSourceMode } from './use-wifi-sensing';
+import type { MonitorEventKind } from '../lib/wifi-sensing/monitor';
 import type { WifiSensingSample } from './wifi-sensing';
 
 export type WifiSensingPanelProps = Readonly<{
@@ -61,7 +62,26 @@ export type WifiSensingPanelProps = Readonly<{
   remoteAvailable?: RemoteDevice | null;
   onPair?: () => void;
   onWatchRemote?: (device: RemoteDevice) => void;
+  /** The server's own detection from the boards' posts; it runs with no dashboard open. */
+  serverMonitor?: ServerMonitor | null;
+  monitorError?: string;
+  onChangeMonitor?: (device: string, change: { armed?: boolean; enabled?: boolean }) => void;
+  /** The hook's clock, for "x ago" texts. */
+  now?: number;
 }>;
+
+const EVENT_TEXT: Record<MonitorEventKind, string> = {
+  calibrated: 'Tự hiệu chuẩn xong',
+  presence_start: 'Bắt đầu có người',
+  presence_end: 'Hết người (2 phút không chuyển động)',
+  motion_start: 'Bắt đầu đợt chuyển động',
+  motion_end: 'Hết đợt chuyển động (yên 2 phút)',
+  alert: 'CẢNH BÁO canh gác',
+};
+
+const clockTime = (at: number) => new Date(at).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false });
+const ago = (ms: number) => ms < 60_000 ? `${Math.round(ms / 1000)}s trước`
+  : ms < 3_600_000 ? `${Math.floor(ms / 60_000)} phút trước` : `${Math.floor(ms / 3_600_000)} giờ trước`;
 
 export default function WifiSensingPanel({
   status,
@@ -88,6 +108,10 @@ export default function WifiSensingPanel({
   remoteAvailable = null,
   onPair,
   onWatchRemote,
+  serverMonitor = null,
+  monitorError = '',
+  onChangeMonitor,
+  now = 0,
 }: WifiSensingPanelProps) {
   const seenAgo = remoteSeenAgeMs === null ? 'chưa thấy' : `${Math.round(remoteSeenAgeMs / 1000)}s trước`;
   return (
@@ -97,7 +121,41 @@ export default function WifiSensingPanel({
         <span>{mode === 'simulation' ? 'SIMULATION' : mode === 'live' && status === 'connected' ? 'LIVE ESP32 · USB'
           : mode === 'remote' && status === 'connected' ? 'LIVE ESP32 · WI‑FI' : statusLabel}</span>
       </div>
-      <p className="wifi-copy">Biên độ CSI từ ESP32‑C6 qua USB Serial. &ldquo;Có người&rdquo; nghĩa là có chuyển động trong 2 phút gần nhất; người ngồi bất động hoàn toàn không đo được trực tiếp.</p>
+      <p className="wifi-copy">CSI từ ESP32‑C6, qua USB hoặc qua Wi‑Fi. &ldquo;Có người&rdquo; nghĩa là có chuyển động trong 2 phút gần nhất; người ngồi bất động hoàn toàn không đo được trực tiếp.</p>
+      {serverMonitor && serverMonitor.monitors.length > 0 && (
+        <section className="wifi-monitor" aria-label="Giám sát Wi‑Fi trên máy chủ">
+          <p className="eyebrow">GIÁM SÁT 24/7 · MÁY CHỦ</p>
+          {serverMonitor.monitors.map(m => (
+            <div key={m.deviceId} className="wifi-grid">
+              <div><span>BOARD</span><strong>{m.deviceId}</strong></div>
+              <div><span>TRẠNG THÁI</span><strong>{!m.enabled ? 'Tắt giám sát' : m.state ?? 'Chờ dữ liệu'}</strong></div>
+              <div><span>CHUYỂN ĐỘNG GẦN NHẤT</span><strong>{m.lastMotionAt === null || !now ? '—' : ago(Math.max(0, now - m.lastMotionAt))}</strong></div>
+              <div><span>CANH GÁC</span><strong>{!m.armed ? 'Tắt' : m.waitingForQuiet ? 'Bật · chờ phòng yên 2 phút' : 'Bật · đang canh'}</strong></div>
+              {m.alertError && <p className="wifi-error">Cảnh báo chưa gửi được: {m.alertError}</p>}
+              {m.busyCalibration && <p className="wifi-error">Máy chủ hiệu chuẩn lúc có người cử động; ngưỡng sẽ tự hạ khi phòng yên.</p>}
+              {onChangeMonitor && (
+                <div className="wifi-actions">
+                  <button type="button" onClick={() => onChangeMonitor(m.deviceId, { armed: !m.armed })}>
+                    {m.armed ? 'Tắt canh gác' : 'Bật canh gác (báo Telegram khi có chuyển động)'}
+                  </button>
+                  <button type="button" onClick={() => onChangeMonitor(m.deviceId, { enabled: !m.enabled })}>
+                    {m.enabled ? 'Tắt giám sát 24/7' : 'Bật giám sát 24/7'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+          {serverMonitor.events.length > 0 && (
+            <ol className="wifi-events">
+              {serverMonitor.events.slice(0, 8).map(e => (
+                <li key={`${e.deviceId}-${e.id ?? e.at}-${e.kind}`}>{clockTime(e.at)} · {EVENT_TEXT[e.kind] ?? e.kind}</li>
+              ))}
+            </ol>
+          )}
+          <small>Máy chủ chạy cùng bộ nhận diện trên dữ liệu board gửi lên (10 giây/lần, 4 giây khi canh gác), kể cả khi không ai mở trang này.</small>
+        </section>
+      )}
+      {monitorError && <p className="wifi-error">{monitorError}</p>}
       <div className="wifi-grid">
         <div><span>TRẠNG THÁI</span><strong>{metrics.state}</strong></div>
         <div><span>HIỆN DIỆN ƯỚC TÍNH</span><strong>{sample ? sample.presence ? 'Có người' : 'Không thấy chuyển động' : '—'}</strong></div>
@@ -123,7 +181,7 @@ export default function WifiSensingPanel({
         <small>Motion score · 60 mẫu gần nhất</small>
       </div>
       {metrics.busyCalibration && <p className="wifi-error">Lúc hiệu chuẩn có chuyển động gần ESP32, nên chuyển động thật có thể bị bỏ sót. Ngưỡng sẽ tự hạ khi có lúc yên; hoặc để yên quanh ESP32 rồi hiệu chuẩn lại.</p>}
-      {mode === 'remote' && remoteDevice && <p className="wifi-copy">Nhận qua Wi‑Fi từ board {remoteDevice.id} · board gửi lần cuối {seenAgo}. Khi chưa ai xem, board chỉ báo 15 giây một lần nên dữ liệu đầu tiên có thể chậm tới 15 giây.</p>}
+      {mode === 'remote' && remoteDevice && <p className="wifi-copy">Nhận qua Wi‑Fi từ board {remoteDevice.id} · board gửi lần cuối {seenAgo}. Khi chưa ai xem, board gửi 10 giây một lần (4 giây khi canh gác; 15 giây nếu tắt giám sát) nên dữ liệu đầu tiên có thể chậm vài giây.</p>}
       {mode === 'live' && pairing === 'paired' && <p className="wifi-copy">Đã ghép nối Wi‑Fi. Có thể rút USB, cắm board vào cục sạc bất kỳ và đặt ở vị trí đo tốt nhất; trang sẽ tự nhận dữ liệu qua Wi‑Fi.</p>}
       {error && <p className="wifi-error">{error}</p>}
       <div className="wifi-actions">

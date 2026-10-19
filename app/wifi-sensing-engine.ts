@@ -41,6 +41,7 @@ const BASELINE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SMOOTHING = 0.25;
 /** Reports in the rolling motion median, about 3 s at 5 reports/s. */
 const MOTION_WINDOW = 15;
+const MIN_MOTION_SAMPLES = 3;
 /** Margins over the empty-room 95th percentile. */
 const PRESENCE_MARGIN = 1.5;
 // Jitter: replaying a labeled hand-wave recording through this engine, 1.5x the
@@ -107,6 +108,47 @@ const hasSlow = (packet: CsiPacket) => packet.jitterSlow !== undefined;
 const motionScore = (level: number, threshold: number) => clamp((level / threshold - 1) / 1.5);
 
 type CalibrationFrame = { vector: number[]; jitter: number | null; delta: number | null; slow: number | null };
+
+/**
+ * Everything the engine remembers, as plain JSON, so the server can run it on
+ * each board post and carry it to the next one (serverless instances keep
+ * nothing between requests). Floats are rounded to keep the stored row small.
+ */
+export type EngineState = Readonly<{
+  v: 1;
+  baseline: Baseline | null;
+  calibrationStart: number;
+  calibration: CalibrationFrame[];
+  previous: number[] | null;
+  smoothed: number[] | null;
+  recentMotion: number[];
+  recentSlow: number[];
+  presentVotes: number;
+  lastPositiveAt: number | null;
+  present: boolean;
+  lastAt: number;
+  current: SensingReading | null;
+  mismatchedReports: number;
+  refineWindow: CalibrationFrame[];
+  refineHistory: Baseline[];
+  reportsSinceRefine: number;
+  refinements: number;
+}>;
+
+const round = (value: number) => Math.round(value * 1e5) / 1e5;
+const roundAll = (values: readonly number[]) => values.map(round);
+const roundFrame = (frame: CalibrationFrame): CalibrationFrame => ({ vector: roundAll(frame.vector),
+  jitter: frame.jitter === null ? null : round(frame.jitter), delta: frame.delta === null ? null : round(frame.delta),
+  slow: frame.slow === null ? null : round(frame.slow) });
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const finiteOrNull = (value: unknown) => value === null || finite(value);
+const numbers = (value: unknown, max: number): value is number[] =>
+  Array.isArray(value) && value.length <= max && value.every(finite);
+const isFrame = (value: unknown): value is CalibrationFrame => {
+  const frame = value as CalibrationFrame | null;
+  return Boolean(frame && typeof frame === 'object' && numbers(frame.vector, 64) && frame.vector.length >= 4
+    && finiteOrNull(frame.jitter) && finiteOrNull(frame.delta) && finiteOrNull(frame.slow));
+};
 /**
  * Reports in a row that lack the baseline's motion fields before the baseline is
  * dropped as belonging to other firmware (~5 s). A single report can lack jitter
@@ -165,6 +207,50 @@ export class WifiSensingEngine {
   private refinements = 0;
 
   getBaseline() { return this.baseline; }
+
+  exportState(): EngineState {
+    const baseline = (value: Baseline): Baseline => ({ ...value, bins: roundAll(value.bins),
+      presenceNoise: round(value.presenceNoise), motionNoise: round(value.motionNoise) });
+    return { v: 1, baseline: this.baseline && baseline(this.baseline), calibrationStart: this.calibrationStart,
+      calibration: this.calibration.map(roundFrame), previous: this.previous && roundAll(this.previous),
+      smoothed: this.smoothed && roundAll(this.smoothed), recentMotion: roundAll(this.recentMotion),
+      recentSlow: roundAll(this.recentSlow), presentVotes: this.presentVotes, lastPositiveAt: this.lastPositiveAt,
+      present: this.present, lastAt: this.lastAt, current: this.current, mismatchedReports: this.mismatchedReports,
+      refineWindow: this.refineWindow.map(roundFrame), refineHistory: this.refineHistory.map(baseline),
+      reportsSinceRefine: this.reportsSinceRefine, refinements: this.refinements };
+  }
+
+  /** Restores exportState() output. Anything malformed is refused whole and the engine starts fresh. */
+  static fromState(value: unknown, now = Date.now()): WifiSensingEngine {
+    const engine = new WifiSensingEngine();
+    const state = value as EngineState | null;
+    if (!state || typeof state !== 'object' || state.v !== 1) return engine;
+    const probe = new WifiSensingEngine();
+    const validBaseline = (b: unknown) => probe.restoreBaseline(b as Baseline, now);
+    const ok = (state.baseline === null || validBaseline(state.baseline))
+      && finite(state.calibrationStart) && Array.isArray(state.calibration) && state.calibration.length <= MAX_CALIBRATION_FRAMES
+      && state.calibration.every(isFrame)
+      && (state.previous === null || numbers(state.previous, 64)) && (state.smoothed === null || numbers(state.smoothed, 64))
+      && numbers(state.recentMotion, MOTION_WINDOW) && numbers(state.recentSlow, MOTION_WINDOW)
+      && Number.isInteger(state.presentVotes) && finiteOrNull(state.lastPositiveAt) && typeof state.present === 'boolean'
+      && finite(state.lastAt) && Number.isInteger(state.mismatchedReports)
+      && Array.isArray(state.refineWindow) && state.refineWindow.length <= REFINE_WINDOW_REPORTS && state.refineWindow.every(isFrame)
+      && Array.isArray(state.refineHistory) && state.refineHistory.length <= REFINE_HISTORY
+      // History entries are compared, never adopted as-is past their age, so only their shape matters.
+      && state.refineHistory.every(b => probe.restoreBaseline({ ...b, createdAt: now }, now))
+      && Number.isInteger(state.reportsSinceRefine) && Number.isInteger(state.refinements);
+    if (!ok) return engine;
+    Object.assign(engine, {
+      baseline: state.baseline, calibrationStart: state.calibrationStart, calibration: [...state.calibration],
+      previous: state.previous, smoothed: state.smoothed, recentMotion: [...state.recentMotion],
+      recentSlow: [...state.recentSlow], presentVotes: state.presentVotes, lastPositiveAt: state.lastPositiveAt,
+      present: state.present, lastAt: state.lastAt, current: state.current && typeof state.current === 'object' ? state.current : null,
+      mismatchedReports: state.mismatchedReports, refineWindow: [...state.refineWindow],
+      refineHistory: [...state.refineHistory], reportsSinceRefine: state.reportsSinceRefine, refinements: state.refinements,
+    });
+    return engine;
+  }
+
   restoreBaseline(value: Baseline | null, now = Date.now()) {
     if (!value || !Array.isArray(value.bins) || value.bins.length < 4 || value.bins.length > 64
       || !value.bins.every(Number.isFinite)
@@ -199,6 +285,19 @@ export class WifiSensingEngine {
     this.recentSlow = [];
     this.lastAt = 0;
     this.current = null;
+  }
+  /**
+   * The reports stopped for a while (a board posting part of each period, or a
+   * reboot). Rolling windows and presence votes must not join samples from both
+   * sides of the hole; presence itself and its hold, the baseline and the
+   * refinement history are kept, and so is the slow amplitude average, which
+   * describes the room rather than the last second.
+   */
+  breakContinuity() {
+    this.previous = null;
+    this.recentMotion = [];
+    this.recentSlow = [];
+    this.presentVotes = 0;
   }
   getReading(now = Date.now()): SensingReading | null {
     if (!this.current) return null;
@@ -377,8 +476,11 @@ export class WifiSensingEngine {
     this.refine(packet, now);
     const deviation = difference(this.smoothed, this.baseline.bins);
     // Hand-scale motion shows in the fast jitter, walking in the slow one; either counts.
-    const motion = Math.max(motionScore(motionLevel, limits.motion),
-      limits.slowMotion === null ? 0 : motionScore(median(this.recentSlow), limits.slowMotion));
+    // A median of fewer than three samples is one spike; that happens only right
+    // after a start or a gap in the reports, where it must not read as motion.
+    const motion = Math.max(this.recentMotion.length < MIN_MOTION_SAMPLES ? 0 : motionScore(motionLevel, limits.motion),
+      limits.slowMotion === null || this.recentSlow.length < MIN_MOTION_SAMPLES ? 0
+        : motionScore(median(this.recentSlow), limits.slowMotion));
     const deviationLimit = source === 'jitter' ? limits.presence * JITTER_MODE_DEVIATION_FACTOR : limits.presence;
     const candidate = deviation > deviationLimit || motion >= 0.25;
     this.presentVotes = candidate ? Math.min(10, this.presentVotes + 1) : 0;

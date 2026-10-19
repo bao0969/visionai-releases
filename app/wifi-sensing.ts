@@ -125,7 +125,13 @@ export function fuseCameraWithWifi(
   now = Date.now(),
 ): WifiCameraFusion {
   const cameraPresent = cameraPersonCount > 0;
-  const active = isWifiSampleFresh(sample, now) && Boolean(sample && sample.confidence >= 0.45);
+  // The CSI engine's own presence decision is already thresholded against the
+  // empty room, and it holds for 2 minutes after the last motion while its
+  // per-report confidence falls to ~0. Requiring confidence as well made the
+  // hint vanish while the engine still said PRESENCE. Lines from other sensors
+  // carry no engine state and still need the confidence.
+  const engineDecided = sample?.state === 'PRESENCE' || sample?.state === 'MOTION' || sample?.state === 'HIGH MOTION';
+  const active = isWifiSampleFresh(sample, now) && Boolean(sample && (engineDecided || sample.confidence >= 0.45));
   const wifiPresent = active && Boolean(sample?.presence);
   const cameraBlindSpot = !cameraPresent && wifiPresent;
   const highMotion = wifiPresent && Boolean(sample && sample.confidence >= 0.65 && sample.motion >= 0.70);

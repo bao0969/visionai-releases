@@ -6,6 +6,7 @@ import { closeWifiSensingDatabaseForTests } from '../../../lib/wifi-sensing/remo
 import { DELETE, GET as listDevices, POST as pair } from './devices/route.ts';
 import { POST as ingest } from './ingest/route.ts';
 import { GET as stream } from './stream/route.ts';
+import { GET as monitor, PATCH as setMonitor } from './monitor/route.ts';
 
 const SECRET = 'wifi-sensing-route-test-session-secret';
 const status = '{"type":"status","protocolVersion":1,"seq":2,"timeMs":1000,"wifi":"connected","rssi":-55,"channel":10,"csiEnabled":true,"firmwareVersion":"0.6.0","csiPackets":40,"dropped":0,"pps":40}';
@@ -66,7 +67,8 @@ test('a paired board posts, the dashboard reads, and a wrong token is refused', 
     assert.equal((await ingest(board(id, `${token.slice(0, -1)}x`, [status]))).status, 401);
     const first = await ingest(board(id, token, [status, frame]));
     assert.equal(first.status, 202);
-    assert.deepEqual(await first.json(), { result: 'heartbeat', active: false, intervalMs: 15_000 });
+    // Nobody watches, but the server monitor listens: the board streams every 10 s.
+    assert.deepEqual(await first.json(), { result: 'heartbeat', active: true, intervalMs: 10_000 });
 
     // The dashboard starts watching; the board's next post is stored.
     const watching = await stream(browser(`/api/wifi-sensing/stream?device=${id}&after=0`, 'GET', session));
@@ -86,5 +88,38 @@ test('a paired board posts, the dashboard reads, and a wrong token is refused', 
     assert.deepEqual(devices.devices.map(d => d.id), [id]);
     assert.equal((await DELETE(browser(`/api/wifi-sensing/devices?id=${id}`, 'DELETE', session))).status, 200);
     assert.equal((await ingest(board(id, token, [status]))).status, 401);
+  });
+});
+
+function settings(session: string | undefined, body: unknown, origin = 'http://localhost') {
+  const headers = new Headers({ host: 'localhost', origin, 'content-type': 'application/json' });
+  if (session) headers.set('cookie', `${SESSION_COOKIE}=${session}`);
+  return new NextRequest('http://localhost/api/wifi-sensing/monitor', { method: 'PATCH', headers, body: JSON.stringify(body) });
+}
+
+test('the server monitor is read with a session and armed only with a session from the same origin', async () => {
+  await withEnvironment(async (session) => {
+    const { id, token } = await (await pair(browser('/api/wifi-sensing/devices', 'POST', session))).json() as { id: string; token: string };
+    assert.equal((await monitor(browser('/api/wifi-sensing/monitor', 'GET'))).status, 401);
+    assert.equal((await setMonitor(settings(undefined, { device: id, armed: true }))).status, 401);
+    assert.equal((await setMonitor(settings(session, { device: id, armed: true }, 'https://attacker.example'))).status, 403);
+    assert.equal((await setMonitor(settings(session, { device: id }))).status, 400);
+    assert.equal((await setMonitor(settings(session, { device: id, armed: 'yes' }))).status, 400);
+    assert.equal((await setMonitor(settings(session, { device: 'esp-000000000000', armed: true }))).status, 404);
+
+    const armed = await setMonitor(settings(session, { device: id, armed: true }));
+    assert.deepEqual(await armed.json(), { enabled: true, armed: true });
+    const post = await ingest(board(id, token, [status, frame]));
+    assert.deepEqual(await post.json(), { result: 'heartbeat', active: true, intervalMs: 4_000 });
+
+    await setMonitor(settings(session, { device: id, enabled: false }));
+    await new Promise(resolve => setTimeout(resolve, 850));
+    const idle = await ingest(board(id, token, [status]));
+    assert.deepEqual(await idle.json(), { result: 'heartbeat', active: false, intervalMs: 15_000 });
+
+    const read = await (await monitor(browser('/api/wifi-sensing/monitor', 'GET', session))).json() as {
+      monitors: { deviceId: string; enabled: boolean; armed: boolean }[]; events: unknown[];
+    };
+    assert.deepEqual(read.monitors.map(m => [m.deviceId, m.enabled, m.armed]), [[id, false, false]]);
   });
 });

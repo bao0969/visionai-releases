@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server.js';
+import { after, NextRequest, NextResponse } from 'next/server.js';
 import { trustedClientAddress } from '../../../trusted-client-address.ts';
 import {
   ACTIVE_INTERVAL_MS,
@@ -10,6 +10,8 @@ import {
   parseIngestBody,
   wifiSensingDatabase,
 } from '../../../../lib/wifi-sensing/remote-store.ts';
+import { postInterval, runMonitor, settingsOf } from '../../../../lib/wifi-sensing/monitor.ts';
+import { deliverPendingWifiAlert } from '../../../../lib/wifi-sensing/monitor-delivery.ts';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +19,10 @@ export const runtime = 'nodejs';
  * Machine-to-machine endpoint for paired ESP32-C6 boards. It is outside the
  * session proxy (a board has no browser session) and authenticates every
  * request with the device id and token minted at pairing. The response tells
- * the board how often to post: every 2 s while a dashboard watches, else 30 s.
+ * the board how often to post: every 2 s while a dashboard watches, 4 s while
+ * armed, 10 s while only the server monitor listens, else a 15 s heartbeat.
+ * Every post with CSI reports also runs the server-side monitor
+ * (lib/wifi-sensing/monitor.ts), so detection does not need an open dashboard.
  */
 const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
 const FAILURE_WINDOW_MS = 60_000;
@@ -71,14 +76,39 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: 'invalid_json' }, { status: 400, headers: noStoreHeaders }); }
   const parsed = parseIngestBody(body);
   if (!parsed.ok) return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers: noStoreHeaders });
+  let outcome;
   try {
-    const outcome = await ingestBatch(database, deviceId, parsed, now, device);
-    const intervalMs = outcome.active ? ACTIVE_INTERVAL_MS : IDLE_INTERVAL_MS;
-    return NextResponse.json(
-      { result: outcome.result, active: outcome.active, intervalMs },
-      { status: outcome.result === 'rate_limited' ? 429 : 202, headers: noStoreHeaders },
-    );
+    outcome = await ingestBatch(database, deviceId, parsed, now, device);
   } catch {
     return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503, headers: noStoreHeaders });
+  }
+  let settings = settingsOf(device.monitorEnabled, device.monitorArmed);
+  if (outcome.result !== 'rate_limited') {
+    try {
+      settings = (await runMonitor(database, deviceId, parsed.lines, now)).settings;
+    } catch (error) {
+      // The batch is already stored for any viewer; a monitor failure must not
+      // make the board retry it.
+      console.error('[wifi-sensing] monitor failed', { error: error instanceof Error ? error.name : 'unknown' });
+    }
+    await deliverAfterResponse(() => deliverPendingWifiAlert(database, deviceId));
+  }
+  // The board streams full batches whenever anyone listens: a viewer or the monitor.
+  const active = outcome.active || settings.enabled;
+  const intervalMs = postInterval(outcome.active, settings, ACTIVE_INTERVAL_MS, IDLE_INTERVAL_MS);
+  return NextResponse.json(
+    { result: outcome.result, active, intervalMs },
+    { status: outcome.result === 'rate_limited' ? 429 : 202, headers: noStoreHeaders },
+  );
+}
+
+/** Telegram can take seconds and the board gives up after 8; deliver after
+ * answering. Outside a request scope (unit tests) it runs inline. */
+async function deliverAfterResponse(task: () => Promise<unknown>) {
+  const run = () => task().catch(() => undefined);
+  try {
+    after(run);
+  } catch {
+    await run();
   }
 }

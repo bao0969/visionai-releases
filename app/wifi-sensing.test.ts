@@ -71,3 +71,12 @@ test('presence dạng số chỉ chấp nhận đúng 0 hoặc 1', () => {
   assert.equal(parseWifiSensingLine('{"presence":2,"confidence":0.9}'), null);
   assert.equal(parseWifiSensingLine('{"presence":-1,"confidence":0.9}'), null);
 });
+
+test('presence held by the CSI engine after motion still covers the camera blind spot', () => {
+  const held = { presence: true, motion: 0, confidence: 0.02, activity: 'still' as const, rssi: -55,
+    device: 'ESP32-C6 CSI', receivedAt: 10_000, state: 'PRESENCE' };
+  const fusion = fuseCameraWithWifi(0, held, 10_100);
+  assert.equal(fusion.cameraBlindSpot, true);
+  assert.equal(fusion.highMotion, false, 'a held presence is not motion');
+  assert.equal(fuseCameraWithWifi(0, { ...held, state: 'NO PRESENCE', presence: false }, 10_100).active, false);
+});

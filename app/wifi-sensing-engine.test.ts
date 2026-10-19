@@ -298,3 +298,29 @@ test('a raise, then a quieter stretch, then a louder floor still stays within 4x
   assert.ok(engine.thresholds()!.motion <= calibrated * 4 + 1e-9,
     `${engine.thresholds()!.motion} > 4x ${calibrated}`);
 });
+
+test('exported state carries the engine across instances without changing its readings', () => {
+  const continuous = calibrated();
+  const restored = calibrated();
+  const states: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    const p = packet(200 + i, i % 2 ? 600 : 0);
+    const a = continuous.ingest(p, 30000 + i * 200);
+    // The server round-trips the state through JSON on every post.
+    const copy = WifiSensingEngine.fromState(JSON.parse(JSON.stringify(restored.exportState())), 30000 + i * 200);
+    const b = copy.ingest(p, 30000 + i * 200);
+    Object.assign(restored, copy);
+    assert.equal(b.state, a.state, `report ${i}`);
+    assert.ok(Math.abs(b.motion - a.motion) < 1e-3);
+    states.push(b.state);
+  }
+  assert.ok(states.includes('HIGH MOTION') || states.includes('MOTION'));
+});
+
+test('malformed or foreign state starts a fresh engine instead of throwing', () => {
+  for (const bad of [null, 'x', { v: 2 }, { v: 1, baseline: { bins: [1] } }, { ...calibrated().exportState(), recentMotion: ['a'] }]) {
+    const engine = WifiSensingEngine.fromState(bad, 30000);
+    assert.equal(engine.getBaseline(), null);
+    assert.equal(engine.ingest(packet(1), 30000).state, 'UNCALIBRATED');
+  }
+});

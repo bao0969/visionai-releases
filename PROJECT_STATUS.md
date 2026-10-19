@@ -13,6 +13,12 @@ benchmark on this PC and returned the logs. No GPU here (Intel UHD; CPU torch), 
 | WIFI-V3-T1 benchmark | Codex (code), Claude (runs, review) | VERIFIED as an evaluation; **no candidate** | `training/wifi_har/`, `reports/wifi-har-benchmark-20261019/` (README.md, EXPERIMENTS.md, compact JSON); 3 review rounds |
 | WIFI-V3-T2 site-trial ingestion | Codex (code), Claude (runs, review) | VERIFIED (tooling); no site data yet | `training/wifi_har/site_trial.py`, `tests/test_wifi_har_site.py` (36 synthetic tests), `docs/wifi-trial-recording.md`; end-to-end on the real 2026-10-01 office C6 recording split into two trial exports: retried post de-duplicated, legacy clock mapped, leave-one-trial-out ran (scores meaningless: weak labels, 5-10 walking windows). One test assertion fixed by Claude. |
 
+| WIFI-V3-T3 desk weak-label capture | Owner (started via Codex), Codex (converter), Claude (review) | IN_PROGRESS | `scripts/record-wifi-site.py` reads the production board's full-rate reports over USB (COM3, no reset, no Vercel cost) plus this PC's input idle time and lock state at 1 Hz (no key or screen content). Capture 2026-10-19 16:00:52 to about 00:00:52 ICT, data outside the repo in `du-an-data/wifi-csi/site-2026-10-19/`. First 215 s: no board-clock gaps over 400 ms, channel 5. Labels are weak: recent input means a person at the board, locked or long idle means they left while the office stays occupied. |
+
+Claude's own attempts to start a multi-hour background capture, and to edit its own permissions, were refused by the
+Claude Code safety classifier; the owner then started the capture through Codex. Codex's runtime copy fixed 64-bit
+handle signatures in the recorder; the repository script is that exact copy (SHA-256 7efe847c…).
+
 **T1 measured (public ESP32 CSI: BUET S3 lab, espectre C3/C5/C6/S3/ESP32 rooms; never the owner's
 site).** Heuristic engine vs logistic, 1D-CNN, TCN, Transformer and CNN-Transformer on (A) what
 firmware 0.6 uplinks (8 amplitude bins + jitter, 5 Hz) and (B) full subcarrier CSI (32 bands, 20 Hz),

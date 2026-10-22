@@ -314,6 +314,16 @@ test('người bị che 80–95% sau người khác vẫn được giữ', () =>
   assert.equal(deduplicatePeople([near, partlyHidden]).length, 2);
 });
 
+test('người ngồi phía sau, khung nhỏ nằm trọn trong khung người gần camera, vẫn được giữ', () => {
+  // Office Imou camera, 2026-10-22: a man at the next desk (0.46) sat entirely
+  // inside the seated man in front of him (0.88) and was deleted as a duplicate.
+  // His box is about 11% of the nearer one, far below a nested body part.
+  const seatedNear = detection([613, 162, 852, 453], 0, 'posture', 0.88, 'Ngồi');
+  const deskBehind = detection([771, 308, 849, 406], 0, 'posture', 0.46, 'Ngồi');
+  assert.equal(intersectionOverSmaller(seatedNear, deskBehind), 1);
+  assert.equal(deduplicatePeople([seatedNear, deskBehind]).length, 2);
+});
+
 test('khung nằm gần trọn (>95%) trong khung khác vẫn là một người', () => {
   const wholeBody = detection([100, 100, 500, 900], 1, 'posture', 0.9, 'Đứng');
   const nearlyInside = detection([95, 150, 275, 550], 1, 'posture', 0.7, 'Đứng');

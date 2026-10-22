@@ -20,6 +20,28 @@ change seen in headless Chromium (0.6 both, single-threaded CPU); **real-iPhone 
 (at most one extra COCO run every other cycle, only while no phone is found). Not a recall
 measurement: a handful of frames from one office.
 
+## People hidden behind people are no longer merged away (2026-10-22, late afternoon)
+
+The owner asked why recognition is good at home (one person near a webcam) but poor on the office
+Imou camera (now on RTSP through Desktop 0.2.1). Scoring the production YOLO26s on the owner's
+screenshot of that camera: of five people, the model scored the man at the next desk 0.46 (over the
+0.35 threshold) but the dashboard dropped him, because his box sat entirely inside the seated man's
+box in front and `deduplicatePeople` treated any box >95% inside another as the same person. A
+foreground person seen from behind got only a frame-wide 0.87 box (a model miss; that box is still
+merged away, correctly).
+
+Fix: a contained box is a duplicate only if it is also at least 20% of the outer box's area
+(`PERSON_CONTAINED_MIN_AREA_RATIO`). Measured on 770 cached COCO val2017 images with people, same
+decode as the dashboard, chosen on one half and confirmed on the other: people found 70.0 -> 72.9% /
+66.0 -> 68.4%, overlapped people 57.5 -> 67.8% / 57.3 -> 65.3%, unmatched boxes +14 / +10 among
+~1,450 / 1,600 people, count error 0.69 -> 0.62 / 0.85 -> 0.78. 0.25 gained a little more but
+split the production torso-in-body duplicate in `vision.test.ts`. Scripts:
+scratch `person_dump.py` / `person_score.py` (not committed). Not yet measured on office footage;
+the model's own misses (people seen from behind, small far people) are unchanged.
+
+Also checked: the knife detector runs on Desktop (Windows Electron is not treated as iPhone/iPad);
+"Không khả dụng" under Nguy hiểm is punch/slap/weapon-holding, which have no production model.
+
 ## Desktop 0.2.1 installer; office Imou camera on RTSP/ONVIF (2026-10-22, afternoon)
 
 Imou Cloud stopped serving video: the Open Platform account ran out of relay traffic (Imou error

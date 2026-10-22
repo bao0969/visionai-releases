@@ -440,6 +440,29 @@ export function intersectionOverSmaller(a: Detection, b: Detection) {
  * picture, which is the wrong trade for a system whose job is to notice people. */
 const PERSON_CONTAINMENT_THRESHOLD = 0.95;
 
+/** A contained box is only the same person when it is also a sizeable share of
+ * the box around it. The nested duplicates the detector draws on one body (a
+ * torso inside the full body) cover a quarter or more of it; someone sitting
+ * further back seen through a nearer person's box, which a CCTV camera looking
+ * along rows of desks produces all the time, is a small box fully inside a big
+ * one. Measured on 770 COCO val2017 images with people through this pipeline
+ * (YOLO26s, 2026-10-22), chosen on one half and confirmed on the other: 0.2
+ * found 2.9 / 2.4 points more people (overlapped people +10.3 / +8.0 points)
+ * for 14 / 10 more unmatched boxes among ~1,450 / 1,600, and lowered the count
+ * error 0.69 -> 0.62 and 0.85 -> 0.78. 0.25 gained slightly more but turned the
+ * production torso-in-body duplicate (vision.test.ts) into a second person. */
+const PERSON_CONTAINED_MIN_AREA_RATIO = 0.2;
+
+function boxArea(box: Detection) {
+  return Math.max(0, box.x2 - box.x1) * Math.max(0, box.y2 - box.y1);
+}
+
+function containedDuplicate(a: Detection, b: Detection, containment: number) {
+  if (intersectionOverSmaller(a, b) <= containment) return false;
+  const [smaller, larger] = [boxArea(a), boxArea(b)].sort((x, y) => x - y);
+  return larger > 0 && smaller / larger >= PERSON_CONTAINED_MIN_AREA_RATIO;
+}
+
 /** Remove duplicate posture boxes for the same person, regardless of class.
  * Sitting and standing are mutually exclusive, so class-wise NMS can otherwise
  * count one person twice and associate a phone with the wrong box.
@@ -459,7 +482,7 @@ export function deduplicatePeople(
   const kept: Detection[] = [];
   for (const candidate of [...detections].sort((a, b) => b.score - a.score)) {
     if (kept.some((item) => intersectionOverUnion(item, candidate) > threshold
-      || intersectionOverSmaller(item, candidate) > containment)) continue;
+      || containedDuplicate(item, candidate, containment))) continue;
     kept.push(candidate);
   }
   return kept;

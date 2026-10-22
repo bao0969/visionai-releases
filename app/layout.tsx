@@ -8,7 +8,13 @@ export const metadata: Metadata = {
   // public/favicon.svg already ships and proxy.ts exempts it from the auth
   // redirect. Without this declaration the browser falls back to probing
   // /favicon.ico, which no build produces — a guaranteed 404 on every page load.
-  icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/favicon.svg' },
+  // iOS ignores an SVG home-screen icon and shows a page screenshot instead, so
+  // the apple icon is the same mark as an opaque 180x180 PNG.
+  icons: {
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+  },
   robots: {
     index: false,
     follow: false,

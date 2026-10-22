@@ -85,6 +85,11 @@ try {
   assert.equal(protectedPage.status, 307);
   assert.equal(new URL(protectedPage.headers.get('location'), baseUrl).pathname, '/login');
 
+  // iOS fetches the home-screen icon without going through the login page.
+  const appleIcon = await fetch(`${baseUrl}/apple-touch-icon.png`, { redirect: 'manual' });
+  assert.equal(appleIcon.status, 200);
+  assert.equal(appleIcon.headers.get('content-type'), 'image/png');
+
   const loginHeaders = {
     'Content-Type': 'application/json',
     Origin: baseUrl,

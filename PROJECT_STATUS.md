@@ -1,5 +1,25 @@
 # VisionAI Project Status
 
+## iPhone/iPad: one ONNX Runtime, no knife detector, CPU retry (2026-10-22, later)
+
+The owner reported that recognition does not work with the phone camera on iPhone. Not reproduced:
+there is no iOS device or WebKit on this PC, and telemetry carries no error text. Fixed on the
+leading hypothesis, at the owner's request. ONNX Runtime Web 1.27 only ships a threaded build that
+always creates a shared WebAssembly memory with a 4 GB maximum, and iOS WebKit is known to refuse
+these ("RangeError: Out of memory"), worse after reloads. The dashboard ran several of them.
+
+- `app/apple-mobile.ts`: iPhone/iPad detection (also iPadOS asking for the desktop site) and
+  memory-refusal detection. On those devices ORT runs single-threaded (no pthread workers) and the
+  knife worker, a second ORT runtime, is not started; the knife row reads "không đánh giá được".
+- Any device: when a required model fails on WebGPU at start, WebGPU is disabled and the start
+  retries on CPU once. Before, a session that loaded on WebGPU and failed its first run failed every start.
+- A memory refusal now says to quit the browser fully and reopen, instead of the generic message.
+
+Checked on a local production build in Chromium with an iPhone user agent and a fake camera: one
+shared WebAssembly memory, no pthread or knife workers, 3/4 models, ~4 FPS; desktop unchanged
+(3 pthread workers plus the knife worker). Web tests 1,174, typecheck, ESLint, build, E2E smoke.
+**Still unverified on a real iPhone**, which is the only test that settles the hypothesis.
+
 ## Phone readiness: iOS build prepared, Safari field zoom fixed (2026-10-22)
 
 Audit of the phone story. The Expo app (`mobile/`) targets iOS and Android, but **no installable build

@@ -1,3 +1,5 @@
+import { isAppleMobileWebKit } from './apple-mobile.ts';
+
 export type ModelKey = 'phone' | 'posture' | 'phoneFallback' | 'weapon' | 'knife' | 'phoneVerifier';
 
 export type Detection = {
@@ -119,7 +121,9 @@ export async function loadOrt(preferWebGpu = hasWebGpu()) {
   // Sites' 25 MiB per-file limit (the default JSEP binary is slightly larger).
   const ort = await import('onnxruntime-web/webgpu');
   ort.env.logLevel = 'warning';
-  ort.env.wasm.numThreads = globalThis.crossOriginIsolated
+  // Each pthread is another worker holding the same 4 GB shared memory, which
+  // iOS WebKit refuses (see apple-mobile.ts); one thread there.
+  ort.env.wasm.numThreads = globalThis.crossOriginIsolated && !isAppleMobileWebKit(globalThis.navigator)
     ? Math.min(4, navigator.hardwareConcurrency || 2)
     : 1;
   // Without a proxy worker session.run() executes on whichever thread calls it,

@@ -15,6 +15,15 @@ test('lỗi model giữ nguyên lý do ngắn và không đổ cho Imou', () => 
   assert.match(result.loadingText, /Model chưa tải được/);
 });
 
+test('Safari từ chối bộ nhớ WebAssembly thì hướng dẫn tắt hẳn trình duyệt, kể cả với nguồn Imou', () => {
+  for (const source of ['webcam', 'imou'] as const) {
+    const result = describeCameraStartFailure(new RangeError('Out of memory'), source);
+    assert.match(result.headline, /bộ nhớ/);
+    assert.match(result.detail, /Safari/);
+    assert.equal(result.error, 'Trình duyệt từ chối cấp bộ nhớ cho model nhận diện.');
+  }
+});
+
 test('lỗi Imou có hướng xử lý riêng', () => {
   const result = describeCameraStartFailure(new Error('Camera đang ngoại tuyến.'), 'imou');
   assert.match(result.headline, /Imou Cloud/);

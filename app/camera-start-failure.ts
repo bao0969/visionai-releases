@@ -1,4 +1,5 @@
 import type { VideoSource } from './camera-source.ts';
+import { isWasmMemoryRefusal } from './apple-mobile.ts';
 
 export type CameraStartFailure = Readonly<{
   error: string;
@@ -25,6 +26,16 @@ export function describeCameraStartFailure(reason: unknown, source: VideoSource)
       headline: 'Camera chưa được cấp quyền',
       detail: 'Cho phép quyền camera cho trang này, sau đó nhấn Bật camera lần nữa.',
       loadingText: 'Camera đã dừng · đang chờ quyền truy cập',
+    };
+  }
+  if (isWasmMemoryRefusal(reason)) {
+    // Safari keeps WebAssembly memory reserved across reloads, so reloading the
+    // page is not enough; the browser itself has to be restarted.
+    return {
+      error: 'Trình duyệt từ chối cấp bộ nhớ cho model nhận diện.',
+      headline: 'Trình duyệt không đủ bộ nhớ cho model',
+      detail: 'Đóng hẳn trình duyệt (trên iPhone: vuốt lên ở trình chuyển ứng dụng để tắt Safari), đóng bớt tab khác, rồi mở lại trang và bật camera.',
+      loadingText: 'Model chưa tải được · thiếu bộ nhớ',
     };
   }
   if (/model|tensor|onnx|webgpu|webassembly|wasm|worker inference|inference session/.test(searchable)) {

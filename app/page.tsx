@@ -146,6 +146,7 @@ import IntrusionZonePanel, { type ZoneDraft } from './intrusion-zone-panel';
 import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { describeCameraStartFailure } from './camera-start-failure';
+import { isAppleMobileWebKit, isWasmMemoryRefusal } from './apple-mobile';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
 import { operatorFrameError, operatorMessage } from './inference-error';
@@ -2122,14 +2123,31 @@ export default function Home() {
 
       // An adapter, not just the object: see webGpuAdapterAvailable(). A run
       // that has already faulted on WebGPU does not ask again.
-      const preferWebGpu = !webGpuDisabledRef.current && await webGpuAdapterAvailable();
+      let preferWebGpu = !webGpuDisabledRef.current && await webGpuAdapterAvailable();
       preferWebGpuRef.current = preferWebGpu;
       // Guarded like the optional loads: without it a camera stopped mid-download
       // still registered the session after stopCamera() emptied the refs, and
       // nothing ever released it.
       const startIsCurrent = () => generation === runGenerationRef.current;
-      await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu, startIsCurrent);
-      await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu, startIsCurrent);
+      const loadRequiredModels = async () => {
+        await ensureModel('phone', 'model nhận diện người và điện thoại', preferWebGpu, startIsCurrent);
+        await ensureModel('posture', 'bộ phân loại tư thế', preferWebGpu, startIsCurrent);
+      };
+      try {
+        await loadRequiredModels();
+      } catch (reason) {
+        // A WebGPU session can be created and then fail its first run (Safari's
+        // WebGPU is one place). recoverInferenceEngine() only covers faults after
+        // start, so without this every later start offered the same GPU again.
+        // ORT already runs on this thread, so the CPU path needs no new runtime.
+        if (!preferWebGpu || !startIsCurrent() || reason instanceof ModelLoadCancelledError
+          || reason instanceof ModelUnavailableError || isWasmMemoryRefusal(reason)) throw reason;
+        console.warn('Model không chạy được trên WebGPU, thử lại bằng CPU.', reason);
+        webGpuDisabledRef.current = true;
+        preferWebGpu = false;
+        preferWebGpuRef.current = false;
+        await loadRequiredModels();
+      }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
         releaseStream();
@@ -2153,7 +2171,10 @@ export default function Home() {
       // and posture, which is the entire reason it is out here.
       knifeClientRef.current?.stop();
       const knifeSpec = manifestRef.current?.knife;
-      if (knifeSpec?.published) {
+      // A second ONNX Runtime with its own 4 GB shared memory is what iOS WebKit
+      // refuses (apple-mobile.ts). With no client the knife state reads "not
+      // assessed on this device", never an all-clear.
+      if (knifeSpec?.published && !isAppleMobileWebKit(navigator)) {
         knifeClientRef.current = new KnifeWorkerClient(
           knifeSpec,
           () => runGenerationRef.current,
@@ -2192,7 +2213,7 @@ export default function Home() {
       const failure = describeCameraStartFailure(reason, videoSource);
       setError(raw.includes('Permission') || raw.includes('NotAllowed')
         ? 'Bạn chưa cho phép sử dụng camera. Hãy mở quyền camera trên thanh địa chỉ rồi thử lại.'
-        : operatorMessage(reason, 'Không thể mở camera hoặc tải model.'));
+        : isWasmMemoryRefusal(reason) ? failure.error : operatorMessage(reason, 'Không thể mở camera hoặc tải model.'));
       const recoveryFailure = describeStartFailure(inferenceRebuiltRef.current);
       setHeadline(inferenceRebuiltRef.current ? recoveryFailure.headline : failure.headline);
       setDetail(inferenceRebuiltRef.current ? recoveryFailure.detail : failure.detail);

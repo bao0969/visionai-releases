@@ -1,5 +1,25 @@
 # VisionAI Project Status
 
+## Phones and tablets: closer phone scan in upright frames (2026-10-22, night)
+
+Owner asked to improve phone recognition on phones only, leaving PC/laptop unchanged. An upright
+720x1280 frame is letterboxed to 360x640 in the 640 px COCO input, so objects reach the model at
+about half the size a landscape PC webcam gives them. `app/phone-tiles.ts`: on iPhone/iPad/Android
+only, when the whole frame finds no phone, every other cycle runs COCO once more on one full-width
+square of an upright frame (three squares, top/middle/bottom, in turn; stays on the square that is
+finding a phone). Tile boxes go through the same phone verifier, count after two agreeing scans of
+that square and are held 1.2 s, like the PC fallback scan. PCs and landscape frames never tile.
+
+Measured on the owner's iPhone screenshots (scene shrunk inside a 9:16 frame to simulate distance):
+held phone at 50 % and 40 % scale, whole frame 0.13 / 0.05, best tile 0.54 / 0.45 (threshold 0.36);
+desk phone 2 of 5 scales recovered, none lost; 30 tile scans of two phone-free scenes peaked at 0.064.
+Edge-on, motion-blurred phone right in front of the lens: 0.02 everywhere, not fixable this way.
+Chromium with a 720x1280 fake camera of the 50 % scene: iPhone UA drew the phone box and started
+the "ngồi cầm điện thoại" verification; Windows UA on the same video unchanged (no box). No FPS
+change seen in headless Chromium (0.6 both, single-threaded CPU); **real-iPhone FPS cost unmeasured**
+(at most one extra COCO run every other cycle, only while no phone is found). Not a recall
+measurement: a handful of frames from one office.
+
 ## iPhone: detection boxes hidden under the video (2026-10-22, night)
 
 Owner's iPhone screenshot (Safari, back triple camera, WebGPU, 3/4 models, 5.4 FPS): the banner read

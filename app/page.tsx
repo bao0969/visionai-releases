@@ -149,6 +149,16 @@ import { describeCameraStartFailure } from './camera-start-failure';
 import { isAppleMobileWebKit, isWasmMemoryRefusal } from './apple-mobile';
 import { desktopErrorMessage } from './desktop-error';
 import { holdScreenAwake } from './screen-wake-lock';
+import {
+  createPhoneTileState,
+  heldPhoneTileDetections,
+  isPhoneOrTablet,
+  mapTileDetections,
+  phoneTiles,
+  phoneTileToScan,
+  recordPhoneTileScan,
+  type PhoneTile,
+} from './phone-tiles';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
 import { operatorFrameError, operatorMessage } from './inference-error';
@@ -505,6 +515,8 @@ export default function Home() {
    * will take. The scored frame is capped at 960 px wide; person crops for the
    * knife scan are cut from this instead when the stream is larger. */
   const knifeSourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phoneTileCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phoneTileRef = useRef(createPhoneTileState());
   /** Which knife gate each scan of this run reached; see app/knife-funnel.ts. */
   const knifeFunnelRef = useRef(createKnifeFunnel());
   /** MediaPipe pose in its own CPU worker. Its fresh verdict about a tracked
@@ -1499,6 +1511,7 @@ export default function Home() {
     cachedFallbackRef.current = [];
     previousFallbackRef.current = [];
     fallbackScanAtRef.current = 0;
+    phoneTileRef.current = createPhoneTileState();
     // Keep the id of the scan already read, so that scan - which describes the
     // video before this reset - cannot become the first sighting of the next run.
     knifeScanRef.current = { ...createScanConfirmationState(), frameId: knifeScanRef.current.frameId };
@@ -2544,6 +2557,37 @@ export default function Home() {
         : decodedPeople;
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
 
+      // Phones and tablets only: their upright frame reaches the model at half
+      // size, so a cycle that found no phone also looks at one full-width square
+      // (app/phone-tiles.ts). A PC never tiles and this block changes nothing there.
+      const tiling = isPhoneOrTablet(navigator);
+      const phoneTile: PhoneTile | null = tiling && !phoneDetections.length
+        ? phoneTileToScan(phoneTileRef.current, frameWidth, frameHeight, cycleRef.current)
+        : null;
+      if (phoneTile) {
+        const tileStarted = monotonicNow();
+        const tileCanvas = phoneTileCanvasRef.current || document.createElement('canvas');
+        phoneTileCanvasRef.current = tileCanvas;
+        if (tileCanvas.width !== phoneTile.size || tileCanvas.height !== phoneTile.size) {
+          tileCanvas.width = phoneTile.size;
+          tileCanvas.height = phoneTile.size;
+        }
+        tileCanvas.getContext('2d')?.drawImage(
+          frameCanvas, 0, phoneTile.y, phoneTile.size, phoneTile.size, 0, 0, phoneTile.size, phoneTile.size,
+        );
+        let tileRun: Promise<unknown> = Promise.resolve();
+        const tileRaw = await lockedRun(ortLockRef.current, () => {
+          const work = runSession(ort, cocoSession, manifest.phone, tileCanvas, phoneTile.size, phoneTile.size);
+          tileRun = work;
+          return withInferenceTimeout(work);
+        }, () => tileRun, { withinMs: RUNTIME_LOCK_WAIT_MS, onTimeout: () => new InferenceTimeoutError() });
+        if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+        phoneDetections = tileRaw
+          ? mapTileDetections(decodeDetections(tileRaw, manifest.phone, 'phone', new Set([67])), phoneTile)
+          : [];
+        stageTimingRef.current.inference += monotonicNow() - tileStarted;
+      }
+
       // Dark wallets and held cards get tight COCO phone boxes; a crop classifier
       // drops only the ones it is confident are a purse, card or bill. Any
       // failure keeps every box, i.e. falls back to the unverified detector.
@@ -2595,6 +2639,17 @@ export default function Home() {
       // A failed verifier can also settle after stop/restart. Neither outcome
       // may let the previous camera frame update the active run's trackers.
       if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
+
+      if (phoneTile) {
+        phoneTileRef.current = recordPhoneTileScan(
+          phoneTileRef.current, phoneDetections, phoneTiles(frameWidth, frameHeight).length, sample.captureTime,
+        );
+        phoneDetections = phoneTileRef.current.confirmed;
+      } else if (tiling && phoneDetections.length) {
+        phoneTileRef.current = createPhoneTileState();
+      } else if (tiling) {
+        phoneDetections = heldPhoneTileDetections(phoneTileRef.current, sample.captureTime);
+      }
 
       // A stopped verifier must not overwrite the new camera's stage timing.
       // Include classification only after confirming this frame still owns it.

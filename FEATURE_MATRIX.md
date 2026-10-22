@@ -12,7 +12,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | Feature | UI | Code | Model | Tested | Real CCTV | Production |
 |---|---|---|---|---|---|---|
 | person | ✅ | ✅ | ✅ YOLO26s COCO cls 0, threshold0.35; containment dedup0.95 | ✅ unit + COCO val2017; measured recall/duplicate trade-off in source review | ❌ | ✅ |
-| phone | ✅ | ✅ | ✅ YOLO26s COCO cls67, threshold0.45 + five-class crop verifier; "held" from hand joints | ✅ unit; Sohas VAL37/46 phones retained, purse31→7/97 and card5→0/16 | ❌ | ⚠️ verifier merged; office-camera recall unmeasured |
+| phone | ✅ | ✅ | ✅ YOLO26s COCO cls67, threshold0.45 + five-class crop verifier; "held" from hand joints; phones/tablets add a full-width square scan of upright frames | ✅ unit; Sohas VAL37/46 phones retained, purse31→7/97 and card5→0/16 | ❌ | ⚠️ verifier merged; office-camera recall unmeasured |
 | knife | ✅ | ✅ | ✅ clean-init distilled v4 YOLO11s512, threshold0.35 | ✅ TEST419/461=90.89%; video180/188=95.74%; false22/970=2.27%; browser alert | ❌ | ⚠️ owner-directed interim main release; research NOT_QUALIFIED because false-image cap2% failed; real-camera accuracy unmeasured; `reports/knife-v4/README.md` |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |

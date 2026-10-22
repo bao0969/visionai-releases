@@ -169,7 +169,7 @@ pnpm run doctor
 pnpm run pack
 ```
 
-Bộ cài được tạo tại `electron/release/VisionAI-Setup-0.2.0.exe`.
+Bộ cài được tạo tại `electron/release/VisionAI-Setup-<phiên bản>.exe`.
 
 Muốn giảm độ trễ thêm thì đặt khoảng khung hình khóa (GOP / I-frame interval)
 của camera về 1 giây trong trang cấu hình của nó.

@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## Desktop 0.2.1 installer; office Imou camera on RTSP/ONVIF (2026-10-22, afternoon)
+
+Imou Cloud stopped serving video: the Open Platform account ran out of relay traffic (Imou error
+11003, shown inside the stream), so the owner moved to the camera's local RTSP. Found on the office
+Wi-Fi at 172.16.19.173 (MAC B4-4C-3B, ports 80/554/8086, Dahua-style RTSP digest realm, ONVIF
+discovery works, clock in sync). ONVIF login then succeeded, but adding failed with FFmpeg's
+"Error splitting the argument list: Option not found": the installed Desktop was the 2026-08-26
+0.2.0 build that still passed `-stimeout`, which its bundled FFmpeg 6.1.1 rejects (reproduced
+with that exact binary). Fixed in code long ago (8c09be6); there was simply no newer installer.
+
+- Desktop 0.2.1 built locally with `pnpm --dir electron run pack` (unsigned NSIS,
+  133,619,308 bytes), not published to GitHub Releases. Packaged `dist/rtsp.js` passes `-timeout`;
+  its FFmpeg parsed the arguments and reached the camera (401 without credentials, as expected).
+  Electron build-config 8/8, stream tests 17/17, selftest 12/12.
+- 5df77f8: Desktop camera errors now show the real reason instead of "Không thêm được camera ONVIF."
+  (Electron's IPC wrapper and library English used to hide it).
+
+Not yet verified: install of 0.2.1 on the owner's PC, and the camera playing through it.
+
 ## iPhone: detection boxes hidden under the video (2026-10-22, night)
 
 Owner's iPhone screenshot (Safari, back triple camera, WebGPU, 3/4 models, 5.4 FPS): the banner read

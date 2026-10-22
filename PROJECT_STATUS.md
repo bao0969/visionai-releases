@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## iPhone/iPad: knife detector back, inside the page's runtime (2026-10-22, night)
+
+Owner asked to integrate the knife model on the phone. It had been off on iPhone/iPad because it ran
+in a worker with a second ONNX Runtime, whose 4 GB shared memory iOS WebKit refuses. Now on those
+devices `app/knife-inpage.ts` hosts it in the page's existing runtime: no new WebAssembly memory,
+WASM provider only (the knife model on the page's WebGPU provider once corrupted the shared heap),
+every create and run under the same runtime lock. It answers `KnifeWorkerClient` through the same
+message protocol, so freshness (1.5 s), confirmation and restart rules are unchanged; the client
+takes the host plus a 1.5 s scan spacing and one crop per scan, because a CPU run on the page
+thread blocks it while it lasts. PCs keep the dedicated worker; `app/knife-worker.ts` is untouched.
+
+Checked in headless Chromium with an iPhone user agent and an upright fake camera: model verified
+and loaded, scans ran without errors (~0.9 s per crop, CPU), but every result arrived older than
+1.5 s and was discarded, because there the people model also runs on CPU and they share the runtime.
+The PC worker path in the same environment also discarded 46 of 48. On the iPhone the people model
+runs on WebGPU, so it depends on the knife CPU time there. **Unverified on a device**: the
+"Hiệu năng" row shows `dao wasm · chạy N · … · cũ M`; many "cũ" and no "chạy" means results are
+too late on that phone.
+
 ## Phones and tablets: standing person with feet cut off reads as standing (2026-10-22, night)
 
 Owner's iPhone screenshot: a man standing next to the camera, whole body visible except the shoes,

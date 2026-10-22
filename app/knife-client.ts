@@ -61,8 +61,26 @@ export type KnifeDiagnostics = Readonly<{
 
 const LATENCY_WINDOW = 40;
 
+/** What the client talks to: a Worker, or on iPhone/iPad the in-page host
+ * (app/knife-inpage.ts) that answers the same protocol. */
+export type KnifeTransport = Readonly<{
+  postMessage(request: KnifeWorkerRequest, transfer: Transferable[]): void;
+  addEventListener(type: 'message' | 'error', listener: EventListener): void;
+  removeEventListener(type: 'message' | 'error', listener: EventListener): void;
+  terminate(): void;
+}>;
+
+export type KnifeClientOptions = Readonly<{
+  /** Host other than the dedicated worker. */
+  transport?: () => KnifeTransport;
+  /** Spacing between scans; the worker's default otherwise. */
+  minIntervalMs?: number;
+  /** Cap on person crops per scan. */
+  maxRegions?: number;
+}>;
+
 export class KnifeWorkerClient {
-  private worker: Worker | null = null;
+  private worker: KnifeTransport | null = null;
   private status: KnifeWorkerStatus = 'unavailable';
   private backend: 'wasm' | 'webgpu' | null = null;
   private inFlight = false;
@@ -84,6 +102,7 @@ export class KnifeWorkerClient {
   private readonly currentGeneration: () => number;
   private readonly nowMs: () => number;
   private readonly ensemble?: KnifeEnsembleExperiment;
+  private readonly options: KnifeClientOptions;
 
   constructor(
     spec: ManifestEntry,
@@ -93,11 +112,13 @@ export class KnifeWorkerClient {
     currentGeneration: () => number,
     nowMs: () => number,
     ensemble?: KnifeEnsembleExperiment,
+    options: KnifeClientOptions = {},
   ) {
     this.spec = spec;
     this.currentGeneration = currentGeneration;
     this.nowMs = nowMs;
     this.ensemble = ensemble;
+    this.options = options;
   }
 
   /** Spawn the worker and start loading. Safe to call when already running. */
@@ -105,7 +126,9 @@ export class KnifeWorkerClient {
     if (this.worker) return;
     try {
       if (this.ensemble && this.spec.classes.length !== 1) throw new Error('Knife ensemble requires a one-class model');
-      this.worker = this.ensemble
+      this.worker = this.options.transport
+        ? this.options.transport()
+        : this.ensemble
         ? new Worker(new URL('./knife-webgpu-worker.ts', import.meta.url), {
           type: 'module', name: 'visionai-knife',
         })
@@ -122,8 +145,8 @@ export class KnifeWorkerClient {
       return;
     }
     this.status = 'loading';
-    this.worker.addEventListener('message', this.onMessage);
-    this.worker.addEventListener('error', this.onWorkerError);
+    this.worker.addEventListener('message', this.onMessage as EventListener);
+    this.worker.addEventListener('error', this.onWorkerError as EventListener);
     this.post({
       type: 'init',
       modelUrl: this.spec.url,
@@ -225,8 +248,8 @@ export class KnifeWorkerClient {
     const worker = this.worker;
     this.worker = null;
     if (!worker) return;
-    worker.removeEventListener('message', this.onMessage);
-    worker.removeEventListener('error', this.onWorkerError);
+    worker.removeEventListener('message', this.onMessage as EventListener);
+    worker.removeEventListener('error', this.onWorkerError as EventListener);
     worker.terminate();
   }
 
@@ -246,6 +269,7 @@ export class KnifeWorkerClient {
       inFlight: this.inFlight,
       nowMs: this.nowMs(),
       lastSentAtMs: this.lastSentAtMs,
+      minIntervalMs: this.options.minIntervalMs,
     }) === 'send';
   }
 
@@ -255,7 +279,8 @@ export class KnifeWorkerClient {
     // A median of445ms permits two regions even when the tail is480ms,
     // repeatedly overshooting the900ms scan target. Budget for observed tail
     // work; expired detections are still rejected by the unchanged age guard.
-    return knifeRegionBudget(percentile(this.runLatencies,0.95));
+    const budget = knifeRegionBudget(percentile(this.runLatencies,0.95));
+    return this.options.maxRegions ? Math.min(budget, this.options.maxRegions) : budget;
   }
 
   /** Scans sent this run; rotates person crops when there are more people than
@@ -278,6 +303,7 @@ export class KnifeWorkerClient {
       inFlight: this.inFlight,
       nowMs: this.nowMs(),
       lastSentAtMs: this.lastSentAtMs,
+      minIntervalMs: this.options.minIntervalMs,
     });
     if (decision === 'busy') { this.counters.droppedBusy += 1; return; }
     if (decision !== 'send') return;

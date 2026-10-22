@@ -35,7 +35,9 @@ test('WebKit and Emscripten memory refusals are recognised, other failures are n
 test('the dashboard keeps one ONNX Runtime on iPhone/iPad and retries a failed WebGPU start on CPU', () => {
   const page = readFileSync(new URL('./page.tsx', import.meta.url), 'utf8');
   const visionBase = readFileSync(new URL('./vision-base.ts', import.meta.url), 'utf8');
-  assert.match(page, /knifeSpec\?\.published && !isAppleMobileWebKit\(navigator\)/);
+  // The knife model joins the page's runtime there instead of starting a second one.
+  assert.match(page, /const knifeInPage = isAppleMobileWebKit\(navigator\);/);
+  assert.match(page, /transport: \(\) => new InPageKnifeTransport\(pageOrt, ortLockRef\.current\)/);
   assert.match(visionBase, /crossOriginIsolated && !isAppleMobileWebKit\(globalThis\.navigator\)/);
   assert.match(page, /webGpuDisabledRef\.current = true;\s+preferWebGpu = false;\s+preferWebGpuRef\.current = false;\s+await loadRequiredModels\(\);/);
 });

@@ -158,3 +158,31 @@ test('ROI count budgets for slow scans instead of repeating a median-only oversh
   assert.equal(client.freshResult(1000,1)?.detections.length,1);
   assert.equal(client.freshResult(1601,1),null);
 });
+
+test('iPhone host: no worker is spawned, scans are spaced and limited to one crop', (t) => {
+  installWorker(t);
+  FakeWorker.latest = undefined as unknown as FakeWorker;
+  const host = new FakeWorker('in-page');
+  FakeWorker.latest = undefined as unknown as FakeWorker;
+  let now = 800;
+  const client = new KnifeWorkerClient(spec, () => 1, () => now, undefined, {
+    transport: () => host, minIntervalMs: 1_500, maxRegions: 1,
+  });
+  client.start(); t.after(() => client.stop());
+  assert.equal(FakeWorker.latest, undefined, 'no dedicated worker on this host');
+  assert.equal(host.sent[0].type, 'init');
+  host.reply({ type: 'ready', backend: 'wasm', modelBytes: 1 });
+  assert.equal(client.statusNow(), 'ready');
+  assert.equal(client.readyForFrame(), true);
+  assert.equal(client.regionBudget(), 1, 'one crop even before any latency is known');
+  // A fast scan would allow more crops; the host still caps it at one.
+  const scan = reply() as Extract<KnifeWorkerResponse, { type: 'result' }>;
+  host.reply({ ...scan, captureTime: 800, regionCount: 1, outputs: scan.outputs.slice(0, 1), latencyMs: 100 });
+  assert.equal(client.regionBudget(), 1);
+  // Spacing: the worker's 700 ms would allow another scan here; this host waits 1.5 s.
+  (client as unknown as { lastSentAtMs: number }).lastSentAtMs = 800;
+  now = 1_600;
+  assert.equal(client.readyForFrame(), false);
+  now = 2_300;
+  assert.equal(client.readyForFrame(), true);
+});

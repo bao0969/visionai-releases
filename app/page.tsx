@@ -149,6 +149,7 @@ import { describeCameraStartFailure } from './camera-start-failure';
 import { isAppleMobileWebKit, isWasmMemoryRefusal } from './apple-mobile';
 import { desktopErrorMessage } from './desktop-error';
 import { holdScreenAwake } from './screen-wake-lock';
+import { InPageKnifeTransport, IN_PAGE_KNIFE_INTERVAL_MS, IN_PAGE_KNIFE_MAX_REGIONS } from './knife-inpage';
 import {
   createPhoneTileState,
   heldPhoneTileDetections,
@@ -2193,13 +2194,21 @@ export default function Home() {
       knifeClientRef.current?.stop();
       const knifeSpec = manifestRef.current?.knife;
       // A second ONNX Runtime with its own 4 GB shared memory is what iOS WebKit
-      // refuses (apple-mobile.ts). With no client the knife state reads "not
-      // assessed on this device", never an all-clear.
-      if (knifeSpec?.published && !isAppleMobileWebKit(navigator)) {
+      // refuses (apple-mobile.ts), so on iPhone/iPad the model joins the page's
+      // runtime instead, on the CPU and under the same lock (knife-inpage.ts).
+      const pageOrt = ortRef.current;
+      const knifeInPage = isAppleMobileWebKit(navigator);
+      if (knifeSpec?.published && (!knifeInPage || pageOrt)) {
         knifeClientRef.current = new KnifeWorkerClient(
           knifeSpec,
           () => runGenerationRef.current,
           monotonicNow,
+          undefined,
+          knifeInPage && pageOrt ? {
+            transport: () => new InPageKnifeTransport(pageOrt, ortLockRef.current),
+            minIntervalMs: IN_PAGE_KNIFE_INTERVAL_MS,
+            maxRegions: IN_PAGE_KNIFE_MAX_REGIONS,
+          } : undefined,
         );
         knifeClientRef.current.start();
       }

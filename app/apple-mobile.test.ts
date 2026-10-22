@@ -39,3 +39,11 @@ test('the dashboard keeps one ONNX Runtime on iPhone/iPad and retries a failed W
   assert.match(visionBase, /crossOriginIsolated && !isAppleMobileWebKit\(globalThis\.navigator\)/);
   assert.match(page, /webGpuDisabledRef\.current = true;\s+preferWebGpu = false;\s+preferWebGpuRef\.current = false;\s+await loadRequiredModels\(\);/);
 });
+
+test('the detection overlay is stacked above the video, which iOS Safari composites on top otherwise', () => {
+  const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
+  const rule = (selector: string) => css.match(new RegExp(`\\${selector} \\{([^}]*)\\}`))?.[1] ?? '';
+  const zIndex = (body: string) => Number(body.match(/z-index: (-?\d+)/)?.[1]);
+  for (const selector of ['.source-video', '.camera-canvas']) assert.match(rule(selector), /position: relative/);
+  assert.ok(zIndex(rule('.camera-canvas')) > zIndex(rule('.source-video')));
+});

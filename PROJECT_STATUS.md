@@ -1,5 +1,15 @@
 # VisionAI Project Status
 
+## iPhone: detection boxes hidden under the video (2026-10-22, night)
+
+Owner's iPhone screenshot (Safari, back triple camera, WebGPU, 3/4 models, 5.4 FPS): the banner read
+"Đang xác minh ngồi cầm điện thoại", so people and phones were being detected, but no box was on
+the video. The overlay canvas was an unpositioned grid sibling of the `<video>`; iOS WebKit puts a
+playing video in its own compositing layer and paints such a sibling into the layer beneath it.
+`.source-video` / `.camera-canvas` are now `position: relative` with z-index 0 / 1 (geometry
+unchanged, checked in Chromium). A test pins the order. Not verified on the iPhone yet. "3/4" is
+expected there: the knife detector stays off on iPhone/iPad (see below).
+
 ## iPhone/iPad: home-screen app, screen kept on while monitoring (2026-10-22, evening)
 
 Owner asked for the project to be usable on iOS. The hosted dashboard is the iOS path (the Expo app

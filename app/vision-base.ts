@@ -524,7 +524,14 @@ const DESK_CLOSE_UP_MIN_HEIGHT_RATIO = 0.4;
  * is an explicit operator setting (default on for the webcam source, off for
  * everything else); CCTV, Imou and RTSP keep the strict rule.
  */
-export type PostureOptions = Readonly<{ deskCamera?: boolean }>;
+export type PostureOptions = Readonly<{
+  deskCamera?: boolean;
+  /** Phones and tablets: a box cut only at the bottom that is already tall
+   * enough to read as standing is standing. Cutting can only shorten a box, so
+   * the whole body is taller still; a seated body never gets that narrow. An
+   * upright phone camera cuts the feet of anyone standing near it. */
+  bottomCutStanding?: boolean;
+}>;
 
 /** Desk webcam: a person box cut by the frame edge must be at least this confident. */
 export const DESK_CLIPPED_PERSON_MIN_SCORE = 0.65;
@@ -585,6 +592,11 @@ export function inferCoarsePosture(
       // setting says the person in front of the webcam is seated. Keep the two
       // apart: posture stays unknown and the assumption travels as its own flag.
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const, deskAssumedSitting: true };
+    }
+    const cutAtBottomOnly = frame ? cutAtBottom && headInsideFrame
+      && item.x1 > frame.width * 0.01 && item.x2 < frame.width * 0.99 : false;
+    if (options.bottomCutStanding && cutAtBottomOnly && !likelyOccludedSliver && height / width >= standingRatio) {
+      return { ...item, classId: 1, label: 'Đứng', posture: 'standing' as const };
     }
     if (likelyOccludedSliver || clippedByFrame) {
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };

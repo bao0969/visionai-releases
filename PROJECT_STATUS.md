@@ -1,5 +1,18 @@
 # VisionAI Project Status
 
+## Phones and tablets: standing person with feet cut off reads as standing (2026-10-22, night)
+
+Owner's iPhone screenshot: a man standing next to the camera, whole body visible except the shoes,
+read "Chưa rõ tư thế". `inferCoarsePosture` calls any box touching a frame edge unknown, and an
+upright phone camera cuts the feet of anyone standing near it. Cutting only shortens a box, so a box
+cut only at the bottom (head inside, sides inside, not a sliver) that is already at the 2.3 standing
+ratio is standing; a seated body never gets that narrow. On by `bottomCutStanding`, passed only on
+iPhone/iPad/Android; PC/laptop keep the old rule (owner asked not to change PC). His box: ratio 3.9.
+Chromium, 720x1280 fake camera of that frame with the shoes cut: iPhone UA "Đứng", Windows UA
+"Chưa rõ tư thế" as before. Not verified on the iPhone.
+Seen, not changed: a crowd still pending confirmation already shows "Cảnh báo: 4 người" under the
+"ỔN ĐỊNH" pill (shared with PC).
+
 ## Phones and tablets: closer phone scan in upright frames (2026-10-22, night)
 
 Owner asked to improve phone recognition on phones only, leaving PC/laptop unchanged. An upright

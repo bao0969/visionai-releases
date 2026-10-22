@@ -2656,7 +2656,10 @@ export default function Home() {
       stageTimingRef.current.decode = monotonicNow() - decodeStarted;
 
       const deduped = deduplicatePeople(
-        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }, { deskCamera: deskMode }),
+        inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }, {
+          deskCamera: deskMode,
+          bottomCutStanding: isPhoneOrTablet(navigator),
+        }),
       );
       // From here the frame contributes evidence, so a later reset has something
       // real to throw away again.

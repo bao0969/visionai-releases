@@ -708,3 +708,30 @@ test('chế độ webcam trên bàn không suy ngồi khi chỉ bị cắt mép 
   const [inside] = inferCoarsePosture([detection([20, 40, 200, 530], 0, 'posture', 0.9, 'person')], 2.3, frame, { deskCamera: true });
   assert.equal(inside.posture, 'standing');
 });
+
+test('điện thoại: người đứng gần camera dọc, chỉ bị cắt chân ở mép dưới, vẫn là đứng', () => {
+  const frame = { width: 720, height: 1280 };
+  // The owner's iPhone, 2026-10-22: full body except the shoes, ratio 3.9.
+  const nearStanding = detection([337, 203, 602, 1278], 0, 'posture', 0.9, 'person');
+  const [phone] = inferCoarsePosture([nearStanding], 2.3, frame, { deskCamera: true, bottomCutStanding: true });
+  assert.equal(phone.posture, 'standing');
+  assert.equal(phone.label, 'Đứng');
+  // PC and laptop sources keep the old rule: a box cut at the edge stays unknown.
+  const [pc] = inferCoarsePosture([nearStanding], 2.3, frame, { deskCamera: true });
+  assert.equal(pc.posture, 'unknown');
+});
+
+test('điện thoại: hộp cắt mép dưới nhưng thấp/rộng, cắt mép bên, mất đầu hoặc mảnh hẹp không bị đoán là đứng', () => {
+  const frame = { width: 720, height: 1280 };
+  const cases: Array<[number, number, number, number]> = [
+    [200, 500, 600, 1280],   // seated close-up cut at the bottom: ratio 1.95
+    [0, 200, 250, 1280],     // cut at the left edge as well
+    [470, 200, 720, 1280],   // cut at the right edge as well
+    [300, 0, 500, 1280],     // head above the top edge
+    [700, 300, 719, 1280],   // sliver
+  ];
+  for (const box of cases) {
+    const [result] = inferCoarsePosture([detection(box, 0, 'posture', 0.9, 'person')], 2.3, frame, { bottomCutStanding: true });
+    assert.notEqual(result.posture, 'standing', JSON.stringify(box));
+  }
+});

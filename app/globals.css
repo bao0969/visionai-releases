@@ -27,7 +27,7 @@ body {
   font-family: var(--font-geist-sans), Arial, sans-serif;
 }
 button { font: inherit; }
-.shell { min-height: 100vh; padding: 22px clamp(16px, 4vw, 62px) 56px; }
+.shell { min-height: 100vh; min-height: 100dvh; padding: 22px clamp(16px, 4vw, 62px) 56px; }
 .topbar { max-width: 1480px; margin: auto; display: flex; align-items: center; gap: 14px; padding: 13px 0 23px; border-bottom: 1px solid var(--line); }
 .brand-mark { display: grid; place-items: center; width: 48px; height: 48px; flex: 0 0 auto; border-radius: 16px; font-weight: 900; font-size: 23px; background: linear-gradient(145deg, #36d9ff, #635bff); box-shadow: 0 12px 30px #357bff33; }
 .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.04em; }.topbar h1 span { color: var(--cyan); }.topbar p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }

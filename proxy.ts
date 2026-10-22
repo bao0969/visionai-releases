@@ -37,6 +37,7 @@ export const config = {
   // only coarse readiness state and a short commit SHA. The Wi-Fi sensing ingest
   // route is called by a paired ESP32-C6, not a browser, and authenticates each
   // request with its own device token instead of a session. iOS fetches the
-  // home-screen icon on its own, so it must not be redirected to /login either.
-  matcher: ['/((?!_next/static|_next/image|favicon.svg|apple-touch-icon.png|og.png|login|api/auth/login|api/auth/session|api/health|api/wifi-sensing/ingest).*)'],
+  // home-screen icon on its own, so it must not be redirected to /login either;
+  // browsers fetch the web app manifest without cookies, so it and its icon too.
+  matcher: ['/((?!_next/static|_next/image|favicon.svg|apple-touch-icon.png|icon-512.png|manifest.webmanifest|og.png|login|api/auth/login|api/auth/session|api/health|api/wifi-sensing/ingest).*)'],
 };

@@ -147,6 +147,7 @@ import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { describeCameraStartFailure } from './camera-start-failure';
 import { isAppleMobileWebKit, isWasmMemoryRefusal } from './apple-mobile';
+import { holdScreenAwake } from './screen-wake-lock';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
 import { operatorFrameError, operatorMessage } from './inference-error';
@@ -756,6 +757,9 @@ export default function Home() {
     // simulation must never reach the camera fusion.
     wifiSampleRef.current = wifi.mode === 'live' || wifi.mode === 'remote' ? wifi.sample : null;
   }, [wifi.mode, wifi.sample]);
+
+  // A phone that locks its screen stops its camera; keep it on while monitoring.
+  useEffect(() => (running ? holdScreenAwake(document, navigator.wakeLock) : undefined), [running]);
 
   useEffect(() => {
     const mediaDevices = navigator.mediaDevices;
@@ -2094,7 +2098,10 @@ export default function Home() {
           stopCamera(false);
           setRunning(false);
           setHeadline('Camera đã bị ngắt kết nối');
-          setDetail('Hãy cắm lại camera, chọn đúng nguồn rồi bật lại.');
+          // iOS ends the camera when Safari is left or the phone locks; there is nothing to plug in.
+          setDetail(isAppleMobileWebKit(navigator)
+            ? 'iPhone/iPad đã tắt camera khi rời trình duyệt hoặc khoá màn hình. Hãy bật lại camera.'
+            : 'Hãy cắm lại camera, chọn đúng nguồn rồi bật lại.');
           setLevel('warning');
           setError('Mất kết nối với camera đang sử dụng.');
         }, { once: true });

@@ -1,5 +1,27 @@
 # VisionAI Project Status
 
+## iPhone/iPad: home-screen app, screen kept on while monitoring (2026-10-22, evening)
+
+Owner asked for the project to be usable on iOS. The hosted dashboard is the iOS path (the Expo app
+still has no build). Added on top of the earlier iOS fixes:
+
+- Add to Home Screen: `public/manifest.webmanifest` (standalone, dark theme, 180 and 512 px PNG
+  icons; `public/icon-512.png` is `favicon.svg` rendered by Chromium in the apple icon's
+  proportions) plus `appleWebApp` metadata and a `viewport` theme colour in `app/layout.tsx`.
+  The manifest and new icon are exempt from the login redirect in `proxy.ts`, since browsers
+  fetch the manifest without cookies; the E2E smoke now checks both are public.
+- `app/screen-wake-lock.ts`: while the camera runs, a Screen Wake Lock keeps the screen on (Safari
+  16.4+), re-taken whenever the page becomes visible again. A locked iPhone stops its camera.
+  Refusal (low-power mode, older iOS) changes nothing.
+- When iOS ends the camera track (Safari left or phone locked) the message says to turn the camera
+  back on, not to re-plug a USB camera.
+- `100dvh` beside `100vh` for the dashboard and login, so iOS Safari's toolbars do not add a scroll.
+
+Verified: web tests 1,178 (4 new wake-lock tests), typecheck, ESLint, secret guard, vinext and Next
+builds, E2E smoke; the served head carries the manifest link, apple title/status-bar and theme colour.
+**Not verified on a real iPhone**: no iOS device or WebKit here. A home-screen app keeps its own
+cookies, so the operator signs in once more there.
+
 ## iPhone/iPad: one ONNX Runtime, no knife detector, CPU retry (2026-10-22, later)
 
 The owner reported that recognition does not work with the phone camera on iPhone. Not reproduced:

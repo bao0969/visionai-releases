@@ -89,6 +89,14 @@ try {
   const appleIcon = await fetch(`${baseUrl}/apple-touch-icon.png`, { redirect: 'manual' });
   assert.equal(appleIcon.status, 200);
   assert.equal(appleIcon.headers.get('content-type'), 'image/png');
+  // Add to Home Screen reads the manifest without cookies, then its icons.
+  const manifest = await fetch(`${baseUrl}/manifest.webmanifest`, { redirect: 'manual' });
+  assert.equal(manifest.status, 200);
+  const manifestIcons = (await manifest.json()).icons;
+  for (const icon of manifestIcons) {
+    const response = await fetch(new URL(icon.src, baseUrl), { redirect: 'manual' });
+    assert.equal(response.status, 200, icon.src);
+  }
 
   const loginHeaders = {
     'Content-Type': 'application/json',

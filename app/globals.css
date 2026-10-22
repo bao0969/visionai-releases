@@ -134,3 +134,7 @@ button { font: inherit; }
 .model-lab-item .feedback-verdicts button { cursor: pointer; padding: 5px 9px; border: 1px solid #33425a; border-radius: 9px; background: #111b2c; color: #aeb9ca; font-size: 11px; }
 .model-lab-item .feedback-verdicts button:disabled { opacity: .5; cursor: progress; }
 @media (max-width: 1120px) { .model-lab-list { grid-template-columns: 1fr; } }
+/* iOS Safari zooms the page into any focused field under 16px and leaves it zoomed.
+   Touch screens get 16px fields; the mouse layout keeps its compact sizes. The
+   !important is needed to beat the per-panel field rules above and login.module.css. */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }

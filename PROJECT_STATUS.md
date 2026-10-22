@@ -1,5 +1,27 @@
 # VisionAI Project Status
 
+## Phone readiness: iOS build prepared, Safari field zoom fixed (2026-10-22)
+
+Audit of the phone story. The Expo app (`mobile/`) targets iOS and Android, but **no installable build
+exists** (no IPA/APK in `releases/`) and it has never run on a physical phone. It only views cameras
+saved in VisionAI Desktop through the opt-in Electron gateway, which needs a certificate the phone
+trusts; Imou Cloud cameras are not reachable from it. The hosted dashboard is the way to use a phone
+today.
+
+- `mobile/eas.json`: `preview` (Android APK / iOS ad hoc for registered devices) and `production`
+  (TestFlight via `eas submit`) profiles; steps in `mobile/README.md`. Building iOS still needs an
+  Expo account and an Apple Developer membership; not run here.
+- `mobile/app.json`: `NSLocalNetworkUsageDescription` (iOS asks before reaching a LAN gateway) and
+  `usesNonExemptEncryption: false` (HTTPS only), confirmed in the introspected Info.plist.
+- Expo 57.0.24 -> 57.0.31, expo-crypto 57.0.4, expo-video 57.0.5; Expo Doctor 21/21 (was 20/21).
+- Web: iOS Safari zoomed into every focused field (login 14 px, dashboard 11-12 px). Touch screens
+  (`pointer: coarse`) now get 16 px fields; mouse layout unchanged. Checked on a local production
+  build in Chromium at 390 px: all fields 16 px, no horizontal scroll; at 1440 px sizes unchanged.
+
+Verified: mobile typecheck, unit tests, iOS and Android Hermes export; web 1,168 tests, typecheck,
+ESLint, secret guard, Next build. Not verified: real iPhone/Safari (WebKit is not available on this
+PC), on-device model performance in Safari, EAS builds.
+
 ## Wi-Fi Sensing AI V3: learned-model benchmark on public CSI (2026-10-19, afternoon)
 
 Owner directive: Claude Code supervises and reviews, Codex implements and trains. Both agents

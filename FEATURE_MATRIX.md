@@ -38,7 +38,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | voice / desktop Voice PTZ | 🚫 hidden by default | ✅ microphone/VAD/STT/agent/IPC | ⚠️ external STT; TTS unavailable | ✅ unit + route + build; physical test pending | ❌ | 🚫 stability mode |
 | PTZ | ✅ | ✅ | n/a ONVIF | ✅ unit + safety | ❌ | ⚠️ desktop only |
 | RTSP | ✅ | ✅ | n/a FFmpeg | ✅ unit | ❌ | ⚠️ desktop only |
-| VisionAI Mobile view/voice PTZ | ✅ native app | ✅ opt-in Electron HTTPS/HLS gateway + native STT | n/a | ✅ parser/guard/typecheck; device test pending | ❌ | 🚫 gateway off by default |
+| VisionAI Mobile view/voice PTZ | ✅ native app | ✅ opt-in Electron HTTPS/HLS gateway + native STT | n/a | ✅ parser/guard/typecheck; iOS/Android JS export; EAS profiles, no build yet; device test pending | ❌ | 🚫 gateway off by default |
 | Imou | ✅ | ✅ | n/a vendor API | ✅ unit | ❌ | ✅ |
 | runtime telemetry | ✅ diagnostics | ✅ bounded ingest | n/a | ✅ unit + E2E | ❌ | ✅ |
 | Wi-Fi Sensing | ✅ + server monitor/arm panel | ✅ engine also runs server-side on every board post; events + armed alerts (history + Telegram) | ⚠️ CSI jitter heuristic; learned models (logistic/CNN/TCN/Transformer) benchmarked on public CSI 2026-10-19, none beat it, none shipped | ✅ unit + labeled replays (hand wave 16/16, office walks 19/19 live, 17/19 at 10 s posts) + live board + public recordings (motion 30/30, still person 28/30, empty rooms 3/18 false; armed alerts BUET 23/24, espectre 9/15, 3 false in 1.95 h) + local HTTP E2E + live production board (adopted 2026-10-19, server calibrated, MOTION/PRESENCE transitions in an occupied office; no ground truth yet) | ❌ | ⚠️ enabled; monitoring on by default (max 2 boards), arming opt-in; motion near the board/desk path; still person not detected |

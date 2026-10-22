@@ -8,7 +8,13 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "app.visionai.mobile",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Cho phép VisionAI Mobile kết nối tới máy VisionAI Desktop trong mạng nội bộ để xem camera và điều khiển PTZ."
+      }
     },
     "android": {
       "package": "app.visionai.mobile",

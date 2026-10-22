@@ -22,6 +22,14 @@ Android/iOS companion app for cameras saved in VisionAI Desktop. The phone plays
 
    Create a token with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Keep it private. Use a certificate trusted by the phone, with a hostname the phone can reach; do not use plain HTTP or bypass TLS verification. Restrict the Windows firewall to trusted devices or a private VPN. The gateway is disabled by default and binds to loopback by default.
 3. In `mobile/`, run `npm install` and `npx expo run:android` for a native development build, or build with EAS. The speech-recognition plugin requires a native build; Expo Go is insufficient. iOS native builds need macOS/Xcode or EAS.
+
+   EAS profiles are in `eas.json` (needs an Expo account; iOS also needs an Apple Developer Program membership):
+
+   - Android APK to install directly: `npx eas-cli build -p android --profile preview`.
+   - iPhone, ad hoc: register each phone with `npx eas-cli device:create`, then `npx eas-cli build -p ios --profile preview`, and open the install link on the phone.
+   - iPhone through TestFlight: `npx eas-cli build -p ios --profile production`, then `npx eas-cli submit -p ios`.
+
+   The first iOS build asks for the Apple account and creates the certificate and provisioning profile. `NSLocalNetworkUsageDescription` is set because iOS asks for local-network permission before the app may reach a gateway on the LAN; if it was denied, re-enable it in Settings > VisionAI Mobile.
 4. Open VisionAI Mobile, enter the trusted `https://hostname:7443` URL and token, and connect. Choose a camera. Use **Nhấn để nói**, then speak a Vietnamese command. Manual PTZ buttons use the same gateway command path.
 
 The phone stores the gateway token in Expo SecureStore. Raw microphone audio is not uploaded to VisionAI or saved by this app. The iOS/Android speech service may use its own network processing according to the device's settings. HLS video has no audio in this version. A video session token is scoped to viewing and carried in the HLS URL for native player compatibility; it expires after 30 minutes unless the app renews it and is removed after 45 seconds idle.

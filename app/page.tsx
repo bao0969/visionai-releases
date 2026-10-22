@@ -147,6 +147,7 @@ import WifiSensingPanel from './wifi-sensing-panel';
 import type { VideoSource } from './camera-source';
 import { describeCameraStartFailure } from './camera-start-failure';
 import { isAppleMobileWebKit, isWasmMemoryRefusal } from './apple-mobile';
+import { desktopErrorMessage } from './desktop-error';
 import { holdScreenAwake } from './screen-wake-lock';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
@@ -899,7 +900,7 @@ export default function Home() {
       setRtspDraft({ name: '', url: '', transcode: false });
       setRtspError('');
     } catch (reason) {
-      setRtspError(operatorMessage(reason, 'Không thêm được camera.'));
+      setRtspError(desktopErrorMessage(reason, 'Không thêm được camera.'));
     } finally {
       setCameraAction('');
     }
@@ -912,7 +913,7 @@ export default function Home() {
       applyDesktopCameras(await bridge.deleteCamera(id));
       setRtspError('');
     } catch (reason) {
-      setRtspError(operatorMessage(reason, 'Không xóa được camera.'));
+      setRtspError(desktopErrorMessage(reason, 'Không xóa được camera.'));
     }
   }
 
@@ -927,7 +928,7 @@ export default function Home() {
       setOnvifDraft((current) => ({ ...current, discoveryId: found[0]?.id || '' }));
       if (!found.length) setRtspError('Không thấy camera ONVIF. Kiểm tra camera và máy tính đang cùng mạng LAN, ONVIF đã bật.');
     } catch (reason) {
-      setRtspError(operatorMessage(reason, 'Không quét được camera ONVIF.'));
+      setRtspError(desktopErrorMessage(reason, 'Không quét được camera ONVIF.'));
     } finally {
       setCameraAction('');
     }
@@ -944,7 +945,7 @@ export default function Home() {
       setOnvifDraft({ discoveryId: '', name: '', username: '', password: '', transcode: false });
       setOnvifCameras([]);
     } catch (reason) {
-      setRtspError(operatorMessage(reason, 'Không thêm được camera ONVIF.'));
+      setRtspError(desktopErrorMessage(reason, 'Không thêm được camera ONVIF.'));
     } finally {
       setCameraAction('');
     }
@@ -960,7 +961,7 @@ export default function Home() {
         ? `Kết nối tốt · ${result.codec?.toUpperCase() || 'codec chưa xác định'}${result.needsTranscode ? ' · cần chuyển mã' : ''}`
         : result.error || 'Không kết nối được camera.');
     } catch (reason) {
-      setRtspError(operatorMessage(reason, 'Không kiểm tra được camera.'));
+      setRtspError(desktopErrorMessage(reason, 'Không kiểm tra được camera.'));
     } finally {
       setCameraAction('');
     }

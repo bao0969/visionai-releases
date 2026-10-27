@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { verifyPassword } from '../../../../lib/password.ts';
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '../../../../lib/session.ts';
@@ -81,14 +82,10 @@ export async function POST(request: NextRequest) {
 
   let password = '';
   try {
-    const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-      return NextResponse.json({ error: 'Dữ liệu đăng nhập quá lớn.' }, { status: 413, headers: noStoreHeaders });
-    }
-    const body = JSON.parse(rawBody) as { password?: unknown };
+    const body = await readJsonObject(request, MAX_BODY_BYTES);
     password = typeof body.password === 'string' ? body.password : '';
-  } catch {
-    return NextResponse.json({ error: 'Dữ liệu đăng nhập không hợp lệ.' }, { status: 400, headers: noStoreHeaders });
+  } catch (error) {
+    return NextResponse.json({ error: 'Dữ liệu đăng nhập không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders });
   }
 
   // The attempt is counted before the password is checked. Counting only the

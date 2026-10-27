@@ -93,12 +93,52 @@ app.whenReady().then(async () => {
     assert.ok(!fs.readFileSync(duongDan, 'utf8').includes('MatKhauRatBiMat'));
   });
 
-  await kiem('ban ghi hong khong keo theo cac camera con lai', () => {
-    fs.writeFileSync(path.join(thuMucTam, 'cameras.json'), JSON.stringify({
+  await kiem('ban ghi cu hong thi tu choi di tru va giu nguyen tat ca camera', () => {
+    const file = path.join(thuMucTam, 'cameras.json');
+    const saved = fs.readFileSync(file);
+    const corrupt = JSON.stringify({
       version: 1,
       cameras: [{ id: 'a', url: URL_MAU }, { id: 'b' }, { id: 'c', url: 'hong' }],
-    }));
-    assert.equal(store.readCameras().length, 1);
+    });
+    try {
+      fs.writeFileSync(file, corrupt);
+      assert.throws(() => store.readCameras(), /hỏng|định dạng/);
+      assert.equal(fs.readFileSync(file, 'utf8'), corrupt);
+    } finally { fs.writeFileSync(file, saved); }
+  });
+
+  await kiem('ban ghi ma hoa khong giai ma duoc van duoc giu khi them/xoa camera khac', () => {
+    const duongDan = path.join(thuMucTam, 'cameras.json');
+    const truoc = JSON.parse(fs.readFileSync(duongDan, 'utf8'));
+    const khongDoc = { id: 'khong-doc', name: 'Khoa cu', source: 'rtsp', transcode: false, encryptedUrl: [1, 2, 3, 4] };
+    fs.writeFileSync(duongDan, JSON.stringify({ version: 2, cameras: [...truoc.cameras, khongDoc] }));
+    const conLai = store.readCameras().length;
+    store.addCamera({ name: 'Cong sau', url: 'rtsp://admin:MatKhauKhac@192.168.1.109:554/live' });
+    let sau = JSON.parse(fs.readFileSync(duongDan, 'utf8')).cameras;
+    assert.deepEqual(sau.find((x) => x.id === 'khong-doc'), khongDoc);
+    store.deleteCamera(store.listCameras()[0].id);
+    sau = JSON.parse(fs.readFileSync(duongDan, 'utf8')).cameras;
+    assert.deepEqual(sau.find((x) => x.id === 'khong-doc'), khongDoc);
+    assert.equal(store.readCameras().length, conLai);
+    assert.deepEqual(fs.readdirSync(thuMucTam).filter((x) => x.endsWith('.tmp')), []);
+  });
+
+  await kiem('kho hong thi tu choi ghi va giu nguyen tep', () => {
+    const duongDan = path.join(thuMucTam, 'cameras.json');
+    const saved = fs.readFileSync(duongDan);
+    try {
+    const hongTep = '{"version":2,"cameras":[{"id":"a","encryptedUrl":[1,2';
+    fs.writeFileSync(duongDan, hongTep);
+    assert.throws(() => store.readCameras(), /bị hỏng/);
+    assert.throws(() => store.addCamera({ url: URL_MAU }), /bị hỏng/);
+    assert.throws(() => store.deleteCamera('a'), /bị hỏng/);
+    assert.equal(fs.readFileSync(duongDan, 'utf8'), hongTep);
+    fs.writeFileSync(duongDan, '');
+    assert.throws(() => store.readCameras(), /hỏng|định dạng/);
+    assert.equal(fs.readFileSync(duongDan, 'utf8'), '');
+    fs.rmSync(duongDan);
+    assert.deepEqual(store.readCameras(), []);
+    } finally { fs.writeFileSync(duongDan, saved); }
   });
 
   // ---- Thong bao loi ----
@@ -172,9 +212,78 @@ app.whenReady().then(async () => {
     ptz.stopAll();
   });
 
+  await kiem('loi PTZ tra ve cho giao dien khong kem mat khau camera', async () => {
+    const { PtzService } = require('./dist/ptz.js');
+    const matKhauOnvif = 'PtzMatKhauBiMat';
+    const loiCoMatKhau = () => new Error(`ONVIF SOAP Fault: ${URL_MAU} ptz-admin/${matKhauOnvif} MatKhauRatBiMat`);
+    const taoClient = () => ({ connect(cb) { cb(loiCoMatKhau()); } });
+    const camera = { id: 'ptz-2', url: URL_MAU, onvifHost: '192.168.1.108', onvifPort: 80,
+      onvifUsername: 'ptz-admin', onvifPassword: matKhauOnvif };
+    const ptz = new PtzService(() => [camera], taoClient);
+    const ketQuaPtz = [await ptz.panLeft('ptz-2', 'small'), await ptz.stopPtz('ptz-2'),
+      await ptz.gotoHome('ptz-2'), await ptz.getPtzCapabilities('ptz-2')];
+    const chuoi = JSON.stringify(ketQuaPtz);
+    for (const bimat of ['MatKhauRatBiMat', matKhauOnvif, 'ptz-admin', 'admin:']) {
+      assert.ok(!chuoi.includes(bimat), `lo ${bimat}`);
+    }
+    assert.match(chuoi, /SOAP Fault/);
+    ptz.stopAll();
+  });
+
+  await kiem('FFmpeg chi mo giao thuc RTSP, khong mo file hay http', () => {
+    const co = rtsp.args('rtsp://192.168.1.108/live', false);
+    const viTri = co.indexOf('-protocol_whitelist');
+    assert.ok(viTri >= 0 && viTri < co.indexOf('-i'));
+    const giaoThuc = co[viTri + 1].split(',');
+    assert.ok(giaoThuc.includes('tcp') && giaoThuc.includes('tls'));
+    assert.ok(!giaoThuc.includes('file') && !giaoThuc.includes('http'));
+  });
+
+  await kiem('kiem tra camera tu choi dia chi khong phai RTSP truoc khi chay FFmpeg', async () => {
+    for (const diaChi of ['file:///C:/Windows/win.ini', 'http://127.0.0.1:9/x', 'concat:a|b']) {
+      const kq = await rtsp.testStream(diaChi, 2_000);
+      assert.equal(kq.ok, false);
+      assert.match(kq.error, /rtsp|không hợp lệ/i);
+    }
+  });
+
+  await kiem('khong ghi de kho v1 khi mot ban ghi cu bi hong', () => {
+    const file = path.join(thuMucTam, 'cameras.json');
+    const saved = fs.readFileSync(file);
+    const corrupt = JSON.stringify({ version: 1, cameras: [{ id: 'legacy-fixture', url: 'not-a-camera' }] });
+    try {
+      fs.writeFileSync(file, corrupt);
+      assert.throws(() => store.addCamera({ url: 'rtsp://example.invalid/fixture' }), /hỏng|định dạng/);
+      assert.equal(fs.readFileSync(file, 'utf8'), corrupt);
+    } finally { fs.writeFileSync(file, saved); }
+  });
+
+  await kiem('them xoa camera khac khong lam mat ban ghi khong giai ma duoc', () => {
+    const file = path.join(thuMucTam, 'cameras.json');
+    const saved = fs.readFileSync(file);
+    const unreadable = { id: 'unreadable-fixture', name: 'fixture', encryptedUrl: [0, 1, 2] };
+    try {
+      const parsed = JSON.parse(saved);
+      parsed.cameras.push(unreadable);
+      fs.writeFileSync(file, JSON.stringify(parsed));
+      store.addCamera({ url: 'rtsp://example.invalid/recovery-fixture' });
+      assert.deepEqual(JSON.parse(fs.readFileSync(file)).cameras.find((row) => row.id === unreadable.id), unreadable);
+      const added = store.readCameras().find((camera) => camera.url.includes('recovery-fixture'));
+      store.deleteCamera(added.id);
+      assert.deepEqual(JSON.parse(fs.readFileSync(file)).cameras.find((row) => row.id === unreadable.id), unreadable);
+    } finally { fs.writeFileSync(file, saved); }
+  });
+
   const hong = ketQua.filter((k) => !k.dat);
   for (const k of ketQua) console.log(`${k.dat ? 'DAT ' : 'HONG'}  ${k.ten}${k.dat ? '' : ` -> ${k.loi}`}`);
   console.log(`\n${ketQua.length - hong.length}/${ketQua.length} dat`);
-  fs.rmSync(thuMucTam, { recursive: true, force: true });
+  assert.equal(path.dirname(path.resolve(thuMucTam)), path.resolve(os.tmpdir()));
+  // Chromium can retain handles until app.exit() on Windows. Cleanup must never
+  // prevent the test process from returning its assertion result.
+  try { fs.rmSync(thuMucTam, { recursive: true, force: true }); }
+  catch (error) { console.warn(`Temporary test data retained for cleanup after exit: ${thuMucTam} (${error.code})`); }
   app.exit(hong.length ? 1 : 0);
+}).catch((error) => {
+  console.error(error);
+  app.exit(1);
 });

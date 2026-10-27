@@ -16,6 +16,7 @@
 
 import path from 'node:path';
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
+import { loginThrottleKey } from './login-address.ts';
 import {
   clearFailures,
   createInProcessThrottle,
@@ -108,18 +109,23 @@ async function sharedDatabase() {
   return databasePromise;
 }
 
+// Every entry point counts by loginThrottleKey, in both ledgers: an IPv6 /64 is
+// one budget (lib/auth/login-address.ts), and a lookup, a failure and a clear
+// for the same client must all land on the same row.
 export async function loginLockoutSeconds(address: string, now = Date.now()) {
+  const key = loginThrottleKey(address);
   try {
-    return await lockedForSeconds(await sharedDatabase(), address, now);
+    return await lockedForSeconds(await sharedDatabase(), key, now);
   } catch (error) {
     refuseOrDegrade(error);
-    return fallback.lockedForSeconds(address, now);
+    return fallback.lockedForSeconds(key, now);
   }
 }
 
 export async function recordLoginFailure(address: string, now = Date.now()): Promise<ThrottleAnswer> {
+  const key = loginThrottleKey(address);
   try {
-    const outcome = await recordFailure(await sharedDatabase(), address, now);
+    const outcome = await recordFailure(await sharedDatabase(), key, now);
     return { ...outcome, scope: 'shared' };
   } catch (error) {
     // A failure that cannot be counted must not be answered with "wrong
@@ -129,14 +135,15 @@ export async function recordLoginFailure(address: string, now = Date.now()): Pro
     // Counted in both ledgers is not a risk: the fallback only ever answers while
     // the shared one is unreachable, and over-counting locks an attacker sooner,
     // never a legitimate user later.
-    return { ...fallback.recordFailure(address, now), scope: 'in-process' };
+    return { ...fallback.recordFailure(key, now), scope: 'in-process' };
   }
 }
 
 export async function clearLoginFailures(address: string, now = Date.now()) {
-  fallback.clearFailures(address);
+  const key = loginThrottleKey(address);
+  fallback.clearFailures(key);
   try {
-    await clearFailures(await sharedDatabase(), address, now);
+    await clearFailures(await sharedDatabase(), key, now);
   } catch (error) {
     // Best-effort on purpose, and not a downgrade: clearing is not a control.
     // The password was correct, so refusing the session here would lock out the

@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../lib/http/same-origin.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../lib/session.ts';
@@ -31,8 +32,8 @@ export async function POST(request: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Telemetry không phải JSON hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Telemetry không phải JSON hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
   const parsed = parseRuntimeTelemetry(body);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.reason }, { status: 400, headers: noStoreHeaders });

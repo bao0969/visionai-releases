@@ -12,6 +12,7 @@ import {
   type StreamHandle,
   type StreamProcess,
 } from './stream-sessions';
+import { FFMPEG_INPUT_PROTOCOL_ARGS, validateCameraUrl } from './camera-url';
 
 // The session lifecycle itself lives in ./stream-sessions so it can be tested
 // without Electron or FFmpeg on the machine; re-exported here because that is
@@ -71,6 +72,8 @@ export function args(url: string, transcode: boolean) {
     // the bundled 6.1 build rejects it outright, which failed every start
     // before a single packet was read.
     '-timeout', '5000000',
+    // Only the protocols an RTSP camera needs; never file, http or concat.
+    ...FFMPEG_INPUT_PROTOCOL_ARGS,
     '-i', url,
     '-an',
   ];
@@ -109,12 +112,21 @@ const spawnFfmpeg = (commandArgs: readonly string[]): StreamProcess =>
 /** Open one frame before the operator starts AI. This separates network,
  * password and codec failures from model-loading failures. */
 export function testStream(url: string, timeoutMs = 12_000): Promise<CameraTestResult> {
+  // Checked here as well as by the caller: this is the function that hands the
+  // address to FFmpeg, so it must not depend on every caller remembering.
+  let checked: string;
+  try {
+    checked = validateCameraUrl(url);
+  } catch (error) {
+    return Promise.resolve({ ok: false, error: error instanceof Error ? error.message : 'Địa chỉ camera không hợp lệ.' });
+  }
   return new Promise((resolve) => {
     const child = spawn(ffmpegBinary(), [
       '-hide_banner', '-loglevel', 'info',
       '-rtsp_transport', 'tcp',
       '-timeout', '8000000',
-      '-i', url,
+      ...FFMPEG_INPUT_PROTOCOL_ARGS,
+      '-i', checked,
       '-frames:v', '1', '-an', '-f', 'null', '-',
     ], { windowsHide: true });
     let stderr = '';

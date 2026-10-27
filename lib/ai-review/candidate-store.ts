@@ -21,7 +21,7 @@
  */
 
 import path from 'node:path';
-import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
+import { createDatabaseAdapter, DatabaseUnavailableError, type DatabaseAdapter } from '../db/adapter.ts';
 import {
   isCandidateReason,
   isReviewStatus,
@@ -172,7 +172,7 @@ async function getDatabase() {
       await migrateCandidateStore(database);
       return database;
     } catch (error) {
-      if (database?.kind === 'turso' || process.env.VERCEL === '1') {
+      if (error instanceof DatabaseUnavailableError || database?.kind === 'turso' || process.env.VERCEL === '1') {
         database?.close();
         database = undefined;
         throw error;
@@ -367,6 +367,20 @@ export async function listCandidates(filters: CandidateFilters = {}): Promise<Ca
     warnUnavailable(error);
     return [];
   }
+}
+
+/** A single database snapshot for dataset export. UI queries remain capped at
+ * 200; an explicit export limit is reported as partial rather than hidden. */
+export async function exportReviewedCandidates(limit?: number): Promise<{
+  candidates: CandidateSample[]; total: number; complete: boolean;
+}> {
+  const db = await getDatabase();
+  if (!db) throw new DatabaseUnavailableError('[dataset] Candidate store is unavailable.');
+  const rows = (await db.execute({
+    sql: "SELECT * FROM ai_review_candidates WHERE review_status IN ('accepted', 'rejected') ORDER BY created_at DESC, rowid DESC",
+  })).rows as CandidateRow[];
+  const selected = limit === undefined ? rows : rows.slice(0, limit);
+  return { candidates: selected.map(mapCandidate), total: rows.length, complete: selected.length === rows.length };
 }
 
 export async function getCandidate(id: string): Promise<CandidateSample | null> {

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { createDatabaseAdapter, type DatabaseAdapter, type DatabaseValue } from '../db/adapter.ts';
+import { createDatabaseAdapter, DatabaseUnavailableError, type DatabaseAdapter, type DatabaseValue } from '../db/adapter.ts';
 import { addColumnIfMissing } from '../db/migrate.ts';
 
 export type VideoEventAttributes = Record<string, string | number | boolean | null>;
@@ -159,7 +159,7 @@ async function getDatabase() {
       await migrateVideoEvents(database);
       return database;
     } catch (error) {
-      if (database?.kind === 'turso' || process.env.VERCEL === '1') {
+      if (error instanceof DatabaseUnavailableError || database?.kind === 'turso' || process.env.VERCEL === '1') {
         database?.close();
         database = undefined;
         throw error;
@@ -446,8 +446,8 @@ export async function queryVideoEvents(filters: VideoEventFilters = {}): Promise
   if (filters.startTime) { clauses.push('occurred_at >= ?'); values.push(filters.startTime); }
   if (filters.endTime) { clauses.push('occurred_at <= ?'); values.push(filters.endTime); }
   for (const [key, value] of Object.entries(filters.attributes || {})) {
-    clauses.push(`LOWER(CAST(json_extract(attributes, '$.${key}') AS TEXT)) = LOWER(?)`);
-    values.push(String(value));
+    clauses.push('LOWER(CAST(json_extract(attributes, ?) AS TEXT)) = LOWER(?)');
+    values.push(`$.${key}`, String(value));
   }
   if (filters.count) { clauses.push(`CAST(json_extract(attributes, '$.count') AS INTEGER) = ?`); values.push(filters.count); }
   const limit = Math.min(Math.max(filters.limit || 100, 1), 500);

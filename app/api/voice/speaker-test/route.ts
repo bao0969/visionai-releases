@@ -1,3 +1,4 @@
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { ImouCloudAudioAdapter } from '@/lib/voice/camera-audio-adapter';
@@ -8,6 +9,8 @@ import { MockTextToSpeechProvider } from '@/lib/voice/tts';
 export const runtime = 'nodejs';
 const headers = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request.headers)) return NextResponse.json(CROSS_ORIGIN_REJECTION.body,
+    { status: CROSS_ORIGIN_REJECTION.status, headers: CROSS_ORIGIN_REJECTION.headers });
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
   const cameraId = request.nextUrl.searchParams.get('camera_id')?.trim();

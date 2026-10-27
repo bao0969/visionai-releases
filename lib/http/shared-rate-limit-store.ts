@@ -11,6 +11,7 @@
  */
 
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import {
   consumeRateLimit,
@@ -27,6 +28,7 @@ import {
 } from './delivery-ledger.ts';
 
 export type SharedRateLimitAnswer = RateLimitOutcome & { scope: 'shared' | 'in-process' };
+export type SharedDeliveryClaim = { outcome: ClaimOutcome; owner: string; scope: 'shared' | 'in-process' };
 
 const fallback = createInProcessRateLimit();
 const fallbackLedger = createInProcessDeliveryLedger();
@@ -75,20 +77,26 @@ export async function consumeSharedRateLimit(
 
 /** Claims an outbound notification's idempotency key (lib/http/delivery-ledger.ts).
  * Like the limit above, an unreachable table falls back to this process. */
-export async function claimSharedDelivery(key: string, now = Date.now()): Promise<ClaimOutcome> {
+export async function claimSharedDelivery(key: string, now = Date.now()): Promise<SharedDeliveryClaim> {
+  const owner = randomUUID();
   try {
-    return await claimDelivery(await sharedDatabase(), key, now);
+    return { outcome: await claimDelivery(await sharedDatabase(), key, owner, now), owner, scope: 'shared' };
   } catch {
-    return fallbackLedger.claim(key, now);
+    return { outcome: fallbackLedger.claim(key, owner, now), owner, scope: 'in-process' };
   }
 }
 
-export async function settleSharedDelivery(key: string, sent: boolean, now = Date.now()) {
-  fallbackLedger.settle(key, sent, now);
+export async function settleSharedDelivery(key: string, claim: SharedDeliveryClaim, sent: boolean, now = Date.now()) {
+  if (claim.outcome !== 'claimed') return;
+  if (claim.scope === 'in-process') {
+    fallbackLedger.settle(key, claim.owner, sent, now);
+    return;
+  }
   try {
-    await settleDelivery(await sharedDatabase(), key, sent, now);
+    await settleDelivery(await sharedDatabase(), key, claim.owner, sent, now);
   } catch {
-    // The claim expires on its own; the fallback above already recorded it.
+    // A shared claim is never settled against another backend or owner's claim.
+    // If recording fails, it expires on its own as before.
   }
 }
 

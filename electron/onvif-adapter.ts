@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Discovery, type OnvifCam } from 'onvif';
 import { redactedErrorMessage } from './stream-sessions';
+import { ONVIF_STREAM_INVALID, validateOnvifStreamUri } from './camera-url';
 
 export type DiscoveredCamera = {
   id: string;
@@ -95,8 +96,16 @@ export function resolveOnvifStream(input: OnvifCameraInput): Promise<{
           )}`));
           return;
         }
+        let uri: URL;
         try {
-          const uri = new URL(result.uri);
+          // The device chose this address. Only an RTSP stream on the device
+          // that was discovered may receive the credentials typed for it.
+          uri = validateOnvifStreamUri(result.uri, camera.hostname);
+        } catch (error) {
+          reject(error instanceof Error ? error : new Error(ONVIF_STREAM_INVALID));
+          return;
+        }
+        try {
           if (camera.username) uri.username = camera.username;
           if (camera.password) uri.password = camera.password;
           resolve({

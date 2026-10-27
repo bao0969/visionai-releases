@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import ffmpegStatic from 'ffmpeg-static';
 import { redactedErrorMessage } from './stream-sessions';
+import { FFMPEG_INPUT_PROTOCOL_ARGS } from './camera-url';
 
 export type CameraAudioProbeResult = {
   camera_id: string; reachable: boolean; authenticated: boolean; audio_input_supported: boolean;
@@ -20,7 +21,7 @@ function ffmpegBinary() {
 export function probeRtspAudio(cameraId: string, url: string, timeoutMs = 12_000): Promise<CameraAudioProbeResult> {
   return new Promise((resolve) => {
     const child = spawn(ffmpegBinary(), ['-hide_banner', '-loglevel', 'info', '-rtsp_transport', 'tcp',
-      '-timeout', '8000000', '-i', url, '-map', '0:a:0?', '-t', '0.1', '-f', 'null', '-'], { windowsHide: true });
+      '-timeout', '8000000', ...FFMPEG_INPUT_PROTOCOL_ARGS, '-i', url, '-map', '0:a:0?', '-t', '0.1', '-f', 'null', '-'], { windowsHide: true });
     let stderr = '';
     let settled = false;
     const finish = (partial: Partial<CameraAudioProbeResult>, note: string) => {
@@ -62,7 +63,7 @@ export type AudioExtractionHandle = { process: ChildProcess; stop(): void };
 /** Opt-in PCM extraction. It never shares flags or process state with video streaming. */
 export function startAudioExtraction(url: string, onChunk: (chunk: Uint8Array) => void): AudioExtractionHandle {
   const child = spawn(ffmpegBinary(), ['-hide_banner', '-loglevel', 'warning', '-rtsp_transport', 'tcp',
-    '-timeout', '8000000', '-i', url, '-map', '0:a:0', '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', 'pipe:1'], { windowsHide: true });
+    '-timeout', '8000000', ...FFMPEG_INPUT_PROTOCOL_ARGS, '-i', url, '-map', '0:a:0', '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', 'pipe:1'], { windowsHide: true });
   child.stdout?.on('data', (chunk: Buffer) => onChunk(new Uint8Array(chunk)));
   return { process: child, stop: () => { child.stdout?.removeAllListeners(); if (child.exitCode === null) child.kill('SIGKILL'); } };
 }

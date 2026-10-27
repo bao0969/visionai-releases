@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../../lib/http/request-body.ts';
 /**
  * One human ruling on one candidate.
  *
@@ -42,8 +43,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   let body: Record<string, unknown>;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Dữ liệu duyệt không hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Dữ liệu duyệt không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
 
   // The same predicate the domain model uses, so "which statuses may a reviewer
   // set" has one answer rather than a route-shaped copy of one.

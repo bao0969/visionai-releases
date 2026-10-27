@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { FEEDBACK_REASONS, type FeedbackReason, type FeedbackVerdict } from '../ai-review/types.ts';
-import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
+import { createDatabaseAdapter, DatabaseUnavailableError, type DatabaseAdapter } from '../db/adapter.ts';
 
 export const ALERT_HISTORY_LIMIT = 50;
 export const ALERT_HISTORY_IMAGE_LIMIT = 12;
@@ -76,7 +76,7 @@ async function getDatabase() {
       await migrateAlertHistory(database);
       return database;
     } catch (error) {
-      if (database?.kind === 'turso' || process.env.VERCEL === '1') {
+      if (error instanceof DatabaseUnavailableError || database?.kind === 'turso' || process.env.VERCEL === '1') {
         database?.close();
         database = undefined;
         throw error;

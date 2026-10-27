@@ -1,5 +1,30 @@
 # VisionAI Project Status
 
+## Security and data audit with real Claude (2026-10-27)
+
+Local source fixes on main cover bounded streaming JSON reads, IPv6 /64 login
+throttling, exact public-route matchers, media MIME/timeouts, missing same-origin
+guards, remote DB initialization failures, model transition compare-and-set,
+notification claim ownership and bound JSON query paths. Desktop 0.2.2 uses
+Electron 44.9.3, validates RTSP/ONVIF before FFmpeg, preserves corrupt/opaque
+camera data, revokes deleted-camera HLS views and redacts returned PTZ errors.
+Dataset exports include all reviewed rows; continuous sessions and published
+holdouts are protected, current labels replace old base rows, publication is
+exclusive with manifest last, and Python downloads/splits/state are validated.
+Firmware source now requires HTTPS even for stored pairing and refuses redirects.
+
+Real Claude independently audited three areas, then began edits before reaching
+its session limit. Codex completed and verified the final changes. Details and
+remaining limits: `reports/security-data-audit-20261027.md`. Web 1,265 tests,
+Python 371 tests/82 subtests, lint/typechecks, Next/Vinext builds, nine HTTP E2E,
+model manifest, desktop 24 Node tests and 19 Electron selftests pass. Installer
+0.2.2 is local and unsigned. No push, deploy, firmware flash or real-device test.
+Firmware target compile is unverified: Windows Application Control blocked a
+compiler child process. One preexisting unpatched build-only advisory exception
+remains; web audit is clear and desktop high gate passes with that exception.
+Remote CI still describes b9e6ab7, not these local fixes. This supersedes the
+Electron runtime release blocker recorded in the earlier local status below.
+
 ## Codex + Claude: truthful recovery and stopped status (2026-10-27)
 
 Real Claude Code independently reviewed the current dashboard and identified two

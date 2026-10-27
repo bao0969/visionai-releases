@@ -1,8 +1,9 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { verifySessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
 import { sendTelegramAlert, telegramConfigured } from '../../../../lib/notify.ts';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
-import { claimSharedDelivery, consumeSharedRateLimit, settleSharedDelivery } from '../../../../lib/http/shared-rate-limit-store.ts';
+import { claimSharedDelivery, consumeSharedRateLimit, settleSharedDelivery, type SharedDeliveryClaim } from '../../../../lib/http/shared-rate-limit-store.ts';
 
 export const runtime = 'nodejs';
 
@@ -48,10 +49,8 @@ export async function POST(request: NextRequest) {
 
   let body: { label?: unknown; level?: unknown; time?: unknown; image?: unknown };
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Dữ liệu cảnh báo không hợp lệ.' }, { status: 400, headers: noStoreHeaders });
-  }
+    body = await readJsonObject(request, MAX_BODY_BYTES);
+  } catch (error) { return NextResponse.json({ error: 'Dữ liệu cảnh báo không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
 
   const label = typeof body.label === 'string' ? body.label.slice(0, 300) : '';
   const level = body.level === 'danger' ? 'danger' : 'warning';
@@ -63,15 +62,16 @@ export async function POST(request: NextRequest) {
   // a message that already went out must not go out again.
   const rawKey = request.headers.get('idempotency-key') ?? '';
   const key = /^[A-Za-z0-9_-]{1,100}$/.test(rawKey) ? `telegram:${rawKey}` : null;
+  let claim: SharedDeliveryClaim | undefined;
   if (key) {
-    const claim = await claimSharedDelivery(key);
-    if (claim === 'already-sent') return NextResponse.json({ sent: true, duplicate: true }, { headers: noStoreHeaders });
-    if (claim === 'in-progress') {
+    claim = await claimSharedDelivery(key);
+    if (claim.outcome === 'already-sent') return NextResponse.json({ sent: true, duplicate: true }, { headers: noStoreHeaders });
+    if (claim.outcome === 'in-progress') {
       return NextResponse.json({ sent: false, reason: 'in-progress' }, { status: 503, headers: { ...noStoreHeaders, 'Retry-After': '5' } });
     }
   }
   const result = await sendTelegramAlert({ label, level, time, image });
-  if (key) await settleSharedDelivery(key, result.sent);
+  if (key && claim) await settleSharedDelivery(key, claim, result.sent);
   // A message that did not go out is not a 200: the caller's delivery report
   // used to count a Telegram timeout as delivered and never retried it.
   // Transient failures are 503 (retried), a rejection is 424 (not retried).

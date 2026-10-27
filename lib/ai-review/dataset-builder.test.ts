@@ -8,11 +8,46 @@ import {
   incidentKeyOf,
   mixBaseRecords,
   DEFAULT_BUILDER_OPTIONS,
+  DatasetConflictError,
   type DatasetRecord,
 } from './dataset-builder.ts';
 import type { CandidateSample } from './candidate.ts';
 
 const REVIEWED_AT = '2026-09-18T08:05:00.000Z';
+
+test('nearby frames across a time bucket and across labels share one protected session', () => {
+  const first = accepted({ id: 'before', source: { cameraId: 'CAM-01', sourceType: 'rtsp', capturedAt: '2026-09-18T08:00:29.900Z' } });
+  const second = accepted({ id: 'after', source: { cameraId: 'CAM-01', sourceType: 'rtsp', capturedAt: '2026-09-18T08:00:30.100Z' },
+    prediction: { ...first.prediction, label: 'Điện thoại' } });
+  const built = buildDatasetRecords([first, second], {}, [{ sampleId: first.id, split: 'test',
+    cameraId: first.source.cameraId, capturedAt: first.source.capturedAt }]);
+  assert.equal(new Set(built.records.map((row) => row.sessionKey)).size, 1);
+  assert.ok(built.records.every((row) => row.split === 'test'));
+  assert.throws(() => buildDatasetRecords([first, second], {}, [
+    { sampleId: first.id, split: 'train', cameraId: first.source.cameraId, capturedAt: first.source.capturedAt },
+    { sampleId: second.id, split: 'test', cameraId: second.source.cameraId, capturedAt: second.source.capturedAt },
+  ]), DatasetConflictError);
+});
+
+test('a new review replaces a contradictory base row rather than teaching both labels', () => {
+  const [current] = buildDatasetRecords([falsePositive({ id: 'same' })]).records;
+  const old = { ...current, polarity: 'positive' as const, groundTruth: ['Dao'] };
+  const mixed = mixBaseRecords([current], [old], { mode: 'natural' });
+  assert.deepEqual(mixed.records, [current]);
+  assert.equal(mixed.usedBase, 0);
+  assert.throws(() => mixBaseRecords([], [old, current], { mode: 'natural' }), DatasetConflictError);
+});
+
+test('duplicate suppression cannot remove the bridge of a continuous incident', () => {
+  const candidates = [0, 29, 31, 59].map((seconds, index) => accepted({ id: `bridge-${index}`,
+    priority: index === 0 || index === 3 ? 100 : 1,
+    source: { cameraId: 'CAM-01', sourceType: 'rtsp',
+      capturedAt: new Date(Date.parse('2026-09-18T08:00:00.000Z') + seconds * 1000).toISOString() },
+  }));
+  const built = buildDatasetRecords(candidates, { maxRecordsPerIncident: 1 });
+  assert.equal(built.records.length, 2);
+  assert.equal(new Set(built.records.map((row) => row.sessionKey)).size, 1);
+});
 
 function candidate(overrides: Partial<CandidateSample> = {}): CandidateSample {
   return {

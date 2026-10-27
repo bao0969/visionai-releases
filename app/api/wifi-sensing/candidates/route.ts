@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 415, headers: noStoreHeaders });
   }
   let body: unknown;
-  try { body = await request.json(); } catch { body = null; }
+  try { body = await readJsonObject(request, 8 * 1024); } catch (error) { return NextResponse.json({ error: 'Dữ liệu yêu cầu không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
   const handle = body && typeof body === 'object' ? (body as { handle?: unknown }).handle : undefined;
   if (typeof handle !== 'string') return NextResponse.json({ error: 'Yêu cầu không hợp lệ.' }, { status: 400, headers: noStoreHeaders });
   try {

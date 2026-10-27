@@ -11,7 +11,8 @@ const eslintConfig = defineConfig([
   // Emscripten-generated runtime copied verbatim from the npm package (and
   // pinned to it by app/pose-assets.test.ts). Editing it to satisfy a linter
   // would break that byte-for-byte check.
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'electron/**', '.pnpm-store/**', 'public/models/**']),
+  // Claude's nested checkouts are separate revisions, not source of this build.
+  globalIgnores(['.claude/**', 'work/**', '.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'electron/**', '.pnpm-store/**', 'public/models/**']),
 ]);
 
 export default eslintConfig;

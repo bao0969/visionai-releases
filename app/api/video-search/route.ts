@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { searchVideoEvents } from '@/lib/video-search/search-service';
@@ -52,8 +53,8 @@ export async function POST(request: NextRequest) {
   }
 
   let body: { query?: unknown };
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Dữ liệu tìm kiếm không hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Dữ liệu tìm kiếm không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
 
   const query = typeof body.query === 'string' ? body.query.trim() : '';
   if (!query) return NextResponse.json({ error: 'Thiếu nội dung tìm kiếm.' }, { status: 400, headers: noStoreHeaders });

@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { after, NextRequest, NextResponse } from 'next/server.js';
 import { trustedClientAddress } from '../../../trusted-client-address.ts';
 import {
@@ -92,7 +93,7 @@ async function rememberRefusedPost(request: NextRequest, database: Awaited<Retur
     if (last !== undefined && now - last < CANDIDATE_WRITE_INTERVAL_MS) return;
     recentlyRecorded.set(deviceId, now);
     if (recentlyRecorded.size > 200) recentlyRecorded.delete(recentlyRecorded.keys().next().value as string);
-    const body: unknown = await request.json().catch(() => null);
+    const body: unknown = await readJsonObject(request, MAX_INGEST_BYTES).catch(() => null);
     const claimed = claimedFirmware(body);
     const detail = { ...shape, lines: claimed.lines, firstProblem: claimed.firstProblem, firmware: claimed.firmwareVersion };
     // The shared counter only: its per-process fallback would give every
@@ -146,8 +147,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503, headers: noStoreHeaders });
   }
   let body: unknown;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'invalid_json' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_INGEST_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'invalid_json' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
   const parsed = parseIngestBody(body);
   if (!parsed.ok) return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers: noStoreHeaders });
   let outcome;

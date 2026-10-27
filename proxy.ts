@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
+import { NextRequest, NextResponse } from 'next/server.js';
+import { SESSION_COOKIE, verifySessionToken } from './lib/session.ts';
 
 function protectSessionResponse(response: NextResponse, allowPrivateRevalidation = false) {
   // Authentication runs before otherwise-static pages/models. Never let an edge,
@@ -39,5 +39,13 @@ export const config = {
   // request with its own device token instead of a session. iOS fetches the
   // home-screen icon on its own, so it must not be redirected to /login either;
   // browsers fetch the web app manifest without cookies, so it and its icon too.
-  matcher: ['/((?!_next/static|_next/image|favicon.svg|apple-touch-icon.png|icon-512.png|manifest.webmanifest|og.png|login|api/auth/login|api/auth/session|api/health|api/wifi-sensing/ingest).*)'],
+  //
+  // Each exclusion ends at a boundary. The lookahead used to be a bare prefix,
+  // so `/loginX`, `/api/healthz` or a future `/api/auth/login-history` skipped
+  // the proxy too. `/login` also allows its own RSC transport forms (`.rsc`,
+  // `.segments/...`) so client navigation to the login page is not redirected
+  // to itself. _next/static and _next/image stay prefixes: Next owns them and no
+  // app route can live there. lib/http/proxy-matcher.test.ts compiles this the
+  // way Next does and checks which paths stay public.
+  matcher: ["/((?!_next/static/|_next/image$|_next/image/|favicon\\.svg$|apple-touch-icon\\.png$|icon-512\\.png$|manifest\\.webmanifest$|og\\.png$|login$|login/$|login\\.rsc$|login\\.segments/|api/auth/login$|api/auth/login/$|api/auth/session$|api/auth/session/$|api/health$|api/health/$|api/wifi-sensing/ingest$|api/wifi-sensing/ingest/$).*)"],
 };

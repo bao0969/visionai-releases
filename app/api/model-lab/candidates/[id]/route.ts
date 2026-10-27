@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../../lib/http/request-body.ts';
 /**
  * The one mutating surface in the model lab, and the ceiling it stops at.
  *
@@ -21,7 +22,7 @@ import {
   rejectCandidate,
   type CandidateStatus,
 } from '../../../../../lib/ai-review/candidate-registry.ts';
-import { getCandidateModel, saveCandidate } from '../../../../../lib/ai-review/model-lab-store.ts';
+import { getCandidateModel, transitionCandidate } from '../../../../../lib/ai-review/model-lab-store.ts';
 import { respondWithStore } from '../../../../../lib/db/store-response.ts';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../../lib/http/same-origin.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../../lib/session.ts';
@@ -55,8 +56,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   let body: Record<string, unknown>;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Dữ liệu không hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Dữ liệu không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
 
   if (body.action === 'promote' || body.status === 'promoted') {
     // Named rather than lumped in with "invalid", so the refusal is legible to
@@ -105,7 +106,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders });
     }
 
-    const stored = await saveCandidate(updated);
+    const outcome = await transitionCandidate(updated, existing.status);
+    if (outcome.conflict) {
+      return NextResponse.json({ error: 'Ứng viên đã được cập nhật bởi một yêu cầu khác. Hãy tải lại trước khi quyết định.' },
+        { status: 409, headers: noStoreHeaders });
+    }
+    const stored = outcome.candidate;
     if (!stored) {
       return NextResponse.json({ error: 'Không lưu được thay đổi.' }, { status: 503, headers: noStoreHeaders });
     }

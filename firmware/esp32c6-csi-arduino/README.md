@@ -70,6 +70,12 @@ dashboard is watching and a status every 15 s otherwise. `{"cmd":"unpair"}`
 over serial clears the pairing. The `# uplink` diagnostic line shows
 paired/active, interval, success and failure counts and the last HTTP status.
 
+Pairing requires HTTPS, including pairings restored from NVS after a reboot.
+HTTP development endpoints must use a trusted HTTPS tunnel. Redirects are
+refused so the device token cannot follow a redirect to another server or HTTP.
+Previously stored HTTP pairings remain inactive until paired again with HTTPS.
+This policy takes effect on the board after recompiling and flashing the firmware.
+
 ## Serial output (115200 baud, JSON Lines)
 
 ```json

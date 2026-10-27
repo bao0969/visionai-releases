@@ -1,3 +1,4 @@
+import { exportReviewedCandidates } from './candidate-store.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -64,6 +65,25 @@ function insert(overrides: Partial<CandidateInsert> = {}): CandidateInsert {
     ...overrides,
   };
 }
+
+test('dataset export includes every reviewed row beyond the 200-row UI cap', async () => {
+  await withStore(async () => {
+    for (let index = 0; index < 250; index += 1) {
+      const stored = await insertCandidate(insert({ id: `reviewed-${index}` }));
+      assert.ok(stored);
+      await saveCandidateReview(applyReview(stored, { status: 'accepted', reviewedAt: REVIEWED_AT }));
+    }
+    assert.equal((await listCandidates({ status: 'accepted', limit: 5000 })).length, 200);
+    const complete = await exportReviewedCandidates();
+    assert.equal(complete.candidates.length, 250);
+    assert.equal(complete.total, 250);
+    assert.equal(complete.complete, true);
+    const partial = await exportReviewedCandidates(210);
+    assert.equal(partial.candidates.length, 210);
+    assert.equal(partial.total, 250);
+    assert.equal(partial.complete, false);
+  });
+});
 
 test('a stored candidate is born pending and round-trips intact', async () => {
   await withStore(async () => {

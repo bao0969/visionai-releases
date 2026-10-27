@@ -2,7 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, session, shell, type IpcMainInvoke
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import ffmpegStatic from 'ffmpeg-static';
-import { redactedErrorMessage } from './stream-sessions';
+import { redactCredentials, redactedErrorMessage } from './stream-sessions';
+import { validateCameraUrl } from './camera-url';
 import {
   describeUpdateFailure,
   shouldCheckForUpdates,
@@ -20,7 +21,7 @@ import { discoverOnvif, resolveOnvifStream, type OnvifCameraInput } from './onvi
 import { startStream, stopAllStreams, stopStream, testStream } from './rtsp';
 import { probeRtspAudio } from './audio';
 import { ptzService, type PtzAmount } from './ptz';
-import { startMobileGateway, stopMobileGateway } from './mobile-gateway';
+import { startMobileGateway, stopMobileGateway, stopMobileViewsForCamera } from './mobile-gateway';
 
 const DEV_SERVER = process.env.VISIONAI_DEV_SERVER || 'http://localhost:3000';
 const PROD_SERVER = process.env.VISIONAI_APP_URL || 'https://visionai-vn.vercel.app';
@@ -117,9 +118,32 @@ async function createWindow(show = true) {
 }
 
 async function addCheckedCamera(input: CameraInput) {
-  const test = await testStream(input.url);
+  // Validate before FFmpeg sees the address. The renderer is a remote page, and
+  // FFmpeg opens far more than RTSP: checked only when saving, an `http://` or
+  // `file:` address had already been fetched or opened on this machine.
+  const url = validateCameraUrl(input.url);
+  const test = await testStream(url);
   if (!test.ok) throw new Error(`Không kết nối được camera: ${test.error}`);
-  return addCamera({ ...input, transcode: Boolean(input.transcode || test.needsTranscode) });
+  return addCamera({ ...input, url, transcode: Boolean(input.transcode || test.needsTranscode) });
+}
+
+/** Text fields of a handler's result that may quote device or library text. */
+const RESULT_TEXT_FIELDS = ['error', 'reason', 'probe_note'] as const;
+
+/**
+ * Strike credential shapes out of a returned result. Several handlers report
+ * failure in their return value (PTZ results, capabilities, audio probes), and
+ * a returned value never passes through the rejection redaction below.
+ */
+function redactedResult(result: unknown) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return result;
+  const fields = result as Record<string, unknown>;
+  if (!RESULT_TEXT_FIELDS.some((key) => typeof fields[key] === 'string')) return result;
+  const copy: Record<string, unknown> = { ...fields };
+  for (const key of RESULT_TEXT_FIELDS) {
+    if (typeof copy[key] === 'string') copy[key] = redactCredentials(copy[key] as string);
+  }
+  return copy;
 }
 
 /**
@@ -138,7 +162,7 @@ function redactedHandle(
 ) {
   ipcMain.handle(channel, async (event, ...args) => {
     try {
-      return await handler(event, ...(args as never[]));
+      return redactedResult(await handler(event, ...(args as never[])));
     } catch (error) {
       throw new Error(redactedErrorMessage(error, `Thao tác ${channel} thất bại.`));
     }
@@ -159,6 +183,9 @@ function registerHandlers() {
     requireTrusted(event);
     if (typeof id !== 'string' || !id) throw new Error('Mã camera không hợp lệ.');
     stopStream(id);
+    // Phone views of this camera too: they otherwise kept streaming, with FFmpeg
+    // still logged in, until their 30-minute expiry.
+    stopMobileViewsForCamera(id);
     void ptzService.stopPtz(id).catch(() => {});
     return deleteCamera(id);
   });

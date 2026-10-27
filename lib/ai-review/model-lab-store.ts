@@ -15,7 +15,7 @@
  */
 
 import path from 'node:path';
-import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
+import { createDatabaseAdapter, DatabaseUnavailableError, type DatabaseAdapter } from '../db/adapter.ts';
 import {
   CANDIDATE_STATUSES,
   JOB_STATUSES,
@@ -95,7 +95,7 @@ async function getDatabase() {
       await migrateModelLab(database);
       return database;
     } catch (error) {
-      if (database?.kind === 'turso' || process.env.VERCEL === '1') {
+      if (error instanceof DatabaseUnavailableError || database?.kind === 'turso' || process.env.VERCEL === '1') {
         database?.close();
         database = undefined;
         throw error;
@@ -273,6 +273,31 @@ export async function listCandidateModels(limit = DEFAULT_CANDIDATE_LIMIT): Prom
     if (db.kind === 'turso') throw error;
     warnUnavailable(error);
     return [];
+  }
+}
+
+/** Commit a reviewed transition only while the row still has the status that
+ * was reviewed. A concurrent rejection must never be overwritten by approval. */
+export async function transitionCandidate(
+  candidate: ModelCandidate,
+  expectedStatus: CandidateStatus,
+): Promise<{ candidate: ModelCandidate | null; conflict: boolean }> {
+  const db = await getDatabase();
+  if (!db) return { candidate: null, conflict: false };
+  try {
+    const result = await db.execute({
+      sql: `UPDATE ai_model_candidates SET status = ?, metrics = ?, approved_by = ?, approved_at = ?, notes = ?
+        WHERE candidate_id = ? AND status = ?`,
+      args: [candidate.status, candidate.metrics === null ? null : JSON.stringify(candidate.metrics),
+        candidate.approvedBy, candidate.approvedAt, candidate.notes, candidate.candidateId, expectedStatus],
+    });
+    return result.rowsAffected > 0
+      ? { candidate, conflict: false }
+      : { candidate: null, conflict: true };
+  } catch (error) {
+    if (db.kind === 'turso') throw error;
+    warnUnavailable(error);
+    return { candidate: null, conflict: false };
   }
 }
 

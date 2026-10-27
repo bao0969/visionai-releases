@@ -25,6 +25,11 @@
  *  4. Class distribution is reported, never silently corrected. A builder that
  *     quietly oversamples is a builder whose metrics cannot be compared across
  *     versions.
+ *
+ * And one it must do: keep a split a published version already gave a sample.
+ * A sample that trained a model under v0003 and sits in `test` under v0004 has
+ * turned v0004's test score into a memorisation score. Protected assignments
+ * are honoured, and a contradiction between them is an error, not a choice.
  */
 
 import {
@@ -113,8 +118,133 @@ export const DEFAULT_BUILDER_OPTIONS: BuilderOptions = Object.freeze({
   incidentWindowMs: 30_000,
   maxRecordsPerIncident: 2,
   splitRatios: { train: 0.7, val: 0.15, test: 0.15 },
-  selectionPolicyVersion: 'v1',
+  // v2: the split unit is a chained camera session (see `sessionizeIncidents`),
+  // not a fixed 30 s bucket, so v1 and v2 splits are not comparable.
+  selectionPolicyVersion: 'v2',
 });
+
+/** A split a published dataset version (or the base corpus) already gave a
+ * sample. The camera and time let it pull a new frame of the same moment into
+ * its split even when the sample itself is no longer in the candidate store. */
+export type ProtectedAssignment = Readonly<{
+  sampleId: string;
+  split: Split;
+  cameraId: string;
+  capturedAt: string;
+}>;
+
+/** Two facts about the same sample, or the same moment, that cannot both hold:
+ * two splits, or two different rows under one id. Thrown, never resolved by
+ * picking one, because either pick silently changes what an old metric meant. */
+export class DatasetConflictError extends Error {
+  // Assigned explicitly: the test runner strips types and cannot strip
+  // parameter properties.
+  readonly conflicts: readonly string[];
+
+  constructor(message: string, conflicts: readonly string[]) {
+    super(`${message} (${conflicts.length}): ${conflicts.slice(0, 10).join('; ')}`);
+    this.name = 'DatasetConflictError';
+    this.conflicts = conflicts;
+  }
+}
+
+/** Deterministic serialization: key order must not depend on insertion order.
+ * The content hash and the exact-duplicate check both use it, so "the same row"
+ * means one thing. */
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function isSplit(value: unknown): value is Split {
+  return typeof value === 'string' && (SPLITS as readonly string[]).includes(value);
+}
+
+/** One split per sample id across every source of protection, or an error. */
+export function mergeProtectedAssignments(
+  sources: readonly (readonly ProtectedAssignment[])[],
+): ProtectedAssignment[] {
+  const byId = new Map<string, ProtectedAssignment>();
+  const conflicts: string[] = [];
+  for (const source of sources) {
+    for (const assignment of source) {
+      if (!isSplit(assignment.split)) {
+        conflicts.push(`${assignment.sampleId}: invalid split ${String(assignment.split)}`);
+        continue;
+      }
+      const existing = byId.get(assignment.sampleId);
+      if (!existing) byId.set(assignment.sampleId, assignment);
+      else if (existing.split !== assignment.split) {
+        conflicts.push(`${assignment.sampleId}: ${existing.split} vs ${assignment.split}`);
+      }
+    }
+  }
+  if (conflicts.length) {
+    throw new DatasetConflictError('[dataset] Published versions disagree on a sample split', conflicts);
+  }
+  return [...byId.values()].sort((a, b) => a.sampleId.localeCompare(b.sampleId));
+}
+
+type SessionMember = Readonly<{ key: string; cameraId: string; capturedAtMs: number | null }>;
+
+/**
+ * The unit that must not span two splits: a chained camera session.
+ *
+ * Frames on one camera whose capture times are within `windowMs` of the
+ * previous frame belong to one session, however long the chain runs. A fixed
+ * time bucket put two frames 200 ms apart on either side of a boundary into
+ * different groups, hashed them independently, and so leaked near-identical
+ * frames between train and test about half the time.
+ *
+ * The session is per camera, not per track or label: candidates carry the
+ * whole frame as evidence, so a knife sample and a posture sample of the same
+ * moment are the same pixels whatever they are labelled. Over-merging costs
+ * split granularity; under-merging costs the guarantee.
+ *
+ * Frames with no parseable time cannot be placed in a chain and share one
+ * session per camera, which is the over-merging direction again.
+ */
+export function sessionizeIncidents(
+  members: readonly SessionMember[],
+  windowMs: number,
+): Map<string, string> {
+  const byCamera = new Map<string, SessionMember[]>();
+  for (const member of members) {
+    const camera = member.cameraId.trim().toLowerCase();
+    const list = byCamera.get(camera) ?? [];
+    list.push(member);
+    byCamera.set(camera, list);
+  }
+  const window = Math.max(1, windowMs);
+  const sessions = new Map<string, string>();
+  for (const [camera, list] of byCamera) {
+    const timed: Array<SessionMember & { capturedAtMs: number }> = [];
+    for (const member of list) {
+      if (member.capturedAtMs === null) sessions.set(member.key, `session|${camera}|time-unknown`);
+      else timed.push(member as SessionMember & { capturedAtMs: number });
+    }
+    timed.sort((a, b) => a.capturedAtMs - b.capturedAtMs || a.key.localeCompare(b.key));
+    let start = 0;
+    let previous = Number.NEGATIVE_INFINITY;
+    for (const member of timed) {
+      if (member.capturedAtMs - previous > window) start = member.capturedAtMs;
+      sessions.set(member.key, `session|${camera}|${start}`);
+      previous = member.capturedAtMs;
+    }
+  }
+  return sessions;
+}
+
+function timeOf(capturedAt: string): number | null {
+  const ms = Date.parse(capturedAt);
+  return Number.isFinite(ms) ? ms : null;
+}
 
 export type BuildResult = Readonly<{
   records: readonly DatasetRecord[];
@@ -127,17 +257,16 @@ export type BuildResult = Readonly<{
 }>;
 
 /**
- * The unit that must not span two splits.
+ * The duplicate-suppression group: one camera, one tracked subject, one label,
+ * one coarse time window. Near-copies inside it are capped.
  *
- * Splitting per frame is the classic way to build a dataset that scores well and
- * generalises to nothing: the same person, the same lighting and very nearly the
- * same pixels end up in train *and* test, so the test set measures memorisation.
- * The group is therefore the incident — one camera, one tracked subject, one
- * label, one coarse time window — and `assignSplits` moves whole groups.
+ * This is not the split unit. Its fixed bucket has edges, which is harmless for
+ * suppression (two frames either side of an edge are both kept) and fatal for
+ * splitting; splits use `sessionizeIncidents`. A bucket's members are within one
+ * window of each other, so they always fall in one session as well.
  *
  * Without a track id (only posture detections carry one, see
  * app/vision-base.ts) the subject falls back to the label, which over-merges.
- * Over-merging costs some split granularity; under-merging costs the guarantee.
  */
 export function incidentKeyOf(
   sample: Readonly<{ cameraId: string; label: string; trackId?: number | null; capturedAtMs: number }>,
@@ -162,13 +291,12 @@ function stableHash(value: string): number {
 }
 
 /**
- * Assign a whole incident to one split, by hashing its key.
+ * Assign a whole session to one split, by hashing its key.
  *
- * Hashed rather than shuffled so the assignment is stable as the dataset grows:
- * an incident that was in `test` for dataset-v0003 is still in `test` for
- * dataset-v0004, so the two versions' test metrics are comparable. A shuffle
- * reseeded on a longer list would silently reshuffle every previous assignment
- * and make every historical comparison meaningless.
+ * Hashed rather than shuffled so the assignment does not depend on what else is
+ * in the list. A session's key can still change as the dataset grows (a new
+ * frame can extend or bridge a chain), which is why published assignments are
+ * pinned by `ProtectedAssignment` rather than trusted to re-hash the same way.
  */
 export function assignSplit(
   sessionKey: string,
@@ -204,10 +332,16 @@ function conditionsOf(candidate: CandidateSample): Record<string, string | boole
  * review assert", it already refuses to turn a rejection into its own label, and
  * anything it cannot resolve comes back as a queue item that becomes an
  * `unusable` row here instead of a training row.
+ *
+ * `protectedAssignments` are splits earlier published versions already gave.
+ * A session containing a protected sample (or chained to a protected frame of
+ * the same camera and moment) takes that split; a session that would join two
+ * different protected splits throws `DatasetConflictError`.
  */
 export function buildDatasetRecords(
   candidates: readonly CandidateSample[],
   options: Partial<BuilderOptions> = {},
+  protectedAssignments: readonly ProtectedAssignment[] = [],
 ): BuildResult {
   const settings = { ...DEFAULT_BUILDER_OPTIONS, ...options };
   const unusable: UnusableRecord[] = [];
@@ -246,24 +380,24 @@ export function buildDatasetRecords(
     unusable.push({ candidateId: item.eventId, cameraId: item.cameraId, reason: item.reason });
   }
 
-  // Group by incident, then keep the most informative few per group.
-  const grouped = new Map<string, Array<{ record: DatasetRecord; priority: number }>>();
+  // Group by incident, then keep the most informative few per group. The
+  // session key and split are filled in afterwards, from the survivors.
+  type Draft = Omit<DatasetRecord, 'sessionKey' | 'split'>;
+  const grouped = new Map<string, Array<{ record: Draft; priority: number }>>();
   let produced = 0;
   for (const row of training) {
     const candidate = byId.get(row.eventId);
     if (!candidate) continue;
-    const capturedAtMs = Date.parse(candidate.source.capturedAt);
-    const sessionKey = incidentKeyOf({
+    const capturedAtMs = timeOf(candidate.source.capturedAt);
+    const incidentKey = incidentKeyOf({
       cameraId: candidate.source.cameraId,
       label: candidate.prediction.label,
       trackId: candidate.environment.trackId,
-      capturedAtMs: Number.isFinite(capturedAtMs) ? capturedAtMs : 0,
+      capturedAtMs: capturedAtMs ?? 0,
     }, settings.incidentWindowMs);
 
-    const record: DatasetRecord = {
+    const record: Draft = {
       sampleId: candidate.id,
-      sessionKey,
-      split: assignSplit(sessionKey, settings.splitRatios),
       groundTruth: row.trainingLabel ? [row.trainingLabel] : [],
       polarity: row.polarity,
       ...(row.negativeFor === undefined ? {} : { negativeFor: row.negativeFor }),
@@ -286,8 +420,9 @@ export function buildDatasetRecords(
     // Two different grouping keys, for two different jobs, and conflating them
     // loses data:
     //
-    //  - `sessionKey` (the incident) is what must never span two splits.
-    //  - duplicate suppression additionally keys on what the row *asserts*.
+    //  - the session (below) is what must never span two splits.
+    //  - duplicate suppression keys on the incident *and* on what the row
+    //    asserts.
     //
     // One tracked person can produce a hard negative for "Dao" and a positive
     // for "Điện thoại" in the same moment — the knife model was wrong and the
@@ -297,20 +432,73 @@ export function buildDatasetRecords(
     const assertionKey = record.polarity === 'negative'
       ? `neg:${record.negativeFor ?? record.predictedLabel}`
       : `pos:${[...record.groundTruth].sort().join(',')}`;
-    const suppressionKey = `${sessionKey}|${assertionKey}`;
+    const suppressionKey = `${incidentKey}|${assertionKey}`;
     const bucket = grouped.get(suppressionKey) ?? [];
     bucket.push({ record, priority: candidate.priority });
     grouped.set(suppressionKey, bucket);
     produced += 1;
   }
 
-  const records: DatasetRecord[] = [];
+  const survivors: Draft[] = [];
   for (const bucket of grouped.values()) {
     // Highest selector priority first, then sample id, so the survivors of a
     // duplicate group are the same on every run and every machine.
     bucket.sort((a, b) => b.priority - a.priority || a.record.sampleId.localeCompare(b.record.sampleId));
-    records.push(...bucket.slice(0, settings.maxRecordsPerIncident).map((entry) => entry.record));
+    survivors.push(...bucket.slice(0, settings.maxRecordsPerIncident).map((entry) => entry.record));
   }
+
+  // Keep suppressed frames in the temporal chain: removing a low-priority
+  // bridge must not put the retained ends of one continuous incident in two splits.
+  const allDrafts = [...grouped.values()].flatMap((bucket) => bucket.map((entry) => entry.record));
+  const pinned = new Map(protectedAssignments.map((assignment) => [assignment.sampleId, assignment]));
+  const current = new Set(allDrafts.map((record) => record.sampleId));
+  const members: SessionMember[] = [
+    ...allDrafts.map((record) => ({
+      key: `current:${record.sampleId}`, cameraId: record.cameraId, capturedAtMs: timeOf(record.capturedAt),
+    })),
+    ...protectedAssignments
+      .filter((assignment) => !current.has(assignment.sampleId))
+      .map((assignment) => ({
+        key: `protected:${assignment.sampleId}`, cameraId: assignment.cameraId, capturedAtMs: timeOf(assignment.capturedAt),
+      })),
+  ];
+  const sessionOf = sessionizeIncidents(members, settings.incidentWindowMs);
+
+  const pinsBySession = new Map<string, Map<Split, string[]>>();
+  const sessionsWithCurrent = new Set<string>();
+  for (const member of members) {
+    const sessionKey = sessionOf.get(member.key) as string;
+    const sampleId = member.key.slice(member.key.indexOf(':') + 1);
+    if (member.key.startsWith('current:')) sessionsWithCurrent.add(sessionKey);
+    const assignment = pinned.get(sampleId);
+    if (!assignment) continue;
+    const splits = pinsBySession.get(sessionKey) ?? new Map<Split, string[]>();
+    splits.set(assignment.split, [...(splits.get(assignment.split) ?? []), sampleId]);
+    pinsBySession.set(sessionKey, splits);
+  }
+  const conflicts: string[] = [];
+  for (const sessionKey of sessionsWithCurrent) {
+    const splits = pinsBySession.get(sessionKey);
+    if (splits && splits.size > 1) {
+      conflicts.push(`${sessionKey} → ${[...splits].map(([split, ids]) => `${split}(${ids.sort().join(',')})`).sort().join(' / ')}`);
+    }
+  }
+  if (conflicts.length) {
+    // Usually an incident an older build already split across train and test;
+    // a new frame now chains the two halves. Either choice would rewrite what
+    // an old metric measured, so the build stops instead.
+    throw new DatasetConflictError('[dataset] A session joins samples that published versions put in different splits', conflicts.sort());
+  }
+
+  const records: DatasetRecord[] = survivors.map((record) => {
+    const sessionKey = sessionOf.get(`current:${record.sampleId}`) as string;
+    const pin = pinsBySession.get(sessionKey);
+    return {
+      ...record,
+      sessionKey,
+      split: pin ? [...pin.keys()][0] : assignSplit(sessionKey, settings.splitRatios),
+    };
+  });
   records.sort((a, b) => a.sampleId.localeCompare(b.sampleId));
 
   return {
@@ -382,10 +570,22 @@ export function mixBaseRecords(
   strategy: MixStrategy,
   ratios: BuilderOptions['splitRatios'] = DEFAULT_BUILDER_OPTIONS.splitRatios,
 ): { records: DatasetRecord[]; usedBase: number } {
-  const tagged = base.map((record) => ({
+  // Kept for callers of the old API; published base splits are never rehashed.
+  void ratios;
+  const currentIds = new Set(reviewed.map((record) => record.sampleId));
+  const uniqueBase = new Map<string, DatasetRecord>();
+  for (const record of base) {
+    if (currentIds.has(record.sampleId)) continue;
+    const previous = uniqueBase.get(record.sampleId);
+    if (previous && canonicalJson(previous) !== canonicalJson(record)) {
+      throw new DatasetConflictError('[dataset] Contradictory base records', [record.sampleId]);
+    }
+    uniqueBase.set(record.sampleId, record);
+  }
+  const tagged = [...uniqueBase.values()].map((record) => ({
     ...record,
     origin: 'base' as const,
-    split: assignSplit(record.sessionKey, ratios),
+    split: record.split,
   }));
   let selected = tagged;
   if (strategy.mode === 'capped') {

@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { evaluateActivation } from '@/lib/voice/activation';
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   if (!isVoiceAiEnabled()) return NextResponse.json({ error: 'Voice AI đang bị tắt bởi VOICE_AI_ENABLED.' }, { status: 503, headers });
   let body: { camera_id?: unknown; transcript?: unknown; session_id?: unknown; triggered?: unknown };
-  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Dữ liệu truy vấn không hợp lệ.' }, { status: 400, headers }); }
+  try { body = await readJsonObject(request, 8 * 1024); } catch (error) { return NextResponse.json({ error: 'Dữ liệu truy vấn không hợp lệ.' }, { status: bodyErrorStatus(error), headers }); }
   const cameraId = typeof body.camera_id === 'string' ? body.camera_id.trim() : '';
   const transcript = typeof body.transcript === 'string' ? body.transcript.trim() : '';
   const sessionId = typeof body.session_id === 'string' ? body.session_id.trim().slice(0, 100) : undefined;

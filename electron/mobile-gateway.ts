@@ -12,9 +12,15 @@ import { parseMobileVoiceIntent, type MobileIntent } from './mobile-voice-intent
 import { MobileCommandConflict, MobileCommandGuard } from './mobile-command-guard';
 import { redactCredentials } from './stream-sessions';
 import { TRANSCODE_VIDEO_ARGS } from './rtsp';
+import { cameraSecrets, FFMPEG_INPUT_PROTOCOL_ARGS } from './camera-url';
+import { MobileViewRegistry, type MobileView } from './mobile-views';
 
-type View = { token: string; cameraId: string; directory: string; process: ChildProcessWithoutNullStreams; expiresAt: number; lastReadAt: number };
-const views = new Map<string, View>();
+type View = MobileView<ChildProcessWithoutNullStreams>;
+// FFmpeg may still be closing its current segment. A short delay prevents
+// retaining recordings while allowing its file handles to close on Windows.
+const views = new MobileViewRegistry<ChildProcessWithoutNullStreams>((directory) => {
+  setTimeout(() => rmSync(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }), 1000).unref();
+});
 const executions = new MobileCommandGuard<{ ok: boolean; error?: string; intent: MobileIntent; transcript: string }>();
 const lastMove = new Map<string, number>();
 let gateway: Server | null = null;
@@ -47,11 +53,22 @@ function mobilePtzAllowed(id: string) {
 }
 
 function stopView(view: View) {
-  views.delete(view.token);
-  view.process.kill();
-  // FFmpeg may still be closing its current segment. A short delay prevents
-  // retaining recordings while allowing its file handles to close on Windows.
-  setTimeout(() => rmSync(view.directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }), 1000).unref();
+  views.stop(view);
+}
+
+/** Whether a phone may still see this camera. A store that cannot be read
+ * answers no: a view is never kept alive on an unknown. */
+function cameraStillAllowed(id: string) {
+  try {
+    return Boolean(allowedCamera(id));
+  } catch {
+    return false;
+  }
+}
+
+/** Revoke every phone view of a camera; called when it is deleted. */
+export function stopMobileViewsForCamera(cameraId: string) {
+  return views.stopCamera(cameraId);
 }
 
 function startView(camera: StoredCamera): View {
@@ -62,16 +79,16 @@ function startView(camera: StoredCamera): View {
   const playlist = join(directory, 'live.m3u8');
   const args = [
     '-nostdin', '-hide_banner', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-timeout', '5000000',
-    '-i', camera.url, '-an', ...(camera.transcode ? TRANSCODE_VIDEO_ARGS : ['-c:v', 'copy']),
+    ...FFMPEG_INPUT_PROTOCOL_ARGS, '-i', camera.url, '-an', ...(camera.transcode ? TRANSCODE_VIDEO_ARGS : ['-c:v', 'copy']),
     '-f', 'hls', '-hls_time', '1', '-hls_list_size', '5', '-hls_flags', 'delete_segments+omit_endlist+temp_file',
     '-hls_segment_filename', join(directory, 'segment%06d.ts'), playlist,
   ];
   const process = spawn(ffmpeg, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
   const token = randomBytes(24).toString('base64url');
   const view: View = { token, cameraId: camera.id, directory, process, expiresAt: Date.now() + 30 * 60_000, lastReadAt: Date.now() };
-  views.set(token, view);
-  process.on('exit', () => { if (views.get(token) === view) stopView(view); });
-  process.on('error', () => { if (views.get(token) === view) stopView(view); });
+  views.add(view);
+  process.on('exit', () => stopView(view));
+  process.on('error', () => stopView(view));
   // Do not log FFmpeg stderr: it can contain an RTSP URL with a password.
   process.stderr.resume();
   process.stdout.resume();
@@ -133,9 +150,10 @@ async function handle(request: IncomingMessage, response: ServerResponse, token:
     const path = new URL(request.url || '/', 'https://localhost').pathname;
     const hls = path.match(/^\/hls\/([A-Za-z0-9_-]{32})\/(live\.m3u8|segment\d{6}\.ts)$/);
     if (request.method === 'GET' && hls) {
-      const view = views.get(hls[1]);
-      if (!view || Date.now() > view.expiresAt) return json(response, 403, { error: 'Phiên xem đã hết hạn.' });
-      view.lastReadAt = Date.now();
+      // Re-checked on every read: a deleted camera stops streaming at once.
+      const decision = views.serve(hls[1], Date.now(), cameraStillAllowed);
+      if (!decision.ok) return json(response, decision.status, { error: decision.error });
+      const { view } = decision;
       const file = join(view.directory, hls[2]);
       if (!existsSync(file)) return json(response, 503, { error: 'Đang chuẩn bị luồng camera.' });
       const type = hls[2].endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t';
@@ -158,7 +176,8 @@ async function handle(request: IncomingMessage, response: ServerResponse, token:
     const renew = path.match(/^\/api\/views\/([A-Za-z0-9_-]{32})\/renew$/);
     if (request.method === 'POST' && renew) {
       const view = views.get(renew[1]);
-      if (!view || !allowedCamera(view.cameraId)) return json(response, 404, { error: 'Phiên xem không còn tồn tại.' });
+      if (view && !cameraStillAllowed(view.cameraId)) stopView(view);
+      if (!view || !views.get(view.token)) return json(response, 404, { error: 'Phiên xem không còn tồn tại.' });
       view.expiresAt = Date.now() + 30 * 60_000;
       view.lastReadAt = Date.now();
       return json(response, 200, { expires_at: new Date(view.expiresAt).toISOString() });
@@ -176,7 +195,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, token:
       const result = await ptzService.getPtzCapabilities(capabilities[1]);
       return json(response, 200, { ...result, reason: result.reason ? camera.source === 'rtsp'
         ? 'Camera này xem được video nhưng chưa được thêm qua ONVIF nên chưa thể điều khiển PTZ.'
-        : redactCredentials(result.reason, [camera.url, camera.onvifPassword || '']) : undefined });
+        : redactCredentials(result.reason, cameraSecrets(camera)) : undefined });
     }
     const viewRoute = path.match(/^\/api\/cameras\/([0-9a-f-]{36})\/view$/i);
     if (request.method === 'POST' && viewRoute) {
@@ -200,7 +219,7 @@ async function handle(request: IncomingMessage, response: ServerResponse, token:
         const action = await execute(command[1], parsed.intent, parsed.amount || 'medium');
         const camera = allowedCamera(command[1]) as StoredCamera;
         return { ...action,
-          error: action.error ? redactCredentials(action.error, [camera.url, camera.onvifPassword || '']) : undefined,
+          error: action.error ? redactCredentials(action.error, cameraSecrets(camera)) : undefined,
           intent: parsed.intent, transcript };
       });
       return json(response, 200, result);
@@ -229,7 +248,7 @@ export function startMobileGateway() {
   gateway.listen(port, process.env.VISIONAI_MOBILE_BIND || '127.0.0.1');
   reaper = setInterval(() => {
     const now = Date.now();
-    for (const view of views.values()) if (now > view.expiresAt || now - view.lastReadAt > 45_000) stopView(view);
+    views.reap(now, 45_000);
     executions.prune(now);
   }, 10_000);
   reaper.unref();
@@ -240,5 +259,5 @@ export function stopMobileGateway() {
   gateway = null;
   if (reaper) clearInterval(reaper);
   reaper = null;
-  for (const view of views.values()) stopView(view);
+  views.stopAll();
 }

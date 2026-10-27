@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
@@ -44,7 +45,7 @@ export async function PUT(request: NextRequest) {
   const cameraId = request.nextUrl.searchParams.get('camera_id')?.trim();
   if (!cameraId) return NextResponse.json({ error: 'Thiếu camera_id.' }, { status: 400, headers });
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Dữ liệu cài đặt không hợp lệ.' }, { status: 400, headers }); }
+  try { body = await readJsonObject(request, 8 * 1024); } catch (error) { return NextResponse.json({ error: 'Dữ liệu cài đặt không hợp lệ.' }, { status: bodyErrorStatus(error), headers }); }
   const activationMode = typeof body.activation_mode === 'string' && modes.includes(body.activation_mode as VoiceActivationMode) ? body.activation_mode as VoiceActivationMode : undefined;
   const patch = {
     ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),

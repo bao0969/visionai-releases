@@ -1,3 +1,4 @@
+import { readJsonBody, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { importLegacyAlerts } from '@/lib/video-search/legacy-import';
@@ -26,8 +27,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Dữ liệu lịch sử quá lớn.' }, { status: 413, headers: noStoreHeaders });
   }
   let body: unknown;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ imported: 0, skipped_duplicate: 0, skipped_invalid: 1, total: 1 }, { headers: noStoreHeaders }); }
+  try { body = await readJsonBody(request, MAX_BODY_BYTES); }
+  catch (error) { if (bodyErrorStatus(error) === 413) return NextResponse.json({ error: 'Dữ liệu yêu cầu quá lớn.' }, { status: 413, headers: noStoreHeaders }); return NextResponse.json({ imported: 0, skipped_duplicate: 0, skipped_invalid: 1, total: 1 }, { headers: noStoreHeaders }); }
   return respondWithStore('video-events', noStoreHeaders, async () => (
     NextResponse.json(await importLegacyAlerts(body), { headers: noStoreHeaders })
   ));

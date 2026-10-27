@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import Database from 'better-sqlite3';
+import { setTursoClientFactoryForTests } from '../../../lib/db/adapter.ts';
 import { NextRequest } from 'next/server.js';
 import { createSessionToken, SESSION_COOKIE } from '../../../lib/session.ts';
 import {
@@ -81,6 +83,48 @@ const patch = (id: string, body: unknown, token?: string) => PATCH(
   request(`/api/model-lab/candidates/${id}`, { method: 'PATCH', headers: json, body: JSON.stringify(body) }, token),
   { params: Promise.resolve({ id }) },
 );
+
+test('concurrent decisions cannot overwrite a terminal rejection from the same snapshot', async () => {
+  await withSession(async (token) => {
+    const database = new Database(':memory:');
+    let reads = 0;
+    let release: () => void = () => undefined;
+    const bothRead = new Promise<void>((resolve) => { release = resolve; });
+    const run = async ({ sql, args = [] }: { sql: string; args?: unknown[] }) => {
+      const query = database.prepare(sql);
+      const answer = query.reader
+        ? { rows: query.all(...args), rowsAffected: 0 }
+        : { rows: [], rowsAffected: query.run(...args).changes };
+      if (sql.startsWith('SELECT * FROM ai_model_candidates WHERE')) {
+        // Both instances read the same pre-transition row before either writes.
+        reads += 1;
+        if (reads === 2) release();
+        await bothRead;
+      }
+      return answer;
+    };
+    setTursoClientFactoryForTests(() => ({
+      execute: run,
+      batch: async (statements: Array<{ sql: string; args?: unknown[] }>) => Promise.all(statements.map(run)),
+      close() {},
+    }) as never);
+    process.env.TURSO_DATABASE_URL = 'https://example.invalid';
+    process.env.TURSO_AUTH_TOKEN = 'test-placeholder';
+    try {
+      const initial = advanceCandidate(candidate(), 'benchmark_passed', { metrics: { precision: 0.81 } });
+      await saveCandidate(initial);
+      const responses = await Promise.all([
+        patch(initial.candidateId, { action: 'reject' }, token),
+        patch(initial.candidateId, { action: 'approve' }, token),
+      ]);
+      assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+    } finally {
+      closeModelLabStoreForTests();
+      setTursoClientFactoryForTests();
+      database.close();
+    }
+  });
+});
 
 /* -- the usual contract --------------------------------------------------- */
 

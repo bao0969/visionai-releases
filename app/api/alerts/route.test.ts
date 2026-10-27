@@ -8,6 +8,30 @@ import { PATCH } from './[id]/route.ts';
 
 const SESSION_SECRET = 'alert-history-route-tests-secret-value';
 
+test('invalid JSON shapes and undeclared oversized feedback are rejected before persistence', async () => {
+  const saved = process.env.VISIONAI_SESSION_SECRET;
+  process.env.VISIONAI_SESSION_SECRET = SESSION_SECRET;
+  try {
+    const token = await createSessionToken();
+    for (const body of ['null', '[]', '42']) {
+      assert.equal((await POST(request('/api/alerts', { method: 'POST', body }, token))).status, 400);
+      assert.equal((await PATCH(request('/api/alerts/a', { method: 'PATCH', body }, token), {
+        params: Promise.resolve({ id: 'a' }),
+      })).status, 400);
+    }
+    const body = JSON.stringify({ verdict: 'wrong', reasons: [], extra: 'x'.repeat(9_000) });
+    for (const headers of [new Headers(), new Headers({ 'content-length': '1' })]) {
+      const response = await PATCH(request('/api/alerts/a', { method: 'PATCH', body, headers }, token), {
+        params: Promise.resolve({ id: 'a' }),
+      });
+      assert.equal(response.status, 413);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.VISIONAI_SESSION_SECRET;
+    else process.env.VISIONAI_SESSION_SECRET = saved;
+  }
+});
+
 type TestRequestInit = { method?: string; headers?: HeadersInit; body?: BodyInit };
 
 function request(path: string, init: TestRequestInit = {}, token?: string) {

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { playlistHasMedia, validateImouMediaUrl } from '@/lib/imou';
 import { redactSecrets } from '@/lib/redact';
 import { issueMediaTicket, openMediaTicket } from '@/lib/media-ticket';
+import { IMOU_MEDIA_TIMEOUT_MS, isMediaTimeout, safeMediaContentType } from '@/lib/imou-media-policy';
 import { readSessionToken, SESSION_COOKIE } from '@/lib/session';
 
 export const runtime = 'nodejs';
@@ -23,7 +24,7 @@ function describeFailure(reason: unknown): string {
   return causeText ? `${reason.message} (${causeText})` : reason.message;
 }
 
-async function fetchImou(url: URL, range: string | null) {
+async function fetchImou(url: URL, range: string | null, signal: AbortSignal) {
   let current = url;
   for (let redirect = 0; redirect < 4; redirect += 1) {
     let response: Response;
@@ -32,8 +33,15 @@ async function fetchImou(url: URL, range: string | null) {
         cache: 'no-store',
         redirect: 'manual',
         headers: range ? { Range: range } : undefined,
+        signal,
       });
     } catch (reason) {
+      // A stalled node used to hold the function open until the platform killed
+      // it. No cause is attached: the deadline says everything that matters,
+      // and nothing from the request (its signed URL) belongs in the log.
+      if (isMediaTimeout(reason)) {
+        throw new Error(`Node media Imou không phản hồi sau ${IMOU_MEDIA_TIMEOUT_MS / 1000}s.`);
+      }
       // Carry the cause so the handler can log why, without it reaching the
       // browser. Without this the proxy returned 502 and nobody — operator or
       // maintainer — could tell a dead node from an expired URL.
@@ -80,14 +88,26 @@ export async function GET(request: NextRequest) {
     // The raw upstream URL only exists inside authenticated ciphertext and in
     // server memory. It never appears in the browser-facing request URL.
     const upstreamUrl = openMediaTicket(ticket, session.issuedAt);
+    // One deadline across redirects and the body: a node that sends headers and
+    // then stalls mid-body is as stuck as one that never answers.
     const { response, url } = await fetchImou(
       validateImouMediaUrl(upstreamUrl),
       request.headers.get('range'),
+      AbortSignal.timeout(IMOU_MEDIA_TIMEOUT_MS),
     );
+
+    if (!response.ok) {
+      // The player only needs the status. An upstream error body is an Imou
+      // error page at best, and an unrewritten playlist with raw signed URLs at
+      // worst; neither is forwarded.
+      await response.body?.cancel().catch(() => undefined);
+      return new Response(null, { status: response.status, headers: noStoreHeaders });
+    }
+
     const contentType = response.headers.get('content-type') || '';
     const isPlaylist = /mpegurl/i.test(contentType) || url.pathname.toLowerCase().endsWith('.m3u8');
 
-    if (isPlaylist && response.ok) {
+    if (isPlaylist) {
       const text = await response.text();
       if (!playlistHasMedia(text)) {
         // A camera that stopped sending still gets a valid, empty playlist from
@@ -105,7 +125,9 @@ export async function GET(request: NextRequest) {
     }
 
     const headers = new Headers(noStoreHeaders);
-    headers.set('Content-Type', contentType || 'application/octet-stream');
+    // Never the upstream type verbatim: HTML or SVG served from this origin
+    // would be a live document here (lib/imou-media-policy.ts).
+    headers.set('Content-Type', safeMediaContentType(contentType));
     for (const name of ['content-length', 'content-range', 'accept-ranges']) {
       const value = response.headers.get(name);
       if (value) headers.set(name, value);

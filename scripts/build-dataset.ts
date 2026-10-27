@@ -23,21 +23,24 @@ import {
   DEFAULT_BUILDER_OPTIONS,
   type DatasetRecord,
   type MixStrategy,
+  mergeProtectedAssignments,
+  type ProtectedAssignment,
 } from '../lib/ai-review/dataset-builder.ts';
 import {
   createDatasetVersion,
   nextDatasetVersion,
-  serializeDatasetVersion,
+  type DatasetManifest,
   verifyDatasetVersion,
   DatasetLeakageError,
 } from '../lib/ai-review/dataset-version.ts';
-import { listCandidates } from '../lib/ai-review/candidate-store.ts';
+import { exportReviewedCandidates } from '../lib/ai-review/candidate-store.ts';
+import { publishDatasetVersion } from '../lib/ai-review/dataset-publication.ts';
 import type { CandidateSample } from '../lib/ai-review/candidate.ts';
 
 type Options = {
   out: string;
   dryRun: boolean;
-  limit: number;
+  limit: number | undefined;
   baseFile: string | null;
   mix: MixStrategy;
   containsRealCctv: boolean;
@@ -47,7 +50,7 @@ function parseArgs(argv: readonly string[]): Options {
   const options: Options = {
     out: 'datasets/active-learning',
     dryRun: false,
-    limit: 200,
+    limit: undefined,
     baseFile: null,
     mix: { mode: 'natural' },
     containsRealCctv: false,
@@ -57,7 +60,11 @@ function parseArgs(argv: readonly string[]): Options {
     const next = () => argv[index + 1];
     if (arg === '--out') { options.out = next(); index += 1; }
     else if (arg === '--dry-run') options.dryRun = true;
-    else if (arg === '--limit') { options.limit = Number(next()) || options.limit; index += 1; }
+    else if (arg === '--limit') {
+      options.limit = Number(next());
+      if (!Number.isSafeInteger(options.limit) || options.limit < 1) throw new TypeError('--limit must be a positive integer');
+      index += 1;
+    }
     else if (arg === '--base') { options.baseFile = next(); index += 1; }
     else if (arg === '--base-ratio') {
       options.mix = { mode: 'capped', baseToReviewedRatio: Number(next()) || 0 };
@@ -79,29 +86,29 @@ function gitValue(args: readonly string[], fallback: string): string {
   }
 }
 
-/** Base records from a previous dataset version's JSONL, so the corpus the
- * model already learned can be carried forward. Missing is not fatal: a first
- * build legitimately has no base. */
+/** Base records from a previous dataset version's JSONL. No --base is valid;
+ * an explicitly named but missing or malformed base must stop the build. */
 function readBaseRecords(file: string | null): DatasetRecord[] {
   if (!file) return [];
   if (!fs.existsSync(file)) {
-    console.warn(`[dataset] Không tìm thấy tệp cơ sở ${file}; bỏ qua phần dữ liệu nền.`);
-    return [];
+    throw new Error(`[dataset] Không tìm thấy tệp cơ sở ${file}; không dựng một phiên bản thiếu dữ liệu.`);
   }
   const records: DatasetRecord[] = [];
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     if (!line.trim()) continue;
     try {
       const row = JSON.parse(line) as Record<string, unknown>;
+      if (!row || !row.sample_id || !row.session_key || !['train', 'val', 'test'].includes(String(row.split))
+        || !Array.isArray(row.ground_truth)) throw new TypeError('Invalid base record');
       records.push({
         sampleId: String(row.sample_id ?? ''),
         sessionKey: String(row.session_key ?? ''),
-        split: 'train',
+        split: row.split as DatasetRecord['split'],
         groundTruth: Array.isArray(row.ground_truth) ? row.ground_truth as string[] : [],
         polarity: row.polarity === 'negative' ? 'negative' : 'positive',
         ...(row.negative_for ? { negativeFor: String(row.negative_for) } : {}),
         groundTruthSource: (row.ground_truth_source ?? 'confirmed_prediction') as DatasetRecord['groundTruthSource'],
-        origin: 'base',
+        origin: row.origin === 'reviewed_candidate' ? 'reviewed_candidate' : 'base',
         cameraId: String(row.camera_id ?? 'unknown'),
         capturedAt: String(row.captured_at ?? new Date(0).toISOString()),
         model: String(row.model ?? 'unknown'),
@@ -109,14 +116,11 @@ function readBaseRecords(file: string | null): DatasetRecord[] {
         predictedLabel: String(row.predicted_label ?? ''),
         confidence: Number(row.confidence ?? 0),
         threshold: Number(row.threshold ?? 0),
-        hardExampleReasons: [],
+        hardExampleReasons: (row.hard_example_reasons ?? []) as string[],
         conditions: (row.conditions ?? {}) as DatasetRecord['conditions'],
-        evidence: { thumbnailPresent: false, clipId: null },
+        evidence: (row.evidence ?? { thumbnailPresent: false, clipId: null }) as DatasetRecord['evidence'],
       });
-    } catch {
-      // A malformed line is skipped and counted by the shortfall in the
-      // manifest rather than silently corrupting the version.
-    }
+    } catch { throw new Error(`[dataset] Dữ liệu nền có dòng không hợp lệ: ${file}`); }
   }
   return records.filter((record) => record.sampleId && record.sessionKey);
 }
@@ -124,19 +128,32 @@ function readBaseRecords(file: string | null): DatasetRecord[] {
 async function main(): Promise<number> {
   const options = parseArgs(process.argv.slice(2));
 
-  // Reviewed rows only, per status, so a pending sample is never even loaded.
-  const [accepted, rejected] = await Promise.all([
-    listCandidates({ status: 'accepted', limit: options.limit }),
-    listCandidates({ status: 'rejected', limit: options.limit }),
-  ]);
-  const candidates: CandidateSample[] = [...accepted, ...rejected];
+  const exported = await exportReviewedCandidates(options.limit);
+  const candidates: CandidateSample[] = exported.candidates;
+  console.log(`[dataset] Loaded ${candidates.length}/${exported.total} reviewed samples; complete=${exported.complete}`);
   if (!candidates.length) {
     console.error('[dataset] Chưa có mẫu nào được con người duyệt. Không tạo phiên bản dữ liệu rỗng.');
     return 1;
   }
 
-  const built = buildDatasetRecords(candidates);
   const base = readBaseRecords(options.baseFile);
+  const protectedSources: ProtectedAssignment[][] = [base];
+  // Published versions pin holdouts even when --base was not supplied.
+  if (fs.existsSync(options.out)) {
+    for (const entry of fs.readdirSync(options.out, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !/^dataset-v[0-9]+$/.test(entry.name)) continue;
+      const directory = path.join(options.out, entry.name);
+      const manifestFile = path.join(directory, 'manifest.json');
+      if (!fs.existsSync(manifestFile)) continue; // Not committed: an interrupted build.
+      const priorRecords = readBaseRecords(path.join(directory, 'records.jsonl'));
+      const priorManifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as DatasetManifest;
+      const check = verifyDatasetVersion({ manifest: priorManifest, records: priorRecords });
+      if (!check.ok) throw new Error(`[dataset] Published version ${entry.name} is corrupt: ${check.reason}`);
+      protectedSources.push(priorRecords);
+    }
+  }
+  const pinned = mergeProtectedAssignments(protectedSources);
+  const built = buildDatasetRecords(candidates, {}, pinned);
   const mixed = base.length
     ? mixBaseRecords(built.records, base, options.mix)
     : { records: built.records, usedBase: 0 };
@@ -173,6 +190,9 @@ async function main(): Promise<number> {
     throw error;
   }
 
+  version = { ...version, manifest: { ...version.manifest,
+    reviewedExport: { loaded: candidates.length, available: exported.total, complete: exported.complete },
+  } };
   const check = verifyDatasetVersion(version);
   if (!check.ok) {
     console.error(`[dataset] Phiên bản vừa dựng không tự kiểm chứng được: ${check.reason}`);
@@ -198,23 +218,8 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const target = path.join(options.out, datasetVersion);
-  if (fs.existsSync(target)) {
-    // Belt and braces next to nextDatasetVersion: a version is written once.
-    console.error(`[dataset] ${target} đã tồn tại. Phiên bản dữ liệu là bất biến và không được ghi đè.`);
-    return 1;
-  }
-  const files = serializeDatasetVersion(version);
-  fs.mkdirSync(target, { recursive: true });
-  fs.writeFileSync(path.join(target, 'manifest.json'), files.manifestJson, 'utf8');
-  fs.writeFileSync(path.join(target, 'records.jsonl'), files.recordsJsonl, 'utf8');
-  if (built.unusable.length) {
-    fs.writeFileSync(
-      path.join(target, 'unusable.jsonl'),
-      built.unusable.map((row) => JSON.stringify(row)).join('\n') + '\n',
-      'utf8',
-    );
-  }
+  const target = publishDatasetVersion(options.out, version,
+    built.unusable.length ? built.unusable.map((row) => JSON.stringify(row)).join('\n') + '\n' : undefined);
   console.log(`\n[dataset] Đã ghi ${target}`);
   return 0;
 }

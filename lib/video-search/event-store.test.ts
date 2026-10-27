@@ -25,6 +25,13 @@ async function withStore(run: () => Promise<void>) {
   }
 }
 
+test('attribute paths remain bound values even for SQL-shaped keys', () => withStore(async () => {
+  await insertVideoEvent(event({ attributes: { clothing_color: 'red' } }));
+  assert.equal((await queryVideoEvents({ attributes: { clothing_color: 'red' } })).length, 1);
+  assert.deepEqual(await queryVideoEvents({ attributes: { ["x') AS TEXT)) = LOWER(?) OR 1=1 --"]: 'red' } }), []);
+  assert.equal((await queryVideoEvents()).length, 1);
+}));
+
 function event(overrides: Partial<Parameters<typeof insertVideoEvent>[0]> = {}) {
   return {
     cameraId: 'camera-1', cameraName: 'Camera 1', objectType: 'person', label: 'Người',

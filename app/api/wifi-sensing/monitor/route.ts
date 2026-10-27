@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
@@ -42,7 +43,7 @@ export async function PATCH(request: NextRequest) {
   }
   if (!await signedIn(request)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
   let body: unknown;
-  try { body = await request.json(); } catch { body = null; }
+  try { body = await readJsonObject(request, 8 * 1024); } catch (error) { return NextResponse.json({ error: 'Dữ liệu yêu cầu không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
   const { device, armed, enabled, calibrateEmpty, trial } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   if (calibrateEmpty !== undefined || trial !== undefined) {
     if (typeof device !== 'string' || !DEVICE_ID.test(device)

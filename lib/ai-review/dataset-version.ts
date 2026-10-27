@@ -42,6 +42,7 @@ export type DatasetManifest = Readonly<{
    * policies are not comparable, so the policy travels with the data. */
   selectionPolicyVersion: string;
   sampleCount: number;
+  reviewedExport?: Readonly<{ loaded: number; available: number; complete: boolean }>;
   trainCount: number;
   valCount: number;
   testCount: number;
@@ -161,6 +162,9 @@ export function createDatasetVersion(
   records: readonly DatasetRecord[],
   input: ManifestInput,
 ): DatasetVersion {
+  if (new Set(records.map((record) => record.sampleId)).size !== records.length) {
+    throw new TypeError('[dataset] Duplicate sample ids must be resolved before publishing.');
+  }
   const leaks = findSplitLeakage(records);
   if (leaks.length) throw new DatasetLeakageError(leaks);
 

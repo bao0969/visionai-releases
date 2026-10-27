@@ -1,6 +1,8 @@
 import { Cam } from 'onvif';
 import { readCameras, type StoredCamera } from './store';
 import { PtzMovementSafety } from './ptz-movement-safety';
+import { redactCredentials } from './stream-sessions';
+import { cameraSecrets } from './camera-url';
 
 export type PtzAmount = 'small' | 'medium' | 'large';
 export type PtzPreset = { id: string; name: string };
@@ -109,6 +111,22 @@ export class PtzService {
     return this.cameras().find((camera) => camera.id === cameraId);
   }
 
+  /**
+   * A failure's text with this camera's URL, username and password struck out.
+   * PTZ failures are returned, not thrown, so they never pass through the
+   * rejection redaction in main.ts; and the text is the ONVIF library's or the
+   * device's own (a SOAP fault reason is whatever the device chose to send).
+   */
+  private failure(cameraId: string, error: unknown) {
+    let secrets: string[] = [];
+    try {
+      secrets = cameraSecrets(this.camera(cameraId));
+    } catch {
+      // The store could not be read; the shape-based redaction still applies.
+    }
+    return redactCredentials(errorMessage(error), secrets);
+  }
+
   private async connect(cameraId: string) {
     const camera = this.camera(cameraId);
     if (!camera) throw new Error('Không tìm thấy camera đã chọn.');
@@ -134,7 +152,7 @@ export class PtzService {
       try { presets = normalizePresets(client, await call(client, 'getPresets')).length > 0; } catch { presets = false; }
       return { camera_id: cameraId, ...motion, ptz: motion.pan || motion.tilt || motion.zoom || presets, presets, stop: true };
     } catch (error) {
-      return unsupported(`Không kết nối hoặc đọc được capability PTZ: ${errorMessage(error)}`);
+      return unsupported(`Không kết nối hoặc đọc được capability PTZ: ${this.failure(cameraId, error)}`);
     }
   }
 
@@ -196,7 +214,7 @@ export class PtzService {
       return { ok: true };
     } catch (error) {
       if (client && moving) await this.stopClient(cameraId, client).catch(() => {});
-      return { ok: false, error: errorMessage(error) };
+      return { ok: false, error: this.failure(cameraId, error) };
     }
   }
 
@@ -211,7 +229,7 @@ export class PtzService {
     try {
       await this.safety.stop(cameraId, () => this.connect(cameraId));
       return { ok: true };
-    } catch (error) { return { ok: false, error: errorMessage(error) }; }
+    } catch (error) { return { ok: false, error: this.failure(cameraId, error) }; }
   }
 
   async gotoPreset(cameraId: string, presetId: string): Promise<PtzResult> {
@@ -221,7 +239,7 @@ export class PtzService {
       const client = await this.connect(cameraId);
       await call(client, 'gotoPreset', { profileToken: client.activeSource?.profileToken, preset: presetId });
       return { ok: true };
-    } catch (error) { return { ok: false, error: errorMessage(error) }; }
+    } catch (error) { return { ok: false, error: this.failure(cameraId, error) }; }
   }
 
   async gotoHome(cameraId: string): Promise<PtzResult> {
@@ -229,7 +247,7 @@ export class PtzService {
       const client = await this.connect(cameraId);
       await call(client, 'gotoHomePosition', { profileToken: client.activeSource?.profileToken });
       return { ok: true };
-    } catch (error) { return { ok: false, error: errorMessage(error) }; }
+    } catch (error) { return { ok: false, error: this.failure(cameraId, error) }; }
   }
 
   stopAll() {

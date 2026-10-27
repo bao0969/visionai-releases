@@ -21,6 +21,9 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import math
+import os
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -38,9 +41,19 @@ def _load_manifest(path: Path) -> list[dict]:
 
 def _save_manifest(path: Path, records: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
-        for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=f".{path.name}.", suffix=".tmp", delete=False) as f:
+            temporary = Path(f.name)
+            for record in records:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _validate_leakage(records: list[dict], policy: str = "session") -> None:
@@ -72,9 +85,8 @@ def _validate_leakage(records: list[dict], policy: str = "session") -> None:
 
 def _assign_splits_session(records: list[dict], ratios: dict[str, float], seed: int = 42) -> list[dict]:
     """Assign splits by session_id."""
-    random.seed(seed)
-    sessions = list({r["session_id"] for r in records})
-    random.shuffle(sessions)
+    sessions = sorted({r["session_id"] for r in records})
+    random.Random(seed).shuffle(sessions)
 
     dev_count = int(len(sessions) * ratios["development"])
     val_count = int(len(sessions) * ratios["validation"])
@@ -96,9 +108,8 @@ def _assign_splits_session(records: list[dict], ratios: dict[str, float], seed: 
 
 def _assign_splits_video(records: list[dict], ratios: dict[str, float], seed: int = 42) -> list[dict]:
     """Assign splits by video_id."""
-    random.seed(seed)
-    videos = list({r["video_id"] for r in records})
-    random.shuffle(videos)
+    videos = sorted({r["video_id"] for r in records})
+    random.Random(seed).shuffle(videos)
 
     dev_count = int(len(videos) * ratios["development"])
     val_count = int(len(videos) * ratios["validation"])
@@ -119,9 +130,8 @@ def _assign_splits_video(records: list[dict], ratios: dict[str, float], seed: in
 
 def _assign_splits_near_duplicate(records: list[dict], ratios: dict[str, float], seed: int = 42) -> list[dict]:
     """Assign splits by near_duplicate_group."""
-    random.seed(seed)
-    groups = list({r["near_duplicate_group"] for r in records})
-    random.shuffle(groups)
+    groups = sorted({r["near_duplicate_group"] for r in records})
+    random.Random(seed).shuffle(groups)
 
     dev_count = int(len(groups) * ratios["development"])
     val_count = int(len(groups) * ratios["validation"])
@@ -149,6 +159,7 @@ def main() -> int:
     parser.add_argument("--validation-ratio", type=float, default=0.25)
     parser.add_argument("--final-test-ratio", type=float, default=0.25)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--reassign", action="store_true", help="Explicitly replace existing split assignments")
     parser.add_argument("--skip-validation", action="store_true", help="Skip leakage check (not recommended)")
     args = parser.parse_args()
 
@@ -157,6 +168,8 @@ def main() -> int:
         "validation": args.validation_ratio,
         "final_test": args.final_test_ratio,
     }
+    if any(not math.isfinite(value) or not 0 <= value <= 1 for value in ratios.values()):
+        raise SystemExit("Split ratios must be finite values between zero and one")
     total = sum(ratios.values())
     if abs(total - 1.0) > 1e-9:
         raise SystemExit(f"Split ratios must sum to 1.0, got {total}")
@@ -165,17 +178,15 @@ def main() -> int:
     if not records:
         raise SystemExit("No records to process")
 
-    # Validate existing splits if present
-    if not args.skip_validation:
+    # Existing holdouts are protected unless reassignment was explicitly requested.
+    assigned = any(record.get("split") in SPLITS for record in records)
+    if assigned and not args.reassign:
         try:
-            _validate_leakage(records)
-            print("Existing splits pass leakage validation")
-        except ValueError as exc:
-            print(f"Leakage detected in input: {exc}")
-            print("Re-assigning splits...")
-
-    # Re-assign splits
-    if args.policy == "session":
+            _validate_leakage(records, args.policy)
+        except (ValueError, KeyError) as exc:
+            raise SystemExit(f"Existing assignments are invalid; explicit --reassign required: {exc}") from exc
+        print("Preserving existing split assignments")
+    elif args.policy == "session":
         records = _assign_splits_session(records, ratios, args.seed)
     elif args.policy == "video":
         records = _assign_splits_video(records, ratios, args.seed)

@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 /**
  * The candidate queue: read it, and add to it.
  *
@@ -102,8 +103,8 @@ export async function POST(request: NextRequest) {
   }
 
   let body: Record<string, unknown>;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Dữ liệu mẫu không hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Dữ liệu mẫu không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
 
   const prediction = (body.prediction ?? {}) as Record<string, unknown>;
   const source = (body.source ?? {}) as Record<string, unknown>;

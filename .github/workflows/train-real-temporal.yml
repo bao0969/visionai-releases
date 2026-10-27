@@ -94,9 +94,10 @@ jobs:
         run: |
           mkdir -p training/models
           curl -fL --retry 3 \
-            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task' \
+            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' \
             -o training/models/pose_landmarker_lite.task
-          test -s training/models/pose_landmarker_lite.task
+          echo '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a  training/models/pose_landmarker_lite.task' > pose-model.sha256
+          sha256sum --check pose-model.sha256
 
       - name: Extract real pose tracks
         run: |
@@ -171,6 +172,7 @@ jobs:
           cp datasets/metadata/utint.temporal.jsonl artifacts/utint-real-v1/
           cp datasets/external/real-cctv/sphar-permissive/source-manifest.json artifacts/utint-real-v1/
           cp reports/utint-real-v1/* artifacts/utint-real-v1/reports/
+          cp pose-model.sha256 artifacts/utint-real-v1/
           cp fetch-result.json prepare-result.json sequence-result.json train-result.json eval-result.json export-result.json pose-result.log artifacts/utint-real-v1/
           cat > artifacts/utint-real-v1/README.txt <<'EOF'
           CANDIDATE / RESEARCH ONLY.

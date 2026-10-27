@@ -98,7 +98,7 @@ def fit(kind, train_x, train_y, val_x, val_y, classes, hz, seed, config, checkpo
                                + train_x.numpy().tobytes() + train_y.numpy().tobytes()
                                + val_x.numpy().tobytes() + val_y.numpy().tobytes()).hexdigest()
     if resume and checkpoint.exists():
-        saved = torch.load(checkpoint, weights_only=False, map_location="cpu")
+        saved = torch.load(checkpoint, weights_only=True, map_location="cpu")
         if saved["signature"] != signature:
             raise ValueError("resume checkpoint data/configuration mismatch")
         model.load_state_dict(saved["model"])

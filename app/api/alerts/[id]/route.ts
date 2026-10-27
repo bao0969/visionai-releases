@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { FEEDBACK_REASONS, type FeedbackReason, type FeedbackVerdict } from '../../../../lib/ai-review/types.ts';
 import { updateAlertFeedback } from '../../../../lib/alert-history/store.ts';
@@ -29,8 +30,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   let body: Record<string, unknown>;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Dữ liệu phản hồi không hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Dữ liệu phản hồi không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
   const verdict = typeof body.verdict === 'string' && FEEDBACK_VERDICTS.includes(body.verdict as FeedbackVerdict)
     ? body.verdict as FeedbackVerdict
     : null;

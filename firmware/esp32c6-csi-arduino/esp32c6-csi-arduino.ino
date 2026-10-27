@@ -697,6 +697,7 @@ void uplinkTask(void *) {
         config.method = HTTP_METHOD_POST;
         config.timeout_ms = 8000;
         config.crt_bundle_attach = esp_crt_bundle_attach;
+        config.disable_auto_redirect = true; // Never forward a bearer token to another origin or plaintext HTTP.
         config.keep_alive_enable = true;
         config.event_handler = uplinkHttpEvent;
         client = esp_http_client_init(&config);
@@ -733,6 +734,8 @@ void uplinkTask(void *) {
   }
 }
 
+bool validPairing(const char *url, const char *device, const char *token);
+
 void uplinkLoad() {
   Preferences prefs;
   if (!prefs.begin("visionai", true)) return;
@@ -740,7 +743,7 @@ void uplinkLoad() {
   prefs.getString("device", uplinkDevice, sizeof(uplinkDevice));
   prefs.getString("token", uplinkToken, sizeof(uplinkToken));
   prefs.end();
-  uplinkPaired = uplinkUrl[0] && uplinkDevice[0] && uplinkToken[0];
+  uplinkPaired = validPairing(uplinkUrl, uplinkDevice, uplinkToken);
   uplinkWake = uplinkPaired;  // report in right after boot
 }
 
@@ -759,7 +762,7 @@ bool jsonString(const char *json, const char *key, char *out, size_t capacity) {
 }
 
 bool validPairing(const char *url, const char *device, const char *token) {
-  const bool urlOk = (strncmp(url, "https://", 8) == 0 || strncmp(url, "http://", 7) == 0)
+  const bool urlOk = strncmp(url, "https://", 8) == 0
       && strstr(url, "/api/wifi-sensing/ingest") != nullptr;
   bool deviceOk = strlen(device) == 16 && strncmp(device, "esp-", 4) == 0;
   for (const char *c = device + 4; deviceOk && *c; ++c) deviceOk = isxdigit(static_cast<unsigned char>(*c));

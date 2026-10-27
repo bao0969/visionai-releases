@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
 import { updateVoiceInteractionResult } from '@/lib/voice/voice-store';
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
   }
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers });
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Dữ liệu audit không hợp lệ.' }, { status: 400, headers }); }
+  try { body = await readJsonObject(request, 8 * 1024); } catch (error) { return NextResponse.json({ error: 'Dữ liệu audit không hợp lệ.' }, { status: bodyErrorStatus(error), headers }); }
   const id = typeof body.interaction_id === 'string' ? body.interaction_id.trim().slice(0, 100) : '';
   const ok = body.ok === true;
   const duration = Number(body.duration_ms);

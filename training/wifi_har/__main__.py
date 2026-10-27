@@ -100,7 +100,7 @@ def export_best(best, run, arrays, owners, folds, records):
     import onnxruntime as ort
     row = best
     model = Classifier(row["model"], 11, 3, 5)
-    model.load_state_dict(torch.load(run / row["checkpoint"], weights_only=False, map_location="cpu")["best"])
+    model.load_state_dict(torch.load(run / row["checkpoint"], weights_only=True, map_location="cpu")["best"])
     model.eval()
     fold = next(f for f in folds if f.name == row["fold"])
     indices = np.flatnonzero(np.isin(owners, fold.val))[:200]

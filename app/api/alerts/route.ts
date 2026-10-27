@@ -1,3 +1,4 @@
+import { readJsonObject, bodyErrorStatus } from '../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { clearAlerts, insertAlert, listAlerts } from '../../../lib/alert-history/store.ts';
 import { verifySessionToken, SESSION_COOKIE } from '../../../lib/session.ts';
@@ -42,8 +43,8 @@ export async function POST(request: NextRequest) {
   }
 
   let body: Record<string, unknown>;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: 'Dữ liệu cảnh báo không hợp lệ.' }, { status: 400, headers: noStoreHeaders }); }
+  try { body = await readJsonObject(request, MAX_BODY_BYTES); }
+  catch (error) { return NextResponse.json({ error: 'Dữ liệu cảnh báo không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
 
   const id = text(body.id, 200);
   const label = text(body.label, 300);

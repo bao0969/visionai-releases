@@ -21,6 +21,10 @@ The local deployment target remains **Windows + GTX 1650**. LocateAnything-3B is
 | `ari-dasci/OD-WeaponDetection` | Knife/pistol/handled-object data for weapon hard negatives | CC BY-SA 4.0 | Optional; review ShareAlike obligations |
 | `Deepknowledge-US/US-Real-time-gun-detection-in-CCTV-An-open-problem-dataset` | Real CCTV weapon research data | Non-commercial / research-only | Blocked by default |
 
+Action/fall/fighting sources added on 2026-10-27 (MEVA, CAUCAFall, GMDCSA-24, fight and
+violence sets, PYSKL skeletons) are listed with their licence gates in
+`docs/action-dataset-sources.md`.
+
 Do **not** silently mix research-only/non-commercial media into a production-training corpus. In particular, SPHAR is an aggregator with per-source licenses. The default fetcher rejects UCF-Crime, BIT-Interaction, UCF-ARG, Okutama, Live Videos, CASIA, CAVIAR and any unknown filename prefix.
 
 ## Commands

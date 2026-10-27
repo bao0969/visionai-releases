@@ -1,5 +1,17 @@
 # VisionAI Project Status
 
+## More public action datasets registered (2026-10-27)
+
+Owner asked for more dataset sources for other actions. Eleven sources were added to
+`training/real_cctv_sources.json` with licence gates, summarised in
+`docs/action-dataset-sources.md`. Enabled by default (commercial-compatible): MEVA
+(CC BY 4.0; sit down/stand up, phone, pick up/abandon/steal object, door entry, embrace as
+fighting hard negative), CAUCAFall (CC BY 4.0, falls on a HIKVISION IR camera) and
+GMDCSA-24 (MIT, already behind `fall_r3d18_v2`). Needing a licence review: Surveillance
+Camera Fight (YouTube clips) and a Roboflow smoking set. Research-only: Bus Violence,
+AIRTLab, RWF-2000, UR Fall, OmniFall, PYSKL 2D skeletons. Nothing downloaded or trained;
+no behaviour added, fighting/punching/slapping/holding_weapon stay fail-closed.
+
 ## iPhone/iPad: knife detector back, inside the page's runtime (2026-10-22, night)
 
 Owner asked to integrate the knife model on the phone. It had been off on iPhone/iPad because it ran

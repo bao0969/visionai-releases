@@ -1,0 +1,95 @@
+# Public action datasets for VisionAI behaviours
+
+Survey of 2026-10-27. These sources add to the ones in `docs/real-cctv-data-sources.md`
+(FPI-Det, CAP, OTW, SPHAR, OD-WeaponDetection) and `training/sources.json` (KTH, AVA,
+Open Images; NTU, Kinetics and UCF-Crime blocked). Every row is in
+`training/real_cctv_sources.json`, so `python training/prepare_external_cctv.py list`
+shows it with its licence gate. Nothing here was downloaded and nothing was trained.
+
+Licences were read on the source page where it was reachable. Where a page and an
+aggregator disagree, the stricter reading is recorded. Third-party re-uploads (Roboflow,
+Kaggle, Hugging Face mirrors) do not change the original authors' terms.
+
+## Which VisionAI behaviour each source serves
+
+`behavior-dataset/` has folders for bending, calling_phone, fighting, holding_weapon,
+punching, running, sitting, sitting_down, slapping, standing, standing_up, using_phone,
+walking, normal and hard-negatives. All are empty.
+
+| VisionAI behaviour | Commercial-compatible (default) | Review first | Research-only benchmark |
+|---|---|---|---|
+| sitting_down / standing_up | MEVA `person_sits_down` / `person_stands_up`; CAP | — | OmniFall `sit_down` / `stand_up` |
+| using_phone / calling_phone | MEVA `person_texts_on_phone` / `person_talks_on_phone`; FPI-Det, CAP, OTW | — | — |
+| fall | CAUCAFall (IR CCTV camera), GMDCSA-24 | — | UR Fall (ceiling Kinect), OmniFall |
+| fighting / punching | SPHAR permissive `hitting` | Surveillance Camera Fight | Bus Violence, AIRTLab, RWF-2000 |
+| hard negatives for fighting | MEVA `person_embraces_person`, `hand_interacts_with_person` | — | AIRTLab non-violent (hugs, high fives, claps) |
+| bending / object pick-up | MEVA `person_picks_up_object`; CAUCAFall pick-up, kneel | — | — |
+| abandoned / stolen object | MEVA `person_abandons_package`, `person_steals_object` | — | — |
+| door entry (intrusion context) | MEVA `person_enters_through_structure`, door open/close | — | — |
+| smoking (no behaviour yet) | — | Roboflow Smoking-CCTV | — |
+| skeleton pretraining for ST-GCN++ | — | — | PYSKL HMDB51 / UCF101 / NTU60 pickles |
+
+## Sources
+
+### Commercial-compatible, enabled by default
+
+- **MEVA** — [mevadata.org](https://mevadata.org/), CC BY 4.0. 328 h / 516 GB of real
+  multi-camera facility surveillance with Kitware activity tracks; the identifiers above
+  come from the annotation definitions in the
+  [meva-data-repo](https://gitlab.kitware.com/meva/meva-data-repo). Video is in the public
+  bucket `mevadata-public-01` (prefixes `drops-123-r13/`, `updates-r13/`, …). The most
+  useful source here: elevated security viewpoint, many of VisionAI's behaviours, and
+  normal people walking past as negatives. Download only the clips that the wanted
+  activity annotations reference, never the whole bucket.
+- **CAUCAFall** — [Mendeley Data](https://data.mendeley.com/datasets/7w7fccy7ky/4),
+  CC BY 4.0. About 100 clips from one HIKVISION IR camera on a DVR: five fall directions
+  and walking, hopping, picking up, sitting, kneeling. Closest to the Imou/CCTV look of any
+  fall set found.
+- **GMDCSA-24** — [GitHub](https://github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos),
+  MIT. Already the training source of `fall_r3d18_v2`; recorded here for provenance.
+
+### Review licence before training
+
+- **Surveillance Camera Fight** — [GitHub](https://github.com/seymanurakti/fight-detection-surv-dataset),
+  MIT repository, 300 two-second real CCTV clips (150/150). The clips are YouTube footage,
+  so the MIT file does not settle the footage rights. Fine as an evaluation set; a human
+  decision is needed before it trains a shipped model.
+- **Smoking-CCTV-Detection** — [Roboflow Universe](https://universe.roboflow.com/smokingdata/smoking-cctv-detection-tor39),
+  CC BY 4.0 on the listing, no description of where the images came from. Only a
+  feasibility check; VisionAI has no smoking behaviour.
+
+### Research-only (blocked by default, `--allow-research-only`)
+
+- **Bus Violence** — [Zenodo 7044203](https://zenodo.org/records/7044203), 1,400 staged
+  clips from two corner cameras and a fisheye, 449 MB, md5 recorded. Licence field says
+  CC BY 4.0 but the description says non-commercial; treated as non-commercial.
+- **AIRTLab** — [GitHub](https://github.com/airtlab/A-Dataset-for-Automatic-Violence-Detection-in-Videos),
+  350 clips, release agreement for research and education. Its non-violent clips are
+  deliberately violence-like, which makes it a false-alarm test.
+- **RWF-2000** — [GitHub](https://github.com/mchengny/RWF2000-Video-Database-for-Violence-Detection),
+  2,000 real surveillance clips; no redistribution or commercial use without lab approval,
+  and the videos are currently withheld.
+- **UR Fall** — [Rzeszów](https://fenix.ur.edu.pl/mkepski/ds/uf.html), CC BY-NC-SA 4.0,
+  70 sequences, one ceiling-mounted camera.
+- **OmniFall** — [Hugging Face](https://huggingface.co/datasets/simplexsigil2/omnifall),
+  annotations CC BY-NC-SA 4.0 over CAUCAFall, Le2i, CMDFall, UP-Fall, GMDCSA-24, OOPS and
+  others; videos come from each owner.
+- **PYSKL 2D skeletons** — [MMAction2 skeleton guide](https://mmaction2.readthedocs.io/en/latest/dataset_zoo/skeleton.html):
+  `hmdb51_2d.pkl` (213 MB), `ucf101_2d.pkl` (1.07 GB), `ntu60_2d.pkl` (705 MB), HRNet
+  COCO17 poses. No licence on the pickles; source datasets are research-use. Matches the
+  ST-GCN++ candidate's input format directly.
+
+### Found and not registered
+
+- UBI-Fights (site unreachable from here), XD-Violence (no licence found), NTU CCTV-Fights
+  (release agreement, same as NTU RGB+D), Toyota Smarthome (research request form),
+  Le2i (CC BY-NC-SA 3.0 per secondary sources), Hockey Fight and Real Life Violence
+  Situations (sports/YouTube, licence not found), UP-Fall (author permission).
+
+## What this does not change
+
+No behaviour is added to `BehaviorKind`; punching, fighting, slapping and holding_weapon
+stay fail-closed. Every source above is staged or from other cameras, so any model trained
+on it still needs the promotion path in `docs/real-cctv-data-sources.md`, ending with
+labelled clips from the deployment camera. Media stays under `datasets/external/` and is
+never committed.

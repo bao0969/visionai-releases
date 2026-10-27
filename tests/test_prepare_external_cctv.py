@@ -31,6 +31,24 @@ class RealCctvSourceTests(unittest.TestCase):
         self.assertIn("sphar-permissive", source_ids)
         self.assertNotIn("us-cctv-weapons-research", source_ids)
 
+    def test_action_sources_keep_restricted_data_out_of_defaults(self):
+        source_ids = {source.id for source in default_sources(self.registry)}
+        for allowed in ("meva", "caucafall", "gmdcsa24"):
+            self.assertIn(allowed, source_ids)
+        for restricted in (
+            "bus-violence",
+            "airtlab-violence",
+            "rwf-2000",
+            "ur-fall",
+            "omnifall",
+            "pyskl-2d-skeletons",
+        ):
+            self.assertTrue(self.registry[restricted].research_only)
+            self.assertNotIn(restricted, source_ids)
+        # YouTube-sourced or undocumented media needs a human licence review first.
+        for unreviewed in ("surveillance-camera-fight", "smoking-cctv-roboflow"):
+            self.assertNotIn(unreviewed, source_ids)
+
     def test_research_only_source_requires_explicit_opt_in(self):
         source = self.registry["us-cctv-weapons-research"]
         with self.assertRaises(SourcePolicyError):

@@ -130,6 +130,231 @@
         "urls": []
       },
       "recommended_use": ["research-only benchmark", "teacher experiments"]
+    },
+    {
+      "id": "meva",
+      "name": "Multiview Extended Video with Activities (MEVA)",
+      "github_repo": "",
+      "domain": "real multi-camera surveillance of a facility, scripted and background activity",
+      "media_kind": "video",
+      "labels": [
+        "person_sits_down", "person_stands_up", "person_talks_on_phone", "person_texts_on_phone",
+        "person_picks_up_object", "person_puts_down_object", "person_abandons_package",
+        "person_steals_object", "person_transfers_object", "person_carries_heavy_object",
+        "person_embraces_person", "hand_interacts_with_person", "person_talks_to_person",
+        "person_enters_through_structure", "person_exits_through_structure",
+        "person_opens_facility_door", "person_closes_facility_door",
+        "person_interacts_with_laptop", "person_reads_document"
+      ],
+      "annotation_status": "official spatio-temporal activity tracks (Kitware)",
+      "license": "CC BY 4.0 (mevadata.org, resources/MEVA-data-license.txt)",
+      "commercial_use": "allowed-with-attribution",
+      "default_enabled": true,
+      "size_note": "Ground cameras 328 h / 516 GB; fetch only the clips listed by the annotations of the wanted activities",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://mevadata.org/",
+        "urls": [
+          "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/",
+          "https://gitlab.kitware.com/meva/meva-data-repo/-/tree/master/annotation/DIVA-phase-2/MEVA"
+        ]
+      },
+      "recommended_use": ["sitting_down/standing_up", "phone use", "object pick-up/abandon/theft", "door entry", "hard negatives (embrace, hand interaction)"]
+    },
+    {
+      "id": "caucafall",
+      "name": "CAUCAFall",
+      "github_repo": "",
+      "domain": "fall vs daily activity from one HIKVISION IR camera on a DVR, home setting",
+      "media_kind": "video",
+      "labels": ["fall", "no_fall", "walking", "hopping", "picking_up_object", "sitting", "kneeling"],
+      "annotation_status": "official clip labels plus per-frame segmentation text",
+      "license": "CC BY 4.0 (Mendeley Data record)",
+      "commercial_use": "allowed-with-attribution",
+      "default_enabled": true,
+      "size_note": "10 subjects x 10 activities (about 100 clips), 1080x960 at 23 fps",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://data.mendeley.com/datasets/7w7fccy7ky/4",
+        "urls": []
+      },
+      "recommended_use": ["fall training", "fall-like daily activity negatives (kneel, pick up)"]
+    },
+    {
+      "id": "gmdcsa24",
+      "name": "GMDCSA-24 fall detection",
+      "github_repo": "ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos",
+      "domain": "indoor fall vs daily activity, 4 subjects",
+      "media_kind": "video",
+      "labels": ["fall", "adl"],
+      "annotation_status": "official clip labels",
+      "license": "MIT (GitHub repository license)",
+      "commercial_use": "allowed",
+      "default_enabled": true,
+      "size_note": "About 1.1 GB repository; already used by fall_r3d18_v2 under datasets/external/vps-pack/gmdcsa24-fall",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos",
+        "urls": []
+      },
+      "recommended_use": ["fall training", "provenance record for the existing fall model"]
+    },
+    {
+      "id": "surveillance-camera-fight",
+      "name": "Surveillance Camera Fight Dataset",
+      "github_repo": "seymanurakti/fight-detection-surv-dataset",
+      "domain": "real surveillance-camera fights collected from YouTube",
+      "media_kind": "video",
+      "labels": ["fight", "no_fight"],
+      "annotation_status": "official clip labels",
+      "license": "MIT repository license; the clips themselves are third-party YouTube footage",
+      "commercial_use": "review-required",
+      "default_enabled": false,
+      "size_note": "300 two-second clips (150 fight / 150 non-fight), about 85 MB in the repository",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://github.com/seymanurakti/fight-detection-surv-dataset",
+        "urls": []
+      },
+      "recommended_use": ["fighting evaluation on real CCTV", "fighting development"]
+    },
+    {
+      "id": "bus-violence",
+      "name": "Bus Violence",
+      "github_repo": "",
+      "domain": "staged violence inside a moving bus, two corner cameras and one fisheye",
+      "media_kind": "video",
+      "labels": ["violence", "no_violence"],
+      "annotation_status": "official clip labels with train/test split",
+      "license": "Zenodo field CC BY 4.0, but the description says non-commercial use; treated as research-only until clarified",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "1,400 clips (700/700), 16-48 frames at 25 fps; bus-violence.zip 449,264,137 bytes",
+      "checksum": "md5:e2cf7e55ac63b20bda485186249f4b60",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://zenodo.org/records/7044203",
+        "urls": ["https://zenodo.org/records/7044203/files/bus-violence.zip"]
+      },
+      "recommended_use": ["research-only fighting benchmark", "fisheye/ceiling viewpoint check"]
+    },
+    {
+      "id": "airtlab-violence",
+      "name": "AIRTLab violence detection dataset",
+      "github_repo": "airtlab/A-Dataset-for-Automatic-Violence-Detection-in-Videos",
+      "domain": "staged violent and look-alike non-violent actions, two viewpoints",
+      "media_kind": "video",
+      "labels": ["violent", "non_violent"],
+      "annotation_status": "official clip labels",
+      "license": "Dataset Release Agreement: research and educational purposes",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "350 clips (230 violent / 120 non-violent); non-violent clips are hugs, high fives, claps (hard negatives)",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://github.com/airtlab/A-Dataset-for-Automatic-Violence-Detection-in-Videos",
+        "urls": []
+      },
+      "recommended_use": ["research-only false-alarm benchmark for fighting"]
+    },
+    {
+      "id": "rwf-2000",
+      "name": "RWF-2000",
+      "github_repo": "mchengny/RWF2000-Video-Database-for-Violence-Detection",
+      "domain": "real surveillance fights collected from YouTube",
+      "media_kind": "video",
+      "labels": ["fight", "non_fight"],
+      "annotation_status": "official clip labels",
+      "license": "No redistribution or commercial use without SMIIP Lab approval; videos currently withheld for privacy",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "2,000 five-second clips; not downloadable from the official page",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://github.com/mchengny/RWF2000-Video-Database-for-Violence-Detection",
+        "urls": []
+      },
+      "recommended_use": ["research-only fighting benchmark if the lab grants access"]
+    },
+    {
+      "id": "ur-fall",
+      "name": "UR Fall Detection Dataset",
+      "github_repo": "",
+      "domain": "Kinect RGB-D falls, one camera parallel to the floor and one ceiling-mounted",
+      "media_kind": "video",
+      "labels": ["fall", "adl"],
+      "annotation_status": "official sequence labels",
+      "license": "CC BY-NC-SA 4.0",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "70 sequences (30 falls / 40 daily activities)",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://fenix.ur.edu.pl/mkepski/ds/uf.html",
+        "urls": []
+      },
+      "recommended_use": ["research-only fall benchmark, ceiling view"]
+    },
+    {
+      "id": "omnifall",
+      "name": "OmniFall annotations",
+      "github_repo": "",
+      "domain": "unified fall labels over 8 staged datasets, OOPS in-the-wild and synthetic video",
+      "media_kind": "annotations",
+      "labels": ["walk", "fall", "fallen", "sit_down", "sitting", "lie_down", "lying", "stand_up", "standing", "other"],
+      "annotation_status": "official temporal segments",
+      "license": "Annotations CC BY-NC-SA 4.0; source videos keep their owners' terms and are not redistributed",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "Annotations only, plus OF-Syn synthetic video (about 9 GB) whose license is not stated",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://huggingface.co/datasets/simplexsigil2/omnifall",
+        "urls": []
+      },
+      "recommended_use": ["research-only cross-domain fall benchmark"]
+    },
+    {
+      "id": "pyskl-2d-skeletons",
+      "name": "PYSKL / MMAction2 pre-extracted 2D skeletons (HMDB51, UCF101, NTU60)",
+      "github_repo": "kennymckormick/pyskl",
+      "domain": "HRNet COCO17 keypoints extracted from public action datasets",
+      "media_kind": "skeleton",
+      "labels": ["hmdb51 classes", "ucf101 classes", "ntu60 classes"],
+      "annotation_status": "source-class labels, machine-extracted poses",
+      "license": "Not stated for the pickles; source datasets are research-use (NTU needs a release agreement)",
+      "commercial_use": "research-only",
+      "default_enabled": false,
+      "size_note": "hmdb51_2d.pkl 212,759,219 B; ucf101_2d.pkl 1,070,780,736 B; ntu60_2d.pkl 705,401,771 B",
+      "acquisition": {
+        "mode": "manual-research-only",
+        "page": "https://mmaction2.readthedocs.io/en/latest/dataset_zoo/skeleton.html",
+        "urls": [
+          "https://download.openmmlab.com/mmaction/v1.0/skeleton/data/hmdb51_2d.pkl",
+          "https://download.openmmlab.com/mmaction/v1.0/skeleton/data/ucf101_2d.pkl",
+          "https://download.openmmlab.com/mmaction/v1.0/skeleton/data/ntu60_2d.pkl"
+        ]
+      },
+      "recommended_use": ["research-only skeleton pretraining for the ST-GCN++ candidate"]
+    },
+    {
+      "id": "smoking-cctv-roboflow",
+      "name": "Smoking-CCTV-Detection (Roboflow Universe)",
+      "github_repo": "",
+      "domain": "smoking from CCTV-like images, provenance undocumented",
+      "media_kind": "images",
+      "labels": ["smoking"],
+      "annotation_status": "community boxes, unreviewed",
+      "license": "CC BY 4.0 per Roboflow listing; image provenance and consent not described",
+      "commercial_use": "review-required",
+      "default_enabled": false,
+      "size_note": "Community upload without a project description",
+      "acquisition": {
+        "mode": "external-download",
+        "page": "https://universe.roboflow.com/smokingdata/smoking-cctv-detection-tor39",
+        "urls": []
+      },
+      "recommended_use": ["smoking feasibility check only"]
     }
   ]
 }

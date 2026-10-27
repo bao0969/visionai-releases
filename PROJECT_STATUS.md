@@ -76,8 +76,15 @@ Owner asked for more dataset sources for other actions. Eleven sources were adde
 fighting hard negative), CAUCAFall (CC BY 4.0, falls on a HIKVISION IR camera) and
 GMDCSA-24 (MIT, already behind `fall_r3d18_v2`). Needing a licence review: Surveillance
 Camera Fight (YouTube clips) and a Roboflow smoking set. Research-only: Bus Violence,
-AIRTLab, RWF-2000, UR Fall, OmniFall, PYSKL 2D skeletons. Nothing downloaded or trained;
-no behaviour added, fighting/punching/slapping/holding_weapon stay fail-closed.
+AIRTLab, RWF-2000, UR Fall, OmniFall, PYSKL 2D skeletons. No behaviour added,
+fighting/punching/slapping/holding_weapon stay fail-closed.
+
+Downloaded the same day into the main checkout's `datasets/external/` (gitignored, details
+under "Local copies" in `docs/action-dataset-sources.md`): a 65-clip MEVA subset (10.1 GB,
+every clip matches its S3 ETag) with at least 200 instances each of sit down, stand up,
+texting, phone call, pick up and embrace; and all of CAUCAFall (40,209 files, 8.3 GB,
+every file matches Mendeley's SHA-256). Not yet converted into `behavior-dataset/` and
+nothing trained.
 
 ## iPhone/iPad: knife detector back, inside the page's runtime (2026-10-22, night)
 

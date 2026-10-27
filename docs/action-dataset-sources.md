@@ -86,6 +86,44 @@ walking, normal and hard-negatives. All are empty.
   Le2i (CC BY-NC-SA 3.0 per secondary sources), Hockey Fight and Real Life Violence
   Situations (sports/YouTube, licence not found), UP-Fall (author permission).
 
+## Local copies (2026-10-27)
+
+Downloaded into the main checkout's `datasets/external/` (each folder has a `.gitignore`
+of `*`; nothing is committed). Not yet converted into `behavior-dataset/`.
+
+**`datasets/external/meva/`** — CC BY 4.0, licence text in `annotations-repo/LICENSE`.
+
+- `videos/`: 65 five-minute clips (`*.r13.avi`, 10,126,821,014 bytes) from
+  `s3://mevadata-public-01/drops-123-r13/`; all 65 match their S3 ETag (plain or
+  multipart MD5).
+- `annotations-repo/`: sparse clone of the Kitware meva-data-repo at
+  `421841a75577b697c314e952e585aecbb1b99e17` with every `*.activities.yml` (2,212 clips) and
+  the `*.geom.yml` (actor boxes) and `*.types.yml` of the 65 downloaded clips.
+- `meva_selection.json`: chosen clips, per-activity counts, source annotation file
+  (`kitware` evaluation-level or `kitware-meva-training` training-level).
+- `tools/`: `meva_index.py`, `meva_fetch.sh`, `meva_urls.txt` (URL, clip, bytes).
+
+Of 750 clips containing a target activity (112 GB), clips were picked greedily until each
+activity had at least 200 instances, preferring small files and penalising a camera already
+picked: 19 cameras, 3 sites.
+
+| MEVA activity | instances | VisionAI folder |
+|---|---|---|
+| person_sits_down | 662 | sitting_down |
+| person_stands_up | 771 | standing_up |
+| person_texts_on_phone | 859 | using_phone |
+| person_talks_on_phone | 208 | calling_phone |
+| person_picks_up_object | 1,340 | bending (pick-up) |
+| person_embraces_person | 200 | hard-negatives |
+
+Several MEVA cameras film the same moment, so split by date and time window, never by clip.
+
+**`datasets/external/caucafall/`** — CC BY 4.0, Mendeley doi:10.17632/7w7fccy7ky.4.
+`files/` mirrors all 40,209 files (8,319,331,004 bytes): 100 `.avi` (10 subjects x 10
+activities), PNG frames, per-frame `.txt` labels, the details spreadsheet. Every file is
+checked against the SHA-256 Mendeley publishes, listed in `file-manifest.json`;
+`tools/cauca_fetch.py` is the downloader. Split by subject.
+
 ## What this does not change
 
 No behaviour is added to `BehaviorKind`; punching, fighting, slapping and holding_weapon

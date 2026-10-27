@@ -1,5 +1,25 @@
 # VisionAI Project Status
 
+## Dashboard redesigned as the "Control Desk" (2026-10-27)
+
+Owner's master prompt and mockup. `app/page.tsx` keeps every handler and feature flag; only the
+layout changed: header with source chip and a four-state monitor chip (`app/monitor-status.ts`:
+Chưa chạy / Đang chuẩn bị / Đang giám sát / Mất tín hiệu·Lỗi), video with start/stop in the control
+row, status and the 8 most recent alerts in the right column (mounted once), zone and capability/
+diagnostic panels in closed `<details>` below. New palette in `app/globals.css` (no gradients or
+glows); login page restyled to match. Fixed on the way: the idle danger readout claimed "An toàn"
+before any scan; a frozen running stream still read "running"; the header claimed private
+processing even for Imou Cloud; alert cards and the evidence dialog were not keyboard-operable;
+history was labelled browser-local though it comes from `/api/alerts`; a 4:3 feed overflowed the
+16:9 stage and was clipped (letterboxed now, pinned by `app/control-desk-layout.test.ts`).
+At 1440x900 the alert list starts at y≈535 (was ≈2094); at 320 px at ≈1264 (was ≈3172).
+
+Checked: web tests 1206/1206, typecheck, ESLint, secret guard, `next build`, `vinext build`, E2E
+smoke; Chromium with a fake camera (COCO image) at 1440/768/390/320: boxes on the people, video and
+canvas the same box, no horizontal scroll, stop clears to "Chưa quét", a paused video shows
+"Mất tín hiệu". **Not verified on a real iPhone or on Desktop 0.2.1 with the office RTSP camera.**
+Details, screenshots and rollback: `reports/visionai-control-desk-handoff.md`.
+
 ## More public action datasets registered (2026-10-27)
 
 Owner asked for more dataset sources for other actions. Eleven sources were added to

@@ -89,7 +89,7 @@ walking, normal and hard-negatives. All are empty.
 ## Local copies (2026-10-27)
 
 Downloaded into the main checkout's `datasets/external/` (each folder has a `.gitignore`
-of `*`; nothing is committed). Not yet converted into `behavior-dataset/`.
+of `*`; nothing is committed). Converted into `behavior-dataset/`, see below.
 
 **`datasets/external/meva/`** — CC BY 4.0, licence text in `annotations-repo/LICENSE`.
 
@@ -123,6 +123,53 @@ Several MEVA cameras film the same moment, so split by date and time window, nev
 activities), PNG frames, per-frame `.txt` labels, the details spreadsheet. Every file is
 checked against the SHA-256 Mendeley publishes, listed in `file-manifest.json`;
 `tools/cauca_fetch.py` is the downloader. Split by subject.
+
+## Converted into behavior-dataset (2026-10-27)
+
+`training/ingest_meva.py` and `training/ingest_caucafall.py` write the clips into
+`behavior-dataset/<label>/` and one manifest line per clip into
+`behavior-dataset/manifests/` (media and manifests are gitignored; rerun the scripts to
+rebuild them). Both share `training/public_action_splits.py`. It places whole groups into
+train/val/test, largest group first, then moves or swaps groups while every label gets
+closer to the target ratio. The summary file re-checks that no group is in two splits.
+
+**MEVA → 3,993 clips (≈1 GB).** Each `src_status: good` instance becomes one H.264 clip.
+The clip covers the activity span plus 1 s either side, capped at 10 s around the middle,
+and is cropped to the padded union of the actors' boxes. Skipped instances: 25 `not_good`,
+13 `unaudited`, 9 `gladiator_1`. Split groups are date/time windows: clips on one date
+that start in the same hour or overlap in time. That gives 14 groups, ratio 70/15/15.
+
+| label | MEVA activity | train | val | test |
+|---|---|---|---|---|
+| bending | person_picks_up_object | 861 | 283 | 192 |
+| standing_up | person_stands_up | 489 | 195 | 83 |
+| sitting_down | person_sits_down | 513 | 51 | 92 |
+| using_phone | person_texts_on_phone | 571 | 128 | 146 |
+| calling_phone | person_talks_on_phone | 155 | 21 | 15 |
+| hard-negatives | person_embraces_person | 131 | 35 | 32 |
+
+The window split removes the same moment filmed from another camera. It cannot remove the
+same actor on another day, because MEVA does not publish actor identities. Crops include
+neighbours when people stand close. ffmpeg reported 43 non-fatal H.264 reference-frame
+notices while seeking into the source; frame counts matched the manifest on spot checks.
+
+**CAUCAFall → 100 clips**, copied byte for byte, split by subject 6/2/2 (the 60/20/20 of
+`train_fall_r3d18_v2`):
+
+- train: subjects 2, 3, 5, 7, 9, 10;
+- val: subjects 1, 6;
+- test: subjects 4, 8.
+
+Labels:
+
+- five fall directions → new `falling` folder (50 clips), with `first_fall_frame` taken from
+  the authors' per-frame labels;
+- kneel and hop → `hard-negatives`;
+- pick up → `bending`;
+- sit down → `sitting_down`;
+- walk → `walking`.
+
+`falling` feeds the separate fall model only; it is not an alert `BehaviorKind`.
 
 ## What this does not change
 

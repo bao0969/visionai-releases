@@ -83,8 +83,19 @@ Downloaded the same day into the main checkout's `datasets/external/` (gitignore
 under "Local copies" in `docs/action-dataset-sources.md`): a 65-clip MEVA subset (10.1 GB,
 every clip matches its S3 ETag) with at least 200 instances each of sit down, stand up,
 texting, phone call, pick up and embrace; and all of CAUCAFall (40,209 files, 8.3 GB,
-every file matches Mendeley's SHA-256). Not yet converted into `behavior-dataset/` and
-nothing trained.
+every file matches Mendeley's SHA-256).
+
+Then converted into `behavior-dataset/` (media and manifests gitignored, rebuilt by
+`training/ingest_meva.py` and `training/ingest_caucafall.py`):
+
+- **MEVA**: 3,993 actor-cropped clips across bending, standing_up, sitting_down,
+  using_phone, calling_phone and hard-negatives (embrace). Split 70/15/15 by date/time
+  window, so a moment seen by several cameras stays in one split.
+- **CAUCAFall**: 100 clips split by subject 6/2/2. The five fall directions go into a new
+  `falling` folder for the fall model; kneel and hop go into hard-negatives.
+
+Leakage check passes for both. Nothing trained; per-split counts are in
+`docs/action-dataset-sources.md`.
 
 ## iPhone/iPad: knife detector back, inside the page's runtime (2026-10-22, night)
 

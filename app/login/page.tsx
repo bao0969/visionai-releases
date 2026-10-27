@@ -47,25 +47,25 @@ export default function LoginPage() {
       <section className={styles.panel}>
         <div className={styles.intro}>
           <div>
-            <p className={styles.eyebrow}>VISION INTELLIGENCE</p>
-            <h1>An toàn bắt đầu<br />từ việc nhìn thấy.</h1>
-            <p className={styles.description}>Giám sát tư thế, điện thoại và dấu hiệu nguy hiểm trong thời gian thực.</p>
+            <p className={styles.eyebrow}>VisionAI · Control Desk</p>
+            <h1>Trung tâm giám sát camera</h1>
+            <p className={styles.description}>Video trực tiếp, trạng thái nhận diện và cảnh báo trên cùng một màn hình.</p>
           </div>
-          <div className={styles.features}>
-            <p><span>⚡</span>Nhận diện thời gian thực</p>
-            <p><span>◆</span>AI nhận diện chạy trên thiết bị</p>
-            <p><span>▥</span>Lịch sử cảnh báo riêng tư</p>
-          </div>
+          <ul className={styles.features}>
+            <li>Webcam, camera RTSP/ONVIF qua ứng dụng Desktop, hoặc Imou Cloud</li>
+            <li>Nhận diện chạy trên trình duyệt hoặc máy tính đang mở trang</li>
+            <li>Cảnh báo kèm ảnh bằng chứng, lưu trên máy chủ VisionAI</li>
+          </ul>
         </div>
 
         <div className={styles.formArea}>
           <div className={styles.logo}>V</div>
-          <h2>Vision<span>AI</span></h2>
+          <h2>VisionAI</h2>
           <p className={styles.caption}>Đăng nhập vào trung tâm điều khiển</p>
 
           <form onSubmit={submit} className={styles.form}>
             {error && <div className={styles.error}>! <span>{error}</span></div>}
-            <label htmlFor="password">MẬT KHẨU</label>
+            <label htmlFor="password">Mật khẩu</label>
             <input id="password" name="password" type="password" required autoFocus autoComplete="current-password" placeholder="Nhập mật khẩu" />
             <button type="submit" disabled={submitting}>{submitting ? 'Đang xác thực…' : 'Đăng nhập'}</button>
           </form>

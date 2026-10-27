@@ -10,10 +10,14 @@
  * is persisted and later exported as training data — these are stored values,
  * not labels, and reordering or renaming one silently rewrites history.
  *
- * Presentational: no hooks, no state. The backdrop closes, the body stops the
- * click from reaching it, exactly as before.
+ * No state. The backdrop closes, the body stops the click from reaching it.
+ * The one effect is keyboard handling for a modal: focus moves to "Đóng" when it
+ * opens, Escape closes it, and focus returns to the alert that opened it. It
+ * runs once per opening, not per render: reviewing an alert re-renders this
+ * with the updated record, and that must not yank focus back to "Đóng".
  */
 
+import { useEffect, useRef } from 'react';
 import type { FeedbackReason, FeedbackVerdict } from '../lib/ai-review/types';
 import type { AlertRecord } from './alert-record';
 
@@ -32,8 +36,24 @@ export type EvidenceLightboxProps = Readonly<{
 }>;
 
 export default function EvidenceLightbox({ alert, onClose, onReview }: EvidenceLightboxProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
   return (
-    <div className="evidence-lightbox" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="evidence-lightbox" role="dialog" aria-modal="true" aria-label={`Bằng chứng: ${alert.label}`} onClick={onClose}>
       <div className="evidence-lightbox-body" onClick={(event) => event.stopPropagation()}>
         <img src={alert.image} alt={`Bằng chứng: ${alert.label}`} />
         <div className="evidence-lightbox-caption">
@@ -60,7 +80,7 @@ export default function EvidenceLightbox({ alert, onClose, onReview }: EvidenceL
             ))}
           </div>
         </div>
-        <button type="button" onClick={onClose}>Đóng</button>
+        <button ref={closeRef} type="button" onClick={onClose}>Đóng</button>
       </div>
     </div>
   );

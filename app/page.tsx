@@ -138,7 +138,7 @@ import {
 import AlertHistoryPanel from './alert-history-panel';
 import EvidenceLightbox from './evidence-lightbox';
 import type { AlertRecord, EventEvidence } from './alert-record';
-import CameraControls from './camera-controls';
+import CameraControls, { webcamName } from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
 import SystemStatePanel, { type DeliveryState, type SignalLevel } from './system-state-panel';
 import CapabilityRulesPanel from './capability-rules-panel';
@@ -193,6 +193,7 @@ import {
   type WebcamChoiceReason,
 } from './webcam-choice';
 import { createOrtLock, lockedRun } from './ort-lock';
+import { describeMonitorStatus } from './monitor-status';
 
 /** Longest a frame may wait for the shared runtime before it counts as wedged.
  * Covers a legitimate optional model create/probe (WebGPU shader compile) with
@@ -560,7 +561,9 @@ export default function Home() {
   const [fps, setFps] = useState(0);
   const [phoneState, setPhoneState] = useState('Chưa quét');
   const [postureState, setPostureState] = useState('Chưa quét');
-  const [dangerState, setDangerState] = useState('An toàn');
+  // The unavailable-behaviour summary, not 'An toàn': before a camera has run
+  // nothing has looked, and the idle dashboard must not read as an all-clear.
+  const [dangerState, setDangerState] = useState(unavailableBehaviorSummary);
   // 'Chưa quét', not 'Không phát hiện': before a camera has run, nothing has
   // looked for a knife, and an idle dashboard must not read as an all-clear.
   const [knifeState, setKnifeState] = useState('Chưa quét');
@@ -568,8 +571,9 @@ export default function Home() {
   const [modelRegistryState, setModelRegistryState] = useState('Chưa đọc manifest');
   const [perfState, setPerfState] = useState('Chưa đo');
   const [poseShadowState, setPoseShadowState] = useState('Không chạy');
-  const [headline, setHeadline] = useState('Sẵn sàng giám sát');
-  const [detail, setDetail] = useState('Bật camera để nhận diện ngay trên thiết bị của bạn.');
+  // No camera yet means no evidence either way, so the idle copy concludes nothing.
+  const [headline, setHeadline] = useState('Camera chưa hoạt động');
+  const [detail, setDetail] = useState('Chưa có hình ảnh nên chưa kết luận được an toàn hay bất thường.');
   const [level, setLevel] = useState<SignalLevel>('idle');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<AlertRecord[]>([]);
@@ -620,6 +624,8 @@ export default function Home() {
   const [intrusionState, setIntrusionState] = useState('Đã tắt');
   const [evidencePreview, setEvidencePreview] = useState<AlertRecord | null>(null);
   const [frameState, setFrameState] = useState('Chưa quét');
+  // A frozen stream keeps `running` true; this is what lets the header say so.
+  const [feedStalled, setFeedStalled] = useState(false);
   const [deliveryState, setDeliveryState] = useState<DeliveryState>(
     { pending: 0, failed: 0, lastError: null },
   );
@@ -1434,6 +1440,7 @@ export default function Home() {
 
   function resetDetectionState() {
     cycleRef.current = 0;
+    setFeedStalled(false);
     // A fresh camera run has no temporal evidence and no resets yet. Leaving
     // these values from a previous run made a new Imou session appear to have
     // inherited its stalls, and could count a reset before any new evidence.
@@ -2257,6 +2264,7 @@ export default function Home() {
    * already evaluated and every event already emitted before this runs. */
   function applyDecision(decision: ReturnType<typeof evaluateFrame>['decision'], sample: FrameSample) {
     setFrameState(frameStatusMessage(sample));
+    setFeedStalled(sample.status === 'stale' || sample.status === 'unusable');
     setCameraQualityState(decision.behaviors.camera_quality.detail);
     // "Không phát hiện" is a finding, and a detector that never ran has not made
     // one. Any run without a knife session — the load failed, or the model was
@@ -3112,39 +3120,44 @@ export default function Home() {
     : wifi.status === 'connected'
       ? wifi.lastSample ? 'Mẫu CSI đã hết hạn' : 'Đang chờ ESP32 gửi dữ liệu'
       : serverWifiLabel ?? wifiStatusLabel;
-  const liveStatus = running
-    ? { className: 'active', label: 'ĐANG CHẠY' }
-    : loading
-      ? { className: 'loading', label: 'ĐANG TẢI' }
-      : error
-        ? { className: 'error', label: 'LỖI' }
-        : { className: '', label: 'SẴN SÀNG' };
+  const monitorStatus = describeMonitorStatus({ running, loading, error, feedStalled });
+  // Where the pixels go, stated per source: Imou video crosses Imou's cloud,
+  // so no source-independent "processed privately" claim is made anywhere.
+  const sourceSummary = videoSource === 'imou'
+    ? { short: 'Imou Cloud', processing: 'Video đi qua máy chủ Imou; nhận diện chạy trên trình duyệt này.' }
+    : videoSource === 'rtsp'
+      ? { short: 'RTSP', processing: 'Video đi từ camera qua ứng dụng Desktop trên máy này; nhận diện chạy trên máy này.' }
+      : { short: 'Webcam', processing: 'Video và nhận diện ở lại trên máy này.' };
+  const deviceName = videoSource === 'imou'
+    ? 'Camera Imou đã cấu hình'
+    : videoSource === 'rtsp'
+      ? rtspCameras.find((camera) => camera.id === selectedRtspId)?.name ?? 'Chưa chọn camera RTSP'
+      : webcamName(cameras, selectedCameraId);
 
   return (
     <main className="shell">
       <header className="topbar">
-        <div className="brand-mark">V</div>
-        <div>
-          <h1>Vision<span>AI</span></h1>
-          <p>Nhận diện hành vi trực tiếp trên web và ứng dụng Windows</p>
+        <div className="brand-mark" aria-hidden="true">V</div>
+        <div className="brand">
+          <strong>VisionAI</strong>
+          <span>Control Desk</span>
         </div>
-        <div className="privacy-chip">● Miễn phí · Xử lý riêng tư</div>
-        <button type="button" className="logout-button" onClick={logout}>Đăng xuất</button>
+        <h1 className="topbar-title">Trung tâm giám sát</h1>
+        <div className="topbar-meta">
+          <span className="source-chip">Nguồn: {sourceSummary.short}</span>
+          <span className={`monitor-chip ${monitorStatus.state}`} role="status">{monitorStatus.label}</span>
+          <button type="button" className="logout-button" onClick={logout}>Đăng xuất</button>
+        </div>
       </header>
 
-      <section className="hero-strip">
-        <div><span className="pulse-dot" /> VISION AI TRÊN THIẾT BỊ</div>
-        <p>AI và Wi‑Fi CSI xử lý tại thiết bị; nguồn Imou Cloud vẫn đi qua hạ tầng Imou.</p>
-      </section>
-
-      <section className="dashboard">
-        <div className="camera-card">
+      <div className="dashboard">
+        <section className="camera-card" aria-labelledby="camera-heading">
           <div className="card-heading">
             <div>
-              <p className="eyebrow">CAMERA TRÌNH DUYỆT</p>
-              <h2>Giám sát trực tiếp</h2>
+              <h2 id="camera-heading">Camera trực tiếp</h2>
+              <p className="card-kicker">{deviceName} · {sourceSummary.short}</p>
             </div>
-            <span className={`live-pill ${liveStatus.className}`}>● {liveStatus.label}</span>
+            <span className={`live-pill ${monitorStatus.state}`}>{monitorStatus.label}</span>
           </div>
 
           <div className="camera-stage">
@@ -3157,23 +3170,22 @@ export default function Home() {
             <canvas ref={canvasRef} className={running ? 'camera-canvas visible' : 'camera-canvas'} />
             {!running && (
               <div className="camera-placeholder">
-                <div className="camera-icon">◉</div>
-                <h3>{loading ? 'Đang tải trí tuệ nhân tạo…' : 'Bật camera để bắt đầu'}</h3>
+                <div className="camera-icon" aria-hidden="true">{loading ? <span className="spinner" /> : '▣'}</div>
+                <h3>{loading ? 'Đang chuẩn bị nhận diện' : error ? 'Camera chưa chạy được' : 'Chọn nguồn camera để bắt đầu'}</h3>
                 <p>{loading
                   ? loadingText
-                  : videoSource === 'imou'
-                    ? 'Hệ thống sẽ kết nối Imou Cloud và tải model vào bộ nhớ của trình duyệt.'
-                    : 'Hệ thống sẽ xin quyền camera và tải model vào bộ nhớ của trình duyệt.'}</p>
-                <button type="button" onClick={startCamera} disabled={loading}>
-                  {loading ? <><span className="spinner" /> Đang chuẩn bị</> : 'Bật camera'}
-                </button>
+                  : error
+                    ? 'Lý do nằm ngay dưới hàng điều khiển.'
+                    : videoSource === 'imou'
+                      ? 'Bật camera để kết nối Imou Cloud và tải model vào trình duyệt.'
+                      : 'Bật camera để xin quyền camera và tải model vào trình duyệt.'}</p>
               </div>
             )}
           </div>
 
           {running && (
             <div className={`status-overlay ${level}`}>
-              <span>{level === 'danger' ? 'NGUY HIỂM' : level === 'warning' ? 'CẢNH BÁO' : 'ỔN ĐỊNH'}</span>
+              <span>{level === 'danger' ? 'Nguy hiểm' : level === 'warning' ? 'Cảnh báo' : 'Bình thường'}</span>
               <div><strong>{headline}</strong><small>{detail}</small></div>
             </div>
           )}
@@ -3197,8 +3209,10 @@ export default function Home() {
             totalModels={totalModels}
             backend={backend}
             fps={fps}
+            onStartCamera={startCamera}
             onStopCamera={() => stopCamera()}
           />
+          {error && <div className="error-banner" role="alert">{error}</div>}
           {videoSource === 'webcam' && (
             <label className="desk-camera-toggle">
               <input
@@ -3207,39 +3221,44 @@ export default function Home() {
                 disabled={running || loading}
                 onChange={(event) => changeDeskCamera(event.target.checked)}
               />
-              {' '}Webcam đặt trên bàn, người ngồi trước máy (người ở gần, thấy đầu và bị cắt ở mép dưới được tính là đang ngồi).
-              Tắt nếu camera USB nhìn toàn phòng.
+              <span>
+                Webcam đặt trên bàn, người ngồi trước máy (người ở gần, thấy đầu và bị cắt ở mép dưới được tính là đang ngồi).
+                Tắt nếu camera USB nhìn toàn phòng.
+              </span>
             </label>
           )}
           {running && (
-            <div>
+            <div className="capture-row">
               <button type="button" onClick={downloadReviewFrame}>Lưu ảnh gốc để gán nhãn</button>
               {reviewDownload && <a href={reviewDownload.url} download={reviewDownload.name}>Tải ảnh gốc vừa chụp</a>}
               {captureNotice && <p role="status">{captureNotice}</p>}
             </div>
           )}
-          {error && <div className="error-banner">{error}</div>}
           {isDesktop && videoSource === 'rtsp' && (
-            <RtspCameraPanel
-              rtspCameras={rtspCameras}
-              running={running}
-              cameraAction={cameraAction}
-              rtspError={rtspError}
-              onTestCamera={(id) => { void testSavedCamera(id); }}
-              onRemoveCamera={(id) => { void removeRtspCamera(id); }}
-              onvifCameras={onvifCameras}
-              onScanOnvif={() => { void scanOnvif(); }}
-              onvifDraft={onvifDraft}
-              onOnvifDraftChange={setOnvifDraft}
-              onAddOnvifCamera={() => { void addOnvifCamera(); }}
-              rtspDraft={rtspDraft}
-              onRtspDraftChange={setRtspDraft}
-              onAddRtspCamera={() => { void addRtspCamera(); }}
-            />
+            // Open while there is no camera to pick; it folds away once one is added.
+            <details className="fold fold-inline" open={rtspCameras.length === 0 || undefined}>
+              <summary>Thêm và kiểm tra camera RTSP / ONVIF</summary>
+              <RtspCameraPanel
+                rtspCameras={rtspCameras}
+                running={running}
+                cameraAction={cameraAction}
+                rtspError={rtspError}
+                onTestCamera={(id) => { void testSavedCamera(id); }}
+                onRemoveCamera={(id) => { void removeRtspCamera(id); }}
+                onvifCameras={onvifCameras}
+                onScanOnvif={() => { void scanOnvif(); }}
+                onvifDraft={onvifDraft}
+                onOnvifDraftChange={setOnvifDraft}
+                onAddOnvifCamera={() => { void addOnvifCamera(); }}
+                rtspDraft={rtspDraft}
+                onRtspDraftChange={setRtspDraft}
+                onAddRtspCamera={() => { void addRtspCamera(); }}
+              />
+            </details>
           )}
-        </div>
+        </section>
 
-        <aside className="side-column">
+        <aside className="side-column" aria-label="Tình trạng và cảnh báo">
           <SystemStatePanel
             level={level}
             headline={headline}
@@ -3262,76 +3281,94 @@ export default function Home() {
             loadingText={loadingText}
           />
 
-          <CapabilityRulesPanel />
-
-          <IntrusionZonePanel
-            zoneConfig={zoneConfig}
-            onToggleEnabled={toggleIntrusionZone}
-            zoneDraft={zoneDraft}
-            onZoneDraftChange={setZoneDraft}
-            zoneError={zoneError}
-            onSave={saveIntrusionZone}
+          <AlertHistoryPanel
+            history={history}
+            historyNotice={historyNotice}
+            onPreview={setEvidencePreview}
+            onSaveClip={(item) => { void saveClip(item); }}
+            onClearHistory={clearHistory}
+            onExportReviewed={exportReviewedDataset}
           />
-
-          {RUNTIME_FEATURES.wifiSensing && (
-            <WifiSensingPanel
-              status={wifi.status}
-              statusLabel={wifiStatusLabel}
-              sample={wifi.sample}
-              lastSample={wifi.lastSample}
-              error={wifi.error}
-              supported={wifi.supported}
-              mode={wifi.mode}
-              scenario={wifi.scenario}
-              metrics={wifi.metrics}
-              lastPacketAgeMs={wifi.lastPacketAgeMs}
-              lastMotionAgeMs={wifi.lastMotionAgeMs}
-              history={wifi.history}
-              onConnect={() => { void wifi.connect(); }}
-              onReconnect={() => { void wifi.reconnect(); }}
-              onDisconnect={() => { void wifi.disconnect(); }}
-              onSimulation={() => { void wifi.startSimulation(); }}
-              onScenarioChange={wifi.changeScenario}
-              onCalibrate={wifi.calibrate}
-              pairing={wifi.pairing}
-              remoteDevice={wifi.remoteDevice}
-              remoteSeenAgeMs={wifi.remoteSeenAgeMs}
-              remoteAvailable={wifi.remoteAvailable}
-              onPair={() => { void wifi.pairOverUsb(); }}
-              onWatchRemote={(device) => { void wifi.startRemote(device); }}
-              serverMonitor={wifi.serverMonitor}
-              monitorError={wifi.monitorError}
-              onChangeMonitor={(device, change) => { void wifi.changeMonitor(device, change); }}
-              onAdoptBoard={(handle) => { void wifi.adoptBoard(handle); }}
-              now={wifi.now}
-            />
-          )}
-
-          {DISABLED_RUNTIME_FEATURE_LABELS.length > 0 && (
-            <div className="privacy-panel">
-              <div className="shield">!</div>
-              <div>
-                <strong>Chế độ ổn định đang bật</strong>
-                <p>Tạm tắt: {DISABLED_RUNTIME_FEATURE_LABELS.join(', ')}. Camera, nhận diện và cảnh báo vẫn hoạt động.</p>
-              </div>
-            </div>
-          )}
-
-          <div className="privacy-panel">
-            <div className="shield">✓</div>
-            <div><strong>AI nhận diện chạy trên thiết bị</strong><p>RTSP/ONVIF và CSI chạy cục bộ; Imou Cloud chỉ dùng khi bạn chủ động chọn nguồn Imou.</p></div>
-          </div>
         </aside>
-      </section>
+      </div>
 
-      <AlertHistoryPanel
-        history={history}
-        historyNotice={historyNotice}
-        onPreview={setEvidencePreview}
-        onSaveClip={(item) => { void saveClip(item); }}
-        onClearHistory={clearHistory}
-        onExportReviewed={exportReviewedDataset}
-      />
+      <div className="details-grid">
+        <details className="fold">
+          <summary>
+            Vùng giám sát
+            <span className={zoneConfig.enabled ? 'fold-state on' : 'fold-state'}>{zoneConfig.enabled ? 'Đang bật' : 'Đang tắt'}</span>
+          </summary>
+          <div className="fold-body">
+            <IntrusionZonePanel
+              zoneConfig={zoneConfig}
+              onToggleEnabled={toggleIntrusionZone}
+              zoneDraft={zoneDraft}
+              onZoneDraftChange={setZoneDraft}
+              zoneError={zoneError}
+              onSave={saveIntrusionZone}
+            />
+          </div>
+        </details>
+
+        <details className="fold">
+          <summary>
+            Năng lực nhận diện và chẩn đoán
+            {DISABLED_RUNTIME_FEATURE_LABELS.length > 0 && <span className="fold-state">Chế độ ổn định</span>}
+          </summary>
+          <div className="fold-body">
+            <CapabilityRulesPanel />
+
+            <div className="privacy-panel">
+              <div className="shield" aria-hidden="true">i</div>
+              <div><strong>Nơi xử lý · {sourceSummary.short}</strong><p>{sourceSummary.processing} Cảnh báo và ảnh thu nhỏ được lưu trên máy chủ VisionAI.</p></div>
+            </div>
+
+            {DISABLED_RUNTIME_FEATURE_LABELS.length > 0 && (
+              <div className="privacy-panel">
+                <div className="shield" aria-hidden="true">!</div>
+                <div>
+                  <strong>Chế độ ổn định đang bật</strong>
+                  <p>Tạm tắt: {DISABLED_RUNTIME_FEATURE_LABELS.join(', ')}. Camera, nhận diện và cảnh báo vẫn hoạt động.</p>
+                </div>
+              </div>
+            )}
+
+            {RUNTIME_FEATURES.wifiSensing && (
+              <WifiSensingPanel
+                status={wifi.status}
+                statusLabel={wifiStatusLabel}
+                sample={wifi.sample}
+                lastSample={wifi.lastSample}
+                error={wifi.error}
+                supported={wifi.supported}
+                mode={wifi.mode}
+                scenario={wifi.scenario}
+                metrics={wifi.metrics}
+                lastPacketAgeMs={wifi.lastPacketAgeMs}
+                lastMotionAgeMs={wifi.lastMotionAgeMs}
+                history={wifi.history}
+                onConnect={() => { void wifi.connect(); }}
+                onReconnect={() => { void wifi.reconnect(); }}
+                onDisconnect={() => { void wifi.disconnect(); }}
+                onSimulation={() => { void wifi.startSimulation(); }}
+                onScenarioChange={wifi.changeScenario}
+                onCalibrate={wifi.calibrate}
+                pairing={wifi.pairing}
+                remoteDevice={wifi.remoteDevice}
+                remoteSeenAgeMs={wifi.remoteSeenAgeMs}
+                remoteAvailable={wifi.remoteAvailable}
+                onPair={() => { void wifi.pairOverUsb(); }}
+                onWatchRemote={(device) => { void wifi.startRemote(device); }}
+                serverMonitor={wifi.serverMonitor}
+                monitorError={wifi.monitorError}
+                onChangeMonitor={(device, change) => { void wifi.changeMonitor(device, change); }}
+                onAdoptBoard={(handle) => { void wifi.adoptBoard(handle); }}
+                now={wifi.now}
+              />
+            )}
+          </div>
+        </details>
+      </div>
 
       {RUNTIME_FEATURES.activeLearning && (
         <AiReviewPanel

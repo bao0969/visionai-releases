@@ -1,73 +1,57 @@
+/* Same Control Desk palette as app/globals.css; values repeated because a CSS
+   module cannot rely on the dashboard having loaded its tokens. */
 .page {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 32px 18px;
-  background:
-    radial-gradient(circle at 10% 10%, rgba(69, 216, 255, .14), transparent 30rem),
-    radial-gradient(circle at 90% 80%, rgba(139, 125, 255, .13), transparent 34rem),
-    #050914;
-}
-
-.page::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: .22;
-  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: linear-gradient(to bottom, #000, transparent 82%);
+  padding: 32px 16px;
+  background: #111719;
+  color: #edf1ee;
 }
 
 .panel {
-  position: relative;
-  z-index: 1;
-  width: min(900px, 100%);
+  width: min(880px, 100%);
   display: grid;
-  grid-template-columns: 1.08fr .92fr;
+  grid-template-columns: 1.05fr .95fr;
   overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, .16);
-  border-radius: 32px;
-  background: rgba(8, 17, 31, .9);
-  box-shadow: 0 34px 100px rgba(0, 0, 0, .55);
-  backdrop-filter: blur(20px);
+  border: 1px solid #344044;
+  border-radius: 12px;
+  background: #1a2225;
 }
 
 .intro {
-  min-height: 530px;
+  min-height: 480px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 50px;
-  border-right: 1px solid rgba(148, 163, 184, .13);
-  background: linear-gradient(145deg, rgba(69, 216, 255, .1), rgba(89, 239, 189, .035));
+  gap: 32px;
+  padding: 40px;
+  border-right: 1px solid #344044;
 }
 
-.eyebrow { margin: 0; color: #59efbd; font-size: 11px; font-weight: 850; letter-spacing: .23em; }
-.intro h1 { margin: 22px 0 0; color: #fff; font-size: clamp(34px, 4vw, 45px); line-height: 1.12; letter-spacing: -.045em; }
-.description { max-width: 390px; margin: 20px 0 0; color: #8d9bb1; font-size: 14px; line-height: 1.7; }
-.features { display: grid; gap: 14px; color: #a3afc1; font-size: 13px; }
-.features p { display: flex; align-items: center; gap: 12px; margin: 0; }
-.features span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: #59efbd; background: rgba(89, 239, 189, .09); }
+.eyebrow { margin: 0; color: #9aa9a8; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.intro h1 { margin: 16px 0 0; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; }
+.description { max-width: 380px; margin: 12px 0 0; color: #9aa9a8; font-size: 14px; line-height: 1.6; }
+.features { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: #ccd6d2; font-size: 13px; line-height: 1.5; }
+.features li { padding-left: 16px; border-left: 2px solid #8fc8bd; }
 
-.formArea { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 42px; }
-.logo { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 19px; color: #041017; background: linear-gradient(145deg, #45d8ff, #59efbd); box-shadow: 0 16px 44px rgba(69, 216, 255, .22); font-size: 27px; font-weight: 950; }
-.formArea h2 { margin: 20px 0 0; color: #fff; font-size: 27px; letter-spacing: -.045em; }
-.formArea h2 span { color: #45d8ff; }
-.caption { margin: 7px 0 0; color: #68768d; font-size: 13px; }
-.form { width: 100%; display: grid; margin-top: 32px; }
-.form label { margin-bottom: 9px; color: #8795aa; font-size: 10px; font-weight: 850; letter-spacing: .13em; }
-.form input { width: 100%; border: 1px solid #27364e; border-radius: 14px; outline: none; padding: 14px 15px; color: #fff; background: #070d18; font: inherit; font-size: 14px; }
-.form input:focus { border-color: #45d8ff; box-shadow: 0 0 0 3px rgba(69, 216, 255, .09); }
-.form button { margin-top: 16px; cursor: pointer; border: 0; border-radius: 14px; padding: 14px; color: #041017; background: linear-gradient(90deg, #45d8ff, #59efbd); box-shadow: 0 13px 35px rgba(69, 216, 255, .14); font-weight: 900; }
+.formArea { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; }
+.logo { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #506664; border-radius: 10px; color: #8fc8bd; font-size: 22px; font-weight: 800; }
+.formArea h2 { margin: 16px 0 0; font-size: 22px; letter-spacing: -.02em; }
+.caption { margin: 4px 0 0; color: #9aa9a8; font-size: 13px; }
+.form { width: 100%; display: grid; margin-top: 24px; }
+.form label { margin-bottom: 8px; color: #9aa9a8; font-size: 12px; }
+.form input { width: 100%; min-height: 44px; border: 1px solid #4a595a; border-radius: 8px; padding: 0 12px; color: #edf1ee; background: #222e31; font: inherit; font-size: 14px; }
+.form input:focus-visible { outline: 2px solid #8fc8bd; outline-offset: 2px; }
+.form button { margin-top: 16px; min-height: 44px; cursor: pointer; border: 1px solid #8fc8bd; border-radius: 8px; padding: 0 16px; color: #11201d; background: #8fc8bd; font: inherit; font-weight: 700; }
+.form button:focus-visible { outline: 2px solid #edf1ee; outline-offset: 2px; }
 .form button:disabled { cursor: wait; opacity: .72; }
-.error { display: flex; gap: 9px; margin-bottom: 16px; border: 1px solid rgba(255, 73, 108, .45); border-radius: 13px; padding: 11px 13px; color: #ff8da3; background: rgba(255, 73, 108, .09); font-size: 12px; line-height: 1.45; }
-.secure { margin: 27px 0 0; color: #526078; font-size: 10px; text-align: center; }
+.error { display: flex; gap: 8px; margin-bottom: 16px; border: 1px solid #6a3a37; border-left: 3px solid #da756f; border-radius: 8px; padding: 10px 12px; color: #f3d2ce; background: #2c1b1a; font-size: 13px; line-height: 1.45; }
+.secure { margin: 24px 0 0; color: #9aa9a8; font-size: 12px; text-align: center; }
 
 @media (max-width: 740px) {
-  .panel { grid-template-columns: 1fr; max-width: 460px; }
+  .panel { grid-template-columns: 1fr; max-width: 440px; }
   .intro { display: none; }
-  .formArea { min-height: 510px; padding: 32px 25px; }
+  .formArea { min-height: 440px; padding: 32px 24px; }
 }

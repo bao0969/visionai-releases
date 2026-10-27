@@ -1,11 +1,10 @@
 'use client';
 
 /**
- * The camera control strip: what to watch, which device, and the live readouts.
+ * The camera control strip: what to watch, which device, start/stop, and the
+ * live readouts.
  *
- * Lifted out of app/page.tsx with its markup, class names and disabled rules
- * unchanged. Three of those rules are easy to lose in a rewrite and are the
- * reason this is a verbatim move rather than a tidy-up:
+ * Three disabled rules are easy to lose in a rewrite:
  *
  *   - the source-type and device pickers are disabled while the camera is
  *     running or loading, because switching either mid-stream would swap the
@@ -39,8 +38,17 @@ export type CameraControlsProps = Readonly<{
   totalModels: number | null;
   backend: string;
   fps: number;
+  onStartCamera: () => void;
   onStopCamera: () => void;
 }>;
+
+/** The name the device picker shows for the selected webcam. A select with no
+ * matching value shows its first option, so an unmatched id names that one. */
+export function webcamName(cameras: readonly MediaDeviceInfo[], selectedCameraId: string): string {
+  if (!cameras.length) return 'Camera mặc định';
+  const index = Math.max(0, cameras.findIndex((camera) => camera.deviceId === selectedCameraId));
+  return cameras[index].label || `Camera ${index + 1}`;
+}
 
 export default function CameraControls({
   videoSource,
@@ -58,66 +66,74 @@ export default function CameraControls({
   totalModels,
   backend,
   fps,
+  onStartCamera,
   onStopCamera,
 }: CameraControlsProps) {
   const busy = running || loading;
 
   return (
-    <div className="camera-actions">
-      <label className="camera-picker">
-        <span className="mini-label">LOẠI NGUỒN</span>
-        <select
-          value={videoSource}
-          disabled={busy}
-          onChange={(event) => onVideoSourceChange(event.target.value as VideoSource)}
-          aria-label="Chọn loại nguồn video"
-        >
-          <option value="webcam">Webcam / OBS Virtual Camera</option>
-          <option value="imou">Imou Cloud</option>
-          {isDesktop && <option value="rtsp">Camera RTSP · mọi hãng</option>}
-        </select>
-      </label>
-      <label className="camera-picker">
-        <span className="mini-label">NGUỒN CAMERA</span>
-        {videoSource === 'imou' ? (
-          <select value="imou" disabled aria-label="Nguồn camera Imou">
-            <option value="imou">Camera Imou đã cấu hình</option>
-          </select>
-        ) : videoSource === 'rtsp' ? (
+    <div className="camera-controls">
+      <div className="camera-actions">
+        <label className="camera-picker">
+          <span className="mini-label">Loại nguồn</span>
           <select
-            value={selectedRtspId}
+            value={videoSource}
             disabled={busy}
-            onChange={(event) => onSelectedRtspIdChange(event.target.value)}
-            aria-label="Chọn camera RTSP"
+            onChange={(event) => onVideoSourceChange(event.target.value as VideoSource)}
+            aria-label="Chọn loại nguồn video"
           >
-            {!rtspCameras.length && <option value="">Chưa thêm camera nào</option>}
-            {rtspCameras.map((camera) => (
-              <option key={camera.id} value={camera.id}>{camera.name}</option>
-            ))}
+            <option value="webcam">Webcam / OBS Virtual Camera</option>
+            <option value="imou">Imou Cloud</option>
+            {isDesktop && <option value="rtsp">Camera RTSP · mọi hãng</option>}
           </select>
+        </label>
+        <label className="camera-picker">
+          <span className="mini-label">Thiết bị</span>
+          {videoSource === 'imou' ? (
+            <select value="imou" disabled aria-label="Nguồn camera Imou">
+              <option value="imou">Camera Imou đã cấu hình</option>
+            </select>
+          ) : videoSource === 'rtsp' ? (
+            <select
+              value={selectedRtspId}
+              disabled={busy}
+              onChange={(event) => onSelectedRtspIdChange(event.target.value)}
+              aria-label="Chọn camera RTSP"
+            >
+              {!rtspCameras.length && <option value="">Chưa thêm camera nào</option>}
+              {rtspCameras.map((camera) => (
+                <option key={camera.id} value={camera.id}>{camera.name}</option>
+              ))}
+            </select>
+          ) : (
+            <select
+              value={selectedCameraId}
+              disabled={busy}
+              onChange={(event) => onSelectedCameraIdChange(event.target.value)}
+              aria-label="Chọn camera"
+            >
+              {!cameras.length && <option value="">Camera mặc định</option>}
+              {cameras.map((camera, index) => (
+                <option key={camera.deviceId || `camera-${index}`} value={camera.deviceId}>
+                  {camera.label || `Camera ${index + 1}`}
+                </option>
+              ))}
+            </select>
+          )}
+        </label>
+        {running ? (
+          <button className="stop-button" type="button" onClick={onStopCamera}>Dừng camera</button>
         ) : (
-          <select
-            value={selectedCameraId}
-            disabled={busy}
-            onChange={(event) => onSelectedCameraIdChange(event.target.value)}
-            aria-label="Chọn camera"
-          >
-            {!cameras.length && <option value="">Camera mặc định</option>}
-            {cameras.map((camera, index) => (
-              <option key={camera.deviceId || `camera-${index}`} value={camera.deviceId}>
-                {camera.label || `Camera ${index + 1}`}
-              </option>
-            ))}
-          </select>
+          <button className="start-button" type="button" onClick={onStartCamera} disabled={loading} aria-busy={loading}>
+            {loading ? <><span className="spinner" aria-hidden="true" /> Đang chuẩn bị</> : 'Bật camera'}
+          </button>
         )}
-      </label>
-      <div>
-        <span className="mini-label">MODEL</span>
-        <strong>{loadedModels}/{totalModels ?? '—'} khả dụng</strong>
       </div>
-      <div><span className="mini-label">XỬ LÝ</span><strong>{backend}</strong></div>
-      <div><span className="mini-label">TỐC ĐỘ</span><strong>{fps || '—'} FPS</strong></div>
-      {running && <button className="stop-button" type="button" onClick={onStopCamera}>Dừng camera</button>}
+      <div className="camera-readouts">
+        <span>Model <strong>{loadedModels}/{totalModels ?? '—'} khả dụng</strong></span>
+        <span>Xử lý <strong>{backend}</strong></span>
+        <span>Tốc độ <strong>{fps || '—'} FPS</strong></span>
+      </div>
     </div>
   );
 }

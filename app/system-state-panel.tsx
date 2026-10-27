@@ -4,8 +4,7 @@
  * The operator's status column: one headline, one line of detail, and a metric
  * per signal the system can actually observe.
  *
- * Lifted out of app/page.tsx with its markup and class names unchanged. Two
- * things here are load-bearing and are the reason this is a verbatim move:
+ * Two things here are load-bearing:
  *
  *   - `signal-${level}` is what colours the whole panel (globals.css styles
  *     `signal-warning` and `signal-danger`), so the level stays a closed union
@@ -15,6 +14,11 @@
  *   - "Khung hình" is media progress, not wall clock (the inline note says
  *     why), and is not interchangeable with the FPS readout in the camera
  *     strip, which keeps counting happily over a frozen stream.
+ *
+ * What the operator acts on (posture, phone, knife, zone, the feed itself)
+ * sits on top. The technical readouts are kept, every one of them, under a
+ * closed "Chẩn đoán kỹ thuật" disclosure, except a failed alert sync, which is
+ * lifted out of it: an alert that never reached the server is not a detail.
  *
  * The evidence checkbox writes personal data: turning it on makes the app keep
  * full-resolution frames. This component only reports the state and the cap;
@@ -77,47 +81,55 @@ export default function SystemStatePanel({
   fullFrameLimit,
   loadingText,
 }: SystemStatePanelProps) {
+  const syncLabel = deliveryState.failed
+    ? `${deliveryState.failed} chưa lưu được · ${deliveryState.lastError ?? 'lỗi không rõ'}`
+    : deliveryState.pending
+      ? `Đang gửi ${deliveryState.pending}`
+      : 'Đã đồng bộ';
+
   return (
-    <div className={`side-panel signal-${level}`}>
-      <p className="eyebrow">TRẠNG THÁI HỆ THỐNG</p>
-      <h2>{headline}</h2>
+    <section className={`side-panel signal-${level}`} aria-labelledby="system-state-heading">
+      <p className="eyebrow">Tình trạng giám sát</p>
+      <h2 id="system-state-heading">{headline}</h2>
       <p className="status-copy">{detail}</p>
-      <div className="metric"><span><i className="dot posture" />Tư thế</span><strong>{postureState}</strong></div>
-      <div className="metric"><span><i className="dot posture" />Tư thế · pose (khớp xương, so với hộp)</span><strong>{poseShadowState}</strong></div>
-      <div className="metric"><span><i className="dot phone" />Điện thoại</span><strong>{phoneState}</strong></div>
-      <div className="metric"><span><i className="dot danger" />Nguy hiểm</span><strong>{dangerState}</strong></div>
-      <div className="metric"><span><i className="dot danger" />Dao (chưa kiểm chứng camera thật)</span><strong>{knifeState}</strong></div>
-      <div className="metric"><span><i className="dot intrusion" />Vùng cấm</span><strong>{intrusionState}</strong></div>
-      <div className="metric"><span><i className="dot quality" />Chất lượng ảnh</span><strong>{cameraQualityState}</strong></div>
-      {/* Media progress, not wall clock: a frozen stream keeps readyState
-          healthy, so this is the only honest "is the feed alive" signal. */}
-      <div className="metric"><span><i className="dot quality" />Khung hình</span><strong>{frameState}</strong></div>
-      <div className="metric"><span><i className="dot sensing" />Model</span><strong>{modelRegistryState}</strong></div>
-      <div className="metric"><span><i className="dot quality" />Hiệu năng</span><strong>{perfState}</strong></div>
-      <div className="metric">
-        <span><i className="dot sensing" />Đồng bộ cảnh báo</span>
-        <strong>
-          {deliveryState.failed
-            ? `${deliveryState.failed} chưa lưu được · ${deliveryState.lastError ?? 'lỗi không rõ'}`
-            : deliveryState.pending
-              ? `Đang gửi ${deliveryState.pending}`
-              : 'Đã đồng bộ'}
-        </strong>
-      </div>
-      <div className="metric"><span><i className="dot sensing" />Wi‑Fi CSI</span><strong>{wifiStateLabel}</strong></div>
-      <label className="metric" style={{ cursor: 'pointer' }}>
-        <span><i className="dot quality" />Lưu khung hình gốc để review</span>
-        <strong>
+      <dl className="state-list">
+        <div className="metric"><dt>Tư thế</dt><dd>{postureState}</dd></div>
+        <div className="metric"><dt>Điện thoại</dt><dd>{phoneState}</dd></div>
+        <div className="metric"><dt>Dao (chưa kiểm chứng camera thật)</dt><dd>{knifeState}</dd></div>
+        <div className="metric"><dt>Vùng cấm</dt><dd>{intrusionState}</dd></div>
+        {/* Media progress, not wall clock: a frozen stream keeps readyState
+            healthy, so this is the only honest "is the feed alive" signal. */}
+        <div className="metric"><dt>Khung hình</dt><dd>{frameState}</dd></div>
+        {deliveryState.failed > 0 && (
+          <div className="metric metric-alert" role="status"><dt>Đồng bộ cảnh báo</dt><dd>{syncLabel}</dd></div>
+        )}
+      </dl>
+      <p className="state-unavailable"><span>Nguy hiểm</span> {dangerState}</p>
+      <details className="state-details">
+        <summary>Chẩn đoán kỹ thuật</summary>
+        <dl className="state-list">
+          <div className="metric"><dt>Tư thế · pose (khớp xương, so với hộp)</dt><dd>{poseShadowState}</dd></div>
+          <div className="metric"><dt>Chất lượng ảnh</dt><dd>{cameraQualityState}</dd></div>
+          <div className="metric"><dt>Model</dt><dd>{modelRegistryState}</dd></div>
+          <div className="metric"><dt>Hiệu năng</dt><dd className="mono">{perfState}</dd></div>
+          {deliveryState.failed === 0 && (
+            <div className="metric"><dt>Đồng bộ cảnh báo</dt><dd>{syncLabel}</dd></div>
+          )}
+          <div className="metric"><dt>Wi‑Fi CSI</dt><dd>{wifiStateLabel}</dd></div>
+        </dl>
+        <label className="state-toggle">
           <input
             type="checkbox"
             checked={collectFullFrames}
             onChange={(event) => onCollectFullFramesChange(event.target.checked)}
           />
-          {' '}
-          {collectFullFrames ? `Bật · giữ tối đa ${fullFrameLimit} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}
-        </strong>
-      </label>
-      <div className="notice">{loadingText}</div>
-    </div>
+          <span>
+            Lưu khung hình gốc để review
+            <small>{collectFullFrames ? `Bật · giữ tối đa ${fullFrameLimit} ảnh gần nhất` : 'Tắt · chỉ giữ ảnh thu nhỏ'}</small>
+          </span>
+        </label>
+        <div className="notice">{loadingText}</div>
+      </details>
+    </section>
   );
 }

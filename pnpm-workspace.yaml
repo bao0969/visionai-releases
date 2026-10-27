@@ -10,12 +10,15 @@ allowBuilds:
 # advisory's vulnerable range, so nothing outside it is moved.
 overrides:
   fast-uri@>=3.0.0 <3.1.7: ^3.1.8            # GHSA-qw65-cvwx-89v3, GHSA-58mr-gqgx-xq4g
-  undici@>=7.0.0 <7.29.1: ^7.29.1            # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3
+  undici@>=7.0.0 <7.30.1: ^7.30.1            # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3, GHSA-xjj6-f33q-929c
   brace-expansion@<1.1.20: ^1.1.20           # GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p
   brace-expansion@>=4.0.0 <5.0.11: ^5.0.11   # same two advisories, 5.x line
   # Published 2026-10-07: source-map-js via postcss (Next, Vite), sharp via Next's image optimizer.
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2       # GHSA-68fv-2mgg-jv7q
   sharp@<0.35.5: ^0.35.5                     # GHSA-wq5f-xc86-pv6w (librsvg)
+  # Failed CI audit 2026-10-27: zod via eslint-config-next > eslint-plugin-react-hooks (lint only).
+  # Only the 4.x line is moved; react-hooks accepts ^3.25 || ^4.
+  zod@>=4.0.0 <4.6.6: ^4.6.6                 # GHSA-mrhx-c7xc-m3w5
 
 auditConfig:
   ignoreGhsas:

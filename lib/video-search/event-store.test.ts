@@ -7,6 +7,7 @@ import Database from 'better-sqlite3';
 import { setTursoClientFactoryForTests } from '../db/adapter.ts';
 import {
   closeVideoEventStoreForTests,
+  hydrateVideoEventSnapshots,
   insertSearchHistory,
   insertVideoEvent,
   listSearchHistory,
@@ -159,7 +160,7 @@ test('does not swallow Turso query errors after initialization', async () => {
   };
   function run(statement: string | { sql: string; args?: unknown[] }) {
     const input = typeof statement === 'string' ? { sql: statement, args: [] } : statement;
-    if (/^SELECT \* FROM video_events/i.test(input.sql.trim())) throw new Error('network unavailable');
+    if (/^SELECT id, camera_id[\s\S]* FROM video_events/i.test(input.sql.trim())) throw new Error('network unavailable');
     const prepared = sqlite.prepare(input.sql);
     if (prepared.reader) return { rows: prepared.all(...(input.args || [])), rowsAffected: 0 };
     const result = prepared.run(...(input.args || []));
@@ -187,6 +188,80 @@ test('does not swallow Turso query errors after initialization', async () => {
     restoreEnvironment('TURSO_AUTH_TOKEN', original.token);
   }
 });
+
+test('a query without snapshots reads no image bytes; the default still returns them', () => withStore(async () => {
+  const snapshot = `data:image/jpeg;base64,${'A'.repeat(4_000)}`;
+  await insertVideoEvent(event({ id: 'with-image', source: 'test', sourceEventId: '1', snapshot }));
+  await insertVideoEvent(event({ id: 'without-image', source: 'test', sourceEventId: '2', occurredAt: '2026-08-27T07:00:00.000Z' }));
+  assert.deepEqual((await queryVideoEvents({}, { snapshots: false })).map((item) => [item.id, item.snapshot]),
+    [['with-image', null], ['without-image', null]]);
+  assert.deepEqual((await queryVideoEvents()).map((item) => [item.id, item.snapshot]),
+    [['with-image', snapshot], ['without-image', null]]);
+}));
+
+test('hydration keeps the given order, tolerates unknown ids, and binds every id', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'a', source: 'test', sourceEventId: 'a', snapshot: 'data:image/jpeg;base64,QQ==' }));
+  await insertVideoEvent(event({ id: 'b', source: 'test', sourceEventId: 'b', snapshot: 'data:image/jpeg;base64,Qg==' }));
+  const listed = await queryVideoEvents({}, { snapshots: false });
+  const missing = { ...listed[0], id: "x') OR 1=1 --", snapshot: null };
+  const hydrated = await hydrateVideoEventSnapshots([listed.find((item) => item.id === 'b')!, missing, listed.find((item) => item.id === 'a')!]);
+  assert.deepEqual(hydrated.map((item) => [item.id, item.snapshot]),
+    [['b', 'data:image/jpeg;base64,Qg=='], ["x') OR 1=1 --", null], ['a', 'data:image/jpeg;base64,QQ==']]);
+  assert.deepEqual(await hydrateVideoEventSnapshots([]), []);
+}));
+
+test('hydration does not swallow Turso errors', async () => {
+  const sqlite = new Database(':memory:');
+  const original = {
+    vercel: process.env.VERCEL,
+    url: process.env.TURSO_DATABASE_URL,
+    token: process.env.TURSO_AUTH_TOKEN,
+  };
+  function run(statement: string | { sql: string; args?: unknown[] }) {
+    const input = typeof statement === 'string' ? { sql: statement, args: [] } : statement;
+    if (/WHERE snapshot IS NOT NULL AND id IN/i.test(input.sql)) throw new Error('network unavailable');
+    const prepared = sqlite.prepare(input.sql);
+    if (prepared.reader) return { rows: prepared.all(...(input.args || [])), rowsAffected: 0 };
+    const result = prepared.run(...(input.args || []));
+    return { rows: [], rowsAffected: result.changes };
+  }
+  setTursoClientFactoryForTests(() => ({
+    async execute(statement) { return run(statement as never) as never; },
+    async batch(statements) {
+      return sqlite.transaction(() => statements.map((statement) => run(statement as never)))() as never;
+    },
+    close() { sqlite.close(); },
+  }));
+  process.env.VERCEL = '1';
+  process.env.TURSO_DATABASE_URL = 'https://example.invalid';
+  process.env.TURSO_AUTH_TOKEN = 'test-placeholder';
+  await closeVideoEventStoreForTests();
+
+  try {
+    await insertVideoEvent(event({ id: 'first', snapshot: 'data:image/jpeg;base64,QQ==' }));
+    assert.equal((await queryVideoEvents({}, { snapshots: false })).length, 1);
+    await assert.rejects(queryVideoEvents(), /Remote Turso query failed|network unavailable/);
+  } finally {
+    await closeVideoEventStoreForTests();
+    setTursoClientFactoryForTests();
+    restoreEnvironment('VERCEL', original.vercel);
+    restoreEnvironment('TURSO_DATABASE_URL', original.url);
+    restoreEnvironment('TURSO_AUTH_TOKEN', original.token);
+  }
+});
+
+test('a merge during hydration keeps the new image and its matching metadata together', () => withStore(async () => {
+  await insertVideoEvent(event({ id: 'scene', label: 'Old frame', confidence: 0.6,
+    attributes: { track_id: 'same-person', frame_id: 1 }, snapshot: 'data:image/jpeg;base64,QQ==' }));
+  const metadata = await queryVideoEvents({}, { snapshots: false });
+  await insertVideoEvent(event({ id: 'new-frame', label: 'New frame', confidence: 0.9,
+    attributes: { track_id: 'same-person', frame_id: 2 }, snapshot: 'data:image/jpeg;base64,Qg==',
+    occurredAt: '2026-08-27T08:00:01.000Z' }));
+  const [hydrated] = await hydrateVideoEventSnapshots(metadata);
+  assert.equal(hydrated.snapshot, 'data:image/jpeg;base64,Qg==');
+  assert.equal(hydrated.label, 'New frame');
+  assert.equal(hydrated.attributes.frame_id, 2);
+}));
 
 function restoreEnvironment(name: string, value: string | undefined) {
   if (value === undefined) delete process.env[name];

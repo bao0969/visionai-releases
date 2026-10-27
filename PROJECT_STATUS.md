@@ -1,5 +1,36 @@
 # VisionAI Project Status
 
+## Release verification: camera lifecycle and performance (2026-10-27)
+
+Owner authorized review/optimization with real Claude and production deployment
+without another confirmation. Claude independently reviewed the integrated audit,
+implemented desktop/query fixes and re-reviewed the final scoped changes. Codex
+completed and tested the integration. Camera starts now retain resource ownership
+and actual opened-camera identity; urgent push bypasses the history backlog;
+desktop navigation stops orphaned FFmpeg; native HLS refreshes/retries; knife
+workers recover bounded hangs and reject bitmaps from a replaced transport.
+
+Telemetry schema work is shared per adapter (100 read/write pairs: 401 -> 201
+adapter calls); searches hydrate only final images, keeping image/metadata from
+one row read; voice counting reads no images. Wi-Fi UI polling is single-flight,
+bounded and visibility-aware; FPS publication runs once a second. Mobile tooling
+advisories are patched, with audit in CI. No model/threshold changes.
+
+Local: 1,292 web tests, Python 381 tests/82 subtests, desktop compile/typecheck, 20 Electron selftests, mobile
+tests/typecheck and Android/iOS JS bundles, builds/lint/HTTP smoke pass. Chromium
+with a synthetic camera verifies login, real model loading, running/Stop, 390 px
+layout and session API. No physical-camera/phone/board verification. Desktop 0.2.3
+local NSIS build hit spawn UNKNOWN at uninstaller creation; use the existing
+Windows CI artifact rather than treating its partial .exe as a verified installer.
+The unchanged firmware source now has a green Linux firmware run on 6fea0fd
+(40466430843); the local Application Control restriction remains. The two public
+dataset commits added during this work are preserved and Python was rerun on them.
+
+Target is the existing visionai production project/domain. Live deployment and CI
+receipts are recorded in the owner's workspace reports/optimize-deploy-20261027;
+see `reports/optimization-deployment-20261027.md` for scope, measurements and limits.
+Earlier status entries below describe their own pre-deployment checkpoints.
+
 ## Security and data audit with real Claude (2026-10-27)
 
 Local source fixes on main cover bounded streaming JSON reads, IPv6 /64 login

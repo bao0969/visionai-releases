@@ -436,7 +436,55 @@ async function insertEvent(db: DatabaseAdapter, event: VideoEvent, dedupKey: str
   return result.rowsAffected > 0;
 }
 
-export async function queryVideoEvents(filters: VideoEventFilters = {}): Promise<VideoEvent[]> {
+/** Every column but the image. A search reads up to 500 candidate rows to rank
+ * and filter, and each stored snapshot is an inline JPEG of up to
+ * VIDEO_EVENT_SNAPSHOT_MAX_BYTES: reading them all moved megabytes per search
+ * to return a handful. Snapshots are fetched afterwards, for the final rows. */
+function eventColumns(snapshot: 'snapshot' | 'NULL AS snapshot') {
+  return `id, camera_id, camera_name, object_type, label, attributes, zone, confidence,
+    occurred_at, ${snapshot}, created_at, source, source_event_id`;
+}
+/** Bound parameters per hydration statement, well under SQLite's variable cap. */
+const HYDRATE_CHUNK = 100;
+
+export type VideoEventQueryOptions = {
+  /** False returns every event with `snapshot: null` and reads no image bytes. */
+  snapshots?: boolean;
+};
+
+/** Fills in the stored snapshot of each event, by id, in the order given. A row
+ * pruned or deleted since it was listed comes back without one. */
+export async function hydrateVideoEventSnapshots(events: readonly VideoEvent[]): Promise<VideoEvent[]> {
+  if (!events.length) return [];
+  const db = await getDatabase();
+  if (!db) return events.map((event) => ({ ...event, snapshot: null }));
+  const ids = [...new Set(events.map((event) => event.id))];
+  try {
+    const hydrated = new Map<string, VideoEvent>();
+    for (let start = 0; start < ids.length; start += HYDRATE_CHUNK) {
+      const chunk = ids.slice(start, start + HYDRATE_CHUNK);
+      const rows = (await db.execute({
+        sql: `SELECT ${eventColumns('snapshot')} FROM video_events
+          WHERE snapshot IS NOT NULL AND id IN (${chunk.map(() => '?').join(', ')})`,
+        args: chunk,
+      })).rows as VideoEventRow[];
+      // A dedup merge can replace the image between ranking and hydration.
+      // Return its matching metadata from the same row read, never a new frame
+      // paired with an old label/attributes.
+      for (const row of rows) hydrated.set(row.id, mapEvent(row));
+    }
+    return events.map((event) => hydrated.get(event.id) ?? { ...event, snapshot: null });
+  } catch (error) {
+    if (db.kind === 'turso') throw error;
+    warnUnavailable(error);
+    return events.map((event) => ({ ...event, snapshot: null }));
+  }
+}
+
+export async function queryVideoEvents(
+  filters: VideoEventFilters = {},
+  options: VideoEventQueryOptions = {},
+): Promise<VideoEvent[]> {
   const db = await getDatabase();
   if (!db) return [];
   const clauses: string[] = [];
@@ -451,21 +499,24 @@ export async function queryVideoEvents(filters: VideoEventFilters = {}): Promise
   }
   if (filters.count) { clauses.push(`CAST(json_extract(attributes, '$.count') AS INTEGER) = ?`); values.push(filters.count); }
   const limit = Math.min(Math.max(filters.limit || 100, 1), 500);
+  let events: VideoEvent[];
   try {
     const rows = (await db.execute({
-      sql: `SELECT * FROM video_events ${clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''}
+      sql: `SELECT ${eventColumns('NULL AS snapshot')} FROM video_events ${clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''}
         ORDER BY occurred_at DESC LIMIT ?`,
       args: [...values, filters.zoneOrCamera ? 500 : limit],
     })).rows as VideoEventRow[];
-    const events = rows.map(mapEvent);
-    if (!filters.zoneOrCamera) return events;
-    const location = foldVietnamese(filters.zoneOrCamera);
-    return events.filter((event) => foldVietnamese(`${event.zone} ${event.cameraName}`).includes(location)).slice(0, limit);
+    events = rows.map(mapEvent);
+    if (filters.zoneOrCamera) {
+      const location = foldVietnamese(filters.zoneOrCamera);
+      events = events.filter((event) => foldVietnamese(`${event.zone} ${event.cameraName}`).includes(location)).slice(0, limit);
+    }
   } catch (error) {
     if (db.kind === 'turso') throw error;
     warnUnavailable(error);
     return [];
   }
+  return options.snapshots === false ? events : hydrateVideoEventSnapshots(events);
 }
 
 export async function insertSearchHistory(query: string, parsedQuery: unknown, resultCount: number): Promise<SearchHistoryRecord | null> {

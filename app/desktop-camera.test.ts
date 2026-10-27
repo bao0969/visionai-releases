@@ -1,6 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readAvcCodec } from './desktop-camera.ts';
+import { playRtspCamera, readAvcCodec, type RtspSession } from './desktop-camera.ts';
+
+test('an RTSP start exposes cancellation before the first frame can arrive', async (t) => {
+  class MediaSourceFixture extends EventTarget {
+    readyState = 'closed';
+    static isTypeSupported() { return true; }
+  }
+  let stops = 0;
+  const original = ['window', 'MediaSource'].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    visionai: { stopCamera: async () => { stops++; } },
+    setTimeout: (callback: () => void, delay: number) => setTimeout(callback, delay),
+    clearTimeout: (handle: ReturnType<typeof setTimeout>) => clearTimeout(handle),
+  } });
+  Object.defineProperty(globalThis, 'MediaSource', { configurable: true, value: MediaSourceFixture });
+  t.mock.method(URL, 'createObjectURL', () => 'blob:fixture-cancel');
+  t.mock.method(URL, 'revokeObjectURL', () => {});
+  t.after(() => {
+    for (const [name, descriptor] of original) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  });
+  const holder: { session?: RtspSession } = {};
+  const video = Object.assign(new EventTarget(), { src: '', srcObject: null, currentTime: 0 });
+  const playback = playRtspCamera(video as unknown as HTMLVideoElement, 'fixture-camera', {
+    onSession: (session) => { holder.session = session; },
+  });
+  const cancelled = assert.rejects(playback, /Đã dừng camera/);
+  assert.ok(holder.session, 'the owner can Stop while the startup promise is pending');
+  await holder.session.stop();
+  await cancelled;
+  assert.equal(stops, 1);
+});
 
 /** Real bytes lifted from fragmented MP4 that FFmpeg produced with the exact
  * flags electron/rtsp.ts passes. Each window is the avcC box size field, the

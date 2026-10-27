@@ -28,6 +28,20 @@ test('handles a live detection count through the real event store', () => withSt
   assert.match(response.spoken_response, /1/);
 }));
 
+test('a count answer carries no snapshots; a search answer still does', () => withStore(async (agent) => {
+  const snapshot = `data:image/jpeg;base64,${'A'.repeat(2_000)}`;
+  await insertVideoEvent({ id: 'person-imaged', cameraId: 'camera-1', cameraName: 'Camera 1', objectType: 'person', label: 'Người tại cổng',
+    attributes: {}, zone: 'Cổng', confidence: 0.95, occurredAt: new Date().toISOString(), snapshot, source: 'test', sourceEventId: 'imaged' });
+  const counted = await agent.handle('hiện tại có bao nhiêu người', { cameraId: 'camera-1', sessionId: 'count-images' });
+  assert.equal(counted.intent, 'get_detection_count');
+  assert.match(counted.spoken_response, /2/);
+  assert.doesNotMatch(JSON.stringify(counted), /base64/);
+  const searched = await agent.handle('tìm người ở cổng', { cameraId: 'camera-1', sessionId: 'search-images' });
+  assert.equal(searched.intent, 'search_video');
+  const results = (searched.data as { results: Array<{ id: string; snapshot: string | null }> }).results;
+  assert.equal(results.find((item) => item.id === 'person-imaged')?.snapshot, snapshot);
+}));
+
 test('handles a historical search through search_video', () => withStore(async (agent) => {
   const response = await agent.handle('tìm người ở cổng', { cameraId: 'camera-1', sessionId: 'search-session' });
   assert.equal(response.intent, 'search_video');

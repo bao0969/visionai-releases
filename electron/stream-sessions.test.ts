@@ -6,6 +6,7 @@ import {
   activeSessionId,
   activeStreamIds,
   describeFailure,
+  navigationReplacesDocument,
   redactCredentials,
   startStreamSession,
   stopAllStreamSessions,
@@ -183,6 +184,52 @@ test('không gửi gì khi cửa sổ renderer đã bị hủy', () => {
   destroy();
   spawned[0].stdout.emit('data', Buffer.from([1]));
   spawned[0].emit('close', 1);
+  assert.deepEqual(sent, []);
+});
+
+// --- Renderer navigation ---------------------------------------------------
+// main.ts stops every stream when this says the page is gone. Reload and
+// location.replace('/login') never run the page's own stop.
+
+test('tải lại trang hoặc chuyển sang tài liệu mới ở khung chính thì dừng luồng', () => {
+  assert.equal(navigationReplacesDocument({
+    isMainFrame: true, isSameDocument: false, url: 'https://visionai-vn.vercel.app/login?expired=1',
+  }), true);
+  // The did-fail-load fallback page replaces the dashboard as well.
+  assert.equal(navigationReplacesDocument({
+    isMainFrame: true, isSameDocument: false, url: 'data:text/html;charset=utf-8,x',
+  }), true);
+  assert.equal(navigationReplacesDocument({ isMainFrame: true, isSameDocument: false }), true);
+});
+
+test('pushState, đổi hash, iframe hoặc tải file blob không được làm mất luồng', () => {
+  // The app router navigates with pushState/replaceState: same document.
+  assert.equal(navigationReplacesDocument({
+    isMainFrame: true, isSameDocument: true, url: 'https://visionai-vn.vercel.app/login',
+  }), false);
+  assert.equal(navigationReplacesDocument({
+    isMainFrame: false, isSameDocument: false, url: 'https://visionai-vn.vercel.app/frame',
+  }), false);
+  // Saving a clip or export uses <a download href="blob:...">.
+  assert.equal(navigationReplacesDocument({
+    isMainFrame: true, isSameDocument: false, url: 'blob:https://visionai-vn.vercel.app/1234',
+  }), false);
+});
+
+test('điều hướng thay tài liệu rồi stopAll thì không còn FFmpeg nào và không báo lỗi', () => {
+  const { spawned, deps } = fakeDeps();
+  const { sent, target } = fakeTarget();
+  startStreamSession('cam-1', ARGS, target, deps);
+  startStreamSession('cam-2', ARGS, target, deps);
+  // What main.ts does on did-start-navigation / render-process-gone.
+  if (navigationReplacesDocument({ isMainFrame: true, isSameDocument: false, url: 'https://visionai-vn.vercel.app/' })) {
+    stopAllStreamSessions();
+  }
+  assert.deepEqual(activeStreamIds(), []);
+  assert.ok(spawned.every((child) => child.killed));
+  // Late output from the killed children must not reach the new document.
+  spawned[0].stdout.emit('data', Buffer.from([1]));
+  spawned[1].emit('close', 1);
   assert.deepEqual(sent, []);
 });
 

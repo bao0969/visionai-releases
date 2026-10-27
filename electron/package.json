@@ -1,6 +1,6 @@
 {
   "name": "visionai-desktop",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "packageManager": "pnpm@11.24.0",
   "description": "Vo boc desktop cho VisionAI: doc RTSP truc tiep tu camera bat ky hang nao.",

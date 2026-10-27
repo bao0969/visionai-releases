@@ -33,8 +33,13 @@ const MAX_FAILURES_PER_WINDOW = 20;
 const failures = new Map<string, number[]>();
 
 function tooManyFailures(address: string, now: number) {
-  const recent = (failures.get(address) ?? []).filter(at => now - at < FAILURE_WINDOW_MS);
-  failures.set(address, recent);
+  const previous = failures.get(address);
+  if (!previous) return false;
+  const recent = previous.filter(at => now - at < FAILURE_WINDOW_MS);
+  // An address with nothing left in the window holds no entry: every board's
+  // successful post used to leave one behind, and only a failure ever trimmed the map.
+  if (recent.length) failures.set(address, recent);
+  else failures.delete(address);
   return recent.length >= MAX_FAILURES_PER_WINDOW;
 }
 

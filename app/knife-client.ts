@@ -20,6 +20,7 @@ import {
   judgeKnifeResult,
   planKnifeFrame,
   planKnifeRestart,
+  KNIFE_RESTART_COOLDOWN_MS,
   type KnifeWorkerStatus,
 } from './knife-worker-policy.ts';
 
@@ -80,6 +81,8 @@ export type KnifeClientOptions = Readonly<{
 }>;
 
 export class KnifeWorkerClient {
+  private watchdog: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private worker: KnifeTransport | null = null;
   private status: KnifeWorkerStatus = 'unavailable';
   private backend: 'wasm' | 'webgpu' | null = null;
@@ -147,6 +150,7 @@ export class KnifeWorkerClient {
     this.status = 'loading';
     this.worker.addEventListener('message', this.onMessage as EventListener);
     this.worker.addEventListener('error', this.onWorkerError as EventListener);
+    this.armWatchdog(300_000, 'Tải bộ dò dao quá thời gian.');
     this.post({
       type: 'init',
       modelUrl: this.spec.url,
@@ -160,14 +164,31 @@ export class KnifeWorkerClient {
     this.worker?.postMessage(request, transfer);
   }
 
+  private clearWatchdog() {
+    if (this.watchdog !== null) clearTimeout(this.watchdog);
+    this.watchdog = null;
+  }
+
+  private armWatchdog(delay: number, message: string) {
+    this.clearWatchdog();
+    this.watchdog = setTimeout(() => {
+      this.watchdog = null;
+      this.counters.errors++;
+      this.lastError = message;
+      this.handleFatal();
+    }, delay);
+  }
+
   private onMessage = (event: MessageEvent<KnifeWorkerResponse>) => {
     const message = event.data;
     if (message.type === 'ready') {
+      this.clearWatchdog();
       this.status = 'ready';
       this.backend = message.backend;
       return;
     }
     if (message.type === 'error') {
+      this.clearWatchdog();
       this.counters.errors += 1;
       this.lastError = message.message;
       if (message.phase === 'frame') {
@@ -179,6 +200,7 @@ export class KnifeWorkerClient {
       return;
     }
     // result
+    this.clearWatchdog();
     this.inFlight = false;
     const verdict = judgeKnifeResult({
       resultGeneration: message.generation,
@@ -228,6 +250,7 @@ export class KnifeWorkerClient {
    * stopped — the camera and the other detectors never depended on it. */
   private handleFatal() {
     this.inFlight = false;
+    this.accepted = null;
     this.teardownWorker();
     const decision = planKnifeRestart({
       restarts: this.restarts,
@@ -235,8 +258,18 @@ export class KnifeWorkerClient {
       lastFailureAtMs: this.lastFailureAtMs,
     });
     this.lastFailureAtMs = this.nowMs();
-    if (decision !== 'restart') {
+    if (decision === 'give-up') {
       this.status = 'failed';
+      return;
+    }
+    if (decision === 'cooldown') {
+      this.status = 'loading';
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        if (this.status !== 'loading') return;
+        this.restarts++;
+        this.start();
+      }, KNIFE_RESTART_COOLDOWN_MS);
       return;
     }
     this.restarts += 1;
@@ -245,6 +278,9 @@ export class KnifeWorkerClient {
   }
 
   private teardownWorker() {
+    this.clearWatchdog();
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     const worker = this.worker;
     this.worker = null;
     if (!worker) return;
@@ -311,18 +347,25 @@ export class KnifeWorkerClient {
     // Claim the slot before the await, or two frames can pass the check while
     // the first bitmap is still being created.
     this.inFlight = true;
+    const owner = this.worker;
     this.lastSentAtMs = this.nowMs();
     this.scansSent += 1;
+    // The in-page iOS transport can spend 15 s waiting for the shared runtime
+    // before inference starts. Allow that plus execution; freshness still
+    // rejects evidence older than 1.5 s independently of this liveness timer.
+    this.armWatchdog(30_000, 'Bộ dò dao không trả lời khung hình đúng hạn.');
     void createImageBitmap(source)
       .then((bitmap) => {
-        if (!this.worker || frame.generation !== this.currentGeneration()) {
+        if (!owner || this.worker !== owner || frame.generation !== this.currentGeneration()) {
           bitmap.close();
-          this.inFlight = false;
+          if (this.worker === owner) { this.inFlight = false; this.clearWatchdog(); }
           return;
         }
         this.post({ type: 'frame', ...frame, regions, bitmap }, [bitmap]);
       })
       .catch((reason) => {
+        if (this.worker !== owner) return;
+        this.clearWatchdog();
         this.inFlight = false;
         this.counters.errors += 1;
         this.lastError = reason instanceof Error ? reason.message : String(reason);

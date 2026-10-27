@@ -274,6 +274,64 @@ app.whenReady().then(async () => {
     } finally { fs.writeFileSync(file, saved); }
   });
 
+  await kiem('dieu huong that: doi hash giu luong, tai lai trang thi dung luong', async () => {
+    // main.ts dung navigationReplacesDocument tren su kien nay de dung FFmpeg.
+    // Kiem tra tren Chromium that rang chi tiet su kien co dung cac truong do.
+    const { BrowserWindow } = require('electron');
+    const { navigationReplacesDocument, startStreamSession, stopAllStreamSessions, activeStreamIds } = require('./dist/stream-sessions.js');
+    const { EventEmitter } = require('node:events');
+    const server = require('node:http').createServer((_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'text/html' });
+      response.end('<!doctype html><p>visionai navigation fixture</p>');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    // Khong co listener nay thi dong cua so cuoi cung se thoat ca bo test. Giu
+    // den het bo test: su kien co the den sau khi destroy() da tra ve, va bo
+    // test tu ket thuc bang app.exit().
+    app.on('window-all-closed', () => {});
+    const cuaSo = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    const daThay = [];
+    cuaSo.webContents.on('did-start-navigation', (chiTiet) => {
+      daThay.push({ url: chiTiet.url, isMainFrame: chiTiet.isMainFrame, isSameDocument: chiTiet.isSameDocument });
+      if (navigationReplacesDocument(chiTiet)) stopAllStreamSessions();
+    });
+    const cho = async (dieuKien) => {
+      const hetHan = Date.now() + 5_000;
+      while (!dieuKien()) {
+        if (Date.now() > hetHan) throw new Error(`khong thay su kien dieu huong: ${JSON.stringify(daThay)}`);
+        await new Promise((r) => { setTimeout(r, 20); });
+      }
+    };
+    try {
+      await cuaSo.loadURL(`http://127.0.0.1:${server.address().port}/fixture`);
+      const child = new EventEmitter();
+      child.stdout = new EventEmitter(); child.stderr = new EventEmitter();
+      let killed = false;
+      child.kill = () => { killed = true; };
+      startStreamSession('navigation-fixture', [], cuaSo.webContents, () => child);
+      daThay.length = 0;
+      let inPage = false;
+      cuaSo.webContents.once('did-navigate-in-page', () => { inPage = true; });
+      await cuaSo.webContents.executeJavaScript("location.hash = 'b'; true");
+      await cho(() => inPage);
+      assert.ok(!daThay.some(navigationReplacesDocument), 'doi hash khong duoc dung luong');
+      assert.deepEqual(activeStreamIds(), ['navigation-fixture']);
+      assert.equal(killed, false);
+
+      daThay.length = 0;
+      const daTai = new Promise((r) => { cuaSo.webContents.once('did-finish-load', r); });
+      cuaSo.webContents.reload();
+      await daTai;
+      assert.ok(daThay.some(navigationReplacesDocument), 'tai lai trang phai dung luong');
+      assert.deepEqual(activeStreamIds(), []);
+      assert.equal(killed, true);
+    } finally {
+      stopAllStreamSessions();
+      cuaSo.destroy();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   const hong = ketQua.filter((k) => !k.dat);
   for (const k of ketQua) console.log(`${k.dat ? 'DAT ' : 'HONG'}  ${k.ten}${k.dat ? '' : ` -> ${k.loi}`}`);
   console.log(`\n${ketQua.length - hong.length}/${ketQua.length} dat`);

@@ -7,6 +7,8 @@ import {
   PacketSequence, SerialLineDecoder, parseWifiProtocolLine, scheduleRemoteBatches, type CsiPacket, type WifiProtocolPacket,
 } from './wifi-sensing-protocol';
 import { operatorMessage } from './inference-error.ts';
+import { singleFlightRefresh } from './single-flight-refresh.ts';
+import { withDeadline } from '../lib/alert-delivery.ts';
 import type { MonitorEvent, MonitorSnapshot } from '../lib/wifi-sensing/monitor.ts';
 import type { Candidate } from '../lib/wifi-sensing/candidates.ts';
 
@@ -386,29 +388,36 @@ export function useWifiSensing(enabled = true) {
     }
   }, [refreshRemoteDevices]);
 
-  const refreshMonitor = useCallback(async () => {
+  const refreshMonitor = useMemo(() => singleFlightRefresh(async () => {
     try {
-      const response = await fetch('/api/wifi-sensing/monitor', { credentials: 'same-origin', cache: 'no-store' });
-      if (!response.ok) {
-        setMonitorError(response.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Chưa đọc được trạng thái giám sát Wi‑Fi từ máy chủ.');
-        return;
-      }
-      const body = await response.json() as ServerMonitor & { devices: RemoteDevice[] };
-      setServerMonitor({ monitors: body.monitors, events: body.events, candidates: body.candidates ?? [] });
-      // The board list used to be read once at load, so a board that came
-      // online later was never offered for live viewing.
-      setRemoteDevices(body.devices);
-      setMonitorError('');
+      await withDeadline(async (signal) => {
+        const response = await fetch('/api/wifi-sensing/monitor', { credentials: 'same-origin', cache: 'no-store', signal });
+        if (!response.ok) {
+          setMonitorError(response.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Chưa đọc được trạng thái giám sát Wi‑Fi từ máy chủ.');
+          return;
+        }
+        const body = await response.json() as ServerMonitor & { devices: RemoteDevice[] };
+        setServerMonitor({ monitors: body.monitors, events: body.events, candidates: body.candidates ?? [] });
+        // The board list used to be read once at load, so a board that came
+        // online later was never offered for live viewing.
+        setRemoteDevices(body.devices);
+        setMonitorError('');
+      }, 15_000);
     } catch {
       setMonitorError('Chưa đọc được trạng thái giám sát Wi‑Fi từ máy chủ.');
     }
-  }, []);
+  }), []);
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const first = window.setTimeout(() => void refreshMonitor(), 0);
-    const timer = window.setInterval(() => void refreshMonitor(), MONITOR_POLL_MS);
-    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+    const pollVisible = () => { if (!document.hidden) void refreshMonitor(); };
+    const first = window.setTimeout(pollVisible, 0);
+    const timer = window.setInterval(pollVisible, MONITOR_POLL_MS);
+    document.addEventListener('visibilitychange', pollVisible);
+    return () => {
+      window.clearTimeout(first); window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', pollVisible);
+    };
   }, [enabled, refreshMonitor]);
 
   /** Arms or disarms a board, or turns its server monitoring on or off. */
@@ -422,7 +431,7 @@ export function useWifiSensing(enabled = true) {
         const body = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(body.error || 'Máy chủ không đổi được chế độ giám sát.');
       }
-      await refreshMonitor();
+      await refreshMonitor(true);
     } catch (reason) {
       setMonitorError(operatorMessage(reason, 'Máy chủ không đổi được chế độ giám sát.'));
     }

@@ -1,14 +1,16 @@
 import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
-import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, verifySessionToken } from '@/lib/session';
-import { evaluateActivation } from '@/lib/voice/activation';
-import { isVoiceAiEnabled, isVoicePtzEnabled } from '@/lib/voice/config';
-import { VoiceAgentService } from '@/lib/voice/voice-agent';
-import { getVoiceSettings, insertVoiceInteraction } from '@/lib/voice/voice-store';
-import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '@/lib/http/same-origin';
+import { NextRequest, NextResponse } from 'next/server.js';
+import { SESSION_COOKIE, verifySessionToken } from '../../../../lib/session.ts';
+import { evaluateActivation } from '../../../../lib/voice/activation.ts';
+import { isVoiceAiEnabled, isVoicePtzEnabled } from '../../../../lib/voice/config.ts';
+import { VoiceAgentService } from '../../../../lib/voice/voice-agent.ts';
+import { getVoiceSettings, insertVoiceInteraction } from '../../../../lib/voice/voice-store.ts';
+import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
+import { redactedErrorMessage } from '../../../../lib/redact.ts';
 
 export const runtime = 'nodejs';
 const headers = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cache' };
+const VOICE_QUERY_FAILED = 'Voice Agent không xử lý được yêu cầu.';
 
 export async function POST(request: NextRequest) {
   // Cross-site callers cannot hold the SameSite=Strict session cookie; this is
@@ -45,6 +47,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ...response, session_id: responseSessionId, interaction_id: interaction.id,
       ptz_permissions: { globalEnabled: isVoicePtzEnabled(), cameraEnabled: settings.voice_ptz_enabled }, activation }, { headers });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Voice Agent không xử lý được yêu cầu.' }, { status: 500, headers });
+    // A store or driver error can quote its configuration; it stays server-side, redacted.
+    console.error('[voice] truy vấn Voice Agent thất bại.', {
+      detail: redactedErrorMessage(error, 'không có chi tiết',
+        [process.env.TURSO_AUTH_TOKEN, process.env.TURSO_DATABASE_URL, process.env.VISIONAI_SESSION_SECRET]),
+    });
+    return NextResponse.json({ error: VOICE_QUERY_FAILED }, { status: 500, headers });
   }
 }

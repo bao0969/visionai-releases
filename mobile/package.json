@@ -24,6 +24,9 @@
   },
   "private": true,
   "overrides": {
+    "@expo/cli": {
+      "zod": "^4.6.7"
+    },
     "shell-quote": "^1.11.0",
     "source-map-js": "^1.2.2"
   }

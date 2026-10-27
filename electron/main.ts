@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, session, shell, type IpcMainInvoke
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import ffmpegStatic from 'ffmpeg-static';
-import { redactCredentials, redactedErrorMessage } from './stream-sessions';
+import { navigationReplacesDocument, redactCredentials, redactedErrorMessage } from './stream-sessions';
 import { validateCameraUrl } from './camera-url';
 import {
   describeUpdateFailure,
@@ -102,6 +102,18 @@ async function createWindow(show = true) {
   window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
     if (!isMainFrame || code === -3 || url.startsWith('data:')) return;
     void showFallback(description);
+  });
+
+  // The page's own stop only runs when React unmounts. A reload, a session
+  // expiry's location.replace('/login') or a crashed renderer skip it, and the
+  // FFmpeg children kept their camera login and kept sending fragments to a
+  // document that no longer listened. One window owns every stream, as in
+  // 'closed' below. Phone views are separate consumers and are left alone.
+  window.webContents.on('did-start-navigation', (details) => {
+    if (navigationReplacesDocument(details)) stopAllStreams();
+  });
+  window.webContents.on('render-process-gone', () => {
+    stopAllStreams();
   });
 
   window.on('closed', () => {

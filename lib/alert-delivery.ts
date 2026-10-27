@@ -69,7 +69,7 @@ class AttemptTimeout extends Error {
 
 /** Resolves with the fetch, or rejects once the deadline passes even if the
  * fetch ignores the abort signal. */
-async function withDeadline<T>(start: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
+export async function withDeadline<T>(start: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -265,21 +265,26 @@ function clipAttributes(clip: AlertDeliveryPayload['clip']) {
   };
 }
 
+/** Start the urgent branch at confirmation time, before entering the ordered
+ * history mutation queue. The same promise is folded into its delivery report. */
+export function startAlertNotification(
+  env: DeliveryEnvironment,
+  payload: Pick<AlertDeliveryPayload, 'id' | 'label' | 'level' | 'time' | 'image'>,
+): Promise<DeliveryResult> | null {
+  return payload.level === 'danger'
+    ? deliverJson(env, 'notification', '/api/alerts/notify', {
+      label: payload.label, level: payload.level, time: payload.time, image: payload.image,
+    }, payload.id)
+    : null;
+}
+
 export async function deliverAlert(
   env: DeliveryEnvironment,
   payload: AlertDeliveryPayload,
+  notification: Promise<DeliveryResult> | null = startAlertNotification(env, payload),
 ): Promise<AlertDeliveryReport> {
   const key = payload.id;
   const results: DeliveryResult[] = [];
-
-  const notification = payload.level === 'danger'
-    ? deliverJson(env, 'notification', '/api/alerts/notify', {
-      label: payload.label,
-      level: payload.level,
-      time: payload.time,
-      image: payload.image,
-    }, key)
-    : null;
 
   results.push(await deliverJson(env, 'alert_history', '/api/alerts', {
     id: payload.id,

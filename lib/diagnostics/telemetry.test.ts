@@ -1,14 +1,44 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDatabaseAdapter } from '../db/adapter.ts';
+import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import {
   parseRuntimeTelemetry,
+  migrateRuntimeTelemetry,
   readRuntimeTelemetry,
   storeRuntimeTelemetry,
   TELEMETRY_RETENTION_LIMIT,
 } from './telemetry.ts';
 
 const NOW = Date.parse('2026-09-21T10:00:00.000Z');
+
+test('concurrent telemetry initialization shares schema work and retries after an outage', async () => {
+  const native = createDatabaseAdapter({ localFilename: ':memory:', environment: {} });
+  let schemaAttempts = 0;
+  let fail = true;
+  const database: DatabaseAdapter = { ...native, async batch(statements) {
+    if (statements.some((statement) => statement.sql.includes('CREATE TABLE'))) {
+      schemaAttempts++;
+      if (fail) throw new Error('temporary schema outage');
+    }
+    return native.batch(statements);
+  } };
+  try {
+    const failed = await Promise.allSettled([migrateRuntimeTelemetry(database), readRuntimeTelemetry(database)]);
+    assert.ok(failed.every((outcome) => outcome.status === 'rejected'));
+    assert.equal(schemaAttempts, 1, 'concurrent readers share the same initialization');
+    fail = false;
+    const samples = ['fixture_client_a', 'fixture_client_b'].map((id) => parseRuntimeTelemetry(payload(id), NOW));
+    await Promise.all(samples.map(async (sample) => {
+      assert.ok(sample.ok);
+      assert.equal(await storeRuntimeTelemetry(database, sample.value, NOW), 'stored');
+    }));
+    assert.equal((await readRuntimeTelemetry(database)).length, 2);
+    assert.equal(schemaAttempts, 2, 'a failed attempt retries once; normal reads and writes do no DDL');
+    const other = createDatabaseAdapter({ localFilename: ':memory:', environment: {} });
+    try { assert.deepEqual(await readRuntimeTelemetry(other), []); }
+    finally { other.close(); }
+  } finally { native.close(); }
+});
 
 function payload(clientId = 'client_12345678', observedAt = NOW) {
   return {

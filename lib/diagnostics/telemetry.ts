@@ -144,8 +144,14 @@ export function parseRuntimeTelemetry(input: unknown, now = Date.now()): Telemet
   };
 }
 
+// One schema attempt per adapter, shared by concurrent first requests. A failed
+// attempt is removed so a transient database outage can recover on the next call.
+const schemaReady = new WeakMap<DatabaseAdapter, Promise<void>>();
+
 export async function migrateRuntimeTelemetry(database: DatabaseAdapter) {
-  await database.batch([
+  const ready = schemaReady.get(database);
+  if (ready) return ready;
+  const attempt = database.batch([
     { sql: `CREATE TABLE IF NOT EXISTS runtime_telemetry (
       client_id TEXT PRIMARY KEY,
       source TEXT NOT NULL,
@@ -154,7 +160,12 @@ export async function migrateRuntimeTelemetry(database: DatabaseAdapter) {
       payload TEXT NOT NULL
     )` },
     { sql: 'CREATE INDEX IF NOT EXISTS idx_runtime_telemetry_received ON runtime_telemetry(received_at DESC, client_id DESC)' },
-  ]);
+  ]).then(() => undefined).catch((error) => {
+    if (schemaReady.get(database) === attempt) schemaReady.delete(database);
+    throw error;
+  });
+  schemaReady.set(database, attempt);
+  return attempt;
 }
 
 function serialize(snapshot: RuntimeTelemetry) {

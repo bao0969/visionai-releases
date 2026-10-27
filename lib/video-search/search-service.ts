@@ -1,4 +1,4 @@
-import { insertSearchHistory, queryVideoEvents, type VideoEvent } from './event-store.ts';
+import { hydrateVideoEventSnapshots, insertSearchHistory, queryVideoEvents, type VideoEvent } from './event-store.ts';
 import { parseVideoSearchQuery, type ParsedVideoSearchQuery } from './query-parser.ts';
 
 export type VideoSearchResult = { parsedQuery: ParsedVideoSearchQuery; results: VideoEvent[]; totalResults: number };
@@ -19,26 +19,31 @@ function scoreEvent(event: VideoEvent, parsed: ParsedVideoSearchQuery) {
   return score;
 }
 
-export async function searchVideoEvents(query: string, options: { cameraId?: string; limit?: number } = {}): Promise<VideoSearchResult> {
+/** `snapshots: false` returns every result with `snapshot: null`, for callers
+ * that only count or describe; otherwise only the final results' images are read. */
+export type VideoSearchOptions = { cameraId?: string; limit?: number; snapshots?: boolean };
+
+export async function searchVideoEvents(query: string, options: VideoSearchOptions = {}): Promise<VideoSearchResult> {
   const startedAt = performance.now();
   const safeQuery = typeof query === 'string' ? query : '';
   const parsedQuery = parseVideoSearchQuery(safeQuery);
   const limit = Math.min(Math.max(options.limit || 50, 1), 100);
   try {
-    const results = (await queryVideoEvents({ ...parsedQuery, cameraId: options.cameraId, limit: Math.max(limit, 100) }))
+    // Ranked on metadata: the candidate pool is up to 500 rows, the answer at most 100.
+    const ranked = (await queryVideoEvents({ ...parsedQuery, cameraId: options.cameraId, limit: Math.max(limit, 100) }, { snapshots: false }))
       .sort((left, right) => scoreEvent(right, parsedQuery) - scoreEvent(left, parsedQuery))
       .slice(0, limit);
+    const results = options.snapshots === false ? ranked : await hydrateVideoEventSnapshots(ranked);
     await insertSearchHistory(safeQuery, parsedQuery, results.length);
     console.info('[video-search] search completed', {
-      query: safeQuery, parsedQuery,
-      conditions: { cameraId: options.cameraId || null, limit, hasTimeRange: Boolean(parsedQuery.startTime || parsedQuery.endTime) },
+      conditions: { hasCameraFilter: Boolean(options.cameraId), limit, hasTimeRange: Boolean(parsedQuery.startTime || parsedQuery.endTime) },
       durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
       resultCount: results.length,
     });
     return { parsedQuery, results, totalResults: results.length };
   } catch (error) {
     console.info('[video-search] search failed', {
-      query: safeQuery, parsedQuery, durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
+      durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
       resultCount: 0, error: error instanceof Error ? error.message : String(error),
     });
     try { await insertSearchHistory(safeQuery, parsedQuery, 0); }
@@ -47,12 +52,19 @@ export async function searchVideoEvents(query: string, options: { cameraId?: str
   }
 }
 
-export async function search_video(input: { query: string; camera_id?: string; start_time?: string; end_time?: string; limit?: number }) {
-  const result = await searchVideoEvents(input.query, { cameraId: input.camera_id, limit: input.limit });
-  if (!input.start_time && !input.end_time) return result;
-  const results = result.results.filter((event) => (
+export async function search_video(input: {
+  query: string; camera_id?: string; start_time?: string; end_time?: string; limit?: number; snapshots?: boolean;
+}) {
+  const result = await searchVideoEvents(input.query, { cameraId: input.camera_id, limit: input.limit, snapshots: false });
+  const withinRange = (event: VideoEvent) => (
     (!input.start_time || event.occurredAt >= input.start_time)
     && (!input.end_time || event.occurredAt <= input.end_time)
-  ));
-  return { ...result, results, totalResults: results.length };
+  );
+  const filtered = result.results.filter(withinRange);
+  const results = input.snapshots === false ? filtered : (await hydrateVideoEventSnapshots(filtered)).filter(withinRange);
+  return {
+    ...result,
+    results,
+    totalResults: results.length,
+  };
 }

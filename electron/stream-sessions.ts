@@ -103,6 +103,21 @@ export function stopAllStreamSessions() {
   for (const id of [...sessions.keys()]) stopStreamSession(id);
 }
 
+/** Whether a navigation ends the page that owns the camera streams. A full
+ * reload, `location.replace('/login')` or a new URL never runs the page's own
+ * stop, so FFmpeg stayed logged in to the camera and kept sending fragments to a
+ * document that no longer listened. Only a new document in the main frame does
+ * this: pushState/replaceState and fragment changes (the app router) keep the
+ * same document, and an iframe navigating does not touch the top page. A blob:
+ * URL is the dashboard saving a clip or export through `<a download>`, which
+ * must never cost the operator the live stream they are saving from. */
+export function navigationReplacesDocument(
+  details: Readonly<{ isMainFrame: boolean; isSameDocument: boolean; url?: string }>,
+) {
+  if (!details.isMainFrame || details.isSameDocument) return false;
+  return !/^blob:/i.test(details.url ?? '');
+}
+
 export function activeStreamIds() {
   return [...sessions.keys()].sort();
 }

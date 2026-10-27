@@ -127,7 +127,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Mobile unit tests
-        run: node --experimental-strip-types --test gateway.test.ts
+        run: node --experimental-strip-types --test gateway.test.ts tooling-security.test.cjs
 
       - name: Bundle Android and iOS JavaScript
         run: |

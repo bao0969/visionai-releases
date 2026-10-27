@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   deliverAlert,
+  startAlertNotification,
   deliverJson,
   deliveryIdempotencyKey,
   type AlertDeliveryPayload,
@@ -270,6 +271,35 @@ test('push của cảnh báo nguy hiểm không chờ hai lần ghi cơ sở d�
   const report = await delivery;
   assert.equal(report.synced, true);
   assert.deepEqual(report.results.map((result) => result.target), ['alert_history', 'video_index', 'notification']);
+});
+
+test('a danger notification bypasses a previous alert blocked in the history queue', async () => {
+  let releaseHistory: () => void = () => {};
+  let notificationCalls = 0;
+  const environment: DeliveryEnvironment = {
+    retryDelaysMs: [], sleep: async () => {},
+    fetch: (url) => {
+      if (url === '/api/alerts/notify') {
+        notificationCalls++;
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ sent: true }) });
+      }
+      if (url === '/api/alerts' && notificationCalls === 0) {
+        return new Promise((resolve) => { releaseHistory = () => resolve(ok()); });
+      }
+      return Promise.resolve(ok());
+    },
+  };
+  const previous = deliverAlert(environment, payload());
+  await Promise.resolve();
+  const danger = payload({ id: 'urgent_fixture', level: 'danger' });
+  const notification = startAlertNotification(environment, danger);
+  const queued = previous.then(() => deliverAlert(environment, danger, notification));
+  assert.equal(notificationCalls, 1, 'push starts before the previous history write settles');
+  releaseHistory();
+  const report = await queued;
+  assert.equal(report.synced, true);
+  assert.equal(report.results.find((entry) => entry.target === 'notification')?.ok, true);
+  assert.equal(notificationCalls, 1, 'entering the history queue does not send it again');
 });
 
 test('một yêu cầu treo không chặn mãi: hết hạn thì tính là lỗi mạng và thử lại', async () => {

@@ -100,6 +100,8 @@ export type RtspSession = {
 };
 
 export type PlayRtspOptions = {
+  /** Expose cancellation before waiting for the first decodable frame. */
+  onSession?: (session: RtspSession) => void;
   /** Optional. Handed the fragments as they play, so an alert raised later can
    * carry the seconds before it without a second connection to the camera. */
   clipRecorder?: ClipRecorder;
@@ -162,5 +164,6 @@ export function playRtspCamera(
       onRuntimeError: (failure) => options.onRuntimeError?.(failure),
       onStateChange: (state) => options.onStateChange?.(state),
     });
+    options.onSession?.({ stop: controller.stop, state: controller.state });
   });
 }

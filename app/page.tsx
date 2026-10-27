@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { openedWebcamIdentity, type CameraIdentity } from './camera-identity';
+import { createNativeHlsPlayer } from './native-hls';
+import { releaseCameraRun } from './camera-run-ownership';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { createHlsDiagnostics, describeHlsDiagnostics, recordHlsIssue } from './hls-diagnostics';
@@ -80,6 +83,8 @@ import {
 import {
   browserDeliveryEnvironment,
   deliverAlert,
+  startAlertNotification,
+  withDeadline,
   deliveryIdempotencyKey,
   type AlertDeliveryReport,
 } from '../lib/alert-delivery.ts';
@@ -427,6 +432,8 @@ export default function Home() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const activeCameraRef = useRef<CameraIdentity | null>(null);
+  const latestFpsRef = useRef(0);
   const hlsRef = useRef<HlsInstance | null>(null);
   const liveEdgeTimerRef = useRef<number | null>(null);
   const hlsRecoveryTimerRef = useRef<number | null>(null);
@@ -692,6 +699,7 @@ export default function Home() {
   }
 
   useEffect(() => {
+    const videoForCleanup = videoRef.current;
     const restoreTimer = window.setTimeout(() => {
       const restoreRevision = historyMutationRef.current;
       void fetch('/api/alerts?limit=50', { cache: 'no-store', credentials: 'same-origin' })
@@ -758,9 +766,13 @@ export default function Home() {
       // Inlined rather than calling releaseStream(), which the hook lint would
       // want in the dependency array of this mount-once effect.
       if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
+      if (hlsRecoveryTimerRef.current !== null) window.clearTimeout(hlsRecoveryTimerRef.current);
+      if (hlsTicketTimerRef.current !== null) window.clearTimeout(hlsTicketTimerRef.current);
       resumeCleanupRef.current?.();
       hlsRef.current?.destroy();
       void rtspSessionRef.current?.stop();
+      const video = videoForCleanup;
+      if (video) { video.pause(); video.srcObject = null; video.removeAttribute('src'); video.load(); }
       // Only stopCamera() used to free the inference sessions, and unmounting is
       // not stopping: logging out or navigating away with models loaded left
       // every WASM/WebGPU heap and its weights alive for the rest of the tab.
@@ -791,11 +803,14 @@ export default function Home() {
     // Granting camera permission (prompt or address bar) reveals the real names
     // and ids; refresh so the picker shows them without a reload.
     let cameraPermission: PermissionStatus | null = null;
+    let disposed = false;
     void navigator.permissions?.query({ name: 'camera' as PermissionName }).then((status) => {
+      if (disposed) return;
       cameraPermission = status;
       status.addEventListener('change', refresh);
     }).catch(() => undefined);
     return () => {
+      disposed = true;
       mediaDevices.removeEventListener?.('devicechange', refresh);
       cameraPermission?.removeEventListener('change', refresh);
     };
@@ -1090,12 +1105,7 @@ export default function Home() {
   }
 
   function activeCameraIdentity() {
-    const activeRtspCamera = videoSource === 'rtsp' ? rtspCameras.find((camera) => camera.id === selectedRtspId) : undefined;
-    const activeWebcam = videoSource !== 'rtsp' ? cameras.find((camera) => camera.deviceId === selectedCameraId) : undefined;
-    return {
-      cameraId: activeRtspCamera?.id || (videoSource === 'imou' ? 'imou' : activeWebcam?.deviceId || 'default'),
-      cameraName: activeRtspCamera?.name || (videoSource === 'imou' ? 'Imou Cloud' : activeWebcam?.label || 'Camera mặc định'),
-    };
+    return activeCameraRef.current ?? { cameraId: 'default', cameraName: 'Camera mặc định' };
   }
 
   /** Hand the clip to the operator as a file. The object URL is created for this
@@ -1196,8 +1206,12 @@ export default function Home() {
     setHistory((previous) => [item, ...previous].slice(0, 50));
     setDeliveryState((previous) => ({ ...previous, pending: previous.pending + 1 }));
 
+    const deliveryEnvironment = browserDeliveryEnvironment();
+    const notification = startAlertNotification(deliveryEnvironment, {
+      id, label: event.label, level: event.level, time: item.time, image: thumbnail,
+    });
     persistHistory(async () => {
-      const report: AlertDeliveryReport = await deliverAlert(browserDeliveryEnvironment(), {
+      const report: AlertDeliveryReport = await deliverAlert(deliveryEnvironment, {
         id,
         label: event.label,
         level: event.level,
@@ -1218,7 +1232,7 @@ export default function Home() {
           modelVersion: event.modelVersion,
           configVersion: event.configVersion,
         },
-      });
+      }, notification);
       const failure = report.results.find((entry) => !entry.ok && entry.target !== 'notification');
       // A 401 means the session expired. The 60-second heartbeat would find it
       // eventually, and in the meantime every confirmed event would be lost with
@@ -1612,16 +1626,9 @@ export default function Home() {
   /** Tear down whichever remote source is attached. Both kinds are released
    * together because every caller is a teardown path that cannot know, or
    * care, which one the last session happened to use. */
-  function releaseStream() {
-    if (liveEdgeTimerRef.current !== null) window.clearInterval(liveEdgeTimerRef.current);
-    liveEdgeTimerRef.current = null;
-    hlsRef.current?.destroy();
-    hlsRef.current = null;
-    const rtsp = rtspSessionRef.current;
-    rtspSessionRef.current = null;
-    // Killing FFmpeg is fire-and-forget: the main process owns the child, and
-    // waiting here would stall a teardown that must stay synchronous.
-    void rtsp?.stop();
+  function releaseStream(ownerGeneration = runGenerationRef.current) {
+    releaseCameraRun(ownerGeneration, runGenerationRef.current,
+      { hls: hlsRef, rtsp: rtspSessionRef, timer: liveEdgeTimerRef }, (timer) => window.clearInterval(timer));
   }
 
   /** Catch up a delayed HLS player to its own segment-aware sync position.
@@ -1699,6 +1706,7 @@ export default function Home() {
   }
 
   function scheduleImouTicketRefresh(player: HlsInstance, generation: number, delay = IMOU_TICKET_REFRESH_MS) {
+    if (generation !== runGenerationRef.current || hlsRef.current !== player) return;
     if (hlsTicketTimerRef.current !== null) window.clearTimeout(hlsTicketTimerRef.current);
     hlsTicketTimerRef.current = window.setTimeout(() => {
       hlsTicketTimerRef.current = null;
@@ -1809,6 +1817,8 @@ export default function Home() {
     runningRef.current = false;
     startingRef.current = false;
     runGenerationRef.current += 1;
+    activeCameraRef.current = null;
+    latestFpsRef.current = 0;
     if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current);
     loopTimerRef.current = null;
     // A reconnection scheduled for a run the operator has ended would restart
@@ -1919,6 +1929,7 @@ export default function Home() {
           permission.getTracks().forEach((track) => track.stop());
           if (generation !== runGenerationRef.current) return;
           const devices = (await navigator.mediaDevices.enumerateDevices()).filter((item) => item.kind === 'videoinput');
+          if (generation !== runGenerationRef.current) return;
           let remembered: ReturnType<typeof parseWebcamChoice> = null;
           try {
             remembered = parseWebcamChoice(localStorage.getItem(WEBCAM_CHOICE_KEY));
@@ -1953,6 +1964,11 @@ export default function Home() {
           openedChosenCamera = false;
         }
         const openedTrack = stream.getVideoTracks()[0];
+        if (generation !== runGenerationRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        activeCameraRef.current = openedWebcamIdentity(openedTrack);
         const openedId = openedTrack?.getSettings().deviceId;
         // A stand-in for a remembered camera that is missing must not replace it;
         // an explicit pick or a real preference may be remembered.
@@ -1968,7 +1984,10 @@ export default function Home() {
         video.muted = true;
         // No proxy, no segments, no playlist: FFmpeg in the main process reads
         // the camera and the fragments land straight in the media buffer.
-        rtspSessionRef.current = await playRtspCamera(video, selectedRtspId, {
+        const selected = rtspCameras.find((camera) => camera.id === selectedRtspId);
+        activeCameraRef.current = { cameraId: selectedRtspId, cameraName: selected?.name || 'Camera RTSP' };
+        await playRtspCamera(video, selectedRtspId, {
+          onSession: (session) => { rtspSessionRef.current = session; },
           // Only this source produces fragments; a webcam gives frames the
           // browser already owns and there is nothing to record.
           clipRecorder: clipBufferRef.current,
@@ -2007,12 +2026,15 @@ export default function Home() {
       } else {
         const response = await fetch(imouLiveEndpoint(imouForceSdRef.current), { cache: 'no-store', credentials: 'same-origin' });
         const answer = readImouLiveAnswer(response.status, await response.json().catch(() => null));
+        if (generation !== runGenerationRef.current) return;
         if (answer.kind !== 'ok') throw new Error(answer.message);
+        activeCameraRef.current = { cameraId: 'imou', cameraName: 'Imou Cloud' };
         imouCameraUnavailableRef.current = false;
         imouQualityRef.current = answer.quality;
         video.crossOrigin = 'anonymous';
         video.muted = true;
         const Hls = await loadHls();
+        if (generation !== runGenerationRef.current) return;
         if (Hls.isSupported()) {
           const player = new Hls({
             enableWorker: true,
@@ -2067,6 +2089,7 @@ export default function Home() {
           await new Promise<void>((resolve, reject) => {
             const timeout = window.setTimeout(() => reject(new Error('Imou Cloud mất quá lâu để trả video.')), 20_000);
             player.on(Hls.Events.MANIFEST_PARSED, () => {
+              if (generation !== runGenerationRef.current || hlsRef.current !== player) return;
               window.clearTimeout(timeout);
               manifestSettled = true;
               hlsStallBurstRef.current = createHlsStallBurstState(monotonicNow());
@@ -2105,15 +2128,25 @@ export default function Home() {
             });
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-          video.src = answer.hlsUrl;
+          const player: HlsInstance = createNativeHlsPlayer(video,
+            () => generation === runGenerationRef.current && hlsRef.current === player,
+            () => {
+              scheduleImouTicketRefresh(player, generation);
+            },
+            () => requestImouRecovery('network', generation),
+            () => { hlsRecoveryAttemptRef.current = 0; });
+          hlsRef.current = player;
+          player.loadSource(answer.hlsUrl);
+          scheduleImouTicketRefresh(player, generation);
         } else {
           throw new Error('Trình duyệt không hỗ trợ phát luồng Imou.');
         }
+        if (generation !== runGenerationRef.current) return;
         startLiveEdgeWatchdog(video);
       }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseStream();
+        releaseStream(generation);
         return;
       }
       if (stream) {
@@ -2149,13 +2182,14 @@ export default function Home() {
       }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseStream();
+        releaseStream(generation);
         return;
       }
 
       // An adapter, not just the object: see webGpuAdapterAvailable(). A run
       // that has already faulted on WebGPU does not ask again.
       let preferWebGpu = !webGpuDisabledRef.current && await webGpuAdapterAvailable();
+      if (generation !== runGenerationRef.current) return;
       preferWebGpuRef.current = preferWebGpu;
       // Guarded like the optional loads: without it a camera stopped mid-download
       // still registered the session after stopCamera() emptied the refs, and
@@ -2182,12 +2216,14 @@ export default function Home() {
       }
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseStream();
+        releaseStream(generation);
         return;
       }
 
       runningRef.current = true;
       startingRef.current = false;
+      if (hlsRef.current) scheduleImouTicketRefresh(hlsRef.current, generation,
+        Math.max(0, IMOU_TICKET_REFRESH_MS - (Date.now() - (modelLoadStartedAtRef.current ?? Date.now()))));
       modelLoadDurationMsRef.current = modelLoadStartedAtRef.current === null
         ? null
         : Date.now() - modelLoadStartedAtRef.current;
@@ -2232,7 +2268,7 @@ export default function Home() {
     } catch (reason) {
       if (generation !== runGenerationRef.current) {
         stream?.getTracks().forEach((track) => track.stop());
-        releaseStream();
+        releaseStream(generation);
         return;
       }
       stopCamera(false);
@@ -2346,6 +2382,7 @@ export default function Home() {
     });
     if (now - perfReportedAtRef.current < 1_000) return;
     perfReportedAtRef.current = now;
+    setFps(latestFpsRef.current);
     const counters = frameCountersRef.current;
     // The verdict leads, because it is the part that needs acting on; the frame
     // accounting follows, because it is the part that explains it.
@@ -2372,7 +2409,7 @@ export default function Home() {
     if (!isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) return;
     const started = monotonicNow();
     if (lastFrameStartedRef.current) {
-      setFps(Number((1000 / Math.max(started - lastFrameStartedRef.current, 1)).toFixed(1)));
+      latestFpsRef.current = Number((1000 / Math.max(started - lastFrameStartedRef.current, 1)).toFixed(1));
     }
     lastFrameStartedRef.current = started;
     const reschedule = (delay: number) => {
@@ -3074,7 +3111,7 @@ export default function Home() {
     setHistory([]);
     clipStoreRef.current = [];
     void clearLocalClips().catch(() => {});
-    persistHistory(() => fetch('/api/alerts', { method: 'DELETE', credentials: 'same-origin' }));
+    persistHistory(() => withDeadline((signal) => fetch('/api/alerts', { method: 'DELETE', credentials: 'same-origin', signal }), 20_000));
   }
 
   function reviewAlert(item: AlertRecord, verdict: FeedbackVerdict, reasons: FeedbackReason[] = []) {
@@ -3082,12 +3119,13 @@ export default function Home() {
     historyMutationRef.current += 1;
     setHistory((previous) => previous.map((entry) => entry.id === item.id ? updated : entry));
     setEvidencePreview(updated);
-    persistHistory(() => fetch(`/api/alerts/${encodeURIComponent(item.id)}`, {
+    persistHistory(() => withDeadline((signal) => fetch(`/api/alerts/${encodeURIComponent(item.id)}`, {
       method: 'PATCH',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ verdict, reasons }),
-    }));
+      signal,
+    }), 20_000));
   }
 
   function exportReviewedDataset() {
@@ -3098,7 +3136,7 @@ export default function Home() {
     link.href = URL.createObjectURL(blob);
     link.download = `visionai-reviewed-${new Date().toISOString().slice(0, 10)}.jsonl`;
     link.click();
-    URL.revokeObjectURL(link.href);
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
   }
 
   async function logout() {

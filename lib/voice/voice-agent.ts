@@ -36,7 +36,8 @@ export class VoiceAgentService {
         data: { session_id: session.id, latest_event: latest || null, live_health_available: false }, intent: 'get_camera_status' };
     }
     if (/bao nhieu|dem|so luong|hien tai|dang co/.test(folded)) {
-      const result = await search_video({ query: clean, camera_id: context.cameraId, limit: 100 });
+      // A count needs no images: up to 100 inline snapshots made this answer megabytes.
+      const result = await search_video({ query: clean, camera_id: context.cameraId, limit: 100, snapshots: false });
       const spoken = `Tìm thấy ${result.totalResults} sự kiện phù hợp.`;
       this.sessions.update(session, { lastQuery: clean, lastResultSummary: spoken, lastResultTimestamp: result.results[0]?.occurredAt });
       return { spoken_response: spoken, display_response: `${spoken} Số liệu dựa trên các sự kiện nhận diện đã lưu, không phải bộ đếm trực tiếp chưa lưu.`,

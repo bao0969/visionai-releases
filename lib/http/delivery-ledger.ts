@@ -38,6 +38,7 @@ export type ClaimOutcome = 'claimed' | 'already-sent' | 'in-progress';
 
 export async function ensureDeliveryLedgerSchema(database: DeliveryLedgerDatabase) {
   await database.execute({ sql: DELIVERY_LEDGER_SCHEMA });
+  await database.execute({ sql: 'CREATE INDEX IF NOT EXISTS idx_notification_deliveries_updated ON notification_deliveries(updated_at)' });
   const columns = (await database.execute({ sql: 'PRAGMA table_info(notification_deliveries)' })).rows;
   if (!columns.some((column) => column.name === 'owner')) {
     try {

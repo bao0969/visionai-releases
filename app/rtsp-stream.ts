@@ -295,11 +295,7 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     if (!chunk) return;
     pendingBytes -= chunk.bytes.byteLength;
     try {
-      // IPC may type the backing storage as ArrayBufferLike. Copy it into a
-      // renderer-owned ArrayBuffer, which is the exact BufferSource MSE accepts.
-      const owned = new Uint8Array(chunk.bytes.byteLength);
-      owned.set(chunk.bytes);
-      sourceBuffer.appendBuffer(owned.buffer);
+      sourceBuffer.appendBuffer(appendableBuffer(chunk.bytes));
     } catch (error) {
       failSession(error instanceof Error ? error.message : 'Không ghép được dữ liệu video.');
     }
@@ -395,6 +391,9 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
         if (!current() || message.id !== cameraId) return;
         // A session id we did not ask for belongs to a stream already replaced.
         if (sessionId !== null && message.sessionId !== sessionId) return;
+        // The one copy per chunk: a renderer-owned buffer of exactly these bytes,
+        // so a later change to the sender's array cannot reach the queue, and
+        // appendableBuffer() can append it without copying again.
         const bytes = new Uint8Array(message.chunk);
         if (!sourceBuffer) {
           header.push(bytes);
@@ -486,6 +485,27 @@ export function openRtspStream(options: RtspStreamOptions): RtspStreamController
     queuedBytes: () => pendingBytes,
     reconnectAttempts: () => attempt,
   };
+}
+
+/**
+ * The ArrayBuffer to hand to `SourceBuffer.appendBuffer()` for one chunk.
+ *
+ * Every chunk is already copied out of the IPC message when it arrives (see
+ * `onCameraData` above), so it normally owns exactly its own ArrayBuffer, and a
+ * second copy here only doubled the renderer's work per fragment. MSE copies the
+ * bytes on append and never detaches the buffer, so the clip recorder can keep
+ * the same chunk. Anything else - a view at an offset or shorter than its buffer
+ * (pooled Node Buffers, a subarray), or shared memory - is copied, because
+ * appending `.buffer` would hand MSE bytes that are not this chunk.
+ */
+export function appendableBuffer(bytes: Uint8Array): ArrayBuffer {
+  const { buffer } = bytes;
+  if (buffer instanceof ArrayBuffer && bytes.byteOffset === 0 && bytes.byteLength === buffer.byteLength) {
+    return buffer;
+  }
+  const owned = new Uint8Array(bytes.byteLength);
+  owned.set(bytes);
+  return owned.buffer;
 }
 
 export function concat(parts: readonly Uint8Array<ArrayBuffer>[]) {

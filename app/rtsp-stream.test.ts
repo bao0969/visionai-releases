@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  appendableBuffer,
   openRtspStream,
   type MediaElementLike,
   type MediaSourceLike,
@@ -30,6 +31,7 @@ class FakeSourceBuffer implements SourceBufferLike {
   updating = false;
   buffered = { length: 0, start: () => 0, end: () => 0 };
   appended: number[] = [];
+  appendedBuffers: ArrayBuffer[] = [];
   removals: Array<[number, number]> = [];
   appendThrows: string | null = null;
   private listeners = new Map<string, Array<() => void>>();
@@ -37,6 +39,7 @@ class FakeSourceBuffer implements SourceBufferLike {
   appendBuffer(data: ArrayBuffer) {
     if (this.appendThrows) throw new Error(this.appendThrows);
     this.appended.push(data.byteLength);
+    this.appendedBuffers.push(data);
     this.updating = true;
   }
   remove(start: number, end: number) { this.removals.push([start, end]); }
@@ -916,6 +919,76 @@ test('không truyền recorder thì luồng chạy y như cũ', async () => {
   bench.sendData('s1', continuationChunk());
   assert.equal(recorder.runtime.length, 0);
   assert.equal(controller.state(), 'playing');
+});
+
+// --- One copy per chunk -------------------------------------------------------
+
+test('chunk sở hữu trọn ArrayBuffer của nó được append thẳng, không copy lần nữa', () => {
+  const owned = Uint8Array.from([1, 2, 3, 4]);
+  assert.equal(appendableBuffer(owned), owned.buffer);
+});
+
+test('view lệch offset hoặc ngắn hơn buffer thì phải copy đúng phần của nó', () => {
+  const pool = Uint8Array.from([0, 0, 7, 8, 9, 0]);
+  const offsetView = pool.subarray(2, 5);
+  const offsetCopy = appendableBuffer(offsetView);
+  assert.notEqual(offsetCopy, pool.buffer, 'append .buffer sẽ đưa cả byte của chunk khác vào MSE');
+  assert.deepEqual([...new Uint8Array(offsetCopy)], [7, 8, 9]);
+
+  const prefix = pool.subarray(0, 3);
+  const prefixCopy = appendableBuffer(prefix);
+  assert.notEqual(prefixCopy, pool.buffer);
+  assert.deepEqual([...new Uint8Array(prefixCopy)], [0, 0, 7]);
+
+  // Node pools small Buffers in one shared slab at a non-zero offset.
+  const pooled = Buffer.from([5, 6]);
+  assert.deepEqual([...new Uint8Array(appendableBuffer(pooled))], [5, 6]);
+});
+
+test('bộ nhớ dùng chung không bao giờ được append trực tiếp', { skip: typeof SharedArrayBuffer === 'undefined' }, () => {
+  const shared = new Uint8Array(new SharedArrayBuffer(3));
+  shared.set([4, 5, 6]);
+  const appended = appendableBuffer(shared);
+  assert.ok(appended instanceof ArrayBuffer);
+  assert.notEqual(appended as unknown, shared.buffer);
+  assert.deepEqual([...new Uint8Array(appended)], [4, 5, 6]);
+});
+
+test('MSE nhận đúng byte của chunk và bên gửi sửa mảng sau đó không ảnh hưởng', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  playing(bench, video);
+  await Promise.resolve();
+  const buffer = bench.latest().buffers[0];
+
+  const sent = Uint8Array.from([1, 2, 3, 4, 5]);
+  bench.sendData('s1', sent);
+  buffer.finishAppend();
+  const appended = buffer.appendedBuffers[buffer.appendedBuffers.length - 1];
+  assert.deepEqual([...new Uint8Array(appended)], [1, 2, 3, 4, 5]);
+  assert.notEqual(appended, sent.buffer, 'renderer phải giữ bản của riêng nó');
+  sent[0] = 99;
+  assert.equal(new Uint8Array(appended)[0], 1);
+
+  // A view into a larger buffer still appends only its own bytes.
+  const pool = Uint8Array.from([0, 7, 8, 9, 0]);
+  bench.sendData('s1', pool.subarray(1, 4));
+  buffer.finishAppend();
+  assert.deepEqual([...new Uint8Array(buffer.appendedBuffers[buffer.appendedBuffers.length - 1])], [7, 8, 9]);
+});
+
+test('chunk của session cũ vẫn không tới MSE sau tối ưu copy', async () => {
+  const bench = harness();
+  const video = new FakeVideo();
+  playing(bench, video);
+  await Promise.resolve();
+  const buffer = bench.latest().buffers[0];
+  buffer.finishAppend();
+  const before = buffer.appendedBuffers.length;
+  bench.sendData('s-cu', Uint8Array.from([1, 2, 3]));
+  bench.sendData('s1', Uint8Array.from([4, 5, 6]), 'cam-khac');
+  buffer.finishAppend();
+  assert.equal(buffer.appendedBuffers.length, before);
 });
 
 test('một lần kết nối lại chưa có hình rồi dừng không để lại listener trên video', async () => {

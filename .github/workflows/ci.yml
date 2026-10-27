@@ -39,6 +39,7 @@ jobs:
         run: |
           pnpm audit --audit-level high
           pnpm --dir electron audit --audit-level high
+          npm --prefix mobile audit --audit-level high
 
   web:
     runs-on: ubuntu-latest

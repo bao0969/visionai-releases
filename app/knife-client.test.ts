@@ -16,6 +16,68 @@ class FakeWorker extends EventTarget {
 const spec = {url:'/local-fixture.onnx',sha256:'fixture-only',inputSize:512,threshold:.2,
   externalData:[],classes:['Dao'],published:false};
 
+test('a second worker failure waits for cooldown and uses the full restart budget', (t) => {
+  installWorker(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 1000;
+  const client = new KnifeWorkerClient(spec, () => 1, () => now);
+  t.after(() => client.stop());
+  client.start();
+  FakeWorker.latest.reply({ type: 'error', phase: 'init', message: 'first fixture failure' });
+  assert.equal(client.diagnostics().restarts, 1);
+  now = 2000;
+  FakeWorker.latest.reply({ type: 'error', phase: 'init', message: 'second fixture failure' });
+  assert.equal(client.statusNow(), 'loading');
+  t.mock.timers.tick(29_999);
+  assert.equal(client.diagnostics().restarts, 1);
+  now = 32_000;
+  t.mock.timers.tick(1);
+  assert.equal(client.diagnostics().restarts, 2);
+  FakeWorker.latest.reply({ type: 'error', phase: 'init', message: 'third fixture failure' });
+  assert.equal(client.statusNow(), 'failed');
+});
+
+test('a worker that never finishes initialization is recovered and Stop cancels watchdogs', (t) => {
+  installWorker(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const client = new KnifeWorkerClient(spec, () => 1, () => 1000);
+  client.start();
+  t.mock.timers.tick(300_000);
+  assert.equal(client.diagnostics().restarts, 1);
+  assert.match(client.diagnostics().lastError ?? '', /quá thời gian/);
+  client.stop();
+  t.mock.timers.tick(200_000);
+  assert.equal(client.statusNow(), 'unavailable');
+  assert.equal(client.diagnostics().restarts, 1);
+});
+
+test('a bitmap completing after its worker timed out cannot enter the replacement worker', async (t) => {
+  installWorker(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let resolveBitmap: (bitmap: ImageBitmap) => void = () => {};
+  const previousBitmap = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
+  Object.defineProperty(globalThis, 'createImageBitmap', { configurable: true,
+    value: () => new Promise<ImageBitmap>((resolve) => { resolveBitmap = resolve; }) });
+  t.after(() => {
+    if (previousBitmap) Object.defineProperty(globalThis, 'createImageBitmap', previousBitmap);
+    else Reflect.deleteProperty(globalThis, 'createImageBitmap');
+  });
+  const client = new KnifeWorkerClient(spec, () => 1, () => 1000);
+  t.after(() => client.stop());
+  client.start();
+  FakeWorker.latest.reply({ type: 'ready', backend: 'wasm', modelBytes: 1 });
+  client.offer({} as CanvasImageSource, { generation: 1, frameId: 1, mediaTime: 1, captureTime: 1000,
+    sourceWidth: 100, sourceHeight: 100, frameWidth: 100, frameHeight: 100 });
+  t.mock.timers.tick(30_000);
+  const replacement = FakeWorker.latest;
+  assert.equal(client.diagnostics().restarts, 1);
+  let closed = false;
+  resolveBitmap({ close: () => { closed = true; } } as ImageBitmap);
+  await Promise.resolve();
+  assert.equal(closed, true);
+  assert.equal(replacement.sent.some((message) => message.type === 'frame'), false);
+});
+
 test('default worker stays WASM; ensemble requires explicit configuration', (t) => {
   installWorker(t);
   const baseline=new KnifeWorkerClient(spec,()=>1,()=>800);

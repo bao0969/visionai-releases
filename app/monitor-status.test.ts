@@ -22,8 +22,18 @@ test('a running stream that stopped delivering frames is a fault, not monitoring
   assert.equal(describeMonitorStatus({ ...base, feedStalled: true }).state, 'idle');
 });
 
-test('a rebuild that loads while running still reads as monitoring', () => {
-  assert.equal(describeMonitorStatus({ ...base, running: true, loading: true }).state, 'monitoring');
+test('an engine rebuild stops claiming monitoring until the required models are ready', () => {
+  // recoverInferenceEngine() tears down the current run with stopCamera(false),
+  // so React's running state can remain true while startCamera() reloads models.
+  const beforeFailure = { ...base, running: true };
+  assert.equal(describeMonitorStatus(beforeFailure).state, 'monitoring');
+  assert.deepEqual(describeMonitorStatus({ ...beforeFailure, loading: true }), {
+    state: 'preparing', label: 'Đang chuẩn bị',
+  });
+  // A stale-frame reading from the old run must not mask the new startup either.
+  assert.equal(describeMonitorStatus({ ...beforeFailure, loading: true, feedStalled: true }).state, 'preparing');
+  assert.equal(describeMonitorStatus(beforeFailure).state, 'monitoring');
+  assert.equal(describeMonitorStatus({ ...base, error: 'Không tải lại được model.' }).state, 'fault');
 });
 
 test('the dashboard derives feed stalls from the frame clock and clears them on stop', () => {

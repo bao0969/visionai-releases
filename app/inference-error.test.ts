@@ -4,10 +4,19 @@ import test from 'node:test';
 import {
   ENGINE_FRAME_ERROR,
   GENERIC_FRAME_ERROR,
+  clearRecoveredFrameError,
   isMachineErrorText,
   operatorFrameError,
   operatorMessage,
 } from './inference-error.ts';
+
+test('a recovered frame clears its failure without erasing a newer camera fault', () => {
+  const frameError = operatorFrameError(new Error('memory access out of bounds'));
+  assert.equal(clearRecoveredFrameError(frameError, frameError), '');
+  const streamError = 'Mất kết nối luồng Imou Cloud.';
+  assert.equal(clearRecoveredFrameError(streamError, frameError), streamError);
+  assert.equal(clearRecoveredFrameError('', frameError), '');
+});
 
 // Captured from the production dashboard while a real Imou stream was running.
 const REAL_ORT_ERROR = 'failed to call OrtRun(). ERROR_CODE: 1, ERROR_MESSAGE: '

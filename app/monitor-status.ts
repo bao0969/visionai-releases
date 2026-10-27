@@ -28,9 +28,11 @@ export type MonitorStatus = Readonly<{
 }>;
 
 export function describeMonitorStatus({ running, loading, error, feedStalled }: MonitorStatusInput): MonitorStatus {
+  // A required-model rebuild pauses inference even while the previous run's
+  // React state is still true. Only claim monitoring after startup completes.
+  if (loading) return { state: 'preparing', label: 'Đang chuẩn bị' };
   if (running && feedStalled) return { state: 'fault', label: 'Mất tín hiệu' };
   if (running) return { state: 'monitoring', label: 'Đang giám sát' };
-  if (loading) return { state: 'preparing', label: 'Đang chuẩn bị' };
   if (error) return { state: 'fault', label: 'Lỗi' };
   return { state: 'idle', label: 'Chưa chạy' };
 }

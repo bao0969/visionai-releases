@@ -1,5 +1,27 @@
 # VisionAI Project Status
 
+## Codex + Claude: truthful recovery and stopped status (2026-10-27)
+
+Real Claude Code independently reviewed the current dashboard and identified two
+status bugs; Codex reproduced the rebuild bug with a failing test, implemented
+both fixes, and Claude reviewed the changed code again without finding a regression.
+Required-model loading now reads preparing even while the previous React run
+state remains true. The next successful frame clears only its own transient
+error, preserving a different camera/stream error; a deliberate Stop clears the
+banner, while internal failure teardown keeps its diagnostics.
+
+Local validation on top of b9e6ab7: 1,207 web tests, TypeScript, ESLint on the five
+changed source/test files, secret guard, Next and vinext builds, nine HTTP E2E
+checks; desktop build-config tests 8/8 and desktop test typecheck also passed.
+Claude's review session was 89c2e003-efe6-4741-9bc8-6b15713960e6; full review and
+validation artifacts are in the owner's New project 3 workspace under
+reports/codex-claude-readiness-20261027. This fix is local, not deployed.
+
+Independent release blocker: GitHub verify passes on b9e6ab7, but VisionAI CI
+run 40440307107 fails its Electron dependency audit (GHSA-jr5w-w6x2-84p9,
+installed runtime below patched 44.9.1). Web and training-policy jobs pass.
+No real iPhone or office RTSP validation was performed in this collaboration.
+
 ## Dashboard redesigned as the "Control Desk" (2026-10-27)
 
 Owner's master prompt and mockup. `app/page.tsx` keeps every handler and feature flag; only the

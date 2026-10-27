@@ -162,7 +162,7 @@ import {
 } from './phone-tiles';
 import { useRuntimeTelemetry } from './use-runtime-telemetry';
 import { DISABLED_RUNTIME_FEATURE_LABELS, RUNTIME_FEATURES } from './runtime-features';
-import { operatorFrameError, operatorMessage } from './inference-error';
+import { clearRecoveredFrameError, operatorFrameError, operatorMessage } from './inference-error';
 import {
   describeStartFailure,
   planInferenceRecovery,
@@ -450,6 +450,7 @@ export default function Home() {
    * repeated reset be recognised as the no-op it is. */
   const trackersClearedRef = useRef(true);
   const inferenceFailuresRef = useRef(0);
+  const frameErrorRef = useRef<string | null>(null);
   const inferenceRebuiltRef = useRef(false);
   /** Set when the WebGPU path has already produced a fault this session, so the
    * rebuild does not hand the same backend back to the same problem. */
@@ -1440,6 +1441,7 @@ export default function Home() {
 
   function resetDetectionState() {
     cycleRef.current = 0;
+    frameErrorRef.current = null;
     setFeedStalled(false);
     // A fresh camera run has no temporal evidence and no resets yet. Leaving
     // these values from a previous run made a new Imou session appear to have
@@ -1865,6 +1867,7 @@ export default function Home() {
     setLoading(false);
     if (updateUi) {
       setRunning(false);
+      setError('');
       setHeadline('Đã dừng camera');
       setDetail('Nhấn Bật camera khi bạn muốn tiếp tục giám sát.');
       setLevel('idle');
@@ -2865,6 +2868,11 @@ export default function Home() {
       collectActiveLearningSamples(sample, overlay, frameWidth, frameHeight, frameResult.thumbnail);
       // A frame scored end to end is the only proof the engine still works.
       inferenceFailuresRef.current = 0;
+      const recoveredFrameError = frameErrorRef.current;
+      frameErrorRef.current = null;
+      if (recoveredFrameError !== null) {
+        setError((current) => clearRecoveredFrameError(current, recoveredFrameError));
+      }
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
@@ -2881,7 +2889,9 @@ export default function Home() {
       // The full text stays here, where a developer can read it. What reaches
       // the banner is written for the person watching the cameras.
       console.error(reason);
-      setError(operatorFrameError(reason));
+      const frameError = operatorFrameError(reason);
+      frameErrorRef.current = frameError;
+      setError(frameError);
       // The overlay describes a frame this cycle failed to score. Leaving it up
       // would keep drawing conclusions about video that has moved on, which is
       // exactly what a repeated inference failure looked like on screen: boxes

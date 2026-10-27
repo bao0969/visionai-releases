@@ -41,6 +41,12 @@ export const GENERIC_FRAME_ERROR =
 export const ENGINE_FRAME_ERROR =
   'Bộ suy luận báo lỗi trên khung hình này. Nếu lỗi lặp lại, hãy dừng rồi bật lại camera.';
 
+/** A successful frame clears its own transient failure, never a newer stream
+ * or camera error that replaced it while the frame was being processed. */
+export function clearRecoveredFrameError(currentError: string, frameError: string): string {
+  return currentError === frameError ? '' : currentError;
+}
+
 /** True when the text was written for a developer rather than for the person
  * watching the cameras. */
 /** Every string this application shows an operator is written in Vietnamese,

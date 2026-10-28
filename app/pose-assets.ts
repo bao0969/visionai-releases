@@ -42,10 +42,22 @@ export const POSE_RUNTIME = {
   wasmSha256: '2dabd8e23c60984628beb7bb338764c81a08e6837145273f59578684b5d53c1b',
 } as const;
 
+/** Fight/fall classifier for the action shadow (lib/ai/action-shadow.ts),
+ * written by `training/train_pose_action.py --cadence browser --export`.
+ * Fetched only when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW is on; it counts and
+ * never alerts. Trained on public clips only, see
+ * reports/pose-action-shadow-20261028.md. */
+export const ACTION_SHADOW_MODEL = {
+  url: '/models/action-shadow/model.json',
+  bytes: 1_497_600,
+  sha256: '4521e54d33e541058dbdfb06be6c2565d8c0b823aed69e65da0cc8028dba80f2',
+} as const;
+
 export type PoseAsset = Readonly<{ key: string; url: string; bytes: number; sha256: string }>;
 
 export const POSE_ASSETS: readonly PoseAsset[] = [
   { key: 'pose.model', url: POSE_MODEL.url, bytes: POSE_MODEL.bytes, sha256: POSE_MODEL.sha256 },
   { key: 'pose.loader', url: POSE_RUNTIME.loaderUrl, bytes: POSE_RUNTIME.loaderBytes, sha256: POSE_RUNTIME.loaderSha256 },
   { key: 'pose.wasm', url: POSE_RUNTIME.wasmUrl, bytes: POSE_RUNTIME.wasmBytes, sha256: POSE_RUNTIME.wasmSha256 },
+  { key: 'action.model', url: ACTION_SHADOW_MODEL.url, bytes: ACTION_SHADOW_MODEL.bytes, sha256: ACTION_SHADOW_MODEL.sha256 },
 ];

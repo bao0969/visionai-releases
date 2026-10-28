@@ -18,9 +18,16 @@ PC and needs only a few hundred floats per window. The extractor uses the shippe
 ```text
 public clip -> behavior-dataset/<label>/ + manifests/<source>.jsonl   (ingest_*.py)
             -> MediaPipe Full, 10 Hz, up to two people, slot tracking  (extract_clip_poses.py)
-            -> 2 s windows, body-unit features, two-person features    (pose_action_features.py)
+            -> 3 s windows, per-second body-unit and two-person features (pose_action_features.py)
             -> logistic regression / gradient boosting, chosen on val  (train_pose_action.py)
 ```
+
+Since 2026-10-28 the same features run in the dashboard as a counting-only
+shadow (`docs/action-shadow.md`). That model is trained with `--cadence browser`,
+which thins every 10 Hz skeleton track to the pose worker's 0.33-0.6 s spacing,
+and exported with `--export public/models/action-shadow/model.json --fixture
+tests/fixtures/action-shadow-parity.json`; after a retrain update the size and
+hash in `app/pose-assets.ts`.
 
 Classes: `fighting` (punch, kick, push) and `falling` are the danger classes;
 `walking`, `running`, `sitting_down`, `standing_up`, `bending`, `using_phone`,

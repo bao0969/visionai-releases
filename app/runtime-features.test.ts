@@ -11,6 +11,7 @@ test('optional runtime features default to disabled; pose posture defaults on', 
     voiceAi: false,
     wifiSensing: false,
     posePosture: true,
+    actionShadow: false,
   });
 });
 
@@ -38,6 +39,7 @@ test('each optional feature must be explicitly enabled', () => {
     voiceAi: true,
     wifiSensing: true,
     posePosture: true,
+    actionShadow: false,
   });
 });
 
@@ -55,7 +57,17 @@ test('ambiguous or negative values stay disabled', () => {
     voiceAi: false,
     wifiSensing: false,
     posePosture: true,
+    actionShadow: false,
   });
+});
+
+test('action shadow is off unless switched on, and never without pose', () => {
+  assert.equal(runtimeFeaturesFromEnvironment({}).actionShadow, false);
+  for (const value of ['', 'shadow', 'enabled', 'off']) {
+    assert.equal(runtimeFeaturesFromEnvironment({ actionShadow: value }).actionShadow, false, value);
+  }
+  assert.equal(runtimeFeaturesFromEnvironment({ actionShadow: 'on' }).actionShadow, true);
+  assert.equal(runtimeFeaturesFromEnvironment({ actionShadow: 'on', posePosture: 'off' }).actionShadow, false);
 });
 
 test('Active Learning không được bật ngầm ở bất kỳ đâu trong bản build', () => {
@@ -77,4 +89,17 @@ test('pose chỉ khởi động khi cờ bật, và chỉ đến tư thế qua b
   // The only route from pose to a posture claim is the stabilizer's lookup.
   assert.match(page, /stabilizePostureDetections\([\s\S]{0,200}verdictFor/);
   assert.equal(runtimeFeaturesFromEnvironment({ posePosture: 'off' }).posePosture, false);
+});
+
+test('action shadow starts only behind its flag and has no route to alerts', () => {
+  const page = readFileSync(new URL('./page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /if \(RUNTIME_FEATURES\.actionShadow\)\s*\{\s*actionShadowRef\.current = new ActionShadowClient/);
+  // The decision and behaviour engines are where alerts come from; neither may
+  // know the shadow exists.
+  for (const file of ['../lib/ai/decision-engine.ts', '../lib/ai/behavior-engine.ts', './behavior.ts']) {
+    const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /action-shadow|action-model|actionShadow/, file);
+  }
+  const shadow = readFileSync(new URL('../lib/ai/action-shadow.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(shadow, /fetch\(|localStorage|indexedDB|sendBeacon|telegram/i);
 });

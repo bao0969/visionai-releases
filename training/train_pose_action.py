@@ -3,7 +3,7 @@
 Inputs are the behavior-dataset manifests written by ``ingest_sphar.py`` and
 ``ingest_gmdcsa24.py`` (``ingest_meva.py`` and ``ingest_caucafall.py`` manifests
 work too) and the skeletons from ``extract_clip_poses.py``. Each clip is cut
-into 2 s windows (``pose_action_features.py``); a window takes its clip's
+into 3 s windows (``pose_action_features.py``); a window takes its clip's
 class, except in GMDCSA-24 and CAUCAFall fall clips, where only windows centred
 on the first ``FALL_SPAN_S`` seconds of the fall are ``falling``, windows that
 end before it take the activity of the moment, and the rest are not trained on.
@@ -23,6 +23,14 @@ alarm on its worst moment. Measured three ways, none of them a camera:
 2. the fixed test split, with thresholds chosen on validation;
 3. benchmark-only clips (BIT-Interaction, CASIA), never trained on.
 
+``--cadence browser`` first thins each 10 Hz skeleton track to what the
+dashboard's pose worker measures (one sample every 0.33-0.6 s, see
+``browser_cadence``): evaluation uses one fixed draw per clip, training uses
+``--draws`` random draws. ``--export`` writes the chosen model as JSON for
+``lib/ai/action-model.ts`` (checked against scikit-learn before it is written),
+and ``--fixture`` writes a few test windows with their skeletons, features and
+probabilities so the TypeScript port can be held to the same numbers.
+
 Usage:
     python training/train_pose_action.py --manifest behavior-dataset/manifests/sphar.jsonl \
         --manifest behavior-dataset/manifests/gmdcsa24.jsonl \
@@ -39,7 +47,16 @@ from pathlib import Path
 
 import numpy as np
 
-from training.pose_action_features import FEATURES, clip_windows, mirror
+from training.pose_action_features import (
+    FEATURES,
+    MIN_SAMPLES,
+    MIN_SPAN_S,
+    STRIDE_S,
+    WINDOW_S,
+    browser_cadence,
+    clip_windows,
+    mirror,
+)
 from training.public_action_splits import split_summary
 
 DANGER = ("fighting", "falling")
@@ -91,7 +108,20 @@ def window_label(record: dict, window: dict) -> str | None:
     return "other_normal" if clip_class == "falling" else clip_class
 
 
-def load_clips(manifests: list[Path], poses: Path) -> tuple[list[dict], Counter]:
+def _rng(sample_id: str, draw: int) -> np.random.Generator:
+    return np.random.default_rng(int(hashlib.sha256(f"{SEED}:{sample_id}:{draw}".encode()).hexdigest()[:12], 16))
+
+
+def _views(data, sample_id: str, cadence: str, draw: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    kp, present, t = data["kp"], data["present"], data["t"].astype(np.float64)
+    if cadence == "browser":
+        keep = browser_cadence(t, _rng(sample_id, draw))
+        kp, present, t = kp[keep], present[keep], t[keep]
+    return kp, present, t
+
+
+def load_clips(manifests: list[Path], poses: Path, cadence: str = "native",
+               draws: int = 1) -> tuple[list[dict], Counter]:
     clips, missing = [], Counter()
     for manifest in manifests:
         for line in manifest.read_text(encoding="utf-8").splitlines():
@@ -106,18 +136,25 @@ def load_clips(manifests: list[Path], poses: Path) -> tuple[list[dict], Counter]
                 missing["no_pose_file"] += 1
                 continue
             data = np.load(path)
-            windows = clip_windows(data["kp"], data["present"], data["t"])
+            # Draw 0 is the one every score uses; draws 1.. only add training views.
+            kp, present, t = _views(data, record["sample_id"], cadence, 0)
+            windows = clip_windows(kp, present, t)
             if not windows:
                 missing["no_scorable_window"] += 1
                 continue
             # Training also sees every clip mirrored: a punch with the left hand
             # is still a punch. Scoring uses the clip as filmed.
-            mirrored = clip_windows(mirror(data["kp"], float(data["width"])), data["present"], data["t"])
-            for window in windows + mirrored:
+            extra = clip_windows(mirror(kp, float(data["width"])), present, t)
+            for draw in range(1, draws if cadence == "browser" else 1):
+                kp_d, present_d, t_d = _views(data, record["sample_id"], cadence, draw)
+                extra += clip_windows(kp_d, present_d, t_d)
+                extra += clip_windows(mirror(kp_d, float(data["width"])), present_d, t_d)
+            for window in windows + extra:
                 window["label"] = window_label(record, window)
             record["clip_class"] = FOLDER_TO_CLASS[record["visionai_label"]]
             record["windows"] = windows
-            record["mirrored_windows"] = mirrored
+            record["augmented_windows"] = extra
+            record["_eval_view"] = (kp, present, t)
             record.setdefault("trainable", record.get("split") in ("train", "val", "test"))
             clips.append(record)
     return clips, missing
@@ -126,7 +163,7 @@ def load_clips(manifests: list[Path], poses: Path) -> tuple[list[dict], Counter]
 def stack(clips: list[dict], augment: bool = False) -> tuple[np.ndarray, np.ndarray]:
     X, y = [], []
     for clip in clips:
-        for window in clip["windows"] + (clip["mirrored_windows"] if augment else []):
+        for window in clip["windows"] + (clip["augmented_windows"] if augment else []):
             if window["label"] is not None:
                 X.append(window["features"])
                 y.append(CLASSES.index(window["label"]))
@@ -246,6 +283,80 @@ def out_of_fold(kind: str, clips: list[dict], folds: int) -> list[dict]:
     return rows
 
 
+def export_model(model, thresholds: dict, cadence: str) -> dict:
+    """The fitted model as plain arrays: a scaled linear model or gradient-boosted trees."""
+    head = {"schema": "visionai.action_model.v1", "classes": list(CLASSES), "danger_classes": list(DANGER),
+            "model_classes": [int(c) for c in model.classes_], "features": FEATURES, "thresholds": thresholds,
+            "cadence": cadence,
+            "window": {"seconds": WINDOW_S, "stride_s": STRIDE_S, "min_samples": MIN_SAMPLES, "min_span_s": MIN_SPAN_S}}
+    if hasattr(model, "named_steps"):
+        scaler, linear = model.named_steps["standardscaler"], model.named_steps["logisticregression"]
+        return {**head, "kind": "logreg", "mean": scaler.mean_.tolist(), "scale": scaler.scale_.tolist(),
+                "coef": linear.coef_.tolist(), "intercept": linear.intercept_.tolist()}
+    trees = []
+    for per_iteration in model._predictors:
+        for k, predictor in enumerate(per_iteration):
+            nodes = predictor.nodes
+            if nodes["is_categorical"].any():
+                raise ValueError("categorical splits are not exported")
+            leaf = nodes["is_leaf"].astype(bool)
+            trees.append({"k": k, "f": np.where(leaf, -1, nodes["feature_idx"]).astype(int).tolist(),
+                          "t": np.where(leaf, 0.0, nodes["num_threshold"]).tolist(),
+                          "l": nodes["left"].astype(int).tolist(), "r": nodes["right"].astype(int).tolist(),
+                          "v": np.where(leaf, nodes["value"], 0.0).tolist()})
+    return {**head, "kind": "hgb", "baseline": np.asarray(model._baseline_prediction).ravel().tolist(),
+            "trees": trees}
+
+
+def _softmax(z: np.ndarray) -> np.ndarray:
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+def exported_proba(exported: dict, X: np.ndarray) -> np.ndarray:
+    """Exactly what lib/ai/action-model.ts computes, in numpy, for the export check."""
+    if exported["kind"] == "logreg":
+        z = ((X - np.array(exported["mean"])) / np.array(exported["scale"])) @ np.array(exported["coef"]).T
+        z = z + np.array(exported["intercept"])
+        sub = _softmax(z) if z.shape[1] > 1 else np.hstack([1 - 1 / (1 + np.exp(-z)), 1 / (1 + np.exp(-z))])
+    else:
+        raw = np.tile(np.array(exported["baseline"]), (len(X), 1))
+        for tree in exported["trees"]:
+            for row, x in enumerate(X):
+                node = 0
+                while tree["f"][node] >= 0:
+                    node = tree["l"][node] if x[tree["f"][node]] <= tree["t"][node] else tree["r"][node]
+                raw[row, tree["k"]] += tree["v"][node]
+        sub = _softmax(raw) if raw.shape[1] > 1 else np.hstack([1 - 1 / (1 + np.exp(-raw)), 1 / (1 + np.exp(-raw))])
+    proba = np.zeros((len(X), len(CLASSES)))
+    proba[:, exported["model_classes"]] = sub
+    return proba
+
+
+def write_fixture(path: Path, model, clips: list[dict], per_class: int = 2) -> None:
+    """A few test windows: raw skeletons, the features they give and the model's answer."""
+    from training.pose_action_features import window_spans
+
+    chosen, taken = [], Counter()
+    for clip in sorted(clips, key=lambda c: c["sample_id"]):
+        if taken[clip["clip_class"]] >= per_class:
+            continue
+        kp, present, t = clip["_eval_view"]
+        for lo, hi in window_spans(t):
+            window = next((w for w in clip["windows"] if w["start_s"] == float(t[lo])), None)
+            if window is None:
+                continue
+            chosen.append({"sample_id": clip["sample_id"], "clip_class": clip["clip_class"],
+                           "kp": kp[lo:hi].tolist(), "present": present[lo:hi].astype(int).tolist(),
+                           "t": t[lo:hi].tolist(), "features": window["features"].tolist(),
+                           "proba": full_proba(model, window["features"][None])[0].tolist()})
+            taken[clip["clip_class"]] += 1
+            break
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"schema": "visionai.action_fixture.v1", "windows": chosen}), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, action="append", required=True)
@@ -254,9 +365,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--checkpoint", type=Path, default=Path("training/checkpoints/pose_action_v1.pkl"))
     parser.add_argument("--folds", type=int, default=5)
     parser.add_argument("--models", default="logreg,hgb", help="comma-separated candidates; validation picks one")
+    parser.add_argument("--cadence", choices=("native", "browser"), default="native")
+    parser.add_argument("--draws", type=int, default=3, help="training draws per clip at browser cadence")
+    parser.add_argument("--export", type=Path, help="write the chosen model as browser JSON")
+    parser.add_argument("--fixture", type=Path, help="write TypeScript parity windows")
     args = parser.parse_args(argv)
 
-    clips, missing = load_clips(args.manifest, args.poses)
+    clips, missing = load_clips(args.manifest, args.poses, args.cadence, args.draws)
     trainable = [c for c in clips if c["trainable"] and c["split"] in ("train", "val", "test")]
     benchmark = [c for c in clips if c["split"] == "benchmark"]
     leakage = split_summary([{"split": c["split"], "split_group": c["split_group"], "visionai_label": c["clip_class"]}
@@ -300,6 +415,8 @@ def main(argv: list[str] | None = None) -> int:
     report = {
         "status": "CANDIDATE_NOT_PROMOTED",
         "model": chosen,
+        "cadence": args.cadence,
+        "window": {"seconds": WINDOW_S, "stride_s": STRIDE_S, "min_samples": MIN_SAMPLES, "min_span_s": MIN_SPAN_S},
         "classes": list(CLASSES),
         "danger_classes": list(DANGER),
         "features": FEATURES,
@@ -327,6 +444,19 @@ def main(argv: list[str] | None = None) -> int:
     payload = pickle.dumps({"model": model, "classes": CLASSES, "thresholds": thresholds, "features": FEATURES})
     args.checkpoint.write_bytes(payload)
     report["checkpoint_sha256"] = hashlib.sha256(payload).hexdigest()
+    if args.export:
+        exported = export_model(model, thresholds, args.cadence)
+        check = np.stack([w["features"] for c in by_split["test"] for w in c["windows"]])
+        drift = float(np.abs(exported_proba(exported, check) - full_proba(model, check)).max())
+        if drift > 1e-9:
+            raise SystemExit(f"exported model disagrees with scikit-learn by {drift}")
+        args.export.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(exported, separators=(",", ":"))
+        args.export.write_text(text, encoding="utf-8")
+        report["export"] = {"path": str(args.export), "bytes": len(text.encode()),
+                            "sha256": hashlib.sha256(text.encode()).hexdigest(), "max_drift_vs_sklearn": drift}
+    if args.fixture:
+        write_fixture(args.fixture, model, by_split["test"])
     (args.out / "pose-action-evaluation.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps({"status": report["status"], "model": chosen, "thresholds": thresholds,
                       "oof": {n: report["out_of_fold"][n]["auroc"] for n in DANGER},

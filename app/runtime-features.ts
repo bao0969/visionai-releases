@@ -7,6 +7,10 @@ export type RuntimeFeatures = Readonly<{
   /** Joint-based posture from the pose worker, preferred over the box heuristic
    * while fresh. On unless explicitly switched off; see lib/ai/posture-fusion.ts. */
   posePosture: boolean;
+  /** Fight/fall scoring of pose skeletons, counted and shown, never alerting.
+   * Off unless switched on; needs posePosture, because it reads that worker's
+   * skeletons and asks it for pose about three times a second instead of once. */
+  actionShadow: boolean;
 }>;
 
 type RuntimeFeatureEnvironment = Readonly<{
@@ -16,6 +20,7 @@ type RuntimeFeatureEnvironment = Readonly<{
   voiceAi?: string;
   wifiSensing?: string;
   posePosture?: string;
+  actionShadow?: string;
 }>;
 
 function enabled(value: string | undefined): boolean {
@@ -44,6 +49,7 @@ export function runtimeFeaturesFromEnvironment(environment: RuntimeFeatureEnviro
     voiceAi: enabled(environment.voiceAi),
     wifiSensing: enabled(environment.wifiSensing),
     posePosture: !disabled(environment.posePosture),
+    actionShadow: !disabled(environment.posePosture) && enabled(environment.actionShadow),
   });
 }
 
@@ -54,6 +60,7 @@ export const RUNTIME_FEATURES = runtimeFeaturesFromEnvironment({
   voiceAi: process.env.NEXT_PUBLIC_VISIONAI_VOICE_AI,
   wifiSensing: process.env.NEXT_PUBLIC_VISIONAI_WIFI_SENSING,
   posePosture: process.env.NEXT_PUBLIC_VISIONAI_POSE_POSTURE,
+  actionShadow: process.env.NEXT_PUBLIC_VISIONAI_ACTION_SHADOW,
 });
 
 export const DISABLED_RUNTIME_FEATURE_LABELS = Object.freeze([

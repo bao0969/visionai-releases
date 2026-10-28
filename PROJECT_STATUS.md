@@ -1,5 +1,28 @@
 # VisionAI Project Status
 
+## Action shadow in the dashboard: fight/fall counted, never alerted (2026-10-28)
+
+Owner asked for step 3 of the pose candidate: a browser port plus a shadow run to
+measure false alarms on the office camera. The pose worker measures each person
+about once a second (three times with the shadow on), not the 10 Hz the first
+candidate was trained on, so features became per-second over 3 s windows and the
+model was retrained on skeletons thinned to 0.33-0.6 s gaps. Inside the training
+data that costs little (fight AUROC 0.994, fall 0.970 out-of-fold); on the unseen
+BIT-Interaction set it is still weak (fight AUROC 0.69, 15/107 caught, bending
+flagged 9/32). `lib/ai/action-features.ts` matches Python to 1e-9 and
+`lib/ai/action-model.ts` matches scikit-learn to 1e-6 on a committed fixture.
+
+`NEXT_PUBLIC_VISIONAI_ACTION_SHADOW=on` (off by default; needs pose) loads the
+hash-pinned 1.5 MB model, raises pose to ~3/s and adds one diagnostics row with
+windows scored, events per hour, pose cadence and the last three events. No alert,
+storage, Telegram or `BehaviorKind`; a test pins that the decision and behaviour
+engines cannot see it. Web 1,306 tests, TypeScript, ESLint, both builds, HTTP E2E,
+model gate and the Python suite pass; headless Chromium with the flag and a fake
+camera loaded the model and scored windows without page errors (CPU-only, so it
+proves plumbing, not detection). Not enabled in production by this change and not
+yet run on the office camera. Guide: `docs/action-shadow.md`; report:
+`reports/pose-action-shadow-20261028.md`.
+
 ## Pose action metric correction (2026-10-28)
 
 Codex independently recounted Claude's saved action-candidate evidence and

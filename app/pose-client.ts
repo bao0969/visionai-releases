@@ -43,6 +43,16 @@ import {
   type PoseTrackComparison,
 } from './pose-shadow.ts';
 import { KNIFE_RESTART_COOLDOWN_MS, planKnifeFrame, planKnifeRestart, type KnifeWorkerStatus } from './knife-worker-policy.ts';
+import type { ActionShadowSink } from './action-shadow-client.ts';
+import type { ActionSkeleton } from '../lib/ai/action-features.ts';
+
+export type PoseClientOptions = Readonly<{
+  /** Shorter than POSE_MIN_INTERVAL_MS only for the action shadow, which needs
+   * several skeletons a second. The over-budget back-off still applies. */
+  minIntervalMs?: number;
+  /** Receives every run's skeletons by track. Counting only; see lib/ai/action-shadow.ts. */
+  actionShadow?: ActionShadowSink;
+}>;
 
 type Pending = Readonly<{
   generation: number;
@@ -88,13 +98,18 @@ export class PoseClient {
   private lastError: string | null = null;
   private readonly currentGeneration: () => number;
   private readonly nowMs: () => number;
+  private readonly minIntervalMs: number;
+  private readonly actionShadow: ActionShadowSink | null;
 
   constructor(
     currentGeneration: () => number,
     nowMs: () => number,
+    options: PoseClientOptions = {},
   ) {
     this.currentGeneration = currentGeneration;
     this.nowMs = nowMs;
+    this.minIntervalMs = options.minIntervalMs ?? POSE_MIN_INTERVAL_MS;
+    this.actionShadow = options.actionShadow ?? null;
   }
 
   start(): void {
@@ -210,8 +225,10 @@ export class PoseClient {
     }
 
     const hands = new Map<number, HandPoint[][]>();
+    const skeletons: { trackId: number; skeleton: ActionSkeleton | null }[] = [];
     const pairs: PoseComparisonPair[] = pending.targets.map((target, index) => {
       if (!message.found[index]) {
+        if (target.trackId !== null) skeletons.push({ trackId: target.trackId, skeleton: null });
         return { trackId: target.trackId, heuristic: target.heuristic, box: target.box,
           pose: { posture: 'unknown' as const, reason: 'no-pose-found' as const, kneeDrop: null } };
       }
@@ -220,7 +237,11 @@ export class PoseClient {
         const at = index * perPose + j * POSE_LANDMARK_STRIDE;
         landmarks.push({ x: message.landmarks[at], y: message.landmarks[at + 1], visibility: message.landmarks[at + 2] });
       }
-      if (target.trackId !== null) hands.set(target.trackId, handPoints(landmarks));
+      if (target.trackId !== null) {
+        hands.set(target.trackId, handPoints(landmarks));
+        skeletons.push({ trackId: target.trackId,
+          skeleton: landmarks.map((joint) => [joint.x, joint.y, joint.visibility] as const) });
+      }
       return { trackId: target.trackId, heuristic: target.heuristic, box: target.box,
         pose: classifyPosePosture(landmarks, pending.frame, target.box) };
     });
@@ -228,6 +249,7 @@ export class PoseClient {
     this.trackComparisons = addTrackComparisons(this.trackComparisons, pairs, message.latencyMs);
     this.rememberVerdicts(pairs, pending.captureTime);
     this.rememberHands(pending.targets, hands, pending.captureTime);
+    this.actionShadow?.observe(pending.captureTime, skeletons);
   };
 
   private rememberHands(targets: readonly PoseTarget[], hands: ReadonlyMap<number, HandPoint[][]>, observedAt: number) {
@@ -334,7 +356,7 @@ export class PoseClient {
       inFlight: this.inFlight,
       nowMs: this.nowMs(),
       lastSentAtMs: this.lastSentAtMs,
-      minIntervalMs: POSE_MIN_INTERVAL_MS,
+      minIntervalMs: this.minIntervalMs,
     });
     if (decision !== 'send') return;
 
@@ -394,6 +416,7 @@ export class PoseClient {
     this.verdicts.clear();
     this.hands.clear();
     this.latencies = [];
+    this.actionShadow?.resetTracks();
   }
 
   /** In-memory diagnostics only; a track ID is valid only until the next reset. */

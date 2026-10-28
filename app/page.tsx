@@ -69,6 +69,7 @@ import {
   reviewFrameOutcome,
 } from './review-capture';
 import { PoseClient } from './pose-client';
+import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient } from './action-shadow-client';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
@@ -533,6 +534,9 @@ export default function Home() {
    * person is preferred over the box heuristic (lib/ai/posture-fusion.ts); with
    * no fresh verdict the box decides. See app/pose-client.ts. */
   const poseClientRef = useRef<PoseClient | null>(null);
+  /** Fight/fall scoring of the pose skeletons when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW
+   * is on. Counts and shows; never alerts. See lib/ai/action-shadow.ts. */
+  const actionShadowRef = useRef<ActionShadowClient | null>(null);
   /** Whether the worker produced a result for the frame just scored. Drives the
    * difference between "no knife found" and "nobody looked". */
   const knifeAssessedRef = useRef(false);
@@ -579,6 +583,7 @@ export default function Home() {
   const [modelRegistryState, setModelRegistryState] = useState('Chưa đọc manifest');
   const [perfState, setPerfState] = useState('Chưa đo');
   const [poseShadowState, setPoseShadowState] = useState('Không chạy');
+  const [actionShadowState, setActionShadowState] = useState<string | null>(null);
   // No camera yet means no evidence either way, so the idle copy concludes nothing.
   const [headline, setHeadline] = useState('Camera chưa hoạt động');
   const [detail, setDetail] = useState('Chưa có hình ảnh nên chưa kết luận được an toàn hay bất thường.');
@@ -1846,6 +1851,10 @@ export default function Home() {
     poseClientRef.current?.stop();
     poseClientRef.current = null;
     setPoseShadowState('Không chạy');
+    // The tally is the measurement, so the last one stays readable after Stop.
+    if (actionShadowRef.current) setActionShadowState(`Đã dừng · ${actionShadowRef.current.describe()}`);
+    actionShadowRef.current?.stop();
+    actionShadowRef.current = null;
     releaseStream();
     rtspReconnectingRef.current = false;
     if (videoRef.current) {
@@ -2259,8 +2268,17 @@ export default function Home() {
         knifeClientRef.current.start();
       }
       poseClientRef.current?.stop();
+      actionShadowRef.current?.stop();
+      actionShadowRef.current = null;
+      if (RUNTIME_FEATURES.actionShadow) {
+        actionShadowRef.current = new ActionShadowClient();
+        actionShadowRef.current.start();
+      }
       if (RUNTIME_FEATURES.posePosture) {
-        poseClientRef.current = new PoseClient(() => runGenerationRef.current, monotonicNow);
+        poseClientRef.current = new PoseClient(() => runGenerationRef.current, monotonicNow,
+          actionShadowRef.current
+            ? { minIntervalMs: ACTION_SHADOW_POSE_INTERVAL_MS, actionShadow: actionShadowRef.current }
+            : {});
         poseClientRef.current.start();
       }
       void loadOptionalModels(preferWebGpu, generation);
@@ -2403,6 +2421,7 @@ export default function Home() {
       + (hlsRef.current ? ` · ${describeHlsDiagnostics(hlsDiagnosticsRef.current, now)}` : ''),
     );
     setPoseShadowState(poseClientRef.current?.describe() ?? 'Không chạy');
+    if (actionShadowRef.current) setActionShadowState(actionShadowRef.current.describe());
   }
 
   async function inferenceLoop(video: HTMLVideoElement, generation: number) {
@@ -3313,6 +3332,7 @@ export default function Home() {
             detail={detail}
             postureState={postureState}
             poseShadowState={poseShadowState}
+            actionShadowState={actionShadowState}
             phoneState={phoneState}
             dangerState={dangerState}
             knifeState={knifeState}

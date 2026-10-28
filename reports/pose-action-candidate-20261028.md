@@ -1,5 +1,9 @@
 # Pose action candidate: danger and normal actions (2026-10-28)
 
+> Superseded the same day: features became per-second over 3 s windows and the
+> model was retrained at the browser's pose cadence for the dashboard shadow; see
+> `reports/pose-action-shadow-20261028.md`. Numbers below describe commit a79cf99.
+
 **Decision: CANDIDATE, NOT PROMOTED.** Nothing is wired into the dashboard, no
 `BehaviorKind` is added, punching/fighting/slapping/holding_weapon stay
 fail-closed. Runbook: `docs/pose-action-training.md`. Raw numbers:

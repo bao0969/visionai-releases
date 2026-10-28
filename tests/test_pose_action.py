@@ -11,8 +11,27 @@ import numpy as np
 from training.extract_clip_poses import assign_slots
 from training.ingest_gmdcsa24 import parse_segments
 from training.ingest_sphar import LABELS, SOURCES, parse_name
-from training.pose_action_features import FEATURES, PERSON_FEATURES, WINDOW, mirror, window_features, window_starts
-from training.train_pose_action import CLASSES, auroc, choose_threshold, main as train_main, window_label, window_report
+from training.pose_action_features import (
+    FEATURES,
+    PERSON_FEATURES,
+    browser_cadence,
+    mirror,
+    window_features,
+    window_spans,
+)
+from training.train_pose_action import (
+    CLASSES,
+    auroc,
+    choose_threshold,
+    export_model,
+    exported_proba,
+    full_proba,
+    main as train_main,
+    window_label,
+    window_report,
+)
+
+WINDOW = 30  # 3 s at the 10 Hz of the synthetic clips
 
 
 def standing_person(x: float, y: float, height: float) -> np.ndarray:
@@ -84,37 +103,55 @@ class SlotTests(unittest.TestCase):
 
 class FeatureTests(unittest.TestCase):
     def test_shape_and_absent_second_person(self):
-        kp, present, _ = clip(WINDOW)
-        features = window_features(kp, present)
+        features = window_features(*clip(WINDOW))
         self.assertEqual(features.shape, (FEATURES,))
         self.assertTrue(np.all(features[PERSON_FEATURES:] == 0))
 
     def test_scale_and_translation_do_not_change_features(self):
-        a = window_features(*clip(WINDOW, people=2, punch=True)[:2])
-        b = window_features(*clip(WINDOW, people=2, punch=True, scale=3.0)[:2])
+        a = window_features(*clip(WINDOW, people=2, punch=True))
+        b = window_features(*clip(WINDOW, people=2, punch=True, scale=3.0))
         np.testing.assert_allclose(a, b, atol=1e-6)
 
     def test_too_few_poses_is_no_window(self):
-        kp, present, _ = clip(WINDOW)
-        present[:15] = False
-        self.assertIsNone(window_features(kp, present))
+        kp, present, t = clip(WINDOW)
+        present[:16] = False
+        self.assertIsNone(window_features(kp, present, t))
+        self.assertIsNone(window_features(kp[:3], present[:3], t[:3]))
 
     def test_mirror_swaps_sides_and_undoes_itself(self):
-        kp, present, _ = clip(WINDOW, punch=True)
+        kp, present, t = clip(WINDOW, punch=True)
         flipped = mirror(kp, 400)
         np.testing.assert_allclose(mirror(flipped, 400), kp)
         self.assertAlmostEqual(float(flipped[0, 0, 15, 0]), 400 - float(kp[0, 0, 16, 0]))
-        self.assertEqual(window_features(flipped, present).shape, (FEATURES,))
+        self.assertEqual(window_features(flipped, present, t).shape, (FEATURES,))
 
-    def test_window_starts(self):
-        self.assertEqual(window_starts(5), [])
-        self.assertEqual(window_starts(15), [0])
-        self.assertEqual(window_starts(32), [0, 5, 10, 12])
+    def test_window_spans_slide_in_seconds(self):
+        t = np.arange(50) / 10  # 4.9 s
+        spans = window_spans(t)
+        self.assertEqual(spans[0], (1, 31))
+        self.assertEqual(spans[-1], (20, 50))
+        self.assertTrue(all(t[hi - 1] - t[lo] < 3.0 for lo, hi in spans))
+        self.assertEqual(window_spans(np.arange(12) / 10), [(0, 12)])
+
+    def test_speeds_are_per_second_whatever_the_cadence(self):
+        kp, present, t = clip(60, people=2, punch=True)
+        dense = window_features(kp[:30], present[:30], t[:30])
+        sparse = window_features(kp[:30:2], present[:30:2], t[:30:2])
+        # Limb speed of a steady walk would match; here only the units must: same order of magnitude.
+        self.assertLess(abs(np.log(dense[104] + 1e-9) - np.log(sparse[104] + 1e-9)), 3)
+
+    def test_browser_cadence_gaps(self):
+        t = np.arange(100) / 10
+        picks = browser_cadence(t, np.random.default_rng(1))
+        gaps = np.diff(t[picks])
+        self.assertTrue(np.all(np.diff(picks) > 0))
+        self.assertTrue(np.all((gaps >= 0.25) & (gaps <= 0.7)))
+        self.assertTrue(15 <= len(picks) <= 31)
 
     def test_fall_tilts_and_punch_moves_the_wrist(self):
-        still = window_features(*clip(WINDOW)[:2])
-        punch = window_features(*clip(WINDOW, punch=True)[:2])
-        fall = window_features(*clip(WINDOW, fall=True)[:2])
+        still = window_features(*clip(WINDOW))
+        punch = window_features(*clip(WINDOW, punch=True))
+        fall = window_features(*clip(WINDOW, fall=True))
         tilt_max = 2 * 2 * 13 + 2 * 13 + 2 * 8 + 2
         self.assertGreater(fall[tilt_max], still[tilt_max] + 0.5)
         self.assertGreater(punch[:PERSON_FEATURES].sum(), still[:PERSON_FEATURES].sum())
@@ -164,6 +201,20 @@ class MetricTests(unittest.TestCase):
         self.assertTrue(0.3 < choose_threshold(rows, "fighting") <= 0.7)
 
 
+class ExportTests(unittest.TestCase):
+    def test_exported_trees_match_scikit_learn(self):
+        from sklearn.ensemble import HistGradientBoostingClassifier
+
+        rng = np.random.default_rng(3)
+        X = rng.normal(size=(300, FEATURES))
+        y = np.array([0, 1, 2])[(X[:, 0] > 0).astype(int) + (X[:, 5] > 1).astype(int)]
+        model = HistGradientBoostingClassifier(max_iter=20, max_leaf_nodes=7, random_state=0).fit(X, y)
+        exported = export_model(model, {"fighting": 0.5, "falling": 0.5}, "browser")
+        self.assertEqual(exported["kind"], "hgb")
+        np.testing.assert_allclose(exported_proba(exported, X[:40]), full_proba(model, X[:40]), atol=1e-12)
+        self.assertEqual(len(exported_proba(exported, X[:1])[0]), len(CLASSES))
+
+
 class EndToEndTests(unittest.TestCase):
     def test_trains_on_synthetic_clips_and_refuses_leakage(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -178,7 +229,7 @@ class EndToEndTests(unittest.TestCase):
                 for g in groups:
                     for label, kw in kinds.items():
                         for n in range(3):
-                            kp, present, t = clip(30, **kw)
+                            kp, present, t = clip(40, **kw)
                             kp[..., :2] += rng.normal(0, 1.5, kp[..., :2].shape)
                             sid = f"{label}-{g}-{n}"
                             np.savez(poses / f"{sid}.npz", kp=kp, present=present, t=t, width=400, height=400)
@@ -193,6 +244,21 @@ class EndToEndTests(unittest.TestCase):
             self.assertEqual(report["status"], "CANDIDATE_NOT_PROMOTED")
             self.assertGreaterEqual(report["test"]["fighting"]["auroc"], 0.9)
             self.assertGreaterEqual(report["test"]["falling"]["auroc"], 0.9)
+
+            exported_path, fixture = root / "model.json", root / "fixture.json"
+            self.assertEqual(train_main(["--manifest", str(manifest), "--poses", str(poses), "--out", str(out),
+                                         "--checkpoint", str(root / "c.pkl"), "--folds", "2", "--models", "logreg",
+                                         "--cadence", "browser", "--draws", "2", "--export", str(exported_path),
+                                         "--fixture", str(fixture)]), 0)
+            exported = json.loads(exported_path.read_text(encoding="utf-8"))
+            self.assertEqual((exported["kind"], exported["cadence"]), ("logreg", "browser"))
+            windows = json.loads(fixture.read_text(encoding="utf-8"))["windows"]
+            self.assertTrue(windows)
+            for window in windows:
+                features = window_features(np.array(window["kp"]), np.array(window["present"], dtype=bool),
+                                           np.array(window["t"]))
+                np.testing.assert_allclose(features, window["features"], atol=1e-12)
+                np.testing.assert_allclose(exported_proba(exported, features[None])[0], window["proba"], atol=1e-9)
 
             records[0]["split"] = "test"  # group g0 now in train and test
             manifest.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")

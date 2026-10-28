@@ -42,6 +42,8 @@ export type SystemStatePanelProps = Readonly<{
   postureState: string;
   /** Pose model running in shadow: measured and shown, never alerting. */
   poseShadowState: string;
+  /** Action shadow tally, or null when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW is off. */
+  actionShadowState: string | null;
   phoneState: string;
   dangerState: string;
   knifeState: string;
@@ -66,6 +68,7 @@ export default function SystemStatePanel({
   detail,
   postureState,
   poseShadowState,
+  actionShadowState,
   phoneState,
   dangerState,
   knifeState,
@@ -109,6 +112,9 @@ export default function SystemStatePanel({
         <summary>Chẩn đoán kỹ thuật</summary>
         <dl className="state-list">
           <div className="metric"><dt>Tư thế · pose (khớp xương, so với hộp)</dt><dd>{poseShadowState}</dd></div>
+          {actionShadowState !== null && (
+            <div className="metric"><dt>Hành động · đánh nhau/ngã (thử, không cảnh báo)</dt><dd>{actionShadowState}</dd></div>
+          )}
           <div className="metric"><dt>Chất lượng ảnh</dt><dd>{cameraQualityState}</dd></div>
           <div className="metric"><dt>Model</dt><dd>{modelRegistryState}</dd></div>
           <div className="metric"><dt>Hiệu năng</dt><dd className="mono">{perfState}</dd></div>

@@ -1,0 +1,1143 @@
+{
+ "status": "CANDIDATE_NOT_PROMOTED",
+ "model": "hgb",
+ "cadence": "browser",
+ "window": {
+  "seconds": 3.0,
+  "stride_s": 0.5,
+  "min_samples": 4,
+  "min_span_s": 1.0
+ },
+ "classes": [
+  "fighting",
+  "falling",
+  "walking",
+  "running",
+  "sitting_down",
+  "standing_up",
+  "bending",
+  "using_phone",
+  "calling_phone",
+  "interaction_or_gesture",
+  "other_normal"
+ ],
+ "danger_classes": [
+  "fighting",
+  "falling"
+ ],
+ "features": 230,
+ "clips": {
+  "train": {
+   "fighting": 42,
+   "interaction_or_gesture": 71,
+   "other_normal": 95,
+   "running": 3,
+   "sitting_down": 7,
+   "walking": 82,
+   "falling": 41
+  },
+  "val": {
+   "fighting": 9,
+   "interaction_or_gesture": 9,
+   "running": 1,
+   "sitting_down": 1,
+   "other_normal": 29,
+   "walking": 24,
+   "falling": 21
+  },
+  "test": {
+   "fighting": 9,
+   "interaction_or_gesture": 13,
+   "other_normal": 40,
+   "walking": 7,
+   "falling": 15
+  },
+  "benchmark": {
+   "falling": 1,
+   "fighting": 107,
+   "bending": 32,
+   "interaction_or_gesture": 164,
+   "walking": 2
+  }
+ },
+ "train_windows": {
+  "train": {
+   "fighting": 61,
+   "interaction_or_gesture": 648,
+   "other_normal": 749,
+   "running": 10,
+   "sitting_down": 9,
+   "walking": 1024,
+   "falling": 179
+  },
+  "val": {
+   "fighting": 12,
+   "interaction_or_gesture": 20,
+   "running": 5,
+   "sitting_down": 1,
+   "other_normal": 331,
+   "walking": 468,
+   "falling": 87
+  },
+  "test": {
+   "fighting": 11,
+   "interaction_or_gesture": 41,
+   "other_normal": 298,
+   "walking": 81,
+   "falling": 58
+  }
+ },
+ "skipped": {
+  "no_scorable_window": 923,
+  "no_pose_file": 38
+ },
+ "leakage_check": "PASSED",
+ "groups": {
+  "train": [
+   "gmdcsa24-subject1",
+   "gmdcsa24-subject2",
+   "meva-2018-03-13",
+   "meva-2018-03-15",
+   "utint-seq01",
+   "utint-seq02",
+   "utint-seq03",
+   "utint-seq04",
+   "utint-seq05",
+   "utint-seq06",
+   "utint-seq08",
+   "utint-seq09",
+   "utint-seq10",
+   "utint-seq11",
+   "utint-seq12",
+   "utint-seq13",
+   "utint-seq14",
+   "utint-seq18",
+   "virat-scene0001",
+   "virat-scene0002",
+   "virat-scene0100",
+   "virat-scene0101",
+   "virat-scene0400",
+   "virat-scene0401",
+   "virat-scene0503"
+  ],
+  "val": [
+   "gmdcsa24-subject3",
+   "meva-2018-03-11",
+   "utint-seq15",
+   "utint-seq16",
+   "utint-seq20",
+   "virat-scene0500",
+   "virat-scene0502"
+  ],
+  "test": [
+   "gmdcsa24-subject4",
+   "utint-seq07",
+   "utint-seq17",
+   "utint-seq19",
+   "virat-scene0000",
+   "virat-scene0102"
+  ]
+ },
+ "selection_on_val": {
+  "logreg": {
+   "val_windows": {
+    "windows": 924,
+    "accuracy": 0.5206,
+    "macro_f1": 0.4344,
+    "recall": {
+     "fighting": 1.0,
+     "falling": 0.9195,
+     "walking": 0.3312,
+     "running": 0.0,
+     "sitting_down": 1.0,
+     "interaction_or_gesture": 0.85,
+     "other_normal": 0.6526
+    },
+    "precision": {
+     "fighting": 0.8,
+     "falling": 0.8,
+     "walking": 0.7598,
+     "running": 0.0,
+     "sitting_down": 0.0159,
+     "interaction_or_gesture": 0.0854,
+     "other_normal": 0.6448
+    },
+    "confusion": {
+     "classes": [
+      "fighting",
+      "falling",
+      "walking",
+      "running",
+      "sitting_down",
+      "standing_up",
+      "bending",
+      "using_phone",
+      "calling_phone",
+      "interaction_or_gesture",
+      "other_normal"
+     ],
+     "rows_true_cols_predicted": [
+      [
+       12,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       80,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       4
+      ],
+      [
+       3,
+       12,
+       155,
+       7,
+       49,
+       0,
+       0,
+       0,
+       0,
+       129,
+       113
+      ],
+      [
+       0,
+       0,
+       5,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       17,
+       2
+      ],
+      [
+       0,
+       8,
+       40,
+       1,
+       13,
+       0,
+       0,
+       0,
+       0,
+       53,
+       216
+      ]
+     ]
+    }
+   },
+   "val_fighting_auroc": 0.9948,
+   "val_falling_auroc": 0.9856
+  },
+  "hgb": {
+   "val_windows": {
+    "windows": 924,
+    "accuracy": 0.6071,
+    "macro_f1": 0.4511,
+    "recall": {
+     "fighting": 0.8333,
+     "falling": 0.8046,
+     "walking": 0.4359,
+     "running": 0.0,
+     "sitting_down": 0.0,
+     "interaction_or_gesture": 0.95,
+     "other_normal": 0.7795
+    },
+    "precision": {
+     "fighting": 0.8333,
+     "falling": 0.9333,
+     "walking": 0.8259,
+     "sitting_down": 0.0,
+     "interaction_or_gesture": 0.1173,
+     "other_normal": 0.6042
+    },
+    "confusion": {
+     "classes": [
+      "fighting",
+      "falling",
+      "walking",
+      "running",
+      "sitting_down",
+      "standing_up",
+      "bending",
+      "using_phone",
+      "calling_phone",
+      "interaction_or_gesture",
+      "other_normal"
+     ],
+     "rows_true_cols_predicted": [
+      [
+       10,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       70,
+       4,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       13
+      ],
+      [
+       1,
+       0,
+       204,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       110,
+       152
+      ],
+      [
+       0,
+       0,
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       2
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       19,
+       0
+      ],
+      [
+       0,
+       5,
+       36,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       32,
+       258
+      ]
+     ]
+    }
+   },
+   "val_fighting_auroc": 0.9948,
+   "val_falling_auroc": 0.9876
+  }
+ },
+ "thresholds_from_val": {
+  "fighting": 0.95,
+  "falling": 0.85
+ },
+ "out_of_fold": {
+  "folds": 5,
+  "fighting": {
+   "positives": 60,
+   "negatives": 459,
+   "auroc": 0.994,
+   "threshold": 0.95,
+   "tp": 48,
+   "fn": 12,
+   "fp": 3,
+   "recall": 0.8,
+   "precision": 0.9412,
+   "false_alarm_rate": 0.0065,
+   "false_alarms_by_class": {
+    "falling": "0/77",
+    "interaction_or_gesture": "3/93",
+    "other_normal": "0/164",
+    "running": "0/4",
+    "sitting_down": "0/8",
+    "walking": "0/113"
+   }
+  },
+  "falling": {
+   "positives": 77,
+   "negatives": 442,
+   "auroc": 0.9704,
+   "threshold": 0.85,
+   "tp": 60,
+   "fn": 17,
+   "fp": 16,
+   "recall": 0.7792,
+   "precision": 0.7895,
+   "false_alarm_rate": 0.0362,
+   "false_alarms_by_class": {
+    "fighting": "0/60",
+    "interaction_or_gesture": "0/93",
+    "other_normal": "12/164",
+    "running": "0/4",
+    "sitting_down": "0/8",
+    "walking": "4/113"
+   }
+  },
+  "by_source": {
+   "gmdcsa24": {
+    "fighting": {
+     "positives": 0,
+     "negatives": 158,
+     "auroc": null,
+     "threshold": 0.95,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "falling": "0/77",
+      "other_normal": "0/81"
+     }
+    },
+    "falling": {
+     "positives": 77,
+     "negatives": 81,
+     "auroc": 0.9269,
+     "threshold": 0.85,
+     "tp": 60,
+     "fn": 17,
+     "fp": 7,
+     "recall": 0.7792,
+     "precision": 0.8955,
+     "false_alarm_rate": 0.0864,
+     "false_alarms_by_class": {
+      "other_normal": "7/81"
+     }
+    }
+   },
+   "sphar-meva": {
+    "fighting": {
+     "positives": 0,
+     "negatives": 8,
+     "auroc": null,
+     "threshold": 0.95,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "sitting_down": "0/8"
+     }
+    },
+    "falling": {
+     "positives": 0,
+     "negatives": 8,
+     "auroc": null,
+     "threshold": 0.85,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "sitting_down": "0/8"
+     }
+    }
+   },
+   "sphar-utint": {
+    "fighting": {
+     "positives": 60,
+     "negatives": 59,
+     "auroc": 0.9743,
+     "threshold": 0.95,
+     "tp": 48,
+     "fn": 12,
+     "fp": 3,
+     "recall": 0.8,
+     "precision": 0.9412,
+     "false_alarm_rate": 0.0508,
+     "false_alarms_by_class": {
+      "interaction_or_gesture": "3/59"
+     }
+    },
+    "falling": {
+     "positives": 0,
+     "negatives": 119,
+     "auroc": null,
+     "threshold": 0.85,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "fighting": "0/60",
+      "interaction_or_gesture": "0/59"
+     }
+    }
+   },
+   "sphar-virat": {
+    "fighting": {
+     "positives": 0,
+     "negatives": 234,
+     "auroc": null,
+     "threshold": 0.95,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "interaction_or_gesture": "0/34",
+      "other_normal": "0/83",
+      "running": "0/4",
+      "walking": "0/113"
+     }
+    },
+    "falling": {
+     "positives": 0,
+     "negatives": 234,
+     "auroc": null,
+     "threshold": 0.85,
+     "tp": 0,
+     "fn": 0,
+     "fp": 9,
+     "recall": null,
+     "precision": 0.0,
+     "false_alarm_rate": 0.0385,
+     "false_alarms_by_class": {
+      "interaction_or_gesture": "0/34",
+      "other_normal": "5/83",
+      "running": "0/4",
+      "walking": "4/113"
+     }
+    }
+   }
+  }
+ },
+ "val": {
+  "fighting": {
+   "positives": 9,
+   "negatives": 85,
+   "auroc": 0.9948,
+   "threshold": 0.95,
+   "tp": 7,
+   "fn": 2,
+   "fp": 0,
+   "recall": 0.7778,
+   "precision": 1.0,
+   "false_alarm_rate": 0.0,
+   "false_alarms_by_class": {
+    "falling": "0/21",
+    "interaction_or_gesture": "0/9",
+    "other_normal": "0/29",
+    "running": "0/1",
+    "sitting_down": "0/1",
+    "walking": "0/24"
+   }
+  },
+  "falling": {
+   "positives": 21,
+   "negatives": 73,
+   "auroc": 0.9876,
+   "threshold": 0.85,
+   "tp": 21,
+   "fn": 0,
+   "fp": 2,
+   "recall": 1.0,
+   "precision": 0.913,
+   "false_alarm_rate": 0.0274,
+   "false_alarms_by_class": {
+    "fighting": "0/9",
+    "interaction_or_gesture": "0/9",
+    "other_normal": "2/29",
+    "running": "0/1",
+    "sitting_down": "0/1",
+    "walking": "0/24"
+   }
+  }
+ },
+ "test": {
+  "fighting": {
+   "positives": 9,
+   "negatives": 75,
+   "auroc": 1.0,
+   "threshold": 0.95,
+   "tp": 7,
+   "fn": 2,
+   "fp": 0,
+   "recall": 0.7778,
+   "precision": 1.0,
+   "false_alarm_rate": 0.0,
+   "false_alarms_by_class": {
+    "falling": "0/15",
+    "interaction_or_gesture": "0/13",
+    "other_normal": "0/40",
+    "walking": "0/7"
+   }
+  },
+  "falling": {
+   "positives": 15,
+   "negatives": 69,
+   "auroc": 0.9633,
+   "threshold": 0.85,
+   "tp": 9,
+   "fn": 6,
+   "fp": 2,
+   "recall": 0.6,
+   "precision": 0.8182,
+   "false_alarm_rate": 0.029,
+   "false_alarms_by_class": {
+    "fighting": "0/9",
+    "interaction_or_gesture": "0/13",
+    "other_normal": "2/40",
+    "walking": "0/7"
+   }
+  },
+  "windows": {
+   "windows": 489,
+   "accuracy": 0.7914,
+   "macro_f1": 0.6476,
+   "recall": {
+    "fighting": 0.8182,
+    "falling": 0.6379,
+    "walking": 0.6914,
+    "interaction_or_gesture": 0.7805,
+    "other_normal": 0.849
+   },
+   "precision": {
+    "fighting": 1.0,
+    "falling": 0.8409,
+    "walking": 0.5957,
+    "running": 0.0,
+    "interaction_or_gesture": 0.7619,
+    "other_normal": 0.849
+   },
+   "confusion": {
+    "classes": [
+     "fighting",
+     "falling",
+     "walking",
+     "running",
+     "sitting_down",
+     "standing_up",
+     "bending",
+     "using_phone",
+     "calling_phone",
+     "interaction_or_gesture",
+     "other_normal"
+    ],
+    "rows_true_cols_predicted": [
+     [
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     [
+      0,
+      37,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      19
+     ],
+     [
+      0,
+      0,
+      56,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      23
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      7,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      32,
+      2
+     ],
+     [
+      0,
+      7,
+      29,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      9,
+      253
+     ]
+    ]
+   }
+  },
+  "by_source": {
+   "gmdcsa24": {
+    "fighting": {
+     "positives": 0,
+     "negatives": 35,
+     "auroc": null,
+     "threshold": 0.95,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "falling": "0/15",
+      "other_normal": "0/20"
+     }
+    },
+    "falling": {
+     "positives": 15,
+     "negatives": 20,
+     "auroc": 0.8967,
+     "threshold": 0.85,
+     "tp": 9,
+     "fn": 6,
+     "fp": 2,
+     "recall": 0.6,
+     "precision": 0.8182,
+     "false_alarm_rate": 0.1,
+     "false_alarms_by_class": {
+      "other_normal": "2/20"
+     }
+    }
+   },
+   "sphar-utint": {
+    "fighting": {
+     "positives": 9,
+     "negatives": 9,
+     "auroc": 1.0,
+     "threshold": 0.95,
+     "tp": 7,
+     "fn": 2,
+     "fp": 0,
+     "recall": 0.7778,
+     "precision": 1.0,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "interaction_or_gesture": "0/9"
+     }
+    },
+    "falling": {
+     "positives": 0,
+     "negatives": 18,
+     "auroc": null,
+     "threshold": 0.85,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "fighting": "0/9",
+      "interaction_or_gesture": "0/9"
+     }
+    }
+   },
+   "sphar-virat": {
+    "fighting": {
+     "positives": 0,
+     "negatives": 31,
+     "auroc": null,
+     "threshold": 0.95,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "interaction_or_gesture": "0/4",
+      "other_normal": "0/20",
+      "walking": "0/7"
+     }
+    },
+    "falling": {
+     "positives": 0,
+     "negatives": 31,
+     "auroc": null,
+     "threshold": 0.85,
+     "tp": 0,
+     "fn": 0,
+     "fp": 0,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.0,
+     "false_alarms_by_class": {
+      "interaction_or_gesture": "0/4",
+      "other_normal": "0/20",
+      "walking": "0/7"
+     }
+    }
+   }
+  }
+ },
+ "benchmark_only": {
+  "sphar-bitint": {
+   "fighting": {
+    "positives": 107,
+    "negatives": 196,
+    "auroc": 0.6863,
+    "threshold": 0.95,
+    "tp": 15,
+    "fn": 92,
+    "fp": 10,
+    "recall": 0.1402,
+    "precision": 0.6,
+    "false_alarm_rate": 0.051,
+    "false_alarms_by_class": {
+     "bending": "9/32",
+     "interaction_or_gesture": "1/164"
+    }
+   },
+   "falling": {
+    "positives": 0,
+    "negatives": 303,
+    "auroc": null,
+    "threshold": 0.85,
+    "tp": 0,
+    "fn": 0,
+    "fp": 0,
+    "recall": null,
+    "precision": null,
+    "false_alarm_rate": 0.0,
+    "false_alarms_by_class": {
+     "bending": "0/32",
+     "fighting": "0/107",
+     "interaction_or_gesture": "0/164"
+    }
+   }
+  },
+  "sphar-casia": {
+   "fighting": {
+    "positives": 0,
+    "negatives": 3,
+    "auroc": null,
+    "threshold": 0.95,
+    "tp": 0,
+    "fn": 0,
+    "fp": 0,
+    "recall": null,
+    "precision": null,
+    "false_alarm_rate": 0.0,
+    "false_alarms_by_class": {
+     "falling": "0/1",
+     "walking": "0/2"
+    }
+   },
+   "falling": {
+    "positives": 1,
+    "negatives": 2,
+    "auroc": 0.5,
+    "threshold": 0.85,
+    "tp": 0,
+    "fn": 1,
+    "fp": 0,
+    "recall": 0.0,
+    "precision": null,
+    "false_alarm_rate": 0.0,
+    "false_alarms_by_class": {
+     "walking": "0/2"
+    }
+   }
+  }
+ },
+ "checkpoint_sha256": "bab3a38c07963c549fc71c2f2e06bb05a54636241bf63850163eed2dd8527711",
+ "export": {
+  "path": "public/models/action-shadow/model.json",
+  "bytes": 1497600,
+  "sha256": "4521e54d33e541058dbdfb06be6c2565d8c0b823aed69e65da0cc8028dba80f2",
+  "max_drift_vs_sklearn": 0.0
+ },
+ "macro_f1_note": "Recomputed from the stored confusion matrices with the corrected formula of commit 8b8f9fd (union of true and predicted classes); model choice, thresholds and clip metrics are unaffected."
+}

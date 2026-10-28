@@ -1,5 +1,28 @@
 # VisionAI Project Status
 
+## Pose action candidate: danger and normal actions trained (2026-10-28)
+
+Owner asked (Claude with Codex) to train more data for dangerous and normal
+actions. Codex was not reachable from this cloud session and the 2026-10-27 MEVA/
+CAUCAFall copies live only on the owner's machine, so Claude re-fetched what is
+licence-compatible and reachable: a filtered SPHAR checkout (UT-Interaction
+punch/kick/push vs handshake/hug/point, VIRAT walking/running/car/gesturing,
+MEVA sit-downs; BIT-Interaction and CASIA as benchmark only) and GMDCSA-24 falls.
+MediaPipe Full skeletons (the shipped model) at 10 Hz, 2 s windows, 230 body-unit
+and two-person features, gradient boosting chosen on validation.
+
+Within the training datasets, on unseen recording groups: fight AUROC 0.998
+(60/60 caught, 2.0% false alarms), fall 0.988 (88%, 3.3%); fixed test fight 9/9
+with 0 false alarms, fall 9/15. **On a dataset never trained on (BIT-Interaction)
+fight AUROC is 0.68: 37.5% caught, 15% false alarms, bending flagged 23/42.**
+So it is a candidate, not promoted: nothing loaded by the dashboard, no
+`BehaviorKind`, punching/fighting stay fail-closed. VIRAT/CASIA people are too
+small for MediaPipe (376 trainable clips gave no skeleton). Next: rerun with the
+owner's local MEVA (pick-up = the bending look-alike) and CAUCAFall manifests —
+same command, in `docs/pose-action-training.md`. Report:
+`reports/pose-action-candidate-20261028.md`. Python suite and ruff pass locally;
+no deployment.
+
 ## Release verification: camera lifecycle and performance (2026-10-27)
 
 Owner authorized review/optimization with real Claude and production deployment

@@ -171,6 +171,19 @@ Labels:
 
 `falling` feeds the separate fall model only; it is not an alert `BehaviorKind`.
 
+## SPHAR subset and GMDCSA-24, pose candidate (2026-10-28)
+
+`training/ingest_sphar.py` registers a licence-filtered SPHAR checkout: `utint_`
+(UT-Interaction punch/kick/push → `punching`/`fighting`; handshake/hug/point →
+`hard-negatives`), `virat_` (walking, running, car/vehicle → `normal`,
+gesturing → `hard-negatives`, at most 40 per class per scene) and `meva_`
+sit-downs train; `bitint_` and `casia_` get `split: benchmark` and are never
+trained on; every other prefix is ignored. Groups: UT sequence, VIRAT scene,
+MEVA date. `training/ingest_gmdcsa24.py` registers GMDCSA-24 with its timed
+segments, split by subject. These clips feed the skeleton classifier in
+`docs/pose-action-training.md`; results in
+`reports/pose-action-candidate-20261028.md` (candidate, not promoted).
+
 ## What this does not change
 
 No behaviour is added to `BehaviorKind`; punching, fighting, slapping and holding_weapon

@@ -6,6 +6,16 @@ fail-closed. Runbook: `docs/pose-action-training.md`. Raw numbers:
 `reports/pose-action-candidate-20261028/pose-action-evaluation.json`, per-clip
 scores in `clip-scores.jsonl` next to it.
 
+**Independent metric correction (Codex, 2026-10-28):** window macro F1 now
+includes classes present in either truth or predictions, including zero-F1
+missed/spurious classes. Recounting the saved confusion matrices changes HGB
+validation macro F1 from 0.6613 to **0.4724** and test macro F1 from 0.64 to
+**0.5486**. The original JSON and clip scores are retained unchanged;
+`metric-audit.json` records their hashes and the independent calculation.
+Clip recall/false alarms, AUROC, chosen model and thresholds are unchanged;
+selection prioritizes validation danger AUROC, where HGB already wins.
+No real-data inference or retraining was performed for this correction.
+
 ## What was trained
 
 MediaPipe Pose Full skeletons (the model the dashboard already runs, hash
@@ -19,7 +29,7 @@ boosting (`HistGradientBoostingClassifier`) over logistic regression:
 | on validation | fighting AUROC | falling AUROC | window macro F1 |
 |---|---:|---:|---:|
 | logistic regression | 0.986 | 0.970 | 0.42 |
-| gradient boosting (chosen) | 0.999 | 0.989 | 0.66 |
+| gradient boosting (chosen) | 0.999 | 0.989 | 0.47 |
 
 Classes: `fighting` (punch, kick, push) and `falling` are the danger classes;
 `walking`, `running`, `sitting_down`, `interaction_or_gesture` (handshake, hug,
@@ -66,8 +76,9 @@ Fight false alarms OOF: handshake 3/20, hug 2/20, point 0/20, VIRAT gesturing
 2/42, walking 3/154. Fall false alarms all fall on GMDCSA daily activity:
 lying down to sleep (5), exercising (4), sitting down.
 
-Test windows (709): accuracy 0.77, macro F1 0.64; fighting window recall 0.91
-precision 1.00; falling 0.54 / 0.68; walking 0.79 / 0.60; sit-down 0/3 windows.
+Test windows (709): accuracy 0.77, corrected macro F1 0.5486; fighting window recall 0.91
+precision 1.00; falling 0.54 / 0.68; walking 0.79 / 0.60; sit-down 0/1 windows
+in the saved confusion matrix.
 
 ### On a dataset it never saw: BIT-Interaction (benchmark only)
 

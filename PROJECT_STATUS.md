@@ -1,5 +1,16 @@
 # VisionAI Project Status
 
+## Pose action metric correction (2026-10-28)
+
+Codex independently recounted Claude's saved action-candidate evidence and
+fixed window macro F1 to include classes seen only in truth or predictions.
+HGB validation macro F1 is 0.4724 (previously 0.6613); test is 0.5486 (previously
+0.64). Clip counts, AUROC, thresholds and chosen model are unchanged. Original
+evaluation JSON and scores remain intact; hashes and the corrected calculation
+are in `reports/pose-action-candidate-20261028/metric-audit.json`. A regression
+fixture catches both missed and spurious classes. No real-data inference,
+retraining, model promotion or runtime change accompanies this correction.
+
 ## Pose action candidate: danger and normal actions trained (2026-10-28)
 
 Owner asked (Claude with Codex) to train more data for dangerous and normal

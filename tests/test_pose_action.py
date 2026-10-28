@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -11,7 +12,7 @@ from training.extract_clip_poses import assign_slots
 from training.ingest_gmdcsa24 import parse_segments
 from training.ingest_sphar import LABELS, SOURCES, parse_name
 from training.pose_action_features import FEATURES, PERSON_FEATURES, WINDOW, mirror, window_features, window_starts
-from training.train_pose_action import auroc, choose_threshold, main as train_main, window_label
+from training.train_pose_action import CLASSES, auroc, choose_threshold, main as train_main, window_label, window_report
 
 
 def standing_person(x: float, y: float, height: float) -> np.ndarray:
@@ -136,6 +137,22 @@ class LabelTests(unittest.TestCase):
 
 
 class MetricTests(unittest.TestCase):
+    def test_macro_f1_counts_classes_only_in_truth_or_predictions(self):
+        class FixedModel:
+            classes_ = np.arange(len(CLASSES))
+
+            def predict_proba(self, X):
+                # fighting -> fighting, falling -> walking: the missed class
+                # and the spurious class must both contribute zero F1.
+                return np.eye(len(CLASSES))[[0, 2]]
+
+        with patch("training.train_pose_action.stack", return_value=(np.zeros((2, FEATURES)), np.array([0, 1]))):
+            report = window_report(FixedModel(), [])
+        self.assertEqual(report["macro_f1"], 0.3333)
+        self.assertEqual(report["accuracy"], 0.5)
+        self.assertEqual(report["recall"]["falling"], 0)
+        self.assertEqual(report["precision"]["walking"], 0)
+
     def test_auroc(self):
         self.assertEqual(auroc([0.9, 0.8], [0.1, 0.2]), 1.0)
         self.assertEqual(auroc([0.5], [0.5]), 0.5)

@@ -220,8 +220,10 @@ def window_report(model, clips: list[dict]) -> dict:
     recall = {CLASSES[i]: round(confusion[i, i] / confusion[i].sum(), 4) for i in range(len(CLASSES)) if confusion[i].sum()}
     precision = {CLASSES[i]: round(confusion[i, i] / confusion[:, i].sum(), 4)
                  for i in range(len(CLASSES)) if confusion[:, i].sum()}
-    present = [c for c in recall if c in precision]
-    f1 = [2 * precision[c] * recall[c] / (precision[c] + recall[c]) if precision[c] + recall[c] else 0.0 for c in present]
+    # Count the union of observed and predicted classes. A missed class with
+    # no predictions, or a spurious class absent from truth, contributes zero.
+    support = confusion.sum(axis=1) + confusion.sum(axis=0)
+    f1 = [2 * confusion[i, i] / support[i] for i in range(len(CLASSES)) if support[i]]
     return {"windows": int(len(X)), "accuracy": round(float((pred == y).mean()), 4),
             "macro_f1": round(float(np.mean(f1)), 4) if f1 else None, "recall": recall, "precision": precision,
             "confusion": {"classes": list(CLASSES), "rows_true_cols_predicted": confusion.tolist()}}

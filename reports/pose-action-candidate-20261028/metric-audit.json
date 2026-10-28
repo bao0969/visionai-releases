@@ -1,0 +1,164 @@
+{
+  "source_commit": "a79cf995e4273bd82f672889f56f1f72b6088782",
+  "source_sha256": {
+    "pose-action-evaluation.json": "e8c54eb8546747dfedac0b326055001e50d8651cc15c17e747faec9d13d9e58a",
+    "clip-scores.jsonl": "385915c5284c49d807fff369077fc561837b800386407dac337f3ab225cf2039"
+  },
+  "method": "2*TP/(true support + predicted support), macro over the union of true/predicted classes",
+  "validation": {
+    "logreg": {
+      "original_macro_f1": 0.4244,
+      "corrected_macro_f1": 0.4244,
+      "per_class": {
+        "fighting": {
+          "actual": 30,
+          "predicted": 32,
+          "f1": 0.7741935483870968
+        },
+        "falling": {
+          "actual": 106,
+          "predicted": 104,
+          "f1": 0.780952380952381
+        },
+        "walking": {
+          "actual": 521,
+          "predicted": 290,
+          "f1": 0.5104808877928483
+        },
+        "running": {
+          "actual": 8,
+          "predicted": 12,
+          "f1": 0.0
+        },
+        "sitting_down": {
+          "actual": 4,
+          "predicted": 63,
+          "f1": 0.0
+        },
+        "interaction_or_gesture": {
+          "actual": 44,
+          "predicted": 215,
+          "f1": 0.2857142857142857
+        },
+        "other_normal": {
+          "actual": 423,
+          "predicted": 420,
+          "f1": 0.6192170818505338
+        }
+      }
+    },
+    "hgb": {
+      "original_macro_f1": 0.6613,
+      "corrected_macro_f1": 0.4724,
+      "per_class": {
+        "fighting": {
+          "actual": 30,
+          "predicted": 24,
+          "f1": 0.8518518518518519
+        },
+        "falling": {
+          "actual": 106,
+          "predicted": 99,
+          "f1": 0.8292682926829268
+        },
+        "walking": {
+          "actual": 521,
+          "predicted": 342,
+          "f1": 0.5955967555040557
+        },
+        "running": {
+          "actual": 8,
+          "predicted": 0,
+          "f1": 0.0
+        },
+        "sitting_down": {
+          "actual": 4,
+          "predicted": 0,
+          "f1": 0.0
+        },
+        "interaction_or_gesture": {
+          "actual": 44,
+          "predicted": 175,
+          "f1": 0.3378995433789954
+        },
+        "other_normal": {
+          "actual": 423,
+          "predicted": 496,
+          "f1": 0.6920565832426551
+        }
+      }
+    }
+  },
+  "test": {
+    "original_macro_f1": 0.64,
+    "corrected_macro_f1": 0.5486,
+    "per_class": {
+      "fighting": {
+        "actual": 34,
+        "predicted": 31,
+        "f1": 0.9538461538461539
+      },
+      "falling": {
+        "actual": 74,
+        "predicted": 59,
+        "f1": 0.6015037593984962
+      },
+      "walking": {
+        "actual": 136,
+        "predicted": 179,
+        "f1": 0.6793650793650794
+      },
+      "running": {
+        "actual": 0,
+        "predicted": 1,
+        "f1": 0.0
+      },
+      "sitting_down": {
+        "actual": 1,
+        "predicted": 6,
+        "f1": 0.0
+      },
+      "interaction_or_gesture": {
+        "actual": 81,
+        "predicted": 75,
+        "f1": 0.782051282051282
+      },
+      "other_normal": {
+        "actual": 383,
+        "predicted": 358,
+        "f1": 0.8232118758434548
+      }
+    }
+  },
+  "clip_metric_recounts": {
+    "out_of_fold": {
+      "fighting": {
+        "positives": 60,
+        "negatives": 540,
+        "tp": 60,
+        "fp": 11
+      },
+      "falling": {
+        "positives": 77,
+        "negatives": 523,
+        "tp": 68,
+        "fp": 17
+      }
+    },
+    "test": {
+      "fighting": {
+        "positives": 9,
+        "negatives": 99,
+        "tp": 9,
+        "fp": 0
+      },
+      "falling": {
+        "positives": 15,
+        "negatives": 93,
+        "tp": 9,
+        "fp": 2
+      }
+    }
+  },
+  "limits": "Saved predictions/confusion only; no media/model inference or retraining. Original evidence retained."
+}

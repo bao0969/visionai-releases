@@ -1,5 +1,35 @@
 # VisionAI Project Status
 
+## Recovery after owner reports no fall/running result (2026-11-01)
+
+Owner runs in place with legs visible but sees neither action. Three runtime
+defects were found: pose target selection rejected full-body portrait/wide-lying
+boxes larger than the frame's short side; a 400 ms CPU pose run plus 2x backoff
+could never supply four poses in the 3 s action window; confirmed actions had
+no label on the video (only the separate trial panel). Full ROIs are now padded
+to square in the worker, capped at 768 px with landmarks mapped back to the
+original frame. Action-active CPU rest is 0.5x latency; posture-only rest,
+watchdogs, generation checks and alert rules remain intact.
+
+Screen-only confirmed trial labels now appear on the matching person's box.
+The panel distinguishes no skeleton from insufficient history and shows pose
+and scoring counts plus rejection reasons. Running no longer requires sampled
+ankles to cross at ~3 Hz; it needs several visible moving-leg intervals and
+the classifier. Falling still requires hip drop plus tilted/near-floor posture,
+now also a fast downward interval; that evidence lasts at most 1.2 s to allow
+the classifier to peak. A slow lie-down is not a fall. No track identity is
+transferred between people and no alert integration is added.
+
+Weights are unchanged. Validation-only thresholds under a 2% false-clip cap,
+with lower threshold winning otherwise equal operating points: fall 0.85,
+running 0.8 (score is not calibrated accuracy). Fixed test pose replay: fall
+8 -> 9/23, false 0 -> 2/81; running 5 -> 6/7, false 0/97. 83 unscorable test
+clips remain separate. This repairs input/display/scheduling; it does **not**
+establish reliable fall recognition or accuracy on the owner's camera.
+Current evidence and verification: `reports/action-recovery-20261101.md` and
+`reports/action-recovery-20261101/verification.json`. Prior entry below describes
+the stricter superseded trial. Production stays screen-only, never automatic.
+
 ## Owner refinement: conservative fall/running camera trial (2026-11-01)
 
 Supersedes the fight/fall trial immediately below. Owner clarified that the

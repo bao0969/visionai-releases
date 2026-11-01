@@ -97,15 +97,28 @@ async function runFrame(request: Extract<PoseWorkerRequest, { type: 'frame' }>) 
       if (crop.width < 2 || crop.height < 2) continue;
       const cropped = await createImageBitmap(bitmap, crop.x, crop.y, crop.width, crop.height);
       try {
-        const result = landmarker.detect(cropped);
+        const side = Math.max(crop.width, crop.height);
+        const padX = (side - crop.width) / 2, padY = (side - crop.height) / 2;
+        const inputSide = Math.min(side, 768), resize = inputSide / side;
+        let input: ImageBitmap | OffscreenCanvas = cropped;
+        if (crop.width !== crop.height || resize < 1) {
+          const square = new OffscreenCanvas(inputSide, inputSide);
+          const context = square.getContext('2d');
+          if (!context) throw new Error('Không tạo được ảnh vuông cho pose.');
+          context.fillStyle = '#000';
+          context.fillRect(0, 0, inputSide, inputSide);
+          context.drawImage(cropped, padX * resize, padY * resize, crop.width * resize, crop.height * resize);
+          input = square;
+        }
+        const result = landmarker.detect(input);
         const pose = result.landmarks[0];
         if (!pose || pose.length < POSE_LANDMARK_COUNT) continue;
         found[index] = 1;
         for (let j = 0; j < POSE_LANDMARK_COUNT; j += 1) {
           const at = index * perPose + j * POSE_LANDMARK_STRIDE;
           // Normalized to the crop; moved back into the frame the page scored.
-          landmarks[at] = crop.x + pose[j].x * crop.width;
-          landmarks[at + 1] = crop.y + pose[j].y * crop.height;
+          landmarks[at] = crop.x + pose[j].x * side - padX;
+          landmarks[at + 1] = crop.y + pose[j].y * side - padY;
           landmarks[at + 2] = pose[j].visibility ?? 0;
         }
       } finally {

@@ -1,0 +1,142 @@
+{
+  "date": "2026-11-01",
+  "status": "LOCAL_VERIFIED_SCREEN_ONLY_TRIAL",
+  "baseline_commit": "3d028b02bc5152881bc1cbfb246aab149457079e",
+  "weights_changed": false,
+  "thresholds": {
+    "falling": 0.85,
+    "running": 0.8
+  },
+  "model_bytes": 23710,
+  "model_sha256": "aa4d9f1e55736d820fa90dc15ea891fa84cd0c2c8d55b95bc53e877f360b64d4",
+  "checks": {
+    "web": "1320 passed",
+    "eslint": "PASS",
+    "typescript": "PASS; Next route types regenerated after Vinext",
+    "next_production_build": "PASS",
+    "vinext_production_build": "PASS",
+    "http_e2e": "9 checks PASS",
+    "model_manifest": "PASS",
+    "secret_guard": "PASS after staging"
+  },
+  "browser": {
+    "recovery-running-portrait": {
+      "status": "PASS",
+      "videoDimensions": {
+        "width": 360,
+        "height": 640
+      },
+      "overlayLabels": [
+        "Nghi chạy · thử"
+      ],
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi chạy · người #1\n\nĐã lấy 8 khung xương · 5 lần chấm hành động. Khi phát hiện, nhãn hiện ngay trên khung người.\n\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nChưa thấy chuyển động ngã xuống\nChạy\n100% điểm mô hình\n1 lần trong lượt chạy\nChạy · #1 · 16:48:24\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "recentEvents": [
+        "Chạy · #1 · 16:48:24"
+      ],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n0 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n1 lần trong lượt chạy\nChạy · #1 · 16:48:24\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "actionModelRequests": 1,
+      "detectionsObserved": true,
+      "anyDetectionObserved": true,
+      "sample_id": "running-posture.ea2daf13-189d-46cc-920a-c585b271b2aa",
+      "selected_demonstration_not_accuracy_benchmark": true,
+      "chromium_cpu_throttle_rate": 1,
+      "viewport_widths": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_reload_model": true
+    },
+    "recovery-running-cpu4": {
+      "status": "PASS",
+      "videoDimensions": {
+        "width": 360,
+        "height": 640
+      },
+      "overlayLabels": [
+        "Nghi chạy · thử"
+      ],
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi chạy · người #1\n\nĐã lấy 10 khung xương · 7 lần chấm hành động. Khi phát hiện, nhãn hiện ngay trên khung người.\n\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nChưa thấy chuyển động ngã xuống\nChạy\n99% điểm mô hình\n1 lần trong lượt chạy\nChạy · #1 · 16:52:24\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "recentEvents": [
+        "Chạy · #1 · 16:52:24"
+      ],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n0 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n1 lần trong lượt chạy\nChạy · #1 · 16:52:24\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "actionModelRequests": 1,
+      "detectionsObserved": true,
+      "anyDetectionObserved": true,
+      "sample_id": "running-posture.ea2daf13-189d-46cc-920a-c585b271b2aa",
+      "selected_demonstration_not_accuracy_benchmark": true,
+      "chromium_cpu_throttle_rate": 4,
+      "viewport_widths": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_reload_model": true
+    },
+    "recovery-fall-final": {
+      "status": "PASS",
+      "videoDimensions": {
+        "width": 640,
+        "height": 480
+      },
+      "overlayLabels": [
+        "Nghi té ngã · thử"
+      ],
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi té ngã · người #2\n\nĐã lấy 10 khung xương · 4 lần chấm hành động. Khi phát hiện, nhãn hiện ngay trên khung người.\n\nTé ngã\n100% điểm mô hình\n1 lần trong lượt chạy\nChạy\n0% điểm mô hình\n0 lần trong lượt chạy\nChưa thấy chân chuyển động đủ rõ\nTé ngã · #2 · 16:54:47\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "recentEvents": [
+        "Té ngã · #2 · 16:54:47"
+      ],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n1 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n0 lần trong lượt chạy\nTé ngã · #2 · 16:54:47\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "actionModelRequests": 1,
+      "detectionsObserved": true,
+      "anyDetectionObserved": true,
+      "sample_id": "gmdcsa24.s4.fall.01",
+      "selected_demonstration_not_accuracy_benchmark": true,
+      "chromium_cpu_throttle_rate": 1,
+      "viewport_widths": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_reload_model": true
+    },
+    "recovery-bending-final": {
+      "status": "PASS",
+      "videoDimensions": {
+        "width": 640,
+        "height": 480
+      },
+      "overlayLabels": [],
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nĐã chấm chuyển động · chưa đủ bằng chứng té ngã/chạy\n\nĐã lấy 44 khung xương · 35 lần chấm hành động. Khi phát hiện, nhãn hiện ngay trên khung người.\n\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nChưa thấy chuyển động ngã xuống\nChạy\n15% điểm mô hình\n0 lần trong lượt chạy\nChưa thấy chân chuyển động đủ rõ\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "recentEvents": [],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n0 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n0 lần trong lượt chạy\n\nCần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "actionModelRequests": 1,
+      "detectionsObserved": false,
+      "anyDetectionObserved": false,
+      "sample_id": "caucafall.S04.PickUpObject",
+      "selected_demonstration_not_accuracy_benchmark": true,
+      "chromium_cpu_throttle_rate": 1,
+      "viewport_widths": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_reload_model": true
+    }
+  },
+  "limits": [
+    "Owner session not observed; specific original failure remains unconfirmed",
+    "14/23 scorable test falls missed; 2/81 false fall clips",
+    "83 test clips unscorable, not true negatives",
+    "Reused test regressions informed runtime policy",
+    "Threshold numbers selected on validation only",
+    "No physical-camera accuracy measured",
+    "No automatic alerts/Telegram/history integration"
+  ],
+  "deployment": "main auto-deploy; post-push live/CI receipt saved in owner workspace"
+}

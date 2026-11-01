@@ -23,7 +23,9 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
       : stalled ? 'Tạm dừng · camera chưa có khung hình mới'
         : snapshot?.status === 'failed' ? `Không chạy được: ${snapshot.error}`
           : snapshot?.status !== 'ready' ? 'Đang tải model hành động…'
-            : !scores.length ? 'Đang chờ đủ khung xương · cần thấy rõ người trong vài giây'
+            : !scores.length ? snapshot.summary?.posesSeen
+              ? 'Đã lấy được khung xương · đang chờ đủ chuỗi chuyển động'
+              : 'Chưa lấy được khung xương · cần thấy rõ toàn thân, đủ sáng'
               : detections.length ? `Nghi ${detections.join(' / ').toLocaleLowerCase('vi')}`
                 : scores.some((score) => score.pending.length)
                   ? 'Đang xác minh chuyển động qua nhiều lần chấm'
@@ -40,16 +42,21 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
         </label>
       </div>
       <p className="action-trial-status" role="status">{status}</p>
+      {live && snapshot.summary && <p className="action-trial-note">Đã lấy {snapshot.summary.posesSeen} khung xương · {snapshot.summary.windowsScored} lần chấm hành động. Khi phát hiện, nhãn hiện ngay trên khung người.</p>}
+      {live && (snapshot.summary?.medianRunGapS ?? 0) > 0.9 && <p className="action-trial-note">Máy đang lấy khung xương chậm, có thể bỏ sót động tác nhanh.</p>}
       <dl className="action-trial-scores">
-        {targets.map((kind) => (
+        {targets.map((kind) => {
+          const best = scores.reduce<(typeof scores)[number] | null>((current, score) => !current
+            || score.probabilities[kind] > current.probabilities[kind] ? score : current, null);
+          return (
           <div key={kind}>
             <dt>{LABELS[kind]}</dt>
             <dd>{scores.length ? `${Math.round(Math.max(...scores.map((score) => score.probabilities[kind])) * 100)}% điểm mô hình` : 'Chưa có kết quả mới'}
               <small>{snapshot?.summary?.events[kind] ?? 0} lần trong lượt chạy</small>
-              {scores.some((score) => score.checks[kind]) && <small>{scores.find((score) => score.checks[kind])?.checks[kind]}</small>}
+              {best?.checks[kind] && <small>{best.checks[kind]}</small>}
             </dd>
           </div>
-        ))}
+        ); })}
       </dl>
       {snapshot?.summary && snapshot.summary.recent.length > 0 && (
         <ul className="action-trial-recent" aria-label="Các lần phát hiện thử gần nhất">
@@ -58,7 +65,7 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
           ))}
         </ul>
       )}
-      <p className="action-trial-note">Chế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.</p>
+      <p className="action-trial-note">Cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử hiện trên hình và bảng này, chưa gửi cảnh báo tự động.</p>
     </section>
   );
 }

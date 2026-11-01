@@ -3,7 +3,8 @@
 CPU classifier over skeletons from the shipped MediaPipe Pose Full model
 (Apache-2.0). Retrained 2026-11-01 for the owner's visible camera trial.
 Refined for falling/running with combined normal negatives. Evaluation and
-limits: `reports/fall-running-20261101.md`.
+limits: `reports/action-recovery-20261101.md` (runtime/threshold revision;
+training weights unchanged from `reports/fall-running-20261101.md`).
 
 Training sources:
 

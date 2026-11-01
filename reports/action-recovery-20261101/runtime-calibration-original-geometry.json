@@ -1,0 +1,310 @@
+{
+  "metadata": {
+    "model_sha256": "653dfc11ffd3a292635efd60610ec34dfb271863c53ae307b24e208a666cc33a",
+    "input_sha256": "9c1bea640ce07dcb1e6109374b62c05f56153a29eeac30c531f60cbbea1ef1bb",
+    "pose_sampling": "browser draw 0, seed 20261028; all pose runs, all present slots; no simulated tracking loss",
+    "runtime_sha256": {
+      "shadow": "f82bcb18a474e61133e7bc3a5687c5ce0605f4f8374b3c21ada4c781d8096b83",
+      "features": "58477e0ef64d89cb397ff9e4e55322afa77f8353510da139b39711e808370888",
+      "model": "58ba6efeb45ef1f7b34590363e8fdc69a085c7b09c7f2b1625f50c1502d0c37c",
+      "motion": "f4554ab7bd72b48f3e850c37a8e193e8853c007e935db2c534a06a8d7dea9588"
+    }
+  },
+  "split": "validation_only",
+  "max_false_positive_rate": 0.02,
+  "min_threshold": 0.8,
+  "tie": "lowest",
+  "policy": "maximize clip recall under validation false-positive cap; ties fewer false clips, then lowest threshold",
+  "candidates": [
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    0.975,
+    0.99,
+    0.995,
+    0.999
+  ],
+  "results": {
+    "falling": [
+      {
+        "threshold": 0.8,
+        "positives": 31,
+        "tp": 18,
+        "negatives": 91,
+        "fp": 3,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "1/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "2/26"
+        }
+      },
+      {
+        "threshold": 0.85,
+        "positives": 31,
+        "tp": 18,
+        "negatives": 91,
+        "fp": 2,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "2/26"
+        }
+      },
+      {
+        "threshold": 0.9,
+        "positives": 31,
+        "tp": 17,
+        "negatives": 91,
+        "fp": 1,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "1/26"
+        }
+      },
+      {
+        "threshold": 0.95,
+        "positives": 31,
+        "tp": 17,
+        "negatives": 91,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.975,
+        "positives": 31,
+        "tp": 17,
+        "negatives": 91,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.99,
+        "positives": 31,
+        "tp": 15,
+        "negatives": 91,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.995,
+        "positives": 31,
+        "tp": 13,
+        "negatives": 91,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.999,
+        "positives": 31,
+        "tp": 7,
+        "negatives": 91,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "running": "0/7",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      }
+    ],
+    "running": [
+      {
+        "threshold": 0.8,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.85,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.9,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.95,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.975,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.99,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.995,
+        "positives": 7,
+        "tp": 6,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      },
+      {
+        "threshold": 0.999,
+        "positives": 7,
+        "tp": 5,
+        "negatives": 115,
+        "fp": 0,
+        "unscorable": 72,
+        "false_by_class": {
+          "bending": "0/2",
+          "falling": "0/31",
+          "fighting": "0/9",
+          "interaction_or_gesture": "0/13",
+          "other_normal": "0/31",
+          "sitting_down": "0/3",
+          "walking": "0/26"
+        }
+      }
+    ]
+  },
+  "chosen": {
+    "falling": 0.95,
+    "running": 0.8
+  }
+}

@@ -201,7 +201,7 @@ test('a fresh pose verdict is served by track id, then expires and is cleared on
   }
 });
 
-test('an over-budget pose run backs off in proportion to its latency', async (t) => {
+for (const action of [false,true]) test(`an over-budget pose run keeps proportional rest (action=${action})`, async (t) => {
   const originalWorker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
   const originalBitmap = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
   Object.defineProperty(globalThis, 'Worker', { configurable: true, value: FakePoseWorker });
@@ -211,7 +211,9 @@ test('an over-budget pose run backs off in proportion to its latency', async (t)
   FakePoseWorker.instances = [];
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 100_000;
-  const client = new PoseClient(() => 1, () => now);
+  const client = new PoseClient(() => 1, () => now, action ? {
+    minIntervalMs:333,actionShadow:{observe(){},resetTracks(){}},
+  } : {});
   const target = [{ index: 0, trackId: 4, heuristic: 'sitting' as const,
     box: { x1: 110, y1: 95, x2: 190, y2: 360 }, crop: { x: 0, y: 0, width: 360, height: 360 } }];
   let sent = 0;
@@ -228,14 +230,14 @@ test('an over-budget pose run backs off in proportion to its latency', async (t)
     worker.emit({ type: 'result', generation: 1, frameId: 1, captureTime: now - 400, latencyMs: 400,
       landmarks: standingLandmarks(), found: new Uint8Array([1]) });
     // 400ms over a 300ms budget: rest for 800ms, not five seconds.
-    now += 700;
+    now += action ? 150 : 700;
     offer(2);
     await Promise.resolve(); await Promise.resolve();
-    assert.equal(sent, 1, 'still resting 700ms after the result');
-    now += 150;
+    assert.equal(sent, 1, 'still inside the proportional rest');
+    now += action ? 60 : 150;
     offer(3);
     await Promise.resolve(); await Promise.resolve();
-    assert.equal(sent, 2, 'runs again once 2x latency has passed');
+    assert.equal(sent, 2, 'runs again after the bounded CPU rest');
   } finally {
     client.stop();
     if (originalWorker) Object.defineProperty(globalThis, 'Worker', originalWorker);

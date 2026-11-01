@@ -28,7 +28,12 @@ export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMo
   // At least ~30 degrees from upright; allows oblique falls, keeps upright sitting out.
   const tilted = Math.abs(last.hip[0] - last.shoulder[0]) >= 0.58 * Math.abs(last.hip[1] - last.shoulder[1]);
   const nearFloor = good(last.pose, [27, 28]) && Math.abs(centre(last.pose, 27, 28)[1] - last.hip[1]) < 0.65 * scale;
-  const fallTransition = (lastY - firstY) / scale >= 0.35 && (tilted || nearFloor);
+  const fastDrop = usable.some((current,i) => {
+    if (!i) return false;
+    const previous=usable[i-1],dt=current.t-previous.t;
+    return dt>0 && dt<=1.2 && (current.hip[1]-previous.hip[1])/(dt*scale)>=1;
+  });
+  const fallTransition = (lastY - firstY) / scale >= 0.35 && (tilted || nearFloor) && fastDrop;
 
   const legs = usable.filter((sample) => good(sample.pose, [25, 26, 27, 28]));
   const speeds: number[] = [];
@@ -42,18 +47,10 @@ export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMo
     ) / (dt * scale))));
   }
   const upright = Math.abs(last.hip[1] - last.shoulder[1]) > Math.abs(last.hip[0] - last.shoulder[0]);
-  const alternations = [0, 1].map((axis) => {
-    let sign = 0, changes = 0;
-    for (const sample of legs) {
-      const separation = (sample.pose[27][axis] - sample.pose[28][axis]) / scale;
-      if (Math.abs(separation) < 0.12) continue;
-      const next = Math.sign(separation);
-      if (sign && next !== sign) changes += 1;
-      sign = next;
-    }
-    return changes;
-  });
+  // At ~3 Hz a running stride is undersampled: ankles need not cross in the
+  // sampled image, especially when facing the camera. Require several moving
+  // leg intervals instead; the trained classifier still separates walking.
   const runningMotion = legs.length >= 4 && legs.at(-1)!.t - legs[0].t >= 1
-    && speeds.length >= 3 && mean(speeds) >= 0.75 && upright && Math.max(...alternations) >= 2;
+    && speeds.filter((speed) => speed >= 0.3).length >= 3 && mean(speeds) >= 0.5 && upright;
   return { fallTransition, runningMotion };
 }

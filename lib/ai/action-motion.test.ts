@@ -67,6 +67,31 @@ test('a high score alone cannot emit fall or running detections', () => {
   }
 });
 
+test('front-facing running in place does not require sampled ankles to cross', () => {
+  const frontal = samples(new Array(8).fill('standing')).map((sample, i) => ({...sample,
+    slots: [sample.slots[0]!.map((joint,j) => [joint[0], joint[1]
+      + ([25,26].includes(j) ? (j===25?1:-1)*(i%2?20:-20)
+        : [27,28].includes(j) ? (j===27?1:-1)*(i%2?2:-2) : 0),joint[2]] as const),null] as const}));
+  assert.equal(actionMotionEvidence(frontal).runningMotion,true);
+});
+
+test('remembering a fall transition cannot repeatedly flag static lying later', () => {
+  const shadow = new ActionShadow(model('falling'),()=>0);
+  for (const [i,sample] of samples(['standing','standing','standing','standing',...new Array(30).fill('lying')]).entries()) {
+    shadow.observe(i*400,[{trackId:1,skeleton:sample.slots[0]}]);
+  }
+  assert.equal(shadow.summary().events.falling,1);
+  assert.deepEqual(shadow.latest(13200)[0].detected,[]);
+});
+
+test('slowly lying down lacks the fast downward motion of a fall', () => {
+  const from=pose('standing'),to=pose('lying');
+  const slow: ActionSample[]=Array.from({length:21},(_,i)=>({t:i*0.4,slots:[from.map((joint,j)=>[
+    joint[0]+(to[j][0]-joint[0])*i/20,joint[1]+(to[j][1]-joint[1])*i/20,joint[2],
+  ] as const),null]}));
+  assert.equal(actionMotionEvidence(slow).fallTransition,false);
+});
+
 test('confirmed motion is per track and requires sustained evidence across distinct runs', () => {
   const shadow = new ActionShadow(model('running'), () => 0);
   for (let i = 0; i < 4; i++) shadow.observe(i * 400, [{ trackId: 1, skeleton: pose('running', i) }]);

@@ -221,7 +221,12 @@ export class PoseClient {
       // verdict expire before the next one, and posture flickered between pose
       // and box on an ordinary office PC. A badly overloaded CPU still waits
       // the full five seconds.
-      this.nextAllowedAtMs = this.nowMs() + Math.min(POSE_OVER_BUDGET_BACKOFF_MS, 2 * message.latencyMs);
+      // Action features need four samples inside 3 s. The posture-only rest
+      // (2x latency) makes a 400 ms CPU run take >1.2 s between captures, so
+      // the action model can never score. Keep a proportional rest for CPU
+      // relief, but use a shorter one while action sampling is requested.
+      const restFactor = this.actionShadow ? 0.5 : 2;
+      this.nextAllowedAtMs = this.nowMs() + Math.min(POSE_OVER_BUDGET_BACKOFF_MS, restFactor * message.latencyMs);
     }
 
     const hands = new Map<number, HandPoint[][]>();

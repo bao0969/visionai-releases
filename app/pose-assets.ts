@@ -46,11 +46,11 @@ export const POSE_RUNTIME = {
  * written by `training/train_pose_action.py --cadence browser --export`.
  * Fetched only when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW is on; it counts and
  * never alerts. Trained on public clips only, see
- * reports/fall-running-20261101.md. */
+ * reports/action-recovery-20261101.md (runtime/threshold revision). */
 export const ACTION_SHADOW_MODEL = {
   url: '/models/action-shadow/model.json',
-  bytes: 23_713,
-  sha256: '3ae2d9aa8e83fe1790a99495117668893821922588b07769855c5a9e99cf7f97',
+  bytes: 23_710,
+  sha256: 'aa4d9f1e55736d820fa90dc15ea891fa84cd0c2c8d55b95bc53e877f360b64d4',
 } as const;
 
 export type PoseAsset = Readonly<{ key: string; url: string; bytes: number; sha256: string }>;

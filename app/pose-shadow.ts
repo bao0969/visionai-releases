@@ -74,6 +74,15 @@ export function poseCrop(box: Box, frame: Frame, pad = POSE_CROP_PAD) {
   // MediaPipe's normalized rectangle path expects a square input. Keep the
   // detector box inside that square and shift the crop at frame boundaries.
   const side = Math.min(Math.min(frame.width, frame.height), Math.ceil(Math.max(w, h) * (1 + 2 * pad)));
+  // A square that fits inside the frame cannot contain a tall person in a
+  // portrait frame, or a wide fallen person in landscape. Keep the full ROI;
+  // the worker pads this exceptional rectangle to square before inference.
+  if (Math.max(w, h) > side) {
+    const x = Math.max(0, Math.floor(box.x1 - w * pad));
+    const y = Math.max(0, Math.floor(box.y1 - h * pad));
+    return { x, y, width: Math.min(frame.width, Math.ceil(box.x2 + w * pad)) - x,
+      height: Math.min(frame.height, Math.ceil(box.y2 + h * pad)) - y };
+  }
   const x = Math.max(0, Math.min(Math.floor((box.x1 + box.x2 - side) / 2), frame.width - side));
   const y = Math.max(0, Math.min(Math.floor((box.y1 + box.y2 - side) / 2), frame.height - side));
   return { x, y, width: side, height: side };
@@ -93,7 +102,6 @@ export function selectPoseTargets(
     .filter(({ person }) => [person.x1, person.y1, person.x2, person.y2].every(Number.isFinite)
       && person.x2 > person.x1 && person.y2 > person.y1
       && person.x1 >= 0 && person.y1 >= 0 && person.x2 <= frame.width && person.y2 <= frame.height
-      && Math.max(person.x2 - person.x1, person.y2 - person.y1) <= Math.min(frame.width, frame.height)
       && (person.x2 - person.x1) / frame.width >= POSE_MIN_WIDTH_RATIO
       && person.y2 - person.y1 >= POSE_MIN_HEIGHT_PX)
     .sort((a, b) => b.area - a.area)

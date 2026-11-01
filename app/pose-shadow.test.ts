@@ -42,7 +42,22 @@ test('targets are the largest people big enough to resolve, capped', () => {
   assert.deepEqual(selectPoseTargets(people, { width: 0, height: 480 }), []);
   assert.deepEqual(selectPoseTargets([{ x1: 50, y1: 0, x2: 20, y2: 200 }], FRAME), []);
   assert.deepEqual(selectPoseTargets([{ x1: 20, y1: 0, x2: 200, y2: 500 }], FRAME), []);
-  assert.deepEqual(selectPoseTargets([{ x1: 0, y1: 100, x2: 500, y2: 300 }], FRAME), []);
+  assert.equal(selectPoseTargets([{ x1: 0, y1: 100, x2: 500, y2: 300 }], FRAME).length, 1);
+});
+
+test('portrait full-body and wide lying people keep the entire box in a padded ROI', () => {
+  for (const [box, frame] of [
+    [{ x1: 70, y1: 20, x2: 300, y2: 620 }, { width: 360, height: 640 }],
+    [{ x1: 10, y1: 190, x2: 620, y2: 400 }, FRAME],
+  ] as const) {
+    const targets = selectPoseTargets([{ ...box, trackId: 1 }], frame);
+    assert.equal(targets.length, 1);
+    const crop = targets[0].crop;
+    assert.ok(crop.x <= box.x1 && crop.y <= box.y1);
+    assert.ok(crop.x + crop.width >= box.x2 && crop.y + crop.height >= box.y2);
+    assert.ok(crop.x >= 0 && crop.y >= 0 && crop.x + crop.width <= frame.width && crop.y + crop.height <= frame.height);
+    assert.notEqual(crop.width, crop.height);
+  }
 });
 
 test('old frames, camera changes and mismatched capture times never count', () => {

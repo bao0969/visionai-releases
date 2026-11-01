@@ -16,6 +16,8 @@ import { parseActionModel } from '../lib/ai/action-model.ts';
 const { values: args } = parseArgs({ options: {
   input: {type:'string'}, model: {type:'string'}, out: {type:'string'}, calibrate: {type:'boolean'},
   'baseline-model': {type:'string'}, 'baseline-module': {type:'string'},
+  'max-fpr': {type:'string',default:'0'},
+  'tie': {type:'string',default:'highest'}, 'min-threshold': {type:'string',default:'0.8'},
 }});
 if (!args.input || !args.model || !args.out) throw new Error('--input, --model and --out required');
 const modelBytes = readFileSync(args.model);
@@ -43,7 +45,12 @@ let report;
 if (args.calibrate) {
   const validation=clips.filter(r=>r.split==='val');
   if (!validation.length) throw new Error('No validation clips');
-  const candidates=[0.8,0.85,0.9,0.95,0.975,0.99,0.995,0.999],results={},chosen={};
+  const maxFpr=Number(args['max-fpr']);
+  if (!Number.isFinite(maxFpr) || maxFpr<0 || maxFpr>=1) throw new Error('Invalid --max-fpr');
+  const minThreshold=Number(args['min-threshold']);
+  if (!Number.isFinite(minThreshold) || minThreshold<=0 || minThreshold>=1
+    || !['lowest','highest'].includes(args.tie)) throw new Error('Invalid threshold policy');
+  const candidates=[0.5,0.6,0.7,0.8,0.85,0.9,0.95,0.975,0.99,0.995,0.999].filter(t=>t>=minThreshold),results={},chosen={};
   for (const kind of targets) {
     results[kind]=candidates.map(threshold=>{
       const current=parseActionModel({...raw,thresholds:{...raw.thresholds,[kind]:threshold}});
@@ -53,11 +60,14 @@ if (args.calibrate) {
       });
       return {threshold,...metric(rows,'after',kind)};
     });
-    const selected=results[kind].filter(r=>r.fp===0).sort((a,b)=>b.tp-a.tp||b.threshold-a.threshold)[0];
+    const selected=results[kind].filter(r=>r.fp<=maxFpr*r.negatives).sort((a,b)=>b.tp-a.tp||a.fp-b.fp
+      || (args.tie==='lowest'?a.threshold-b.threshold:b.threshold-a.threshold))[0];
     if (!selected || !selected.positives || !selected.negatives) throw new Error(`Cannot calibrate ${kind}`);
     chosen[kind]=selected.threshold;
   }
-  report={metadata,split:'validation_only',policy:'zero validation false positives; maximize clip recall, ties highest threshold',candidates,results,chosen};
+  report={metadata,split:'validation_only',max_false_positive_rate:maxFpr,
+    min_threshold:minThreshold,tie:args.tie,
+    policy:`maximize clip recall under validation false-positive cap; ties fewer false clips, then ${args.tie} threshold`,candidates,results,chosen};
 } else {
   let Before,old;
   if (args['baseline-model'] || args['baseline-module']) {

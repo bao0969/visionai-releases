@@ -71,6 +71,7 @@ import {
 import { PoseClient } from './pose-client';
 import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient, type ActionTrialSnapshot } from './action-shadow-client';
 import ActionTrialPanel from './action-trial-panel';
+import { actionTrialOverlay } from './action-trial-overlay';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
@@ -2943,7 +2944,8 @@ export default function Home() {
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
-      drawDetections(context, [...overlay]);
+      const trialNow = monotonicNow();
+      drawDetections(context, actionTrialOverlay(overlay, actionShadowRef.current?.snapshot(trialNow) ?? null, trialNow));
       overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);

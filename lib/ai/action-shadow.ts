@@ -55,6 +55,8 @@ export type ActionTrialScore = Readonly<{
 export const ACTION_SCORE_MAX_AGE_MS = 2_000;
 
 export type ActionShadowSummary = Readonly<{
+  poseRuns: number;
+  posesSeen: number;
   targets: readonly ActionDangerClass[];
   thresholds: Readonly<Record<ActionDangerClass, number>>;
   windowsScored: number;
@@ -72,6 +74,7 @@ type OpenEvent = { event: ActionShadowEvent; lastFlagT: number };
 const ACTIONS: readonly ActionDangerClass[] = ['fighting', 'falling', 'running'];
 export const ACTION_CONFIRM_MS = 800;
 const FALL_CONFIRM_MS = 300;
+const FALL_MOTION_MEMORY_S = 1.2;
 export const ACTION_CONFIRM_MAX_GAP_MS = 1_200;
 
 function hipCentre(skeleton: ActionSkeleton): [number, number] {
@@ -86,6 +89,8 @@ export class ActionShadow {
   private lastT: number | null = null;
   private gaps: number[] = [];
   private windowsScored = 0;
+  private poseRuns = 0;
+  private posesSeen = 0;
   private monitoredSeconds = 0;
   private flagged: Record<ActionDangerClass, number> = { fighting: 0, falling: 0, running: 0 };
   private counts: Record<ActionDangerClass, number> = { fighting: 0, falling: 0, running: 0 };
@@ -93,6 +98,7 @@ export class ActionShadow {
   private recent: ActionShadowEvent[] = [];
   private scores = new Map<number, ActionTrialScore>();
   private confirmations = new Map<number, Partial<Record<ActionDangerClass, { since: number; last: number; count: number }>>>();
+  private fallMotionAt = new Map<number, number>();
 
   constructor(model: ActionModel, wallClock: () => number) {
     this.model = model;
@@ -113,6 +119,8 @@ export class ActionShadow {
       }
     }
     this.lastT = t;
+    this.poseRuns += 1;
+    this.posesSeen += observations.filter((observation) => observation.skeleton !== null).length;
     for (const { trackId, skeleton } of observations) {
       if (!skeleton) this.confirmations.delete(trackId);
       const history = this.histories.get(trackId) ?? [];
@@ -124,6 +132,7 @@ export class ActionShadow {
       if (!history.length || history[history.length - 1].t <= t - ACTION_WINDOW_S || this.histories.size > MAX_TRACKS) {
         this.histories.delete(trackId);
         this.confirmations.delete(trackId);
+        this.fallMotionAt.delete(trackId);
       }
     }
     for (const { trackId, skeleton } of observations) {
@@ -163,17 +172,22 @@ export class ActionShadow {
     const probabilities = { fighting: proba[this.classIndex.fighting] ?? 0, falling: proba[this.classIndex.falling] ?? 0,
       running: proba[this.classIndex.running] ?? 0 };
     const motion = actionMotionEvidence(samples);
+    if (motion.fallTransition) this.fallMotionAt.set(trackId, t);
     const detected: ActionDangerClass[] = [];
     const pending: ActionDangerClass[] = [];
     const checks: Partial<Record<ActionDangerClass, string>> = {};
     const confirmations = this.confirmations.get(trackId) ?? {};
     for (const kind of this.model.danger_classes) {
       const above = probabilities[kind] >= this.model.thresholds[kind];
-      const motionOk = kind === 'falling' ? motion.fallTransition : kind === 'running' ? motion.runningMotion : true;
+      // A fall transition can precede the classifier's peak. Keep that
+      // observation briefly so a later high score can confirm the same fall.
+      const motionOk = kind === 'falling' ? t - (this.fallMotionAt.get(trackId) ?? -Infinity) <= FALL_MOTION_MEMORY_S
+        : kind === 'running' ? motion.runningMotion : true;
       if (!above || !motionOk) {
         delete confirmations[kind];
-        if (above && !motionOk) checks[kind] = kind === 'falling'
+        if (!motionOk) checks[kind] = kind === 'falling'
           ? 'Chưa thấy chuyển động ngã xuống' : 'Chưa thấy chân chuyển động đủ rõ';
+        else if (!above) checks[kind] = 'Có chuyển động · điểm mô hình chưa đủ';
         continue;
       }
       if (kind === 'fighting') { detected.push(kind); continue; }
@@ -225,6 +239,7 @@ export class ActionShadow {
     this.scores.clear();
     this.open = {};
     this.confirmations.clear();
+    this.fallMotionAt.clear();
   }
 
   /** Expire results when pose stops, the person leaves, or the stream stalls. */
@@ -237,6 +252,8 @@ export class ActionShadow {
   summary(): ActionShadowSummary {
     const sorted = [...this.gaps].sort((a, b) => a - b);
     return {
+      poseRuns: this.poseRuns,
+      posesSeen: this.posesSeen,
       targets: this.model.danger_classes,
       thresholds: this.model.thresholds,
       windowsScored: this.windowsScored,

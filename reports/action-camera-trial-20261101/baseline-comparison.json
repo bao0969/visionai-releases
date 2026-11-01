@@ -1,0 +1,541 @@
+{
+  "comparison": "same new 3Hz skeletons and browser cadence; each model uses its own frozen validation thresholds",
+  "skipped": {
+    "no_scorable_window": 970,
+    "no_pose_file": 38
+  },
+  "models": {
+    "previous": {
+      "sha256": "4521e54d33e541058dbdfb06be6c2565d8c0b823aed69e65da0cc8028dba80f2",
+      "thresholds": {
+        "fighting": 0.95,
+        "falling": 0.85
+      },
+      "test": {
+        "fighting": {
+          "positives": 9,
+          "negatives": 88,
+          "auroc": 0.9987,
+          "threshold": 0.95,
+          "tp": 7,
+          "fn": 2,
+          "fp": 0,
+          "recall": 0.7778,
+          "precision": 1.0,
+          "false_alarm_rate": 0.0,
+          "false_alarms_by_class": {
+            "bending": "0/1",
+            "falling": "0/23",
+            "interaction_or_gesture": "0/17",
+            "other_normal": "0/37",
+            "sitting_down": "0/2",
+            "walking": "0/8"
+          }
+        },
+        "falling": {
+          "positives": 23,
+          "negatives": 74,
+          "auroc": 0.9277,
+          "threshold": 0.85,
+          "tp": 12,
+          "fn": 11,
+          "fp": 4,
+          "recall": 0.5217,
+          "precision": 0.75,
+          "false_alarm_rate": 0.0541,
+          "false_alarms_by_class": {
+            "bending": "0/1",
+            "fighting": "0/9",
+            "interaction_or_gesture": "0/17",
+            "other_normal": "4/37",
+            "sitting_down": "0/2",
+            "walking": "0/8"
+          }
+        }
+      },
+      "test_by_source": {
+        "caucafall": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 17,
+            "auroc": null,
+            "threshold": 0.95,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "bending": "0/1",
+              "falling": "0/8",
+              "interaction_or_gesture": "0/4",
+              "sitting_down": "0/2",
+              "walking": "0/2"
+            }
+          },
+          "falling": {
+            "positives": 8,
+            "negatives": 9,
+            "auroc": 0.8194,
+            "threshold": 0.85,
+            "tp": 4,
+            "fn": 4,
+            "fp": 0,
+            "recall": 0.5,
+            "precision": 1.0,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "bending": "0/1",
+              "interaction_or_gesture": "0/4",
+              "sitting_down": "0/2",
+              "walking": "0/2"
+            }
+          }
+        },
+        "gmdcsa24": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 35,
+            "auroc": null,
+            "threshold": 0.95,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "falling": "0/15",
+              "other_normal": "0/20"
+            }
+          },
+          "falling": {
+            "positives": 15,
+            "negatives": 20,
+            "auroc": 0.84,
+            "threshold": 0.85,
+            "tp": 8,
+            "fn": 7,
+            "fp": 4,
+            "recall": 0.5333,
+            "precision": 0.6667,
+            "false_alarm_rate": 0.2,
+            "false_alarms_by_class": {
+              "other_normal": "4/20"
+            }
+          }
+        },
+        "sphar-utint": {
+          "fighting": {
+            "positives": 9,
+            "negatives": 9,
+            "auroc": 1.0,
+            "threshold": 0.95,
+            "tp": 7,
+            "fn": 2,
+            "fp": 0,
+            "recall": 0.7778,
+            "precision": 1.0,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/9"
+            }
+          },
+          "falling": {
+            "positives": 0,
+            "negatives": 18,
+            "auroc": null,
+            "threshold": 0.85,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "fighting": "0/9",
+              "interaction_or_gesture": "0/9"
+            }
+          }
+        },
+        "sphar-virat": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 27,
+            "auroc": null,
+            "threshold": 0.95,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/4",
+              "other_normal": "0/17",
+              "walking": "0/6"
+            }
+          },
+          "falling": {
+            "positives": 0,
+            "negatives": 27,
+            "auroc": null,
+            "threshold": 0.85,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/4",
+              "other_normal": "0/17",
+              "walking": "0/6"
+            }
+          }
+        }
+      },
+      "benchmark_only": {
+        "sphar-bitint": {
+          "fighting": {
+            "positives": 97,
+            "negatives": 175,
+            "auroc": 0.6688,
+            "threshold": 0.95,
+            "tp": 12,
+            "fn": 85,
+            "fp": 5,
+            "recall": 0.1237,
+            "precision": 0.7059,
+            "false_alarm_rate": 0.0286,
+            "false_alarms_by_class": {
+              "bending": "4/25",
+              "interaction_or_gesture": "1/150"
+            }
+          },
+          "falling": {
+            "positives": 0,
+            "negatives": 272,
+            "auroc": null,
+            "threshold": 0.85,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "bending": "0/25",
+              "fighting": "0/97",
+              "interaction_or_gesture": "0/150"
+            }
+          }
+        },
+        "sphar-casia": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 4,
+            "auroc": null,
+            "threshold": 0.95,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "falling": "0/1",
+              "interaction_or_gesture": "0/1",
+              "running": "0/1",
+              "walking": "0/1"
+            }
+          },
+          "falling": {
+            "positives": 1,
+            "negatives": 3,
+            "auroc": 1.0,
+            "threshold": 0.85,
+            "tp": 0,
+            "fn": 1,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/1",
+              "running": "0/1",
+              "walking": "0/1"
+            }
+          }
+        }
+      }
+    },
+    "candidate": {
+      "sha256": "eb1787e5e468d7fa7329f4b48fb53a283b5e9e38e96ae5bfff109b20fd61befb",
+      "thresholds": {
+        "fighting": 0.05,
+        "falling": 0.75
+      },
+      "test": {
+        "fighting": {
+          "positives": 9,
+          "negatives": 88,
+          "auroc": 0.9924,
+          "threshold": 0.05,
+          "tp": 8,
+          "fn": 1,
+          "fp": 1,
+          "recall": 0.8889,
+          "precision": 0.8889,
+          "false_alarm_rate": 0.0114,
+          "false_alarms_by_class": {
+            "bending": "0/1",
+            "falling": "0/23",
+            "interaction_or_gesture": "1/17",
+            "other_normal": "0/37",
+            "sitting_down": "0/2",
+            "walking": "0/8"
+          }
+        },
+        "falling": {
+          "positives": 23,
+          "negatives": 74,
+          "auroc": 0.9506,
+          "threshold": 0.75,
+          "tp": 16,
+          "fn": 7,
+          "fp": 5,
+          "recall": 0.6957,
+          "precision": 0.7619,
+          "false_alarm_rate": 0.0676,
+          "false_alarms_by_class": {
+            "bending": "0/1",
+            "fighting": "0/9",
+            "interaction_or_gesture": "0/17",
+            "other_normal": "5/37",
+            "sitting_down": "0/2",
+            "walking": "0/8"
+          }
+        }
+      },
+      "test_by_source": {
+        "caucafall": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 17,
+            "auroc": null,
+            "threshold": 0.05,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "bending": "0/1",
+              "falling": "0/8",
+              "interaction_or_gesture": "0/4",
+              "sitting_down": "0/2",
+              "walking": "0/2"
+            }
+          },
+          "falling": {
+            "positives": 8,
+            "negatives": 9,
+            "auroc": 0.9444,
+            "threshold": 0.75,
+            "tp": 5,
+            "fn": 3,
+            "fp": 0,
+            "recall": 0.625,
+            "precision": 1.0,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "bending": "0/1",
+              "interaction_or_gesture": "0/4",
+              "sitting_down": "0/2",
+              "walking": "0/2"
+            }
+          }
+        },
+        "gmdcsa24": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 35,
+            "auroc": null,
+            "threshold": 0.05,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "falling": "0/15",
+              "other_normal": "0/20"
+            }
+          },
+          "falling": {
+            "positives": 15,
+            "negatives": 20,
+            "auroc": 0.85,
+            "threshold": 0.75,
+            "tp": 11,
+            "fn": 4,
+            "fp": 5,
+            "recall": 0.7333,
+            "precision": 0.6875,
+            "false_alarm_rate": 0.25,
+            "false_alarms_by_class": {
+              "other_normal": "5/20"
+            }
+          }
+        },
+        "sphar-utint": {
+          "fighting": {
+            "positives": 9,
+            "negatives": 9,
+            "auroc": 0.963,
+            "threshold": 0.05,
+            "tp": 8,
+            "fn": 1,
+            "fp": 1,
+            "recall": 0.8889,
+            "precision": 0.8889,
+            "false_alarm_rate": 0.1111,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "1/9"
+            }
+          },
+          "falling": {
+            "positives": 0,
+            "negatives": 18,
+            "auroc": null,
+            "threshold": 0.75,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "fighting": "0/9",
+              "interaction_or_gesture": "0/9"
+            }
+          }
+        },
+        "sphar-virat": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 27,
+            "auroc": null,
+            "threshold": 0.05,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/4",
+              "other_normal": "0/17",
+              "walking": "0/6"
+            }
+          },
+          "falling": {
+            "positives": 0,
+            "negatives": 27,
+            "auroc": null,
+            "threshold": 0.75,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/4",
+              "other_normal": "0/17",
+              "walking": "0/6"
+            }
+          }
+        }
+      },
+      "benchmark_only": {
+        "sphar-bitint": {
+          "fighting": {
+            "positives": 97,
+            "negatives": 175,
+            "auroc": 0.6234,
+            "threshold": 0.05,
+            "tp": 34,
+            "fn": 63,
+            "fp": 37,
+            "recall": 0.3505,
+            "precision": 0.4789,
+            "false_alarm_rate": 0.2114,
+            "false_alarms_by_class": {
+              "bending": "12/25",
+              "interaction_or_gesture": "25/150"
+            }
+          },
+          "falling": {
+            "positives": 0,
+            "negatives": 272,
+            "auroc": null,
+            "threshold": 0.75,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "bending": "0/25",
+              "fighting": "0/97",
+              "interaction_or_gesture": "0/150"
+            }
+          }
+        },
+        "sphar-casia": {
+          "fighting": {
+            "positives": 0,
+            "negatives": 4,
+            "auroc": null,
+            "threshold": 0.05,
+            "tp": 0,
+            "fn": 0,
+            "fp": 0,
+            "recall": null,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "falling": "0/1",
+              "interaction_or_gesture": "0/1",
+              "running": "0/1",
+              "walking": "0/1"
+            }
+          },
+          "falling": {
+            "positives": 1,
+            "negatives": 3,
+            "auroc": 0.6667,
+            "threshold": 0.75,
+            "tp": 0,
+            "fn": 1,
+            "fp": 0,
+            "recall": 0.0,
+            "precision": null,
+            "false_alarm_rate": 0.0,
+            "false_alarms_by_class": {
+              "interaction_or_gesture": "0/1",
+              "running": "0/1",
+              "walking": "0/1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

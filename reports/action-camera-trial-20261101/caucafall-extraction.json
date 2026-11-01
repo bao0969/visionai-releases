@@ -1,0 +1,10 @@
+{
+ "clips": 100,
+ "status": {
+  "ok": 100
+ },
+ "failed": [],
+ "fps": 3.0,
+ "pose_model_sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad",
+ "slots": 2
+}

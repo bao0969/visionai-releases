@@ -1,5 +1,9 @@
 # Hành động (shadow): đếm đánh nhau/ngã, không cảnh báo
 
+> Lịch sử bản shadow ngày 28/10. Từ 01/11/2026, theo yêu cầu chủ dự án,
+> bản thử được bật sẵn và hiện ngay cạnh camera. Hướng dẫn hiện tại:
+> [Thử nhận diện hành động](action-camera-trial.md).
+
 Cập nhật 28/10/2026. Bộ phân loại khung xương trong
 `reports/pose-action-shadow-20261028.md` chạy trên dashboard ở chế độ **shadow**:
 nó chấm từng người, đếm số lần nó *sẽ* báo đánh nhau hoặc ngã, và hiện con số đó

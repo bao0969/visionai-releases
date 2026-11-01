@@ -9,6 +9,11 @@ Electron tắt mặc định và cần cấu hình riêng trước khi dùng.
 
 ## Model và hành vi thực sự khả dụng
 
+**Thử đánh nhau / té ngã (01/11/2026):** bản chính có mục **Thử nhận diện hành động**
+ngay dưới hàng điều khiển camera, mặc định bật. Bật camera để xem kết quả thử,
+điểm mô hình và số lần phát hiện. Đây là model khung xương được train lại, chưa
+gửi cảnh báo tự động. Hướng dẫn và giới hạn: [docs/action-camera-trial.md](docs/action-camera-trial.md).
+
 Đây là trạng thái hiện tại, đọc từ `public/models/manifest.json` và các tệp thật
 trong `public/models/`. `lib/ai/model-registry.ts` quyết định model nào được tải
 dựa trên manifest, nên một model không có trong bản build sẽ **không** bị gọi tải

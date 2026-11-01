@@ -69,7 +69,8 @@ import {
   reviewFrameOutcome,
 } from './review-capture';
 import { PoseClient } from './pose-client';
-import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient } from './action-shadow-client';
+import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient, type ActionTrialSnapshot } from './action-shadow-client';
+import ActionTrialPanel from './action-trial-panel';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
@@ -584,6 +585,8 @@ export default function Home() {
   const [perfState, setPerfState] = useState('Chưa đo');
   const [poseShadowState, setPoseShadowState] = useState('Không chạy');
   const [actionShadowState, setActionShadowState] = useState<string | null>(null);
+  const [actionTrialEnabled, setActionTrialEnabled] = useState(RUNTIME_FEATURES.actionShadow);
+  const [actionTrialSnapshot, setActionTrialSnapshot] = useState<ActionTrialSnapshot | null>(null);
   // No camera yet means no evidence either way, so the idle copy concludes nothing.
   const [headline, setHeadline] = useState('Camera chưa hoạt động');
   const [detail, setDetail] = useState('Chưa có hình ảnh nên chưa kết luận được an toàn hay bất thường.');
@@ -1852,7 +1855,10 @@ export default function Home() {
     poseClientRef.current = null;
     setPoseShadowState('Không chạy');
     // The tally is the measurement, so the last one stays readable after Stop.
-    if (actionShadowRef.current) setActionShadowState(`Đã dừng · ${actionShadowRef.current.describe()}`);
+    if (actionShadowRef.current) {
+      setActionShadowState(`Đã dừng · ${actionShadowRef.current.describe()}`);
+      setActionTrialSnapshot({ ...actionShadowRef.current.snapshot(monotonicNow()), status: 'stopped', scores: [] });
+    }
     actionShadowRef.current?.stop();
     actionShadowRef.current = null;
     releaseStream();
@@ -2270,7 +2276,9 @@ export default function Home() {
       poseClientRef.current?.stop();
       actionShadowRef.current?.stop();
       actionShadowRef.current = null;
-      if (RUNTIME_FEATURES.actionShadow) {
+      setActionTrialSnapshot(null);
+      setActionShadowState(null);
+      if (RUNTIME_FEATURES.actionShadow && actionTrialEnabled) {
         actionShadowRef.current = new ActionShadowClient();
         actionShadowRef.current.start();
       }
@@ -2367,7 +2375,7 @@ export default function Home() {
         `Cảnh báo: ${decision.behaviors.crowd.detail}`,
         `Mật độ người vượt ngưỡng ${DEFAULT_DECISION_OPTIONS.crowdPersonThreshold} và đã duy trì đủ thời gian xác nhận.`,
       ],
-      safe: ['Ổn định · không phát hiện hành vi xấu', 'Hệ thống vẫn đang quét tư thế, điện thoại và hành vi nguy hiểm.'],
+      safe: ['Đang giám sát · chưa có cảnh báo', 'Theo dõi tư thế, điện thoại, dao và vùng giám sát.'],
     };
     const [title, body] = headlines[decision.headline] ?? headlines.safe;
     setHeadline(title);
@@ -2421,7 +2429,10 @@ export default function Home() {
       + (hlsRef.current ? ` · ${describeHlsDiagnostics(hlsDiagnosticsRef.current, now)}` : ''),
     );
     setPoseShadowState(poseClientRef.current?.describe() ?? 'Không chạy');
-    if (actionShadowRef.current) setActionShadowState(actionShadowRef.current.describe());
+    if (actionShadowRef.current) {
+      setActionShadowState(actionShadowRef.current.describe());
+      setActionTrialSnapshot(actionShadowRef.current.snapshot(now));
+    }
   }
 
   async function inferenceLoop(video: HTMLVideoElement, generation: number) {
@@ -3252,7 +3263,7 @@ export default function Home() {
 
           {running && (
             <div className={`status-overlay ${level}`}>
-              <span>{level === 'danger' ? 'Nguy hiểm' : level === 'warning' ? 'Cảnh báo' : 'Bình thường'}</span>
+              <span>{level === 'danger' ? 'Nguy hiểm' : level === 'warning' ? 'Cảnh báo' : 'Đang theo dõi'}</span>
               <div><strong>{headline}</strong><small>{detail}</small></div>
             </div>
           )}
@@ -3280,6 +3291,10 @@ export default function Home() {
             onStopCamera={() => stopCamera()}
           />
           {error && <div className="error-banner" role="alert">{error}</div>}
+          {RUNTIME_FEATURES.actionShadow && (
+            <ActionTrialPanel enabled={actionTrialEnabled} running={running} loading={loading}
+              stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled} />
+          )}
           {videoSource === 'webcam' && (
             <label className="desk-camera-toggle">
               <input

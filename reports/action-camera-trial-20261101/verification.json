@@ -1,0 +1,58 @@
+{
+  "status": "VERIFIED_LOCAL",
+  "date": "2026-11-01",
+  "release_target": "https://visionai-vn.vercel.app",
+  "model_sha256": "eb1787e5e468d7fa7329f4b48fb53a283b5e9e38e96ae5bfff109b20fd61befb",
+  "checks": {
+    "web_tests": 1308,
+    "python_tests": 403,
+    "python_subtests": 82,
+    "typecheck": "PASS",
+    "eslint": "PASS",
+    "ruff_changed_python": "PASS",
+    "next_production_build": "PASS",
+    "vinext_production_build": "PASS",
+    "http_e2e": "9 PASS",
+    "model_asset_integrity": "PASS",
+    "ts_python_parity": "PASS",
+    "secret_guard": "PASS"
+  },
+  "browser": {
+    "fight": {
+      "errors": [],
+      "actionModelRequests": 1,
+      "loginStatus": 200,
+      "detectionsObserved": true,
+      "detectedText": "Thử nhận diện hành động\nBật thử\n\nNghi đánh nhau · người #1\n\nĐánh nhau\n7% điểm mô hình\n1 lần trong lượt chạy\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nĐánh nhau · #1 · 09:26:15\n\nKết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.",
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi đánh nhau · người #1\n\nĐánh nhau\n7% điểm mô hình\n1 lần trong lượt chạy\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nĐánh nhau · #1 · 09:26:15\n\nKết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.",
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện đánh nhau và té ngã\n\nĐánh nhau\nChưa có kết quả mới\n1 lần trong lượt chạy\nTé ngã\nChưa có kết quả mới\n0 lần trong lượt chạy\nĐánh nhau · #1, #2 · 09:26:15\n\nKết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.",
+      "status": "PASS"
+    },
+    "fall": {
+      "errors": [],
+      "actionModelRequests": 1,
+      "loginStatus": 200,
+      "detectionsObserved": true,
+      "detectedText": "Thử nhận diện hành động\nBật thử\n\nNghi té ngã · người #2\n\nĐánh nhau\n0% điểm mô hình\n0 lần trong lượt chạy\nTé ngã\n100% điểm mô hình\n1 lần trong lượt chạy\nTé ngã · #2 · 09:28:04\n\nKết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.",
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi té ngã · người #2\n\nĐánh nhau\n0% điểm mô hình\n0 lần trong lượt chạy\nTé ngã\n100% điểm mô hình\n1 lần trong lượt chạy\nTé ngã · #2 · 09:28:04\n\nKết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.",
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện đánh nhau và té ngã\n\nĐánh nhau\nChưa có kết quả mới\n0 lần trong lượt chạy\nTé ngã\nChưa có kết quả mới\n1 lần trong lượt chạy\nTé ngã · #2 · 09:28:04\n\nKết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.",
+      "status": "PASS"
+    }
+  },
+  "browser_input": {
+    "fight": "sphar.utint_37_7_punch, first held-out punching clip",
+    "fall": "gmdcsa24.s4.fall.01, selected highest offline test fall score for a demo",
+    "method": "held-out public clips through real Chromium fake-webcam -> detector -> pose worker -> exported model -> visible trial panel",
+    "limits": "selected demonstration, not an unbiased accuracy benchmark; no physical camera, iPhone, or office validation",
+    "viewports": [
+      "1440x1100",
+      "390x844"
+    ],
+    "horizontal_overflow": false,
+    "stop_clears_live_scores": true,
+    "disabled_trial_does_not_load_model": true,
+    "page_errors": []
+  },
+  "automatic_alerts_for_trial": false,
+  "release_checks": "GitHub Actions and live deployment must be verified on the pushed commit; their current state is external to this local receipt."
+}

@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 
-from training.ingest_caucafall import ACTIVITY_TO_VISIONAI as CAUCA_LABELS, frame_labels
+from training.ingest_caucafall import ACTIVITY_TO_VISIONAI as CAUCA_LABELS, build_records, frame_labels
 from training.ingest_meva import ACTIVITY_TO_VISIONAI as MEVA_LABELS, clip_window, crop_box, read_activities, time_window_groups
 from training.public_action_splits import SPLITS, assign_group_splits, split_summary
 
@@ -79,6 +80,20 @@ class MevaTests(unittest.TestCase):
 
 
 class CaucaTests(unittest.TestCase):
+    def test_ingest_preserves_fall_annotation_time_in_seconds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "files/CAUCAFall/Subject.1/Fall sitting"
+            folder.mkdir(parents=True)
+            (folder / "clip.avi").touch()
+            for i, value in enumerate([0, 0, 1, 1]):
+                (folder / f"frame-{i:05d}.txt").write_text(f"{value} 0.5 0.5 0.2 0.4\n", encoding="utf-8")
+            with patch("training.ingest_caucafall.video_fps", return_value=23.0):
+                record = build_records(root, Path("behavior-dataset"))[0]
+            self.assertEqual(record["first_fall_frame"], 2)
+            self.assertAlmostEqual(record["first_fall_s"], 2 / 23)
+            self.assertEqual(record["fps"], 23.0)
+
     def test_frame_labels_skip_the_legend_and_keep_frame_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

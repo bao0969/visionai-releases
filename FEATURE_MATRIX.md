@@ -1,5 +1,6 @@
 # VisionAI Feature Matrix
 
+Action camera trial updated 2026-11-01; other rows retain their recorded measurements.
 Reviewed 2026-10-12 (shared COCO detector YOLO26s and hand-joint "held", `reports/coco-detector-yolo26s-20261012.md`; YOLO26n swap, `reports/coco-detector-yolo26n-20261008.md`; knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
@@ -17,13 +18,13 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | standing | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
 | pose posture | ✅ diagnostics line | ✅ fused into posture | ✅ MediaPipe Full, hash verified | ✅ unit + POLAR + browser run | ❌ | ✅ on by default, `NEXT_PUBLIC_VISIONAI_POSE_POSTURE=off` disables |
-| fall | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌ |
+| R3D fall model (offline) | ❌ | ❌ | ⚠️ trained, **not loaded** | ✅ offline test only | ❌ | ❌; separate from the pose-based camera trial below |
 | knife ensemble (local images) | ❌ CLI only | ✅ offline evaluator/image runner | ⚠️ existing knife-v2 + COCO class 43 | ✅ public TEST images found 41.6% -> 43.2%; negatives with false knife 5.3% -> 5.5% | ❌ | 🚫 offline research; legacy gate NOT_BETTER |
 | knife sliced review (local images) | ❌ CLI only | ✅ crop evaluator + new-holdout builder + image runner | ⚠️ existing weights, no new training | ✅ fresh COCO TEST 4 -> 63/117 positives; negative alarms 23 -> 42/400 | ❌ | 🚫 NOT_QUALIFIED; explicit --research, no alerts |
 | knife M512+S640 experiment | ⚠️ local browser tool | ✅ private AMD WebGPU worker | ⚠️ two verified candidates, explicit opt-in | VAL497/610=81.48%; locked TEST585/955=61.26%, negative13/187; integrated live-COCO alert observed | ❌ | 🚫 TEST failed goal; development only; shipped dashboard unchanged; see `docs/knife-ensemble-experiment.md` |
 | knife private WebGPU experiment | ⚠️ local browser tool | ✅ private AMD one-model worker | ✅ same v4 bytes as default WASM, explicit backend opt-in | live-COCO alert4.933s;16 accepted scans P95 239ms, one cold scan1683ms rejected | ❌ | ⚠️ WebGPU path remains experiment; main uses WASM; `reports/knife-v4/README.md` |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
-| pose action shadow (fight/fall + normal) | ⚠️ diagnostics row only with `NEXT_PUBLIC_VISIONAI_ACTION_SHADOW=on` | ✅ offline train CLI + browser port (`lib/ai/action-*.ts`), parity fixture | ⚠️ gradient boosting over MediaPipe skeletons at browser pose cadence, hash verified, counts only | ✅ unit + TS/Python parity; unseen-group fight AUROC 0.994 / fall 0.970, but unseen dataset BIT fight AUROC 0.69 (15/107 caught), bending flagged 9/32; headless Chromium plumbing run | ❌ | 🚫 off by default, never alerts; `reports/pose-action-shadow-20261028.md`, `docs/action-shadow.md` |
+| pose action camera trial (fight/fall + normal) | ✅ visible panel under camera controls, per-run switch | ✅ train CLI + browser port (`lib/ai/action-*.ts`), parity fixture | ⚠️ retrained MediaPipe skeleton classifier including CAUCAFall, hash verified | ✅ unit + TS/Python parity + held-out evaluation and old/new comparison; see `reports/action-camera-trial-20261101.md` | ❌ | ⚠️ owner-requested trial ON by default; live scores and counts only, no automatic alerts; `docs/action-camera-trial.md` |
 | running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
 | fighting | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
@@ -97,8 +98,8 @@ suggests.
 **`running`** is not a behaviour. The word appears throughout the code meaning "the detection loop
 is running"; there is no gait or speed model anywhere in the repository.
 
-**Fall** has trained weights and an offline test result, and is wired to nothing. The `fall` row is
-❌ under both UI and Code on purpose: there is no code path, so there is nothing to shadow.
+**R3D fall** weights still have no runtime path. The separate **pose action camera trial**
+now scores falling and fighting in the visible panel. It is not an automatic alert `BehaviorKind`.
 
 **RTSP and PTZ** run in the Electron desktop app, which spawns FFmpeg locally. They are not
 available in the hosted web deployment, which is why Production reads ⚠️ rather than ✅.

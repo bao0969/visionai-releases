@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runtimeFeaturesFromEnvironment } from './runtime-features.ts';
 
-test('optional runtime features default to disabled; pose posture defaults on', () => {
+test('optional modules default off; pose and the owner action trial default on', () => {
   assert.deepEqual(runtimeFeaturesFromEnvironment({}), {
     activeLearning: false,
     modelLab: false,
@@ -11,7 +11,7 @@ test('optional runtime features default to disabled; pose posture defaults on', 
     voiceAi: false,
     wifiSensing: false,
     posePosture: true,
-    actionShadow: false,
+    actionShadow: true,
   });
 });
 
@@ -39,7 +39,7 @@ test('each optional feature must be explicitly enabled', () => {
     voiceAi: true,
     wifiSensing: true,
     posePosture: true,
-    actionShadow: false,
+    actionShadow: true,
   });
 });
 
@@ -57,13 +57,13 @@ test('ambiguous or negative values stay disabled', () => {
     voiceAi: false,
     wifiSensing: false,
     posePosture: true,
-    actionShadow: false,
+    actionShadow: true,
   });
 });
 
-test('action shadow is off unless switched on, and never without pose', () => {
-  assert.equal(runtimeFeaturesFromEnvironment({}).actionShadow, false);
-  for (const value of ['', 'shadow', 'enabled', 'off']) {
+test('action camera trial defaults on, can be disabled, and never runs without pose', () => {
+  assert.equal(runtimeFeaturesFromEnvironment({}).actionShadow, true);
+  for (const value of ['false', '0', 'NO', 'off']) {
     assert.equal(runtimeFeaturesFromEnvironment({ actionShadow: value }).actionShadow, false, value);
   }
   assert.equal(runtimeFeaturesFromEnvironment({ actionShadow: 'on' }).actionShadow, true);
@@ -93,7 +93,7 @@ test('pose chỉ khởi động khi cờ bật, và chỉ đến tư thế qua b
 
 test('action shadow starts only behind its flag and has no route to alerts', () => {
   const page = readFileSync(new URL('./page.tsx', import.meta.url), 'utf8');
-  assert.match(page, /if \(RUNTIME_FEATURES\.actionShadow\)\s*\{\s*actionShadowRef\.current = new ActionShadowClient/);
+  assert.match(page, /if \(RUNTIME_FEATURES\.actionShadow && actionTrialEnabled\)\s*\{\s*actionShadowRef\.current = new ActionShadowClient/);
   // The decision and behaviour engines are where alerts come from; neither may
   // know the shadow exists.
   for (const file of ['../lib/ai/decision-engine.ts', '../lib/ai/behavior-engine.ts', './behavior.ts']) {

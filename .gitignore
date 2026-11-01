@@ -127,6 +127,12 @@ datasets/teacher-proposals/
 
 # Downloaded training datasets - backed up separately
 datasets/external/vps-pack/
+datasets/external/sphar/
+datasets/external/gmdcsa24/
+datasets/external/caucafall/
+datasets/prepared/pose-actions/poses-3hz/
+datasets/prepared/pose-actions/poses-cauca-3hz/
+reports/action-camera-trial-20261101/candidate-model.json
 
 # Downloaded pretrained base models
 yolo11m.pt

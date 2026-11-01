@@ -7,7 +7,7 @@
  * here reaches alerts, storage or the network beyond the one model fetch.
  */
 
-import { ActionShadow, describeActionShadow, type ActionObservation } from '../lib/ai/action-shadow.ts';
+import { ActionShadow, describeActionShadow, type ActionObservation, type ActionShadowSummary, type ActionTrialScore } from '../lib/ai/action-shadow.ts';
 import { parseActionModel } from '../lib/ai/action-model.ts';
 import { ACTION_SHADOW_MODEL } from './pose-assets.ts';
 import { fetchModelBytes } from './vision-base.ts';
@@ -20,6 +20,13 @@ export interface ActionShadowSink {
   observe(captureTimeMs: number, observations: readonly ActionObservation[]): void;
   resetTracks(): void;
 }
+
+export type ActionTrialSnapshot = Readonly<{
+  status: 'loading' | 'ready' | 'failed' | 'stopped';
+  error: string | null;
+  scores: readonly ActionTrialScore[];
+  summary: ActionShadowSummary | null;
+}>;
 
 export class ActionShadowClient implements ActionShadowSink {
   private shadow: ActionShadow | null = null;
@@ -52,6 +59,15 @@ export class ActionShadowClient implements ActionShadowSink {
     if (this.status === 'failed') return `Không chạy: ${this.error ?? 'lỗi tải model'}`;
     if (!this.shadow) return 'Đang tải model…';
     return describeActionShadow(this.shadow.summary());
+  }
+
+  snapshot(nowMs: number): ActionTrialSnapshot {
+    return {
+      status: this.stopped ? 'stopped' : this.status,
+      error: this.error,
+      scores: this.stopped ? [] : this.shadow?.latest(nowMs) ?? [],
+      summary: this.shadow?.summary() ?? null,
+    };
   }
 
   stop(): void {

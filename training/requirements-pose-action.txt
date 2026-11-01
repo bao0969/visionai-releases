@@ -1,0 +1,12 @@
+# Python 3.11, isolated venv (do not inherit a global TensorFlow installation).
+# Tested CPU environment for the 2026-11-01 live action trial.
+numpy==1.26.4
+mediapipe==0.10.21
+protobuf==4.25.9
+jax==0.4.35
+jaxlib==0.4.35
+opencv-contrib-python==4.11.0.86
+scikit-learn==1.7.2
+onnxruntime==1.31.1
+PyYAML==6.0.3
+requests==2.34.2

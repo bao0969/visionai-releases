@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import shutil
 from collections import Counter
@@ -59,6 +60,19 @@ def frame_labels(folder: Path) -> list[int]:
     return labels
 
 
+def video_fps(path: Path) -> float:
+    import cv2
+
+    capture = cv2.VideoCapture(str(path))
+    try:
+        fps = float(capture.get(cv2.CAP_PROP_FPS)) if capture.isOpened() else 0.0
+    finally:
+        capture.release()
+    if not math.isfinite(fps) or fps <= 0:
+        raise ValueError(f"cannot determine annotation timing: {path}")
+    return fps
+
+
 def build_records(cauca: Path, out_root: Path) -> list[dict]:
     root = cauca / "files" / "CAUCAFall"
     records = []
@@ -74,6 +88,9 @@ def build_records(cauca: Path, out_root: Path) -> list[dict]:
                 raise ValueError(f"unexpected CAUCAFall folder: {activity_dir}")
             labels = frame_labels(activity_dir)
             fall_frames = [i for i, value in enumerate(labels) if value == 1]
+            if not labels or (label == "falling" and not fall_frames):
+                raise ValueError(f"missing fall/frame annotations: {activity_dir}")
+            fps = video_fps(videos[0])
             activity = "".join(word.capitalize() for word in activity_dir.name.split())
             sample_id = f"caucafall.S{subject:02d}.{activity}"
             records.append({
@@ -93,6 +110,8 @@ def build_records(cauca: Path, out_root: Path) -> list[dict]:
                 "track_id": "1",
                 "labelled_frames": len(labels),
                 "first_fall_frame": fall_frames[0] if fall_frames else None,
+                "first_fall_s": fall_frames[0] / fps if fall_frames else None,
+                "fps": fps,
                 "fall_frames": len(fall_frames),
                 "split_group": f"subject-{subject}",
                 "license": "CC BY 4.0 (CAUCAFall, Universidad del Cauca); attribution required",

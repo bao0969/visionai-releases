@@ -1,5 +1,30 @@
 # VisionAI Project Status
 
+## Owner camera trial: retrained fight/fall visible by default (2026-11-01)
+
+Owner asked to retrain the experimental actions and put them into main for a
+camera trial. Re-fetched the permitted SPHAR subset and GMDCSA-24 and added
+CAUCAFall's 100 videos/labels (publisher SHA-256 verified). MediaPipe Full at
+3 Hz, browser-cadence sampling, gradient boosting selected on validation.
+CAUCAFall importer now converts first-fall frame to seconds using actual video
+FPS; missing annotation/FPS fails instead of silently training a bad label.
+
+391 train / 114 validation / 97 test clips were scorable, plus 276 benchmark-only.
+On the same new skeletons, old -> new: fight 7 -> 8/9 caught, false 0 -> 1/88;
+fall 12 -> 16/23 caught, false 4 -> 5/74. **BIT outside-source fight false
+positives increase 5 -> 37/175** (caught 12 -> 34/97). Validation selected the
+more sensitive fight threshold 0.05, fall 0.75. Not qualified for automatic alerts.
+
+The main dashboard now defaults the visible "Thử nhận diện hành động" panel on,
+with a per-run opt-out. It shows current scores, suspected fight/fall, track ids
+and counts; scores expire, and Stop clears the live result. It still has no
+alert/Telegram/storage route and adds no BehaviorKind. Generic punching,
+slapping and weapon holding remain unavailable. Build flags can disable it.
+Guide: `docs/action-camera-trial.md`; full evidence and limits:
+`reports/action-camera-trial-20261101.md`. The latest release/verification receipt
+is `reports/action-camera-trial-20261101/verification.json`. Earlier shadow-off
+entries below are historical; no physical-camera accuracy has been established.
+
 ## Action shadow in the dashboard: fight/fall counted, never alerted (2026-10-28)
 
 Owner asked for step 3 of the pose candidate: a browser port plus a shadow run to

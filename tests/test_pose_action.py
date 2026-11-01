@@ -158,6 +158,12 @@ class FeatureTests(unittest.TestCase):
 
 
 class LabelTests(unittest.TestCase):
+    def test_caucafall_onset_does_not_label_the_pre_fall_as_falling(self):
+        record = {"visionai_label": "falling", "first_fall_s": 5.0}
+        self.assertEqual(window_label(record, {"start_s": 0.0, "end_s": 3.0}), "other_normal")
+        self.assertEqual(window_label(record, {"start_s": 4.0, "end_s": 7.0}), "falling")
+        self.assertIsNone(window_label(record, {"start_s": 8.0, "end_s": 11.0}))
+
     record = {"visionai_label": "falling", "segments": [
         {"label": "walking", "start_s": 0.0, "end_s": 2.0}, {"label": "falling", "start_s": 3.0, "end_s": 6.0}]}
 

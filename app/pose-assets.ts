@@ -49,8 +49,8 @@ export const POSE_RUNTIME = {
  * reports/pose-action-shadow-20261028.md. */
 export const ACTION_SHADOW_MODEL = {
   url: '/models/action-shadow/model.json',
-  bytes: 1_497_600,
-  sha256: '4521e54d33e541058dbdfb06be6c2565d8c0b823aed69e65da0cc8028dba80f2',
+  bytes: 2_140_860,
+  sha256: 'eb1787e5e468d7fa7329f4b48fb53a283b5e9e38e96ae5bfff109b20fd61befb',
 } as const;
 
 export type PoseAsset = Readonly<{ key: string; url: string; bytes: number; sha256: string }>;

@@ -1,0 +1,24 @@
+# Pose action camera trial
+
+CPU classifier over skeletons from the shipped MediaPipe Pose Full model
+(Apache-2.0). Retrained 2026-11-01 for the owner's visible camera trial.
+Evaluation and limits: `reports/action-camera-trial-20261101.md`.
+
+Training sources:
+
+- UT-Interaction through Alexander Melde's SPHAR dataset, listed as MIT by the
+  SPHAR source table: <https://github.com/AlexanderMelde/SPHAR-Dataset>.
+- VIRAT Ground through the same SPHAR subset (research and commercial use),
+  <https://viratdata.org/>. MEVA sit-down clips through SPHAR, CC BY 4.0,
+  Kitware and the MEVA contributors, <https://mevadata.org/>.
+- GMDCSA-24, MIT, copyright 2024 Ekram Alam,
+  <https://github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos>.
+- CAUCAFall v4, CC BY 4.0, Jose Camilo Eraso, Elena Muñoz, Mariela Muñoz,
+  Jesus Pinto; Universidad del Cauca / Universidad de la Amazonia.
+  DOI: <https://doi.org/10.17632/7w7fccy7ky.4>.
+  Licence: <https://creativecommons.org/licenses/by/4.0/>.
+  Videos were converted to skeletons, sampled in time and mirrored for training.
+
+BIT-Interaction and CASIA are benchmark-only and never enter training. No raw
+training video is shipped. Public staged footage is not a measurement of the
+deployment camera. The trial can miss actions and confuse normal movements.

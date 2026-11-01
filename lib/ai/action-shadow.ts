@@ -41,6 +41,16 @@ export type ActionShadowEvent = Readonly<{
   windows: number;
 }>;
 
+/** A current model result, not an alert or a calibrated accuracy estimate. */
+export type ActionTrialScore = Readonly<{
+  trackId: number;
+  captureTimeMs: number;
+  probabilities: Readonly<Record<ActionDangerClass, number>>;
+  detected: readonly ActionDangerClass[];
+}>;
+
+export const ACTION_SCORE_MAX_AGE_MS = 2_000;
+
 export type ActionShadowSummary = Readonly<{
   windowsScored: number;
   monitoredSeconds: number;
@@ -73,6 +83,7 @@ export class ActionShadow {
   private counts: Record<ActionDangerClass, number> = { fighting: 0, falling: 0 };
   private open: Partial<Record<ActionDangerClass, OpenEvent>> = {};
   private recent: ActionShadowEvent[] = [];
+  private scores = new Map<number, ActionTrialScore>();
 
   constructor(model: ActionModel, wallClock: () => number) {
     this.model = model;
@@ -138,6 +149,13 @@ export class ActionShadow {
     if (!features) return;
     this.windowsScored += 1;
     const proba = predictActionProba(this.model, features);
+    const probabilities = { fighting: proba[this.classIndex.fighting], falling: proba[this.classIndex.falling] };
+    this.scores.delete(trackId);
+    this.scores.set(trackId, {
+      trackId, captureTimeMs: t * 1000, probabilities,
+      detected: DANGER.filter((kind) => probabilities[kind] >= this.model.thresholds[kind]),
+    });
+    if (this.scores.size > MAX_TRACKS) this.scores.delete(this.scores.keys().next().value!);
     for (const kind of DANGER) {
       const p = proba[this.classIndex[kind]];
       if (!(p >= this.model.thresholds[kind])) continue;
@@ -168,6 +186,15 @@ export class ActionShadow {
   resetTracks(): void {
     this.histories.clear();
     this.lastT = null;
+    this.scores.clear();
+    this.open = {};
+  }
+
+  /** Expire results when pose stops, the person leaves, or the stream stalls. */
+  latest(nowMs: number): readonly ActionTrialScore[] {
+    return [...this.scores.values()].filter((score) =>
+      Number.isFinite(nowMs) && nowMs >= score.captureTimeMs
+      && nowMs - score.captureTimeMs <= ACTION_SCORE_MAX_AGE_MS);
   }
 
   summary(): ActionShadowSummary {

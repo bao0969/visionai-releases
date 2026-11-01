@@ -1,0 +1,48 @@
+{
+ "per_split_label": {
+  "train": {
+   "falling": 30,
+   "hard-negatives": 12,
+   "bending": 6,
+   "sitting_down": 6,
+   "walking": 6
+  },
+  "val": {
+   "falling": 10,
+   "hard-negatives": 4,
+   "bending": 2,
+   "sitting_down": 2,
+   "walking": 2
+  },
+  "test": {
+   "falling": 10,
+   "hard-negatives": 4,
+   "bending": 2,
+   "sitting_down": 2,
+   "walking": 2
+  }
+ },
+ "groups": {
+  "train": [
+   "subject-10",
+   "subject-2",
+   "subject-3",
+   "subject-5",
+   "subject-7",
+   "subject-9"
+  ],
+  "val": [
+   "subject-1",
+   "subject-6"
+  ],
+  "test": [
+   "subject-4",
+   "subject-8"
+  ]
+ },
+ "leakage_check": "PASSED",
+ "leaked_groups": [],
+ "source": "caucafall",
+ "seed": "visionai-caucafall-v1",
+ "samples": 100
+}

@@ -1,0 +1,165 @@
+{
+ "clips": 1786,
+ "status": {
+  "ok": 1748,
+  "unreadable": 37,
+  "bad_timestamps": 1
+ },
+ "failed": [
+  {
+   "sample_id": "sphar.bitint_push_0028",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_push_0029",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_push_0030",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_push_0032",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_push_0033",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_push_0050",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_kick_0004",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_kick_0008",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_kick_0009",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_kick_0020",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_kick_0021",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_bend_0005",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_hifive_0026",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_hifive_0027",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_hug_0031",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0014",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0015",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0016",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0019",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0020",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0021",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0022",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.bitint_pat_0023",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p03_jump_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_angleview_p01_wonder_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_angleview_p01_wonder_a2",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_angleview_p07_crouch_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_angleview_p07_wonder_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_angleview_p07_wonder_a2",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_horizontalview_p01_crouch_a2",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_horizontalview_p02_crouch_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_horizontalview_p08_crouch_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p02_wonder_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p05_wonder_a2",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p06_wonder_a1",
+   "status": "bad_timestamps"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p06_wonder_a2",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p06p07_meettogether_a1",
+   "status": "unreadable"
+  },
+  {
+   "sample_id": "sphar.casia_topdownview_p06p07_overtake_a1",
+   "status": "unreadable"
+  }
+ ],
+ "fps": 3.0,
+ "pose_model_sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad",
+ "slots": 2
+}

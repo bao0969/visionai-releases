@@ -78,3 +78,26 @@ test('a person with no pose in most runs is not scored', () => {
   }
   assert.equal(shadow.summary().windowsScored, 0);
 });
+
+test('live trial results expire on missing pose, frozen frames and camera changes', () => {
+  const shadow = new ActionShadow(constantModel(0.9), () => 0);
+  for (let i = 0; i < 5; i += 1) shadow.observe(i * 400, [{ trackId: 3, skeleton: person(100) }]);
+  const score = shadow.latest(1600)[0];
+  assert.equal(score.trackId, 3);
+  assert.deepEqual(score.detected, ['fighting']);
+  assert.ok(Math.abs(score.probabilities.fighting - 0.9) < 1e-9);
+  assert.equal(shadow.latest(3600).length, 1);
+  assert.equal(shadow.latest(3601).length, 0);
+  assert.equal(shadow.latest(1500).length, 0, 'future results are never displayed');
+  shadow.resetTracks();
+  assert.equal(shadow.latest(1600).length, 0);
+  assert.equal(shadow.summary().events.fighting, 1, 'reset preserves past counts');
+});
+
+test('a new camera track cannot be merged into the previous camera episode', () => {
+  const shadow = new ActionShadow(constantModel(0.9), () => 0);
+  for (let i = 0; i < 5; i += 1) shadow.observe(i * 400, [{ trackId: 1, skeleton: person(100) }]);
+  shadow.resetTracks();
+  for (let i = 0; i < 5; i += 1) shadow.observe(2000 + i * 400, [{ trackId: 1, skeleton: person(100) }]);
+  assert.equal(shadow.summary().events.fighting, 2);
+});

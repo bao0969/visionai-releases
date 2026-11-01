@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-01",
+  "status": "LOCAL_VERIFIED_SCREEN_ONLY_TRIAL",
+  "baseline_commit": "4ad351773b8858aecd13f24d9d8556ed2af5f011",
+  "targets": [
+    "falling",
+    "running"
+  ],
+  "thresholds": {
+    "falling": 0.975,
+    "running": 0.995
+  },
+  "model_bytes": 23713,
+  "model_sha256": "3ae2d9aa8e83fe1790a99495117668893821922588b07769855c5a9e99cf7f97",
+  "data": {
+    "new_source": "Running Posture Analysis v1, Ian Chester Tabumpama, CC BY 4.0",
+    "doi": "10.17632/9cr3fjhrzy.1",
+    "publisher_hashes_verified": 93,
+    "numbered_runner_clips": {
+      "train": 20,
+      "val": 6,
+      "test": 7
+    },
+    "unknown_identity_benchmark_only": 60
+  },
+  "checks": {
+    "web": "1314 passed",
+    "python_full": "406 passed, 82 subtests passed",
+    "python_relevant_isolated": "35 passed",
+    "typescript": "PASS after regenerating Next route types following Vinext build",
+    "eslint": "PASS",
+    "ruff_changed_python": "PASS",
+    "next_production_build": "PASS",
+    "vinext_production_build": "PASS",
+    "http_e2e": "9 checks PASS",
+    "model_manifest": "PASS",
+    "secret_guard": "PASS"
+  },
+  "browser_chromium_fake_webcam": {
+    "falling": {
+      "status": "PASS",
+      "loginStatus": 200,
+      "actionModelRequests": 1,
+      "detectionsObserved": true,
+      "anyDetectionObserved": true,
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi té ngã · người #2\n\nTé ngã\n100% điểm mô hình\n1 lần trong lượt chạy\nChạy\n0% điểm mô hình\n0 lần trong lượt chạy\nTé ngã · #2 · 15:40:31\n\nChế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.",
+      "recentEvents": [
+        "Té ngã · #2 · 15:40:31"
+      ],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n1 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n0 lần trong lượt chạy\nTé ngã · #2 · 15:40:31\n\nChế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "sample_id": "gmdcsa24.s4.fall.01",
+      "selection": "selected public test clip demonstration, not accuracy benchmark",
+      "viewport_checks": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_load_model": true
+    },
+    "running": {
+      "status": "PASS",
+      "loginStatus": 200,
+      "actionModelRequests": 1,
+      "detectionsObserved": true,
+      "anyDetectionObserved": true,
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nNghi chạy · người #1\n\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nChạy\n100% điểm mô hình\n1 lần trong lượt chạy\nChạy · #1 · 15:39:26\n\nChế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.",
+      "recentEvents": [
+        "Chạy · #1 · 15:39:26"
+      ],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n0 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n1 lần trong lượt chạy\nChạy · #1 · 15:39:26\n\nChế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "sample_id": "running-posture.ea2daf13-189d-46cc-920a-c585b271b2aa",
+      "selection": "selected public test clip demonstration, not accuracy benchmark",
+      "viewport_checks": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_load_model": true
+    },
+    "negative": {
+      "status": "PASS",
+      "loginStatus": 200,
+      "actionModelRequests": 1,
+      "detectionsObserved": false,
+      "anyDetectionObserved": false,
+      "livePanel": "Thử nhận diện hành động\nBật thử\n\nĐã chấm chuyển động · chưa đủ bằng chứng té ngã/chạy\n\nTé ngã\n0% điểm mô hình\n0 lần trong lượt chạy\nChạy\n7% điểm mô hình\n0 lần trong lượt chạy\n\nChế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.",
+      "recentEvents": [],
+      "stoppedPanel": "Thử nhận diện hành động\nBật thử\n\nBật camera để thử nhận diện té ngã và chạy\n\nTé ngã\nChưa có kết quả mới\n0 lần trong lượt chạy\nChạy\nChưa có kết quả mới\n0 lần trong lượt chạy\n\nChế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.",
+      "errors": [],
+      "sample_id": "caucafall.S04.PickUpObject",
+      "selection": "selected public test clip demonstration, not accuracy benchmark",
+      "viewport_checks": [
+        1440,
+        390
+      ],
+      "stop_clears_result": true,
+      "opt_out_does_not_load_model": true
+    }
+  },
+  "limits": [
+    "No physical deployment camera evaluated",
+    "15 of 23 scorable test falls missed",
+    "83 test clips unscorable, not true negatives",
+    "Running source mainly treadmill footage",
+    "Unknown identities may overlap trained participants",
+    "Reused fixed test is regression evidence, not fresh holdout",
+    "No automatic alerts, Telegram or alert history integration"
+  ],
+  "deployment": "main auto-deploy; live release/health receipt saved in owner workspace after push"
+}

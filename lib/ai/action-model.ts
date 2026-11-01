@@ -14,7 +14,8 @@
 
 import { ACTION_FEATURES, ACTION_MIN_SAMPLES, ACTION_MIN_SPAN_S, ACTION_STRIDE_S, ACTION_WINDOW_S } from './action-features.ts';
 
-export type ActionDangerClass = 'fighting' | 'falling';
+/** Legacy name: running is a motion class, not a danger/automatic alert. */
+export type ActionDangerClass = 'fighting' | 'falling' | 'running';
 
 type Tree = Readonly<{ k: number; f: readonly number[]; t: readonly number[]; l: readonly number[]; r: readonly number[]; v: readonly number[] }>;
 
@@ -54,8 +55,12 @@ export function parseActionModel(raw: unknown): ActionModel {
   if (!isNumbers(model.model_classes) || !model.model_classes.every((c) => Number.isInteger(c) && c >= 0 && c < model.classes.length)) {
     fail('model_classes sai');
   }
-  for (const name of ['fighting', 'falling'] as const) {
+  if (!Array.isArray(model.danger_classes) || !model.danger_classes.length
+    || new Set(model.danger_classes).size !== model.danger_classes.length
+    || model.danger_classes.some((name) => !['fighting', 'falling', 'running'].includes(name))) fail('lớp được chấm sai');
+  for (const name of model.danger_classes) {
     if (!model.classes.includes(name)) fail(`thiếu lớp ${name}`);
+    if (!model.model_classes.includes(model.classes.indexOf(name))) fail(`lớp ${name} chưa được train`);
     const threshold = model.thresholds?.[name];
     if (typeof threshold !== 'number' || !(threshold > 0 && threshold < 1)) fail(`ngưỡng ${name} sai`);
   }
@@ -79,7 +84,9 @@ export function parseActionModel(raw: unknown): ActionModel {
   } else {
     fail('loại model lạ');
   }
-  return model;
+  return { ...model, thresholds: {
+    fighting: model.thresholds.fighting ?? 1, falling: model.thresholds.falling ?? 1, running: model.thresholds.running ?? 1,
+  } };
 }
 
 function softmax(z: readonly number[]): number[] {

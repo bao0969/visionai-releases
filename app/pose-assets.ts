@@ -42,15 +42,15 @@ export const POSE_RUNTIME = {
   wasmSha256: '2dabd8e23c60984628beb7bb338764c81a08e6837145273f59578684b5d53c1b',
 } as const;
 
-/** Fight/fall classifier for the action shadow (lib/ai/action-shadow.ts),
+/** Fall/running classifier for the action shadow (lib/ai/action-shadow.ts),
  * written by `training/train_pose_action.py --cadence browser --export`.
  * Fetched only when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW is on; it counts and
  * never alerts. Trained on public clips only, see
- * reports/pose-action-shadow-20261028.md. */
+ * reports/fall-running-20261101.md. */
 export const ACTION_SHADOW_MODEL = {
   url: '/models/action-shadow/model.json',
-  bytes: 2_140_860,
-  sha256: 'eb1787e5e468d7fa7329f4b48fb53a283b5e9e38e96ae5bfff109b20fd61befb',
+  bytes: 23_713,
+  sha256: '3ae2d9aa8e83fe1790a99495117668893821922588b07769855c5a9e99cf7f97',
 } as const;
 
 export type PoseAsset = Readonly<{ key: string; url: string; bytes: number; sha256: string }>;

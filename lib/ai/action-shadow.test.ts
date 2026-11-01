@@ -36,7 +36,7 @@ test('no window before four samples over a second; then every run is scored', ()
   shadow.observe(2600, [{ trackId: 1, skeleton: person(100) }]);
   const summary = shadow.summary();
   assert.equal(summary.windowsScored, 2);
-  assert.deepEqual(summary.events, { fighting: 0, falling: 0 });
+  assert.deepEqual(summary.events, { fighting: 0, falling: 0, running: 0 });
   assert.ok(Math.abs(summary.monitoredSeconds - 1.6) < 1e-9);
   assert.ok(Math.abs((summary.medianRunGapS ?? 0) - 0.4) < 1e-9);
 });

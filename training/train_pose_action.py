@@ -121,7 +121,7 @@ def _views(data, sample_id: str, cadence: str, draw: int) -> tuple[np.ndarray, n
 
 
 def load_clips(manifests: list[Path], poses: Path, cadence: str = "native",
-               draws: int = 1) -> tuple[list[dict], Counter]:
+               draws: int = 1, augment_train_only: bool = False) -> tuple[list[dict], Counter]:
     clips, missing = [], Counter()
     for manifest in manifests:
         for line in manifest.read_text(encoding="utf-8").splitlines():
@@ -144,8 +144,9 @@ def load_clips(manifests: list[Path], poses: Path, cadence: str = "native",
                 continue
             # Training also sees every clip mirrored: a punch with the left hand
             # is still a punch. Scoring uses the clip as filmed.
-            extra = clip_windows(mirror(kp, float(data["width"])), present, t)
-            for draw in range(1, draws if cadence == "browser" else 1):
+            augment = not augment_train_only or record.get("split") == "train"
+            extra = clip_windows(mirror(kp, float(data["width"])), present, t) if augment else []
+            for draw in range(1, (draws if cadence == "browser" else 1) if augment else 1):
                 kp_d, present_d, t_d = _views(data, record["sample_id"], cadence, draw)
                 extra += clip_windows(kp_d, present_d, t_d)
                 extra += clip_windows(mirror(kp_d, float(data["width"])), present_d, t_d)
@@ -192,7 +193,7 @@ def full_proba(model, X: np.ndarray) -> np.ndarray:
     return proba
 
 
-def score_clips(model, clips: list[dict]) -> list[dict]:
+def score_clips(model, clips: list[dict], targets=DANGER) -> list[dict]:
     rows = []
     for clip in clips:
         proba = full_proba(model, np.stack([w["features"] for w in clip["windows"]]))
@@ -200,7 +201,7 @@ def score_clips(model, clips: list[dict]) -> list[dict]:
         rows.append({"sample_id": clip["sample_id"], "source": clip["source"], "split": clip["split"],
                      "clip_class": clip["clip_class"], "source_label": clip.get("source_label"),
                      "predicted_class": CLASSES[top],
-                     **{f"{name}_score": float(proba[:, CLASSES.index(name)].max()) for name in DANGER}})
+                     **{f"{name}_score": float(proba[:, CLASSES.index(name)].max()) for name in targets}})
     return rows
 
 
@@ -232,8 +233,23 @@ def danger_metrics(rows: list[dict], name: str, threshold: float | None) -> dict
     return result
 
 
-def choose_threshold(rows: list[dict], name: str) -> float:
+def choose_threshold(rows: list[dict], name: str, max_false_positive_rate: float | None = None) -> float:
     """Highest-F1 clip threshold on validation; ties go to the higher (fewer alarms) one."""
+    if max_false_positive_rate is not None:
+        if not 0 <= max_false_positive_rate < 1:
+            raise ValueError("invalid false-positive budget")
+        if not any(r["clip_class"] == name for r in rows) or not any(r["clip_class"] != name for r in rows):
+            raise ValueError(f"validation needs positives and negatives for {name}")
+        # A conservative floor plus a frozen validation-only false-positive cap.
+        candidates = np.r_[np.arange(0.80, 1.0, 0.005), 0.999, 0.9999, np.nextafter(1.0, 0.0)]
+        qualified = []
+        for threshold in candidates:
+            metric = danger_metrics(rows, name, float(threshold))
+            if metric["fp"] <= max_false_positive_rate * metric["negatives"]:
+                qualified.append((metric["tp"], -metric["fp"], float(threshold)))
+        if not qualified:
+            raise ValueError(f"no validation threshold meets false-positive budget for {name}")
+        return max(qualified)[2]
     candidates = np.round(np.arange(0.05, 0.96, 0.05), 2)
     best, best_f1 = 0.5, -1.0
     for threshold in candidates:
@@ -266,7 +282,7 @@ def window_report(model, clips: list[dict]) -> dict:
             "confusion": {"classes": list(CLASSES), "rows_true_cols_predicted": confusion.tolist()}}
 
 
-def out_of_fold(kind: str, clips: list[dict], folds: int) -> list[dict]:
+def out_of_fold(kind: str, clips: list[dict], folds: int, targets=DANGER) -> list[dict]:
     """Every clip scored by a model that never saw its recording group."""
     groups = sorted({c["split_group"] for c in clips})
     order = sorted(groups, key=lambda g: hashlib.sha256(f"{SEED}:{g}".encode()).hexdigest())
@@ -279,13 +295,13 @@ def out_of_fold(kind: str, clips: list[dict], folds: int) -> list[dict]:
             continue
         X, y = stack(train, augment=True)
         model = make_model(kind).fit(X, y)
-        rows += score_clips(model, held)
+        rows += score_clips(model, held, targets)
     return rows
 
 
 def export_model(model, thresholds: dict, cadence: str) -> dict:
     """The fitted model as plain arrays: a scaled linear model or gradient-boosted trees."""
-    head = {"schema": "visionai.action_model.v1", "classes": list(CLASSES), "danger_classes": list(DANGER),
+    head = {"schema": "visionai.action_model.v1", "classes": list(CLASSES), "danger_classes": list(thresholds),
             "model_classes": [int(c) for c in model.classes_], "features": FEATURES, "thresholds": thresholds,
             "cadence": cadence,
             "window": {"seconds": WINDOW_S, "stride_s": STRIDE_S, "min_samples": MIN_SAMPLES, "min_span_s": MIN_SPAN_S}}
@@ -369,9 +385,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--draws", type=int, default=3, help="training draws per clip at browser cadence")
     parser.add_argument("--export", type=Path, help="write the chosen model as browser JSON")
     parser.add_argument("--fixture", type=Path, help="write TypeScript parity windows")
+    parser.add_argument("--targets", default=",".join(DANGER), help="scored classes: fighting,falling,running")
+    parser.add_argument("--max-false-positive-rate", type=float, help="validation-only false-positive cap, conservative score floor 0.80")
+    parser.add_argument("--skip-oof", action="store_true", help="keep fixed train/val/test; omit auxiliary OOF refits")
+    parser.add_argument("--collapse-normal", action="store_true", help="train target classes against one combined normal class")
     args = parser.parse_args(argv)
+    targets = tuple(args.targets.split(","))
+    if not targets or len(set(targets)) != len(targets) or any(n not in (*DANGER, "running") for n in targets):
+        parser.error("unsupported or duplicate target classes")
 
-    clips, missing = load_clips(args.manifest, args.poses, args.cadence, args.draws)
+    print(json.dumps({"phase": "features", "targets": targets}), flush=True)
+    clips, missing = load_clips(args.manifest, args.poses, args.cadence, args.draws, args.skip_oof)
+    if args.collapse_normal:
+        for clip in clips:
+            for window in clip["windows"] + clip["augmented_windows"]:
+                if window["label"] is not None and window["label"] not in targets:
+                    window["label"] = "other_normal"
     trainable = [c for c in clips if c["trainable"] and c["split"] in ("train", "val", "test")]
     benchmark = [c for c in clips if c["split"] == "benchmark"]
     leakage = split_summary([{"split": c["split"], "split_group": c["split_group"], "visionai_label": c["clip_class"]}
@@ -387,26 +416,28 @@ def main(argv: list[str] | None = None) -> int:
     selection = {}
     models = {}
     for kind in args.models.split(","):
+        print(json.dumps({"phase": "fit", "model": kind, "train_clips": len(by_split["train"])}), flush=True)
         X, y = stack(by_split["train"], augment=True)
         models[kind] = make_model(kind).fit(X, y)
-        val_rows = score_clips(models[kind], by_split["val"])
+        val_rows = score_clips(models[kind], by_split["val"], targets)
         selection[kind] = {"val_windows": window_report(models[kind], by_split["val"]),
-                           **{f"val_{n}_auroc": danger_metrics(val_rows, n, None)["auroc"] for n in DANGER}}
+                           **{f"val_{n}_auroc": danger_metrics(val_rows, n, None)["auroc"] for n in targets}}
     # Validation decides the model: mean danger AUROC, then window macro F1.
-    chosen = max(selection, key=lambda k: (np.mean([selection[k][f"val_{n}_auroc"] or 0 for n in DANGER]),
+    chosen = max(selection, key=lambda k: (np.mean([selection[k][f"val_{n}_auroc"] or 0 for n in targets]),
                                            selection[k]["val_windows"]["macro_f1"] or 0))
     model = models[chosen]
-    val_rows = score_clips(model, by_split["val"])
-    thresholds = {n: choose_threshold(val_rows, n) for n in DANGER}
-    test_rows = score_clips(model, by_split["test"])
-    bench_rows = score_clips(model, benchmark)
-    oof_rows = out_of_fold(chosen, trainable, args.folds)
+    val_rows = score_clips(model, by_split["val"], targets)
+    thresholds = {n: choose_threshold(val_rows, n, args.max_false_positive_rate) for n in targets}
+    print(json.dumps({"phase": "evaluation", "chosen": chosen, "thresholds": thresholds}), flush=True)
+    test_rows = score_clips(model, by_split["test"], targets)
+    bench_rows = score_clips(model, benchmark, targets)
+    oof_rows = [] if args.skip_oof else out_of_fold(chosen, trainable, args.folds, targets)
 
     def per_source(rows):
         result = {}
         for source in sorted({r["source"] for r in rows}):
             subset = [r for r in rows if r["source"] == source]
-            result[source] = {n: danger_metrics(subset, n, thresholds[n]) for n in DANGER}
+            result[source] = {n: danger_metrics(subset, n, thresholds[n]) for n in targets}
         return result
 
     counts = {name: dict(Counter(c["clip_class"] for c in group)) for name, group in by_split.items()}
@@ -418,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
         "cadence": args.cadence,
         "window": {"seconds": WINDOW_S, "stride_s": STRIDE_S, "min_samples": MIN_SAMPLES, "min_span_s": MIN_SPAN_S},
         "classes": list(CLASSES),
-        "danger_classes": list(DANGER),
+        "danger_classes": list(targets),
         "features": FEATURES,
         "clips": counts,
         "train_windows": window_counts,
@@ -427,10 +458,13 @@ def main(argv: list[str] | None = None) -> int:
         "groups": leakage["groups"],
         "selection_on_val": selection,
         "thresholds_from_val": thresholds,
-        "out_of_fold": {"folds": args.folds, **{n: danger_metrics(oof_rows, n, thresholds[n]) for n in DANGER},
+        "threshold_policy": {"max_false_positive_rate": args.max_false_positive_rate, "selected_on": "validation_only"},
+        "collapse_normal": args.collapse_normal,
+        "out_of_fold": {"folds": 0 if args.skip_oof else args.folds, "status": "NOT_RUN" if args.skip_oof else "SCORED",
+                        **{n: danger_metrics(oof_rows, n, thresholds[n]) for n in targets},
                         "by_source": per_source(oof_rows)},
-        "val": {n: danger_metrics(val_rows, n, thresholds[n]) for n in DANGER},
-        "test": {**{n: danger_metrics(test_rows, n, thresholds[n]) for n in DANGER},
+        "val": {n: danger_metrics(val_rows, n, thresholds[n]) for n in targets},
+        "test": {**{n: danger_metrics(test_rows, n, thresholds[n]) for n in targets},
                  "windows": window_report(model, by_split["test"]), "by_source": per_source(test_rows)},
         "benchmark_only": per_source(bench_rows),
     }
@@ -459,9 +493,9 @@ def main(argv: list[str] | None = None) -> int:
         write_fixture(args.fixture, model, by_split["test"])
     (args.out / "pose-action-evaluation.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps({"status": report["status"], "model": chosen, "thresholds": thresholds,
-                      "oof": {n: report["out_of_fold"][n]["auroc"] for n in DANGER},
-                      "test": {n: {k: report["test"][n].get(k) for k in ("auroc", "recall", "false_alarm_rate")} for n in DANGER},
-                      "benchmark": {s: {n: v[n]["auroc"] for n in DANGER} for s, v in report["benchmark_only"].items()}},
+                      "oof": {n: report["out_of_fold"][n]["auroc"] for n in targets},
+                      "test": {n: {k: report["test"][n].get(k) for k in ("auroc", "recall", "false_alarm_rate")} for n in targets},
+                      "benchmark": {s: {n: v[n]["auroc"] for n in targets} for s, v in report["benchmark_only"].items()}},
                      indent=1))
     return 0
 

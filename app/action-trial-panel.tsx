@@ -11,20 +11,23 @@ type Props = Readonly<{
   onEnabledChange: (enabled: boolean) => void;
 }>;
 
-const LABELS = { fighting: 'Đánh nhau', falling: 'Té ngã' } as const;
+const LABELS = { fighting: 'Đánh nhau', falling: 'Té ngã', running: 'Chạy' } as const;
 
 export default function ActionTrialPanel({ enabled, running, loading, stalled, snapshot, onEnabledChange }: Props) {
   const live = enabled && running && !stalled && snapshot?.status === 'ready';
   const scores = live ? snapshot.scores : [];
+  const targets = snapshot?.summary?.targets ?? ['falling', 'running'] as const;
   const detections = scores.flatMap((score) => score.detected.map((kind) => `${LABELS[kind]} · người #${score.trackId}`));
   const status = !enabled ? 'Đã tắt nhận diện hành động thử nghiệm'
-    : !running ? 'Bật camera để thử nhận diện đánh nhau và té ngã'
+    : !running ? 'Bật camera để thử nhận diện té ngã và chạy'
       : stalled ? 'Tạm dừng · camera chưa có khung hình mới'
         : snapshot?.status === 'failed' ? `Không chạy được: ${snapshot.error}`
           : snapshot?.status !== 'ready' ? 'Đang tải model hành động…'
             : !scores.length ? 'Đang chờ đủ khung xương · cần thấy rõ người trong vài giây'
               : detections.length ? `Nghi ${detections.join(' / ').toLocaleLowerCase('vi')}`
-                : 'Đã chấm chuyển động · chưa vượt ngưỡng đánh nhau/té ngã';
+                : scores.some((score) => score.pending.length)
+                  ? 'Đang xác minh chuyển động qua nhiều lần chấm'
+                  : 'Đã chấm chuyển động · chưa đủ bằng chứng té ngã/chạy';
 
   return (
     <section className={`action-trial${detections.length ? ' action-trial-detected' : ''}`} aria-labelledby="action-trial-heading">
@@ -38,11 +41,12 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
       </div>
       <p className="action-trial-status" role="status">{status}</p>
       <dl className="action-trial-scores">
-        {(['fighting', 'falling'] as const).map((kind) => (
+        {targets.map((kind) => (
           <div key={kind}>
             <dt>{LABELS[kind]}</dt>
             <dd>{scores.length ? `${Math.round(Math.max(...scores.map((score) => score.probabilities[kind])) * 100)}% điểm mô hình` : 'Chưa có kết quả mới'}
               <small>{snapshot?.summary?.events[kind] ?? 0} lần trong lượt chạy</small>
+              {scores.some((score) => score.checks[kind]) && <small>{scores.find((score) => score.checks[kind])?.checks[kind]}</small>}
             </dd>
           </div>
         ))}
@@ -54,7 +58,7 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
           ))}
         </ul>
       )}
-      <p className="action-trial-note">Kết quả thử nghiệm, có thể bỏ sót hoặc nhận nhầm. Chỉ hiển thị tại đây, chưa gửi cảnh báo tự động. Muốn đổi chế độ, dừng camera trước.</p>
+      <p className="action-trial-note">Chế độ ít nhầm: cần thấy rõ chuyển động và xác minh liên tiếp. Có thể bỏ sót khi người bị khuất hoặc máy chậm. Kết quả thử chỉ hiển thị tại đây, chưa gửi cảnh báo tự động.</p>
     </section>
   );
 }

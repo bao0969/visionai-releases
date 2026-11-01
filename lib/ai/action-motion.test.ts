@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { actionMotionEvidence } from './action-motion.ts';
+import { ACTION_FEATURES, type ActionSample, type ActionSkeleton } from './action-features.ts';
+import { parseActionModel } from './action-model.ts';
+import { ActionShadow } from './action-shadow.ts';
+
+function pose(kind: 'standing' | 'bent' | 'sitting' | 'lying' | 'running', step = 0): ActionSkeleton {
+  const result = Array.from({ length: 33 }, () => [100, 175, 0.95]);
+  result[11] = [90, 150, 0.95]; result[12] = [110, 150, 0.95];
+  result[23] = [90, 200, 0.95]; result[24] = [110, 200, 0.95];
+  result[25] = [90, 240, 0.95]; result[26] = [110, 240, 0.95];
+  result[27] = [90, 280, 0.95]; result[28] = [110, 280, 0.95];
+  if (kind === 'bent') { result[11] = [140, 195, 0.95]; result[12] = [160, 195, 0.95]; }
+  if (kind === 'sitting') for (const joint of [11, 12, 23, 24]) result[joint][1] += 45;
+  if (kind === 'lying') {
+    result[11] = [40, 260, 0.95]; result[12] = [60, 260, 0.95];
+    result[23] = [90, 260, 0.95]; result[24] = [110, 260, 0.95];
+    result[25] = [140, 260, 0.95]; result[26] = [160, 260, 0.95];
+    result[27] = [190, 260, 0.95]; result[28] = [210, 260, 0.95];
+  }
+  if (kind === 'running') for (const j of [25, 26, 27, 28]) result[j][0] += (j % 2 ? -1 : 1) * (step % 2 ? -35 : 35);
+  return result.map((joint) => joint as unknown as readonly [number, number, number]);
+}
+
+function samples(kinds: Parameters<typeof pose>[0][]): ActionSample[] {
+  return kinds.map((kind, i) => ({ t: i * 0.4, slots: [pose(kind, i), null] }));
+}
+
+function model(target: 'falling' | 'running') {
+  const zeros = new Array(ACTION_FEATURES).fill(0);
+  return parseActionModel({ schema: 'visionai.action_model.v1', classes: ['falling', 'running', 'walking'],
+    danger_classes: ['falling', 'running'], model_classes: [0, 1, 2], features: ACTION_FEATURES,
+    thresholds: { falling: 0.8, running: 0.8 }, cadence: 'browser',
+    window: { seconds: 3, stride_s: 0.5, min_samples: 4, min_span_s: 1 },
+    kind: 'logreg', mean: zeros, scale: zeros.map(() => 1), coef: [zeros, zeros, zeros],
+    intercept: ['falling', 'running', 'walking'].map((kind) => Math.log(kind === target ? 0.98 : 0.01)),
+  });
+}
+
+test('bending, sitting down and already lying do not count as a new fall', () => {
+  for (const kind of ['bent', 'sitting', 'lying'] as const) {
+    const sequence = kind === 'lying' ? samples(new Array(8).fill(kind))
+      : samples(['standing', 'standing', 'standing', 'standing', kind, kind, kind, kind]);
+    assert.equal(actionMotionEvidence(sequence).fallTransition, false, kind);
+  }
+  assert.equal(actionMotionEvidence(samples(['standing', 'standing', 'standing', 'standing', 'lying', 'lying', 'lying', 'lying'])).fallTransition, true);
+});
+
+test('running needs visible moving alternating legs; standing, waving and missing legs are rejected', () => {
+  assert.equal(actionMotionEvidence(samples(new Array(8).fill('standing'))).runningMotion, false);
+  const run = samples(new Array(8).fill('running'));
+  assert.equal(actionMotionEvidence(run).runningMotion, true);
+  const hidden = run.map((sample) => ({ ...sample, slots: [sample.slots[0]!.map((joint, j) =>
+    [joint[0], joint[1], j >= 25 ? 0 : joint[2]] as const), null] as const }));
+  assert.equal(actionMotionEvidence(hidden).runningMotion, false);
+  const impulse = samples(['standing', 'standing', 'standing', 'running', 'standing', 'standing', 'standing', 'standing']);
+  assert.equal(actionMotionEvidence(impulse).runningMotion, false, 'one leg impulse is not cyclic gait');
+});
+
+test('a high score alone cannot emit fall or running detections', () => {
+  for (const target of ['falling', 'running'] as const) {
+    const shadow = new ActionShadow(model(target), () => 0);
+    for (let i = 0; i < 15; i++) shadow.observe(i * 400, [{ trackId: 1, skeleton: pose('standing') }]);
+    assert.equal(shadow.summary().events[target], 0);
+    assert.deepEqual(shadow.latest(5600)[0].detected, []);
+  }
+});
+
+test('confirmed motion is per track and requires sustained evidence across distinct runs', () => {
+  const shadow = new ActionShadow(model('running'), () => 0);
+  for (let i = 0; i < 4; i++) shadow.observe(i * 400, [{ trackId: 1, skeleton: pose('running', i) }]);
+  assert.equal(shadow.summary().events.running, 0, 'first scorable run is only pending');
+  for (let i = 4; i < 9; i++) shadow.observe(i * 400, [
+    { trackId: 1, skeleton: pose('running', i) }, { trackId: 2, skeleton: pose('standing') },
+  ]);
+  assert.equal(shadow.summary().events.running, 1);
+  assert.deepEqual(shadow.latest(3200).find((score) => score.trackId === 2)!.detected, []);
+  shadow.resetTracks();
+  shadow.observe(4000, [{ trackId: 1, skeleton: pose('running') }]);
+  assert.equal(shadow.latest(4000).length, 0);
+});
+
+test('a new fall confirms quickly but a missing pose breaks running confirmation', () => {
+  const fall = new ActionShadow(model('falling'), () => 0);
+  for (let i = 0; i < 4; i++) fall.observe(i * 400, [{ trackId: 1, skeleton: pose('standing') }]);
+  fall.observe(1600, [{ trackId: 1, skeleton: pose('lying') }]);
+  assert.equal(fall.summary().events.falling, 0);
+  fall.observe(2000, [{ trackId: 1, skeleton: pose('lying') }]);
+  assert.equal(fall.summary().events.falling, 1);
+  const run = new ActionShadow(model('running'), () => 0);
+  for (let i = 0; i < 4; i++) run.observe(i * 400, [{ trackId: 1, skeleton: pose('running', i) }]);
+  run.observe(1600, [{ trackId: 1, skeleton: null }]);
+  run.observe(2000, [{ trackId: 1, skeleton: pose('running', 5) }]);
+  assert.equal(run.summary().events.running, 0);
+  run.observe(4000, [{ trackId: 1, skeleton: pose('running', 6) }]);
+  assert.equal(run.summary().events.running, 0, 'a long gap cannot complete an old confirmation');
+});

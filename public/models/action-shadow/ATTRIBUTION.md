@@ -2,7 +2,8 @@
 
 CPU classifier over skeletons from the shipped MediaPipe Pose Full model
 (Apache-2.0). Retrained 2026-11-01 for the owner's visible camera trial.
-Evaluation and limits: `reports/action-camera-trial-20261101.md`.
+Refined for falling/running with combined normal negatives. Evaluation and
+limits: `reports/fall-running-20261101.md`.
 
 Training sources:
 
@@ -17,6 +18,12 @@ Training sources:
   Jesus Pinto; Universidad del Cauca / Universidad de la Amazonia.
   DOI: <https://doi.org/10.17632/7w7fccy7ky.4>.
   Licence: <https://creativecommons.org/licenses/by/4.0/>.
+  Videos were converted to skeletons, sampled in time and mirrored for training.
+- Running Posture Analysis v1, Ian Chester Tabumpama, CC BY 4.0.
+  DOI: <https://doi.org/10.17632/9cr3fjhrzy.1>.
+  Licence: <https://creativecommons.org/licenses/by/4.0/>.
+  Numbered-runner clips only enter training/validation/test, grouped by runner;
+  named/IMG clips are benchmark-only because their identities are unresolved.
   Videos were converted to skeletons, sampled in time and mirrored for training.
 
 BIT-Interaction and CASIA are benchmark-only and never enter training. No raw

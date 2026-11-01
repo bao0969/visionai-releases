@@ -1,0 +1,59 @@
+import type { ActionSample, ActionSkeleton } from './action-features.ts';
+
+export type ActionMotionEvidence = Readonly<{ fallTransition: boolean; runningMotion: boolean }>;
+const good = (pose: ActionSkeleton, joints: readonly number[]) => joints.every((j) => pose[j]?.[2] >= 0.3);
+const centre = (pose: ActionSkeleton, a: number, b: number) => [
+  (pose[a][0] + pose[b][0]) / 2, (pose[a][1] + pose[b][1]) / 2,
+] as const;
+const mean = (xs: readonly number[]) => xs.reduce((sum, n) => sum + n, 0) / xs.length;
+
+/** Evidence about this track alone: a neighbour's movement cannot confirm it.
+ * A high class score for a static lying pose is not a newly observed fall.
+ * These checks reject missing evidence rather than infer hidden legs/motion. */
+export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMotionEvidence {
+  const usable = samples.flatMap((sample) => {
+    const pose = sample.slots[0];
+    if (!pose || !good(pose, [11, 12, 23, 24])) return [];
+    const hip = centre(pose, 23, 24);
+    const shoulder = centre(pose, 11, 12);
+    return [{ t: sample.t, pose, hip, shoulder, scale: Math.hypot(hip[0] - shoulder[0], hip[1] - shoulder[1]) }];
+  });
+  if (usable.length < 4 || usable.at(-1)!.t - usable[0].t < 1) {
+    return { fallTransition: false, runningMotion: false };
+  }
+  const scale = Math.max(1, mean(usable.map((sample) => sample.scale)));
+  const firstY = mean(usable.slice(0, 2).map((sample) => sample.hip[1]));
+  const last = usable.at(-1)!;
+  const lastY = mean(usable.slice(-2).map((sample) => sample.hip[1]));
+  // At least ~30 degrees from upright; allows oblique falls, keeps upright sitting out.
+  const tilted = Math.abs(last.hip[0] - last.shoulder[0]) >= 0.58 * Math.abs(last.hip[1] - last.shoulder[1]);
+  const nearFloor = good(last.pose, [27, 28]) && Math.abs(centre(last.pose, 27, 28)[1] - last.hip[1]) < 0.65 * scale;
+  const fallTransition = (lastY - firstY) / scale >= 0.35 && (tilted || nearFloor);
+
+  const legs = usable.filter((sample) => good(sample.pose, [25, 26, 27, 28]));
+  const speeds: number[] = [];
+  for (let i = 1; i < legs.length; i += 1) {
+    const previous = legs[i - 1], current = legs[i];
+    const dt = current.t - previous.t;
+    if (dt <= 0 || dt > 1.2) continue;
+    speeds.push(mean([25, 26, 27, 28].map((j) => Math.hypot(
+      (current.pose[j][0] - current.hip[0]) - (previous.pose[j][0] - previous.hip[0]),
+      (current.pose[j][1] - current.hip[1]) - (previous.pose[j][1] - previous.hip[1]),
+    ) / (dt * scale))));
+  }
+  const upright = Math.abs(last.hip[1] - last.shoulder[1]) > Math.abs(last.hip[0] - last.shoulder[0]);
+  const alternations = [0, 1].map((axis) => {
+    let sign = 0, changes = 0;
+    for (const sample of legs) {
+      const separation = (sample.pose[27][axis] - sample.pose[28][axis]) / scale;
+      if (Math.abs(separation) < 0.12) continue;
+      const next = Math.sign(separation);
+      if (sign && next !== sign) changes += 1;
+      sign = next;
+    }
+    return changes;
+  });
+  const runningMotion = legs.length >= 4 && legs.at(-1)!.t - legs[0].t >= 1
+    && speeds.length >= 3 && mean(speeds) >= 0.75 && upright && Math.max(...alternations) >= 2;
+  return { fallTransition, runningMotion };
+}

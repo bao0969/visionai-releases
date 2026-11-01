@@ -24,8 +24,8 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | knife M512+S640 experiment | ⚠️ local browser tool | ✅ private AMD WebGPU worker | ⚠️ two verified candidates, explicit opt-in | VAL497/610=81.48%; locked TEST585/955=61.26%, negative13/187; integrated live-COCO alert observed | ❌ | 🚫 TEST failed goal; development only; shipped dashboard unchanged; see `docs/knife-ensemble-experiment.md` |
 | knife private WebGPU experiment | ⚠️ local browser tool | ✅ private AMD one-model worker | ✅ same v4 bytes as default WASM, explicit backend opt-in | live-COCO alert4.933s;16 accepted scans P95 239ms, one cold scan1683ms rejected | ❌ | ⚠️ WebGPU path remains experiment; main uses WASM; `reports/knife-v4/README.md` |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
-| pose action camera trial (fight/fall + normal) | ✅ visible panel under camera controls, per-run switch | ✅ train CLI + browser port (`lib/ai/action-*.ts`), parity fixture | ⚠️ retrained MediaPipe skeleton classifier including CAUCAFall, hash verified | ✅ unit + TS/Python parity + held-out evaluation and old/new comparison; see `reports/action-camera-trial-20261101.md` | ❌ | ⚠️ owner-requested trial ON by default; live scores and counts only, no automatic alerts; `docs/action-camera-trial.md` |
-| running | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| pose action camera trial (fall/running + normal) | ✅ visible panel under camera controls, per-run switch | ✅ train CLI + browser port, motion/temporal confirmation, parity fixture | ⚠️ retrained MediaPipe skeleton classifier including CAUCAFall and Running Posture Analysis, hash verified | ✅ exact runtime test: fall 8/23 caught, false 0/81 (previous 14/23, false 5/81); running 5/7, false 0/97; `reports/fall-running-20261101.md` | ❌ | ⚠️ owner-requested trial ON by default; screen-only, no automatic alerts; substantial missed falls; `docs/action-camera-trial.md` |
+| running | ⚠️ trial panel only | ✅ own-track cyclic leg motion + classifier | ⚠️ public treadmill training, limited transfer evidence | ✅ trial runtime replay; see row above | ❌ | ⚠️ trial only, not an alert BehaviorKind |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
 | fighting | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
 | slapping | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
@@ -95,11 +95,12 @@ is `BehaviorKind` in `lib/ai/decision-engine.ts`: `camera_quality`, `knife_holde
 `sitting_phone`, `crowd`. Anything not in that union cannot produce an alert, whatever the UI
 suggests.
 
-**`running`** is not a behaviour. The word appears throughout the code meaning "the detection loop
-is running"; there is no gait or speed model anywhere in the repository.
+**`running`** is not an alert behaviour. The fall/running trial now has a trained
+gait classifier and cyclic-leg-motion confirmation. Most other uses of the word
+in code still refer to the detection loop's lifecycle state.
 
 **R3D fall** weights still have no runtime path. The separate **pose action camera trial**
-now scores falling and fighting in the visible panel. It is not an automatic alert `BehaviorKind`.
+now scores falling and running in the visible panel. It is not an automatic alert `BehaviorKind`.
 
 **RTSP and PTZ** run in the Electron desktop app, which spawns FFmpeg locally. They are not
 available in the hosted web deployment, which is why Production reads ⚠️ rather than ✅.

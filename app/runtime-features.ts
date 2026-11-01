@@ -7,7 +7,7 @@ export type RuntimeFeatures = Readonly<{
   /** Joint-based posture from the pose worker, preferred over the box heuristic
    * while fresh. On unless explicitly switched off; see lib/ai/posture-fusion.ts. */
   posePosture: boolean;
-  /** Fight/fall scoring of pose skeletons, counted and shown, never alerting.
+  /** Fall/running trial scoring of pose skeletons, counted and shown, never alerting.
    * On for the owner's camera trial unless explicitly disabled; needs posePosture, because it reads that worker's
    * skeletons and asks it for pose about three times a second instead of once. */
   actionShadow: boolean;

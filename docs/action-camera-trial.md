@@ -1,20 +1,23 @@
-# Thử nhận diện đánh nhau và té ngã trên camera
+# Thử nhận diện té ngã và chạy trên camera
 
-Cập nhật 01/11/2026 theo yêu cầu chủ dự án: train lại và đưa vào bản chính để thử.
+Cập nhật 01/11/2026: train lại, tập trung té ngã/chạy và ưu tiên ít báo nhầm.
 
 ## Cách thử
 
 1. Mở VisionAI, chọn nguồn camera.
 2. Giữ **Bật thử** trong mục **Thử nhận diện hành động** rồi bấm **Bật camera**.
-3. Để camera thấy rõ người và chuyển động trong vài giây. Với đánh nhau cần thấy
-   cả hai người; người quá nhỏ hoặc bị khuất có thể không có khung xương để chấm.
-4. Đọc kết quả ngay dưới hàng điều khiển camera: **Nghi đánh nhau** hoặc **Nghi té ngã**,
+3. Để camera thấy rõ toàn thân, nhất là chân khi chạy, trong vài giây. Người quá
+   nhỏ hoặc bị khuất có thể không có khung xương để chấm.
+4. Đọc kết quả ngay dưới hàng điều khiển camera: **Nghi chạy** hoặc **Nghi té ngã**,
    mã người, điểm mô hình và số lần phát hiện trong lượt chạy. Các lần cùng loại
    cách nhau không quá 5 giây được gộp thành một lần.
 5. Dừng camera trước khi bỏ chọn **Bật thử**. Mở camera lại sẽ bắt đầu lượt mới.
 
-Điểm mô hình không phải độ chính xác trên camera. Không vượt ngưỡng chỉ có nghĩa
-là model chưa phát hiện được; không xác nhận cảnh đó an toàn. Chưa đủ khung xương,
+Điểm mô hình không phải độ chính xác trên camera. Điểm cao vẫn cần đủ chuyển động
+và xác nhận liên tiếp; giao diện giải thích khi đang xác minh hoặc chưa đủ bằng chứng.
+Té ngã cần hông hạ xuống kèm thân nghiêng/gần sàn; chạy cần chân chuyển động luân phiên
+và thân đứng. Cần ít nhất hai lần chấm kéo dài 0,3 giây (ngã) / 0,8 giây (chạy).
+Không phát hiện không xác nhận cảnh đó an toàn. Chưa đủ khung xương,
 model lỗi, mất hình hoặc kết quả quá 2 giây đều không được hiển thị thành kết quả mới.
 Sau khi dừng, số lần trước đó vẫn đọc được nhưng kết quả trực tiếp bị xóa.
 
@@ -36,12 +39,20 @@ khi mở camera với công tắc bật.
 
 ## Dữ liệu và giới hạn
 
-Lần train này bổ sung 100 clip CAUCAFall (té ngã, cúi nhặt đồ, quỳ, ngồi xuống,
-đi bộ, nhảy), cùng tập SPHAR đã lọc giấy phép và GMDCSA-24. Nhãn bắt đầu ngã của
+Lần train này dùng CAUCAFall (té ngã, cúi nhặt đồ, quỳ, ngồi xuống,
+đi bộ, nhảy), SPHAR đã lọc giấy phép, GMDCSA-24 và Running Posture Analysis v1
+(CC BY 4.0, Ian Chester Tabumpama). 93 video chạy được kiểm hash, chỉ 33 video có
+mã người nhất quán được chia theo người vào train/validation/test; 60 video chưa
+xác định nhóm người chỉ đo riêng, có thể trùng người với nhóm đã train.
+Nhãn bắt đầu ngã của
 CAUCAFall được đổi từ khung hình sang giây theo FPS video để đoạn trước khi ngã
 không mang nhãn ngã. Khung xương được lấy ở 3 Hz, rồi lấy mẫu theo nhịp trình duyệt.
 
 Chia train/validation/test theo người hoặc nhóm quay; BIT-Interaction/CASIA
 chỉ dùng đo ngoài nguồn, không huấn luyện. Chọn model và ngưỡng trên validation,
-giữ test riêng. Kết quả chi tiết, so sánh model cũ/mới và giới hạn nằm ở
-`reports/action-camera-trial-20261101.md`. Đây vẫn chưa phải số đo camera của chủ dự án.
+giữ test riêng khi chọn ngưỡng. Phát lại đúng bộ xử lý trình duyệt: ngã báo nhầm
+giảm 5 xuống 0/81 clip âm tính nhưng số ngã bắt được giảm 14 xuống 8/23; chạy bắt
+5/7, nhầm 0/97. 83 clip test không chấm được không được tính là đúng.
+Đây là chế độ ít nhầm, **còn bỏ sót nhiều cú ngã**, chưa phù hợp cảnh báo tự động.
+Kết quả chi tiết và giới hạn ở `reports/fall-running-20261101.md`.
+Đây vẫn chưa phải số đo camera của chủ dự án. Đánh nhau tạm không được chấm trong bản này.

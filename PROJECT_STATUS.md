@@ -1,5 +1,37 @@
 # VisionAI Project Status
 
+## Owner refinement: conservative fall/running camera trial (2026-11-01)
+
+Supersedes the fight/fall trial immediately below. Owner clarified that the
+priority is **falling and running with fewer confusions**. Retrained on the
+permitted existing sources plus Running Posture Analysis v1 (Ian Chester
+Tabumpama, CC BY 4.0): all 93 publisher hashes verified, 33 numbered-runner
+clips grouped by runner (20 train / 6 validation / 7 test), 60 identity-unresolved
+clips benchmark-only. The three fitted classes are fall, running and combined
+normal; fighting is inactive in this trial. No new automatic alert BehaviorKind.
+
+Logistic regression beats HGB on validation runtime recall at zero false
+positives (fall 17/31 vs 15/31, running both 6/7). Runtime thresholds selected on
+validation only: fall 0.975, running 0.995. Require own-track hip drop plus tilted
+or near-floor posture for falling; visible cyclic leg motion for running; two
+or more scored runs spanning 0.3 s (fall) / 0.8 s (running). Missing pose, gaps
+and tracker reset break confirmation. The visible panel explains pending or
+missing motion evidence instead of treating a high model score as detection.
+
+Exact TypeScript replay of fixed test pose streams: fall false clips **5 ->
+0/81**, but caught falls **14 -> 8/23**; running caught **5/7**, false **0/97**.
+Another 83 test clips cannot be scored and are reported separately, not counted
+as correct negatives. Running's 60 benchmark-only treadmill clips: 56 caught;
+cross-family identity overlap is unknown, so this is not an unseen-person claim.
+This is a deliberate low-false-positive trial with substantial missed falls,
+not a general accuracy improvement or physical-camera validation. Previous
+held-out clips are reused regression evidence, not a new independent holdout.
+
+Model is hash-pinned, 23,713 bytes. Default-on trial remains screen-only with
+opt-out, Stop/reset and stale-result expiry. Report and reproduction:
+`reports/fall-running-20261101.md`; verification receipt:
+`reports/fall-running-20261101/verification.json`.
+
 ## Owner camera trial: retrained fight/fall visible by default (2026-11-01)
 
 Owner asked to retrain the experimental actions and put them into main for a

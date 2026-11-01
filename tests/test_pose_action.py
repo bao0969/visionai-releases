@@ -206,6 +206,15 @@ class MetricTests(unittest.TestCase):
         rows += [{"clip_class": "walking", "fighting_score": s} for s in (0.1, 0.3)]
         self.assertTrue(0.3 < choose_threshold(rows, "fighting") <= 0.7)
 
+    def test_conservative_threshold_uses_exact_false_positive_budget(self):
+        rows = [{"clip_class": "running", "running_score": s} for s in (0.9999, 0.999, 0.92)]
+        rows += [{"clip_class": "walking", "running_score": s} for s in (0.995, 0.2, 0.1)]
+        threshold = choose_threshold(rows, "running", 0.02)
+        self.assertGreater(threshold, 0.995)  # 1/3 cannot be rounded down to 0.
+        self.assertLessEqual(threshold, 0.999)
+        with self.assertRaises(ValueError):
+            choose_threshold(rows[:3], "running", 0.02)
+
 
 class ExportTests(unittest.TestCase):
     def test_exported_trees_match_scikit_learn(self):

@@ -1,6 +1,6 @@
 /**
  * Action shadow: scores every tracked person's last few seconds of pose for
- * fighting and falling, and only counts.
+ * the active trial classes (currently falling and running), and only counts.
  *
  * It exists to measure, on the deployment camera, how often the candidate in
  * reports/pose-action-shadow-20261028.md would have raised an alarm during
@@ -13,13 +13,14 @@
  * that run. A person's window is their samples in the last ACTION_WINDOW_S
  * seconds; the second slot is the other person whose hips stayed nearest over
  * the same runs, as the training clips had two people. A window at or above a
- * class's threshold flags it; flags of one class less than
+ * class's threshold plus motion and temporal checks flags it; flags of one class less than
  * ACTION_EPISODE_GAP_S apart are one event, however many people they came from,
  * because that is how many alarms an operator would have received.
  */
 
 import { ACTION_WINDOW_S, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { predictActionProba, type ActionDangerClass, type ActionModel } from './action-model.ts';
+import { actionMotionEvidence } from './action-motion.ts';
 
 export const ACTION_EPISODE_GAP_S = 5;
 /** A gap longer than this between pose runs is a stopped or stalled camera,
@@ -47,11 +48,15 @@ export type ActionTrialScore = Readonly<{
   captureTimeMs: number;
   probabilities: Readonly<Record<ActionDangerClass, number>>;
   detected: readonly ActionDangerClass[];
+  pending: readonly ActionDangerClass[];
+  checks: Readonly<Partial<Record<ActionDangerClass, string>>>;
 }>;
 
 export const ACTION_SCORE_MAX_AGE_MS = 2_000;
 
 export type ActionShadowSummary = Readonly<{
+  targets: readonly ActionDangerClass[];
+  thresholds: Readonly<Record<ActionDangerClass, number>>;
   windowsScored: number;
   monitoredSeconds: number;
   flaggedWindows: Readonly<Record<ActionDangerClass, number>>;
@@ -64,7 +69,10 @@ export type ActionShadowSummary = Readonly<{
 type Entry = { t: number; skeleton: ActionSkeleton | null };
 type OpenEvent = { event: ActionShadowEvent; lastFlagT: number };
 
-const DANGER: readonly ActionDangerClass[] = ['fighting', 'falling'];
+const ACTIONS: readonly ActionDangerClass[] = ['fighting', 'falling', 'running'];
+export const ACTION_CONFIRM_MS = 800;
+const FALL_CONFIRM_MS = 300;
+export const ACTION_CONFIRM_MAX_GAP_MS = 1_200;
 
 function hipCentre(skeleton: ActionSkeleton): [number, number] {
   return [(skeleton[23][0] + skeleton[24][0]) / 2, (skeleton[23][1] + skeleton[24][1]) / 2];
@@ -79,16 +87,17 @@ export class ActionShadow {
   private gaps: number[] = [];
   private windowsScored = 0;
   private monitoredSeconds = 0;
-  private flagged: Record<ActionDangerClass, number> = { fighting: 0, falling: 0 };
-  private counts: Record<ActionDangerClass, number> = { fighting: 0, falling: 0 };
+  private flagged: Record<ActionDangerClass, number> = { fighting: 0, falling: 0, running: 0 };
+  private counts: Record<ActionDangerClass, number> = { fighting: 0, falling: 0, running: 0 };
   private open: Partial<Record<ActionDangerClass, OpenEvent>> = {};
   private recent: ActionShadowEvent[] = [];
   private scores = new Map<number, ActionTrialScore>();
+  private confirmations = new Map<number, Partial<Record<ActionDangerClass, { since: number; last: number; count: number }>>>();
 
   constructor(model: ActionModel, wallClock: () => number) {
     this.model = model;
     this.wallClock = wallClock;
-    this.classIndex = { fighting: model.classes.indexOf('fighting'), falling: model.classes.indexOf('falling') };
+    this.classIndex = { fighting: model.classes.indexOf('fighting'), falling: model.classes.indexOf('falling'), running: model.classes.indexOf('running') };
   }
 
   /** One pose run: its capture time (monotonic ms) and every tracked person it measured. */
@@ -105,6 +114,7 @@ export class ActionShadow {
     }
     this.lastT = t;
     for (const { trackId, skeleton } of observations) {
+      if (!skeleton) this.confirmations.delete(trackId);
       const history = this.histories.get(trackId) ?? [];
       history.push({ t, skeleton });
       this.histories.delete(trackId);
@@ -113,6 +123,7 @@ export class ActionShadow {
     for (const [trackId, history] of this.histories) {
       if (!history.length || history[history.length - 1].t <= t - ACTION_WINDOW_S || this.histories.size > MAX_TRACKS) {
         this.histories.delete(trackId);
+        this.confirmations.delete(trackId);
       }
     }
     for (const { trackId, skeleton } of observations) {
@@ -146,19 +157,44 @@ export class ActionShadow {
     const partner = this.partnerOf(trackId, own);
     const samples: ActionSample[] = own.map((entry) => ({ t: entry.t, slots: [entry.skeleton, partner?.get(entry.t) ?? null] }));
     const features = actionWindowFeatures(samples);
-    if (!features) return;
+    if (!features) { this.confirmations.delete(trackId); return; }
     this.windowsScored += 1;
     const proba = predictActionProba(this.model, features);
-    const probabilities = { fighting: proba[this.classIndex.fighting], falling: proba[this.classIndex.falling] };
+    const probabilities = { fighting: proba[this.classIndex.fighting] ?? 0, falling: proba[this.classIndex.falling] ?? 0,
+      running: proba[this.classIndex.running] ?? 0 };
+    const motion = actionMotionEvidence(samples);
+    const detected: ActionDangerClass[] = [];
+    const pending: ActionDangerClass[] = [];
+    const checks: Partial<Record<ActionDangerClass, string>> = {};
+    const confirmations = this.confirmations.get(trackId) ?? {};
+    for (const kind of this.model.danger_classes) {
+      const above = probabilities[kind] >= this.model.thresholds[kind];
+      const motionOk = kind === 'falling' ? motion.fallTransition : kind === 'running' ? motion.runningMotion : true;
+      if (!above || !motionOk) {
+        delete confirmations[kind];
+        if (above && !motionOk) checks[kind] = kind === 'falling'
+          ? 'Chưa thấy chuyển động ngã xuống' : 'Chưa thấy chân chuyển động đủ rõ';
+        continue;
+      }
+      if (kind === 'fighting') { detected.push(kind); continue; }
+      const previous = confirmations[kind];
+      const ms = t * 1000;
+      const current = previous && ms - previous.last <= ACTION_CONFIRM_MAX_GAP_MS
+        ? { ...previous, last: ms, count: previous.count + 1 } : { since: ms, last: ms, count: 1 };
+      confirmations[kind] = current;
+      if (current.count >= 2 && ms - current.since >= (kind === 'falling' ? FALL_CONFIRM_MS : ACTION_CONFIRM_MS)) detected.push(kind);
+      else { pending.push(kind); checks[kind] = 'Đang xác minh qua nhiều lần chấm'; }
+    }
+    this.confirmations.delete(trackId);
+    this.confirmations.set(trackId, confirmations);
     this.scores.delete(trackId);
     this.scores.set(trackId, {
       trackId, captureTimeMs: t * 1000, probabilities,
-      detected: DANGER.filter((kind) => probabilities[kind] >= this.model.thresholds[kind]),
+      detected, pending, checks,
     });
     if (this.scores.size > MAX_TRACKS) this.scores.delete(this.scores.keys().next().value!);
-    for (const kind of DANGER) {
+    for (const kind of detected) {
       const p = proba[this.classIndex[kind]];
-      if (!(p >= this.model.thresholds[kind])) continue;
       this.flagged[kind] += 1;
       const current = this.open[kind];
       if (current && t - current.lastFlagT <= ACTION_EPISODE_GAP_S) {
@@ -188,6 +224,7 @@ export class ActionShadow {
     this.lastT = null;
     this.scores.clear();
     this.open = {};
+    this.confirmations.clear();
   }
 
   /** Expire results when pose stops, the person leaves, or the stream stalls. */
@@ -200,6 +237,8 @@ export class ActionShadow {
   summary(): ActionShadowSummary {
     const sorted = [...this.gaps].sort((a, b) => a - b);
     return {
+      targets: this.model.danger_classes,
+      thresholds: this.model.thresholds,
       windowsScored: this.windowsScored,
       monitoredSeconds: this.monitoredSeconds,
       flaggedWindows: { ...this.flagged },
@@ -210,7 +249,7 @@ export class ActionShadow {
   }
 }
 
-const KIND_LABEL: Readonly<Record<ActionDangerClass, string>> = { fighting: 'đánh nhau', falling: 'ngã' };
+const KIND_LABEL: Readonly<Record<ActionDangerClass, string>> = { fighting: 'đánh nhau', falling: 'ngã', running: 'chạy' };
 
 function clock(ms: number): string {
   const date = new Date(ms);
@@ -224,7 +263,7 @@ export function describeActionShadow(summary: ActionShadowSummary): string {
   const perHour = (n: number) => (hours >= 0.05 ? ` (${(n / hours).toFixed(1)}/giờ)` : '');
   const parts = [
     `thử, không cảnh báo · ${hours.toFixed(2)} giờ · ${summary.windowsScored} cửa sổ`,
-    ...DANGER.map((kind) => `${KIND_LABEL[kind]} ${summary.events[kind]} lần${perHour(summary.events[kind])}`),
+    ...ACTIONS.filter((kind) => summary.targets.includes(kind)).map((kind) => `${KIND_LABEL[kind]} ${summary.events[kind]} lần${perHour(summary.events[kind])}`),
     summary.medianRunGapS === null ? 'nhịp pose ?' : `nhịp pose ${summary.medianRunGapS.toFixed(2)} s`,
   ];
   const last = summary.recent.slice(-3).reverse()

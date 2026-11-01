@@ -43,10 +43,15 @@ test('trees go left when x <= threshold and add their leaf to their class', () =
 });
 
 test('classes the model never saw get zero probability', () => {
-  const model = parseActionModel({ ...head, model_classes: [0, 2], kind: 'logreg', mean: zeros(),
+  const model = parseActionModel({ ...head, danger_classes: ['fighting'], model_classes: [0, 2], kind: 'logreg', mean: zeros(),
     scale: new Array(ACTION_FEATURES).fill(1), coef: [zeros()], intercept: [0] });
   const p = predictActionProba(model, zeros());
   assert.deepEqual(p, [0.5, 0, 0.5]);
+});
+
+test('a target never present during training cannot be activated', () => {
+  assert.throws(() => parseActionModel({ ...head, model_classes: [0, 2], kind: 'logreg', mean: zeros(),
+    scale: zeros().map(() => 1), coef: [zeros()], intercept: [0] }), /chưa được train/);
 });
 
 test('a model for another feature layout, window or broken tree is refused', () => {

@@ -22,9 +22,9 @@ function samples(window: (typeof fixture.windows)[number]): ActionSample[] {
   }));
 }
 
-test('the fixture covers fights, falls and normal clips', () => {
+test('the fixture covers active trial classes and normal clips', () => {
   const classes = new Set(fixture.windows.map((window) => window.clip_class));
-  for (const name of ['fighting', 'falling', 'walking']) assert.ok(classes.has(name), name);
+  for (const name of [...model.danger_classes, 'walking']) assert.ok(classes.has(name), name);
 });
 
 test('TypeScript features equal the Python features on the same skeletons', () => {

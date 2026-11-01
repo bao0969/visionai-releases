@@ -1,5 +1,9 @@
 # Hành động (shadow): đếm đánh nhau/ngã, không cảnh báo
 
+**Historical (2026-10-28).** The 2026-11-01 owner trial now targets falling and
+running, on by default, with motion/temporal confirmation. Current instructions:
+`docs/action-camera-trial.md`; evidence: `reports/fall-running-20261101.md`.
+
 > Lịch sử bản shadow ngày 28/10. Từ 01/11/2026, theo yêu cầu chủ dự án,
 > bản thử được bật sẵn và hiện ngay cạnh camera. Hướng dẫn hiện tại:
 > [Thử nhận diện hành động](action-camera-trial.md).

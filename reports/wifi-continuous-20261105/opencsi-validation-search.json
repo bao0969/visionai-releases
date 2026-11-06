@@ -1,0 +1,706 @@
+[
+  {
+    "task": "occupancy",
+    "C": 0.01,
+    "gamma": 0,
+    "threshold": 0.55,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5311,
+          250
+        ],
+        [
+          1976,
+          3710
+        ]
+      ],
+      "empty_false_presence_rate": 0.044955943175687824,
+      "present_recall": 0.6524797748856841,
+      "macro_f1": 0.797987115624102,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.044955943175687824
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.5666191155492154
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7904630903255387
+        }
+      },
+      "worst_false_rate": 0.044955943175687824,
+      "worst_positive_recall": 0.5666191155492154
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 34,
+      "final_loss": 0.4351374485912179
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 0.1,
+    "gamma": 0,
+    "threshold": 0.6000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5316,
+          245
+        ],
+        [
+          2025,
+          3661
+        ]
+      ],
+      "empty_false_presence_rate": 0.04405682431217407,
+      "present_recall": 0.6438621174815335,
+      "macro_f1": 0.7937013696242761,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.04405682431217407
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.5620542082738944
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7753324163227877
+        }
+      },
+      "worst_false_rate": 0.04405682431217407,
+      "worst_positive_recall": 0.5620542082738944
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 73,
+      "final_loss": 0.42055337239047935
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 1.0,
+    "gamma": 0,
+    "threshold": 0.6000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5308,
+          253
+        ],
+        [
+          1962,
+          3724
+        ]
+      ],
+      "empty_false_presence_rate": 0.04549541449379608,
+      "present_recall": 0.6549419627154415,
+      "macro_f1": 0.7990731659738906,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.04549541449379608
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.5703281027104137
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7909215955983494
+        }
+      },
+      "worst_false_rate": 0.04549541449379608,
+      "worst_positive_recall": 0.5703281027104137
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 215,
+      "final_loss": 0.4169497443795215
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 10.0,
+    "gamma": 0,
+    "threshold": 0.6000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5301,
+          260
+        ],
+        [
+          1964,
+          3722
+        ]
+      ],
+      "empty_false_presence_rate": 0.04675418090271534,
+      "present_recall": 0.6545902215969047,
+      "macro_f1": 0.7982824890045116,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.04675418090271534
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.5689015691868758
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7922971114167813
+        }
+      },
+      "worst_false_rate": 0.04675418090271534,
+      "worst_positive_recall": 0.5689015691868758
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 375,
+      "final_loss": 0.4158859761491051
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 1.0,
+    "gamma": 1.0,
+    "threshold": 0.7000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5308,
+          253
+        ],
+        [
+          1671,
+          4015
+        ]
+      ],
+      "empty_false_presence_rate": 0.04549541449379608,
+      "present_recall": 0.7061202954625395,
+      "macro_f1": 0.8266409214443857,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.04549541449379608
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.621398002853067
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.8422741861531408
+        }
+      },
+      "worst_false_rate": 0.04549541449379608,
+      "worst_positive_recall": 0.621398002853067
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 345,
+      "final_loss": 0.3349074292386503
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 10.0,
+    "gamma": 1.0,
+    "threshold": 0.8500000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5321,
+          240
+        ],
+        [
+          1889,
+          3797
+        ]
+      ],
+      "empty_false_presence_rate": 0.043157705448660315,
+      "present_recall": 0.667780513542033,
+      "macro_f1": 0.8071644211078637,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.043157705448660315
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.5994293865905849
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7776249426868409
+        }
+      },
+      "worst_false_rate": 0.043157705448660315,
+      "worst_positive_recall": 0.5994293865905849
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 963,
+      "final_loss": 0.30047294757675785
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 1.0,
+    "gamma": 10.0,
+    "threshold": 0.8,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5359,
+          202
+        ],
+        [
+          2648,
+          3038
+        ]
+      ],
+      "empty_false_presence_rate": 0.03632440208595576,
+      "present_recall": 0.5342947590573338,
+      "macro_f1": 0.7353274889394561,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.03632440208595576
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.4904422253922967
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6047684548372306
+        }
+      },
+      "worst_false_rate": 0.03632440208595576,
+      "worst_positive_recall": 0.4904422253922967
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 167,
+      "final_loss": 0.3450308909503106
+    }
+  },
+  {
+    "task": "occupancy",
+    "C": 10.0,
+    "gamma": 10.0,
+    "threshold": 0.8500000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          5302,
+          259
+        ],
+        [
+          2504,
+          3182
+        ]
+      ],
+      "empty_false_presence_rate": 0.04657435713001259,
+      "present_recall": 0.5596201195919803,
+      "macro_f1": 0.7452843780476539,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.04657435713001259
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.5258202567760343
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6139385602934434
+        }
+      },
+      "worst_false_rate": 0.04657435713001259,
+      "worst_positive_recall": 0.5258202567760343
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 464,
+      "final_loss": 0.29780085552396424
+    }
+  },
+  {
+    "task": "moving",
+    "C": 0.01,
+    "gamma": 0,
+    "threshold": 0.7500000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8896,
+          170
+        ],
+        [
+          776,
+          1405
+        ]
+      ],
+      "empty_false_presence_rate": 0.018751378777851314,
+      "present_recall": 0.6441999082989455,
+      "macro_f1": 0.8488253355416902,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.002157885272433016
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.04507845934379458
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6441999082989455
+        }
+      },
+      "worst_false_rate": 0.04507845934379458,
+      "worst_positive_recall": 0.6441999082989455
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 30,
+      "final_loss": 0.2574881802234211
+    }
+  },
+  {
+    "task": "moving",
+    "C": 0.1,
+    "gamma": 0,
+    "threshold": 0.8500000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8889,
+          177
+        ],
+        [
+          745,
+          1436
+        ]
+      ],
+      "empty_false_presence_rate": 0.019523494374586368,
+      "present_recall": 0.6584135717560752,
+      "macro_f1": 0.8538399499350227,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.002517532817838518
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.04650499286733238
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6584135717560752
+        }
+      },
+      "worst_false_rate": 0.04650499286733238,
+      "worst_positive_recall": 0.6584135717560752
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 66,
+      "final_loss": 0.2107815285237714
+    }
+  },
+  {
+    "task": "moving",
+    "C": 1.0,
+    "gamma": 0,
+    "threshold": 0.9000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8891,
+          175
+        ],
+        [
+          764,
+          1417
+        ]
+      ],
+      "empty_false_presence_rate": 0.01930288991837635,
+      "present_recall": 0.6497019715726731,
+      "macro_f1": 0.8504844237716522,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.0019780614997302643
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.046790299572039944
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6497019715726731
+        }
+      },
+      "worst_false_rate": 0.046790299572039944,
+      "worst_positive_recall": 0.6497019715726731
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 154,
+      "final_loss": 0.1958173857872051
+    }
+  },
+  {
+    "task": "moving",
+    "C": 10.0,
+    "gamma": 0,
+    "threshold": 0.9000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8887,
+          179
+        ],
+        [
+          752,
+          1429
+        ]
+      ],
+      "empty_false_presence_rate": 0.01974409883079638,
+      "present_recall": 0.6552040348464008,
+      "macro_f1": 0.8522579712555844,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.002337709045135767
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.04736091298145506
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6552040348464008
+        }
+      },
+      "worst_false_rate": 0.04736091298145506,
+      "worst_positive_recall": 0.6552040348464008
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 281,
+      "final_loss": 0.19234733348612346
+    }
+  },
+  {
+    "task": "moving",
+    "C": 1.0,
+    "gamma": 1.0,
+    "threshold": 0.7000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8882,
+          184
+        ],
+        [
+          542,
+          1639
+        ]
+      ],
+      "empty_false_presence_rate": 0.020295609971321422,
+      "present_recall": 0.7514901421366346,
+      "macro_f1": 0.8897084257008541,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.0037762992267577774
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.04650499286733238
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7514901421366346
+        }
+      },
+      "worst_false_rate": 0.04650499286733238,
+      "worst_positive_recall": 0.7514901421366346
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 247,
+      "final_loss": 0.19483746930726592
+    }
+  },
+  {
+    "task": "moving",
+    "C": 10.0,
+    "gamma": 1.0,
+    "threshold": 0.7000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8864,
+          202
+        ],
+        [
+          430,
+          1751
+        ]
+      ],
+      "empty_false_presence_rate": 0.02228105007721156,
+      "present_recall": 0.8028427326914259,
+      "macro_f1": 0.9063493870375114,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.005214889408379788
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.04935805991440799
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.8028427326914259
+        }
+      },
+      "worst_false_rate": 0.04935805991440799,
+      "worst_positive_recall": 0.8028427326914259
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 700,
+      "final_loss": 0.14764505336964093
+    }
+  },
+  {
+    "task": "moving",
+    "C": 1.0,
+    "gamma": 10.0,
+    "threshold": 0.6500000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8856,
+          210
+        ],
+        [
+          647,
+          1534
+        ]
+      ],
+      "empty_false_presence_rate": 0.02316346790205162,
+      "present_recall": 0.7033470884915176,
+      "macro_f1": 0.8677519309114945,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.007013127135407301
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.048787446504992865
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.7033470884915176
+        }
+      },
+      "worst_false_rate": 0.048787446504992865,
+      "worst_positive_recall": 0.7033470884915176
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 154,
+      "final_loss": 0.30514932057562827
+    }
+  },
+  {
+    "task": "moving",
+    "C": 10.0,
+    "gamma": 10.0,
+    "threshold": 0.7000000000000001,
+    "validation": {
+      "windows": 11247,
+      "confusion_empty_present": [
+        [
+          8842,
+          224
+        ],
+        [
+          721,
+          1460
+        ]
+      ],
+      "empty_false_presence_rate": 0.02470769909552173,
+      "present_recall": 0.6694176983035305,
+      "macro_f1": 0.8523853494707754,
+      "by_class": {
+        "0": {
+          "windows": 5561,
+          "positive_share": 0.008811364862434813
+        },
+        "1": {
+          "windows": 3505,
+          "positive_share": 0.04992867332382311
+        },
+        "2": {
+          "windows": 2181,
+          "positive_share": 0.6694176983035305
+        }
+      },
+      "worst_false_rate": 0.04992867332382311,
+      "worst_positive_recall": 0.6694176983035305
+    },
+    "fit": {
+      "optimizer": "scipy L-BFGS-B",
+      "converged": true,
+      "iterations": 401,
+      "final_loss": 0.23107027233331875
+    }
+  }
+]

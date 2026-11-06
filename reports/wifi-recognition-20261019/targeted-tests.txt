@@ -1,0 +1,262 @@
+TAP version 13
+# Subtest: the two-minute occupancy hold cannot pass a stationary-person trial
+ok 1 - the two-minute occupancy hold cannot pass a stationary-person trial
+  ---
+  duration_ms: 2.2352
+  type: 'test'
+  ...
+# Subtest: counts false presence and actual MOTION, rejects repeats, unlabelled transitions and unusable data
+ok 2 - counts false presence and actual MOTION, rejects repeats, unlabelled transitions and unusable data
+  ---
+  duration_ms: 0.2567
+  type: 'test'
+  ...
+# Subtest: an operator-empty reference survives a quiet occupied refinement and a server reload
+ok 3 - an operator-empty reference survives a quiet occupied refinement and a server reload
+  ---
+  duration_ms: 34.9031
+  type: 'test'
+  ...
+# Subtest: calibration needs 20 seconds and at least 30 reports
+ok 4 - calibration needs 20 seconds and at least 30 reports
+  ---
+  duration_ms: 2.2391
+  type: 'test'
+  ...
+# Subtest: thresholds scale with the noise measured in the empty room
+ok 5 - thresholds scale with the noise measured in the empty room
+  ---
+  duration_ms: 2.9927
+  type: 'test'
+  ...
+# Subtest: a noisy but unchanged room stays NO PRESENCE
+ok 6 - a noisy but unchanged room stays NO PRESENCE
+  ---
+  duration_ms: 6.8613
+  type: 'test'
+  ...
+# Subtest: a persistent amplitude shift becomes presence and leaves after the room settles
+ok 7 - a persistent amplitude shift becomes presence and leaves after the room settles
+  ---
+  duration_ms: 1.9016
+  type: 'test'
+  ...
+# Subtest: fast alternating amplitudes are motion; silence loses the signal
+ok 8 - fast alternating amplitudes are motion; silence loses the signal
+  ---
+  duration_ms: 2.0499
+  type: 'test'
+  ...
+# Subtest: baseline is dropped on channel or CSI length change; stale and v1 baselines are refused
+ok 9 - baseline is dropped on channel or CSI length change; stale and v1 baselines are refused
+  ---
+  duration_ms: 1.24
+  type: 'test'
+  ...
+# Subtest: firmware jitter drives motion when present and calibrates its own threshold
+ok 10 - firmware jitter drives motion when present and calibrates its own threshold
+  ---
+  duration_ms: 2.149
+  type: 'test'
+  ...
+# Subtest: a report missing jitter keeps the baseline; ~5 s of other firmware drops it
+ok 11 - a report missing jitter keeps the baseline; ~5 s of other firmware drops it
+  ---
+  duration_ms: 1.3915
+  type: 'test'
+  ...
+# Subtest: slow jitter alone reports walking-scale motion
+ok 12 - slow jitter alone reports walking-scale motion
+  ---
+  duration_ms: 15.4941
+  type: 'test'
+  ...
+# Subtest: a seated person who moves now and then stays present; presence clears 2 min after the last motion
+ok 13 - a seated person who moves now and then stays present; presence clears 2 min after the last motion
+  ---
+  duration_ms: 46.3997
+  type: 'test'
+  ...
+# Subtest: a calibration taken while something moved is flagged as busy
+ok 14 - a calibration taken while something moved is flagged as busy
+  ---
+  duration_ms: 1.536
+  type: 'test'
+  ...
+# Subtest: a busy calibration refines itself once the area goes quiet, and never gets busier
+ok 15 - a busy calibration refines itself once the area goes quiet, and never gets busier
+  ---
+  duration_ms: 11.9999
+  type: 'test'
+  ...
+# Subtest: one freak lull does not drag the thresholds down
+ok 16 - one freak lull does not drag the thresholds down
+  ---
+  duration_ms: 30.6539
+  type: 'test'
+  ...
+# Subtest: a room whose noise floor rose for minutes gets higher motion thresholds, capped, shape kept
+ok 17 - a room whose noise floor rose for minutes gets higher motion thresholds, capped, shape kept
+  ---
+  duration_ms: 46.2025
+  type: 'test'
+  ...
+# Subtest: thresholds do not rise while quiet stretches keep recurring (a seated person who types)
+ok 18 - thresholds do not rise while quiet stretches keep recurring (a seated person who types)
+  ---
+  duration_ms: 45.2861
+  type: 'test'
+  ...
+# Subtest: the raise is capped at 4x the calibration however loud the floor gets
+ok 19 - the raise is capped at 4x the calibration however loud the floor gets
+  ---
+  duration_ms: 91.4065
+  type: 'test'
+  ...
+# Subtest: a raised baseline saved and restored after a reload keeps the original 4x cap
+ok 20 - a raised baseline saved and restored after a reload keeps the original 4x cap
+  ---
+  duration_ms: 205.6774
+  type: 'test'
+  ...
+# Subtest: a stored baseline with a corrupt calibration reference is refused
+ok 21 - a stored baseline with a corrupt calibration reference is refused
+  ---
+  duration_ms: 2.2732
+  type: 'test'
+  ...
+# Subtest: a raise, then a quieter stretch, then a louder floor still stays within 4x the calibration
+ok 22 - a raise, then a quieter stretch, then a louder floor still stays within 4x the calibration
+  ---
+  duration_ms: 311.0472
+  type: 'test'
+  ...
+# Subtest: exported state carries the engine across instances without changing its readings
+ok 23 - exported state carries the engine across instances without changing its readings
+  ---
+  duration_ms: 5.4579
+  type: 'test'
+  ...
+# Subtest: malformed or foreign state starts a fresh engine instead of throwing
+ok 24 - malformed or foreign state starts a fresh engine instead of throwing
+  ---
+  duration_ms: 0.8236
+  type: 'test'
+  ...
+# Subtest: server empty-room calibration ignores old queued reports, pins a new reference, and never arms
+ok 25 - server empty-room calibration ignores old queued reports, pins a new reference, and never arms
+  ---
+  duration_ms: 30.057
+  type: 'test'
+  ...
+# Subtest: a monitored board calibrates itself from its posts and records events without any dashboard
+ok 26 - a monitored board calibrates itself from its posts and records events without any dashboard
+  ---
+  duration_ms: 12.9987
+  type: 'test'
+  ...
+# Subtest: armed: waits for two quiet minutes, then alerts once per motion episode, and delivery retries until it succeeds
+ok 27 - armed: waits for two quiet minutes, then alerts once per motion episode, and delivery retries until it succeeds
+  ---
+  duration_ms: 69.0875
+  type: 'test'
+  ...
+# Subtest: disarming drops an undelivered alert; a disabled board is not monitored
+ok 28 - disarming drops an undelivered alert; a disabled board is not monitored
+  ---
+  duration_ms: 39.2275
+  type: 'test'
+  ...
+# Subtest: a replayed post is not counted twice and a reboot is not mistaken for a replay
+ok 29 - a replayed post is not counted twice and a reboot is not mistaken for a replay
+  ---
+  duration_ms: 3.0313
+  type: 'test'
+  ...
+# Subtest: overlapping posts cannot both build on the same stored state
+ok 30 - overlapping posts cannot both build on the same stored state
+  ---
+  duration_ms: 2.952
+  type: 'test'
+  ...
+# Subtest: posts for an unpaired board create nothing, and only two boards are monitored by default
+ok 31 - posts for an unpaired board create nothing, and only two boards are monitored by default
+  ---
+  duration_ms: 3.7903
+  type: 'test'
+  ...
+# Subtest: the post interval follows who is listening
+ok 32 - the post interval follows who is listening
+  ---
+  duration_ms: 0.1165
+  type: 'test'
+  ...
+# Subtest: missing data is not quiet: holes between partial posts do not count toward the two quiet minutes
+ok 33 - missing data is not quiet: holes between partial posts do not count toward the two quiet minutes
+  ---
+  duration_ms: 23.8301
+  type: 'test'
+  ...
+# Subtest: an undelivered alert is not overwritten by the next episode
+ok 34 - an undelivered alert is not overwritten by the next episode
+  ---
+  duration_ms: 156.755
+  type: 'test'
+  ...
+# Subtest: a delivery in flight holds a lease, so an overlapping post does not send it again
+ok 35 - a delivery in flight holds a lease, so an overlapping post does not send it again
+  ---
+  duration_ms: 36.2195
+  type: 'test'
+  ...
+# Subtest: a history store that did not keep the row is not a delivered alert
+ok 36 - a history store that did not keep the row is not a delivered alert
+  ---
+  duration_ms: 35.4244
+  type: 'test'
+  ...
+# Subtest: an old batch replayed later is not mistaken for a reboot of a long-running board
+ok 37 - an old batch replayed later is not mistaken for a reboot of a long-running board
+  ---
+  duration_ms: 151.6374
+  type: 'test'
+  ...
+# Subtest: a board that rebooted and came back after a long outage is taken again once it keeps posting
+ok 38 - a board that rebooted and came back after a long outage is taken again once it keeps posting
+  ---
+  duration_ms: 15.3948
+  type: 'test'
+  ...
+# Subtest: a batch spanning the uptime wrap keeps its order and lands on the new clock
+ok 39 - a batch spanning the uptime wrap keeps its order and lands on the new clock
+  ---
+  duration_ms: 3.6682
+  type: 'test'
+  ...
+# Subtest: with boot ids, an early-boot batch replayed minutes later is rejected, where the counters alone take it again
+ok 40 - with boot ids, an early-boot batch replayed minutes later is rejected, where the counters alone take it again
+  ---
+  duration_ms: 134.2224
+  type: 'test'
+  ...
+# Subtest: a new boot id is a reboot at once, whatever the uptime, and a late retry of the old boot is dropped
+ok 41 - a new boot id is a reboot at once, whatever the uptime, and a late retry of the old boot is dropped
+  ---
+  duration_ms: 4.1441
+  type: 'test'
+  ...
+# Subtest: a board updated to 0.6.2 starts a new epoch on its first boot id, and millis() wrapping keeps the boot
+ok 42 - a board updated to 0.6.2 starts a new epoch on its first boot id, and millis() wrapping keeps the boot
+  ---
+  duration_ms: 3.0521
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1034.335

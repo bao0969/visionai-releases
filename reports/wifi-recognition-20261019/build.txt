@@ -1,0 +1,55 @@
+▲ Next.js 16.3.8 (Turbopack)
+✓ Running next.config.ts took 32ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 489ms
+  Running TypeScript ...
+  Finished TypeScript in 2.2s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/29) ...
+  Generating static pages using 11 workers (7/29)
+  Generating static pages using 11 workers (14/29)
+  Generating static pages using 11 workers (21/29)
+✓ Generating static pages using 11 workers (29/29) in 215ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/ai-review/candidates
+├ ƒ /api/ai-review/candidates/[id]
+├ ƒ /api/ai-review/export
+├ ƒ /api/alerts
+├ ƒ /api/alerts/[id]
+├ ƒ /api/alerts/notify
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/session
+├ ƒ /api/diagnostics
+├ ƒ /api/health
+├ ƒ /api/imou/live
+├ ƒ /api/imou/media
+├ ƒ /api/model-lab
+├ ƒ /api/model-lab/candidates/[id]
+├ ƒ /api/telemetry
+├ ƒ /api/video-events/import
+├ ƒ /api/video-events/ingest
+├ ƒ /api/video-search
+├ ƒ /api/voice/action-audit
+├ ƒ /api/voice/probe
+├ ƒ /api/voice/query
+├ ƒ /api/voice/settings
+├ ƒ /api/voice/speaker-test
+├ ƒ /api/voice/transcribe
+├ ƒ /api/wifi-sensing/candidates
+├ ƒ /api/wifi-sensing/devices
+├ ƒ /api/wifi-sensing/ingest
+├ ƒ /api/wifi-sensing/monitor
+├ ƒ /api/wifi-sensing/stream
+└ ○ /login
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

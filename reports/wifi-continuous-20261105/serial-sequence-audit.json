@@ -1,0 +1,88 @@
+{
+  "boot_protocol_rows": 860,
+  "first_seq": 1,
+  "last_seq": 908,
+  "missing_protocol_sequences": 48,
+  "protocol_reorders": 0,
+  "csi_reports": 652,
+  "csi_gaps_over_400ms": 66,
+  "recent_gaps": [
+    {
+      "gap_ms": 2209,
+      "sequence_gap": 3,
+      "new_radio_packets": 1
+    },
+    {
+      "gap_ms": 1005,
+      "sequence_gap": 2,
+      "new_radio_packets": 1
+    },
+    {
+      "gap_ms": 4220,
+      "sequence_gap": 5,
+      "new_radio_packets": 2
+    },
+    {
+      "gap_ms": 1200,
+      "sequence_gap": 2,
+      "new_radio_packets": 3
+    },
+    {
+      "gap_ms": 1205,
+      "sequence_gap": 3,
+      "new_radio_packets": 4
+    },
+    {
+      "gap_ms": 2805,
+      "sequence_gap": 3,
+      "new_radio_packets": 2
+    },
+    {
+      "gap_ms": 1406,
+      "sequence_gap": 3,
+      "new_radio_packets": 2
+    },
+    {
+      "gap_ms": 4029,
+      "sequence_gap": 5,
+      "new_radio_packets": 3
+    },
+    {
+      "gap_ms": 1005,
+      "sequence_gap": 2,
+      "new_radio_packets": 14
+    },
+    {
+      "gap_ms": 678,
+      "sequence_gap": 1,
+      "new_radio_packets": 22
+    },
+    {
+      "gap_ms": 409,
+      "sequence_gap": 1,
+      "new_radio_packets": 5
+    },
+    {
+      "gap_ms": 1001,
+      "sequence_gap": 2,
+      "new_radio_packets": 13
+    }
+  ],
+  "updated_063_baseline": {
+    "all": {
+      "received": 2068,
+      "missing_sequences": 48,
+      "span_ms": 453688
+    },
+    "after_30s": {
+      "received": 2053,
+      "missing_sequences": 0,
+      "span_ms": 415918
+    },
+    "last_60s": {
+      "received": 353,
+      "missing_sequences": 0,
+      "span_ms": 59900
+    }
+  }
+}

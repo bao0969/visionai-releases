@@ -1,0 +1,61 @@
+{
+  "checked_at_utc": "2026-11-05T02:45:31.741904+00:00",
+  "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+  "local_changes_not_pushed": true,
+  "runs": [
+    {
+      "id": 41388709015,
+      "name": "npm_and_yarn in / for @mediapipe/tasks-vision, @tursodatabase/serverless, onnxruntime-web, react, @types/react, react-dom, @types/react-dom, @cloudflare/vite-plugin, @cloudflare/workers-types, @tailwindcss/postcss, @types/node, @types/react, @types/react-dom, @vitejs/plugin-react, @vitejs/plugin-rsc, chart.js, eslint, react-server-dom-webpack, tailwindcss, typescript, vinext, vite, wrangler - Update #1672302380",
+      "event": "dynamic",
+      "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/bao0969/du-an/actions/runs/41388709015"
+    },
+    {
+      "id": 41388694630,
+      "name": "npm_and_yarn in /electron for electron-updater, onvif, @types/node, electron, electron-builder, typescript - Update #1672301580",
+      "event": "dynamic",
+      "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/bao0969/du-an/actions/runs/41388694630"
+    },
+    {
+      "id": 41388690400,
+      "name": "npm_and_yarn in /. - Update #1672301419",
+      "event": "dynamic",
+      "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/bao0969/du-an/actions/runs/41388690400"
+    },
+    {
+      "id": 41388690284,
+      "name": "npm_and_yarn in /electron - Update #1672301429",
+      "event": "dynamic",
+      "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/bao0969/du-an/actions/runs/41388690284"
+    },
+    {
+      "id": 41295330154,
+      "name": "VisionAI CI",
+      "event": "push",
+      "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/bao0969/du-an/actions/runs/41295330154"
+    },
+    {
+      "id": 41295330103,
+      "name": "verify",
+      "event": "push",
+      "head_sha": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/bao0969/du-an/actions/runs/41295330103"
+    }
+  ]
+}

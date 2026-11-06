@@ -1,0 +1,123 @@
+{
+  "calibration": "empty_1.csv, first 20 seconds, operator-declared empty",
+  "comparison": "causal heuristic and fitted model at identical complete 10-second window endpoints",
+  "rows": [
+    {
+      "file": "empty_1.csv",
+      "overall": {
+        "windows": 390,
+        "presentShare": 0.823076923076923,
+        "motionShare": 0
+      },
+      "after130s": {
+        "windows": 340,
+        "presentShare": 0.9441176470588235,
+        "motionShare": 0
+      }
+    },
+    {
+      "file": "empty_2.csv",
+      "overall": {
+        "windows": 390,
+        "presentShare": 1,
+        "motionShare": 0
+      },
+      "after130s": {
+        "windows": 340,
+        "presentShare": 1,
+        "motionShare": 0
+      }
+    },
+    {
+      "file": "empty_3.csv",
+      "overall": {
+        "windows": 394,
+        "presentShare": 1,
+        "motionShare": 0
+      },
+      "after130s": {
+        "windows": 344,
+        "presentShare": 1,
+        "motionShare": 0
+      }
+    },
+    {
+      "file": "sleep_1.csv",
+      "overall": {
+        "windows": 394,
+        "presentShare": 1,
+        "motionShare": 0
+      },
+      "after130s": {
+        "windows": 344,
+        "presentShare": 1,
+        "motionShare": 0
+      }
+    },
+    {
+      "file": "sleep_2.csv",
+      "overall": {
+        "windows": 394,
+        "presentShare": 1,
+        "motionShare": 0
+      },
+      "after130s": {
+        "windows": 344,
+        "presentShare": 1,
+        "motionShare": 0
+      }
+    },
+    {
+      "file": "sleep_3.csv",
+      "overall": {
+        "windows": 390,
+        "presentShare": 1,
+        "motionShare": 0
+      },
+      "after130s": {
+        "windows": 340,
+        "presentShare": 1,
+        "motionShare": 0
+      }
+    },
+    {
+      "file": "work_1.csv",
+      "overall": {
+        "windows": 390,
+        "presentShare": 1,
+        "motionShare": 0.0641025641025641
+      },
+      "after130s": {
+        "windows": 343,
+        "presentShare": 1,
+        "motionShare": 0.06997084548104957
+      }
+    },
+    {
+      "file": "work_2.csv",
+      "overall": {
+        "windows": 390,
+        "presentShare": 1,
+        "motionShare": 0.18717948717948718
+      },
+      "after130s": {
+        "windows": 340,
+        "presentShare": 1,
+        "motionShare": 0.21470588235294116
+      }
+    },
+    {
+      "file": "work_3.csv",
+      "overall": {
+        "windows": 394,
+        "presentShare": 1,
+        "motionShare": 0.33756345177664976
+      },
+      "after130s": {
+        "windows": 344,
+        "presentShare": 1,
+        "motionShare": 0.3866279069767442
+      }
+    }
+  ]
+}

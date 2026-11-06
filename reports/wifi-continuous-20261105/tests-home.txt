@@ -1,0 +1,32 @@
+..F...                                                                   [100%]
+================================== FAILURES ===================================
+________ test_missing_time_is_never_imputed_and_normalization_is_local ________
+
+    def test_missing_time_is_never_imputed_and_normalization_is_local():
+        reports = [dict(timeMs=t, amplitude=[10 + j + t % 13 for j in range(8)],
+                        jitter=.1, jitterSlow=.2) for t in range(200, 40200, 200)]
+        original, starts, _ = report_windows(reports)
+        assert len(original) > 0
+        gap_start, gap_end = 14000, 18000
+        with_gap = [r for r in reports if not gap_start <= r["timeMs"] <= gap_end]
+        windows, valid_starts, _ = report_windows(with_gap)
+        assert len(windows) < len(original)
+        assert not any(s <= gap_end and s + 10000 > gap_start for s in valid_starts)
+>       np.testing.assert_allclose(windows[0], original[0])
+E       AssertionError:
+E       Not equal to tolerance rtol=1e-07, atol=0
+E
+E       Mismatched elements: 400 / 550 (72.7%)
+E       Max absolute difference among violations: 3.08039
+E       Max relative difference among violations: 76.565216
+E        ACTUAL: array([[-0.741748, -0.485116, -0.242363, -0.012064,  0.206996,  0.415864,
+E                0.615445,  0.806531,  0.1     ,  0.2     ,  1.      ],
+E              [ 0.415864,  0.615445,  0.806531,  0.989815,  1.165909,  1.335358,...
+E        DESIRED: array([[-0.222743,  0.00642 ,  0.224399,  0.432236,  0.630832,  0.820975,
+E                1.003355,  1.17858 ,  0.1     ,  0.2     ,  1.      ],
+E              [-2.664526, -2.275787, -1.918182, -1.587091, -1.278853, -0.990515,...
+
+tests\test_wifi_home.py:60: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_wifi_home.py::test_missing_time_is_never_imputed_and_normalization_is_local
+1 failed, 5 passed in 2.51s

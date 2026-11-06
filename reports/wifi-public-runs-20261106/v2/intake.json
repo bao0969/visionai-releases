@@ -1,0 +1,155 @@
+{
+  "corpus_sha256": "33639547424eadb586ddc76ec1ee2ca357845d1a857954c574d545d862824e08",
+  "v1_selection_sha256": "803b4b6039daf8cd5cf801d74658834a2a97323a45e5351ab996d86d80d99921",
+  "v1_corpus_sha256": "478267d2ccdf3cc3053744df34f5f2f7ad74b9e7a1344e74f59ca3fd33e21ca5",
+  "office_revision": "09ba0b924224b9fb457547d248f872907eaf95cf",
+  "office_hashes": {
+    "empty_1.csv": "4e64c899900dde48395d5fafa690bc0420d9741743fab07fa4a32f5cd3210174",
+    "watch_1.csv": "229ac864e01eafde04ccab00f5ada4c53feed6344d0373ff103581413eaa4482",
+    "eat_1.csv": "c97f8eddd6f8a5d159c5ee771164486e1f92be41ff6facb84647ea532e4dbb29",
+    "work.csv": "a5b5512b38842c521a2cf141115a297667a693918ccc316b4addf50debcc7c34"
+  },
+  "office_audit": [
+    {
+      "recording": "empty_1.csv",
+      "packets": 141949,
+      "duration_s": 682.465524,
+      "dropped": {
+        "malformed_rows": 23
+      }
+    },
+    {
+      "recording": "watch_1.csv",
+      "packets": 204202,
+      "duration_s": 999.438026,
+      "dropped": {
+        "malformed_rows": 31
+      }
+    },
+    {
+      "recording": "eat_1.csv",
+      "packets": 191627,
+      "duration_s": 999.426315,
+      "dropped": {
+        "malformed_rows": 31
+      }
+    },
+    {
+      "recording": "work.csv",
+      "packets": 261894,
+      "duration_s": 1301.913359,
+      "dropped": {
+        "malformed_rows": 41
+      }
+    }
+  ],
+  "dubal": {
+    "lanes": 3,
+    "sessions": 3,
+    "input_rows": 17008,
+    "clock_fields": {
+      "rows_outside_int8": 8516,
+      "device_zero": 17008
+    },
+    "segments": {
+      "segments": 39,
+      "windows_empty": 18,
+      "ineligible_segments": 18,
+      "windows_present": 18,
+      "windows_moving": 18
+    },
+    "file_sha256": "304d0b31f2c027e7889ff130958484980ab9cb7002de4d949b33c03359ea6994"
+  },
+  "office_inventory": [
+    {
+      "source": "office_har",
+      "split": "train",
+      "group": "empty_1.csv",
+      "label": 0,
+      "sha256": "4e64c899900dde48395d5fafa690bc0420d9741743fab07fa4a32f5cd3210174",
+      "windows": 52
+    },
+    {
+      "source": "office_har",
+      "split": "office_tail",
+      "group": "empty_1.csv",
+      "label": 0,
+      "sha256": "4e64c899900dde48395d5fafa690bc0420d9741743fab07fa4a32f5cd3210174",
+      "windows": 12
+    },
+    {
+      "source": "office_har",
+      "split": "train",
+      "group": "watch_1.csv",
+      "label": 3,
+      "sha256": "229ac864e01eafde04ccab00f5ada4c53feed6344d0373ff103581413eaa4482",
+      "windows": 77
+    },
+    {
+      "source": "office_har",
+      "split": "office_tail",
+      "group": "watch_1.csv",
+      "label": 3,
+      "sha256": "229ac864e01eafde04ccab00f5ada4c53feed6344d0373ff103581413eaa4482",
+      "windows": 18
+    },
+    {
+      "source": "office_har",
+      "split": "train",
+      "group": "eat_1.csv",
+      "label": 3,
+      "sha256": "c97f8eddd6f8a5d159c5ee771164486e1f92be41ff6facb84647ea532e4dbb29",
+      "windows": 77
+    },
+    {
+      "source": "office_har",
+      "split": "office_tail",
+      "group": "eat_1.csv",
+      "label": 3,
+      "sha256": "c97f8eddd6f8a5d159c5ee771164486e1f92be41ff6facb84647ea532e4dbb29",
+      "windows": 18
+    },
+    {
+      "source": "office_har",
+      "split": "train",
+      "group": "work.csv",
+      "label": 3,
+      "sha256": "a5b5512b38842c521a2cf141115a297667a693918ccc316b4addf50debcc7c34",
+      "windows": 102
+    },
+    {
+      "source": "office_har",
+      "split": "office_tail",
+      "group": "work.csv",
+      "label": 3,
+      "sha256": "a5b5512b38842c521a2cf141115a297667a693918ccc316b4addf50debcc7c34",
+      "windows": 18
+    }
+  ],
+  "counts": {
+    "espectre/regression/0": 118,
+    "espectre/regression/1": 203,
+    "espectre/regression/2": 96,
+    "espectre/train/0": 44,
+    "espectre/train/1": 323,
+    "espectre/train/2": 152,
+    "espectre/validation/0": 118,
+    "espectre/validation/1": 85,
+    "espectre/validation/2": 40,
+    "home/regression/0": 99,
+    "home/regression/3": 197,
+    "home/train/0": 98,
+    "home/train/3": 198,
+    "home/validation/0": 99,
+    "home/validation/3": 197,
+    "mendeley/train/0": 18,
+    "mendeley/train/1": 18,
+    "mendeley/train/2": 18,
+    "office_har/office_tail/0": 12,
+    "office_har/office_tail/3": 54,
+    "office_har/train/0": 52,
+    "office_har/train/3": 256,
+    "site/site_holdout/-1": 614,
+    "site/site_train/-1": 1065
+  }
+}

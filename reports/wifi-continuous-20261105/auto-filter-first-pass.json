@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "updated_at_utc": "2026-11-05T03:27:39.238322+00:00",
+  "implementation_sha256": "bd2ac9dc38a2e28ac6f176c5980366fab1e68766f0433242c8d63b77be295d2e",
+  "sources": [
+    {
+      "file": "serial-20261105-09.jsonl",
+      "bytes": 1868507,
+      "sha256": "a05c8dab37b6e2bac847a77a56eb206535dd599e9b8bb1156708a71fd7decf38"
+    },
+    {
+      "file": "serial-20261105-10.jsonl",
+      "bytes": 3485211,
+      "sha256": "6a1c22dbb59de6c4592326b7ee967a6887ae39a9705bf7617e73b6015aee0cda"
+    }
+  ],
+  "policy": {
+    "reports": 50,
+    "maximum_gap_ms": 400,
+    "minimum_support": 0.95,
+    "maximum_delivery_spread_ms": 1500,
+    "boot_warmup_ms": 5000,
+    "recovery_guard_ms": 1000,
+    "bootstrap_windows": 30,
+    "minimum_extent_ms": 9800,
+    "maximum_extent_ms": 10200,
+    "both_lags_required": true,
+    "window_overlap": false
+  },
+  "counts": {
+    "csi_reports": 11937,
+    "legacy_without_boot": 2800,
+    "discarded_partial_reports": 1369,
+    "missing_fresh_connected_status": 5,
+    "session_boundary": 2,
+    "missing_lag_or_zero_power": 2,
+    "radio_or_delivery_gap": 128,
+    "warmup_reports": 486,
+    "quality_windows": 144,
+    "radio_counter_discontinuity": 1,
+    "rejected_window_timing_or_delivery": 1
+  },
+  "signal_bands": {
+    "insufficient_bootstrap": 13,
+    "higher_variation": 64,
+    "middle_variation": 42,
+    "lower_variation": 25
+  },
+  "sessions": [
+    {
+      "session": "0.6.3/2272600179/6/512",
+      "windows": 13,
+      "bootstrap_windows": 13,
+      "q25_q75": null
+    },
+    {
+      "session": "0.6.4/616972832/6/512",
+      "windows": 131,
+      "bootstrap_windows": 30,
+      "q25_q75": [
+        0.052036,
+        0.07935605
+      ]
+    }
+  ],
+  "windows_sha256": "59f6f24d12697c070ff8156e7e49964401b6d4a83e336d6e9920287fb959308e",
+  "supervised_labels_created": 0,
+  "recognition_accuracy_measured": false,
+  "uses": [
+    "signal-quality analysis",
+    "unlabelled representation research"
+  ],
+  "meaning": "Relative CSI variation only; never empty/still/walking ground truth."
+}

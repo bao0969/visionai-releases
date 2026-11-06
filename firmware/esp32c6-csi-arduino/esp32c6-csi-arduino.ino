@@ -21,6 +21,7 @@
 #include "freertos/queue.h"
 #include "lwip/ip_addr.h"
 #include "ping/ping_sock.h"
+#include "csi_history.h"
 
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -35,7 +36,7 @@
 namespace {
 
 constexpr int kProtocolVersion = 1;
-constexpr const char *kFirmwareVersion = "0.6.2";
+constexpr const char *kFirmwareVersion = "0.6.4";
 constexpr int kBins = 8;
 constexpr uint32_t kReportPeriodMs = 200;      // 5 csi_features reports per second at most
 constexpr uint32_t kStatusPeriodMs = 1000;
@@ -98,6 +99,14 @@ uint32_t lastStatusPackets = 0;
 uint32_t lastDiagnosticMs = 0;
 uint32_t lastReconnectMs = 0;
 uint32_t statusPps = 0;
+uint32_t lastCsiObservedMs = 0;
+uint32_t lastCsiObservedPackets = 0;
+uint32_t lastCsiRecoveryMs = 0;
+uint32_t csiRecoveries = 0;
+uint32_t serialShortWrites = 0;
+uint32_t serialLostBytes = 0;
+constexpr uint32_t kCsiStallMs = 5000;
+constexpr uint32_t kCsiRecoveryCooldownMs = 15000;
 CsiFeature window[kWindowCapacity];
 
 // Per-subcarrier power of recent AP frames with their arrival times, a ring
@@ -108,13 +117,14 @@ CsiFeature window[kWindowCapacity];
 // (4-13x the typing level) because a walking body changes the channel slower.
 constexpr uint32_t kFastLagMs = 150;
 constexpr uint32_t kSlowLagMs = 300;
-constexpr unsigned kRingFrames = 24;  // > 300 ms at the ~45 frames/s a 25 ms ping produces
+constexpr unsigned kRingFrames = 24;  // time-spaced history also survives high-rate AP bursts
 uint16_t powerRing[kRingFrames][kMaxPairs] = {};
 uint32_t ringTimeMs[kRingFrames] = {};
 uint16_t currentPower[kMaxPairs] = {};
 unsigned ringPairs = 0;
 unsigned ringCount = 0;
 unsigned ringNext = 0;  // slot the next frame is written to
+uint32_t lastHistoryMs = 0;
 
 #ifdef CSI_DEBUG_STREAM
 // Debug build only (-DCSI_DEBUG_STREAM): every AP frame's trusted per-subcarrier
@@ -147,8 +157,22 @@ uint32_t lenCount[kLenSlots] = {0};
 void uplinkEnqueue(const char *line, bool isStatus);
 
 void emitLine(const char *line) {
-  Serial.write(line, strlen(line));
-  Serial.write('\n');
+  // One bounded ring-buffer item includes its newline. Separate zero-timeout
+  // writes could silently lose either the JSON body or its delimiter.
+  char framed[1536];  // also accommodates the optional 1400-byte debug stream
+  const size_t length = strlen(line);
+  if (length + 1 > sizeof(framed)) {
+    ++serialShortWrites;
+    serialLostBytes += length + 1;
+    return;
+  }
+  memcpy(framed, line, length);
+  framed[length] = '\n';
+  const size_t written = Serial.write(reinterpret_cast<const uint8_t *>(framed), length + 1);
+  if (written < length + 1) {
+    ++serialShortWrites;
+    serialLostBytes += length + 1 - written;
+  }
 }
 
 // HE20 SU CSI on the ESP32-C6 is 256 I/Q pairs ordered from subcarrier -128.
@@ -157,25 +181,19 @@ void emitLine(const char *line) {
 // earlier frame, byte-identical across frames seconds apart. Using them made
 // consecutive frames look uncorrelated (r ~0.3); the trusted range alone gives
 // r 0.90-0.995. Other CSI lengths have not been observed and are used whole.
-bool isTrustedPair(unsigned pair, unsigned pairs) {
-  if (pairs != 256) return true;
-  return (pair >= 6 && pair <= 126) || (pair >= 130 && pair <= 195);
+bool isTrustedPair(unsigned pair, unsigned pairs, bool invalidFirst = false) {
+  return visionai_csi::trustedPair(pair, pairs, invalidFirst);
 }
 
-unsigned trustedPairCount(unsigned pairs) {
-  return pairs == 256 ? (126 - 6 + 1) + (195 - 130 + 1) : pairs;
+unsigned trustedPairCount(unsigned pairs, bool invalidFirst = false) {
+  return visionai_csi::trustedCount(pairs, invalidFirst);
 }
 
 // Newest ring slot at least lagMs older than nowMs, or -1. A reference more than
 // four lags old means frames stopped for a while; comparing across that gap
 // would report the gap, not motion.
 int ringReference(uint32_t nowMs, uint32_t lagMs) {
-  for (unsigned back = 1; back <= ringCount; ++back) {
-    const unsigned slot = (ringNext + kRingFrames - back) % kRingFrames;
-    const uint32_t age = nowMs - ringTimeMs[slot];
-    if (age >= lagMs) return age <= 4 * lagMs ? static_cast<int>(slot) : -1;
-  }
-  return -1;
+  return visionai_csi::reference(nowMs, lagMs, ringTimeMs, ringCount, ringNext);
 }
 
 // 1 - Pearson r of two per-subcarrier power vectors. Correlation ignores the
@@ -212,13 +230,15 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   }
   __atomic_fetch_add(&csiByFormat[info->rx_ctrl.cur_bb_format & 0x7], 1, __ATOMIC_RELAXED);
 
-  const unsigned start = info->first_word_invalid ? 4 : 0;
-  const unsigned pairs = (info->len - start) / 2;
+  // Keep native pair indices: dropping four bytes must not turn a 256-pair HE
+  // buffer into an unmasked 254-pair one containing stale guard/tail bytes.
+  const bool invalidFirst = info->first_word_invalid;
+  const unsigned pairs = info->len / 2;
   if (pairs < kBins) return;
   uint32_t sum[kBins] = {0};
   uint16_t count[kBins] = {0};
   uint32_t total = 0;
-  const unsigned trusted = trustedPairCount(pairs);
+  const unsigned trusted = trustedPairCount(pairs, invalidFirst);
   const unsigned usable = trusted < kMaxPairs ? trusted : kMaxPairs;
   if (ringPairs != usable) {
     ringPairs = usable;
@@ -226,9 +246,9 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   }
   unsigned index = 0;  // position among trusted pairs
   for (unsigned pair = 0; pair < pairs; ++pair) {
-    if (!isTrustedPair(pair, pairs)) continue;
-    const int imaginary = info->buf[start + 2 * pair];
-    const int real = info->buf[start + 2 * pair + 1];
+    if (!isTrustedPair(pair, pairs, invalidFirst)) continue;
+    const int imaginary = info->buf[2 * pair];
+    const int real = info->buf[2 * pair + 1];
     const uint32_t power = static_cast<uint32_t>(imaginary * imaginary + real * real);
     const unsigned bin = index * kBins / trusted;
     sum[bin] += power;
@@ -255,10 +275,13 @@ void csiCallback(void *, wifi_csi_info_t *info) {
   CsiFeature feature;
   feature.jitter = fastReference < 0 ? -1.0f : decorrelation(currentPower, powerRing[fastReference], usable);
   feature.jitterSlow = slowReference < 0 ? -1.0f : decorrelation(currentPower, powerRing[slowReference], usable);
-  memcpy(powerRing[ringNext], currentPower, usable * sizeof(uint16_t));
-  ringTimeMs[ringNext] = nowMs;
-  ringNext = (ringNext + 1) % kRingFrames;
-  if (ringCount < kRingFrames) ++ringCount;
+  if (visionai_csi::historyDue(nowMs, lastHistoryMs, ringCount)) {
+    memcpy(powerRing[ringNext], currentPower, usable * sizeof(uint16_t));
+    ringTimeMs[ringNext] = nowMs;
+    ringNext = (ringNext + 1) % kRingFrames;
+    if (ringCount < kRingFrames) ++ringCount;
+    lastHistoryMs = nowMs;
+  }
   for (int bin = 0; bin < kBins; ++bin) {
     // Mean squared I/Q amplitude per bin; avoids a square root in the Wi-Fi task.
     feature.amplitude[bin] = count[bin] ? static_cast<uint16_t>(sum[bin] / count[bin]) : 0;
@@ -521,13 +544,16 @@ void reportLengths() {
   char line[384];
   int length = snprintf(line, sizeof(line),
       "# csi rx_cb=%s config=%s promiscuous=%s enable=%s ip=%s ping_ok=%lu ping_timeout=%lu callbacks=%lu"
-      " other_source=%lu near_ap=%lu formats=%lu/%lu/%lu/%lu/%lu/%lu/%lu/%lu lengths locked=%u",
+      " other_source=%lu near_ap=%lu recoveries=%lu serial_short=%lu serial_lost=%lu"
+      " formats=%lu/%lu/%lu/%lu/%lu/%lu/%lu/%lu lengths locked=%u",
       esp_err_to_name(csiCallbackResult), esp_err_to_name(csiConfigResult),
       esp_err_to_name(promiscuousResult), esp_err_to_name(csiEnableResult),
       wifiConnected ? WiFi.localIP().toString().c_str() : "-",
       static_cast<unsigned long>(pingReplies), static_cast<unsigned long>(pingTimeouts),
       static_cast<unsigned long>(csiCallbacks), static_cast<unsigned long>(csiOtherSource),
       static_cast<unsigned long>(csiNearAp),
+      static_cast<unsigned long>(csiRecoveries),
+      static_cast<unsigned long>(serialShortWrites), static_cast<unsigned long>(serialLostBytes),
       static_cast<unsigned long>(csiByFormat[0]), static_cast<unsigned long>(csiByFormat[1]),
       static_cast<unsigned long>(csiByFormat[2]), static_cast<unsigned long>(csiByFormat[3]),
       static_cast<unsigned long>(csiByFormat[4]), static_cast<unsigned long>(csiByFormat[5]),
@@ -849,7 +875,9 @@ void setup() {
 #endif
   Serial.begin(115200);
 #if ARDUINO_USB_CDC_ON_BOOT && !ARDUINO_USB_MODE_TINYUSB
-  Serial.setTxTimeoutMs(0);  // never stall the firmware when no host is reading
+  // The bundled core caps a blocked item at 20 attempts: ~40 ms with 2 ms
+  // waits. A connected host gets time to drain; standalone uplink stays bounded.
+  Serial.setTxTimeoutMs(2);
 #endif
   delay(300);
   // Before Wi-Fi starts the RNG has no RF noise to draw on; the bootloader's
@@ -919,6 +947,19 @@ void loop() {
 #endif
   if (csiReapply) {
     csiReapply = false;
+    enableCsi();
+  }
+  const uint32_t received = __atomic_load_n(&csiReceived, __ATOMIC_RELAXED);
+  if (!wifiConnected || received != lastCsiObservedPackets) {
+    lastCsiObservedMs = nowMs;
+    lastCsiObservedPackets = received;
+  } else if (nowMs - lastCsiObservedMs >= kCsiStallMs
+             && nowMs - lastCsiRecoveryMs >= kCsiRecoveryCooldownMs) {
+    // Wi-Fi connected is not evidence of CSI delivery. Recover the CSI driver
+    // only, without disconnecting Wi-Fi, changing pairing or fabricating data.
+    lastCsiRecoveryMs = nowMs;
+    ++csiRecoveries;
+    esp_wifi_set_csi(false);
     enableCsi();
   }
   if (nowMs - lastReportMs >= kReportPeriodMs) reportFeatures(nowMs);

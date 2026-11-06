@@ -49,6 +49,28 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 
 ## What the ⚠️ marks actually mean
 
+**Wi-Fi continued training, 2026-11-05:** 48 new fits, no model shipped.
+HomeOccupancy held-source F1 0.9952 fails transfer (36/36 external empty
+recordings called occupied; gain/RSSI-only control perfect). OpenCSI separate
+sparse research: held-room three-class F1 0.5338, moving recall 51.7%, still
+after 130 s occupied recall 49.6%, empty false presence 16.8%; firmware parity
+unconfirmed. Both rejected. CSI-only auto-reconnect collection and 30-minute
+thread continuation are active. Real 0.6.0 CSI arrived on COM3, with repeated
+stalls; USB vanished around 09:32 and remains absent at 09:38 after a reported
+reconnect. COM3 returned 09:43:58; private backups succeeded. First verified
+0.6.3 image lacked Wi-Fi config and was rolled back. Corrected 0.6.3 now runs
+with real CSI, retained pairing/HTTP 202; last-minute support 79.1% and no dense
+10 s windows at 09:56. Corrected 0.6.4 USB framing/counters are now flash-verified:
+10:04 last-minute support 99.6%, zero gaps >400 ms, 25 dense 10 s windows,
+no recent sequence/USB loss; paired with HTTP 202. Startup loss remains and
+different boot/RSSI prevents a causal improvement claim. No walking/still
+accuracy has been measured; mixed occupied activity remains unlabelled.
+Owner now chose automatic filtering of natural office CSI. A separate worker
+keeps raw data and exports quality windows (166 unique in the verified snapshot)
+with relative variation bands, label=null; 160 Wi-Fi tests pass. These groups
+support unlabelled research and do not establish walking/still/empty truth.
+These tools do not qualify office detection. See `reports/wifi-continuous-20261105/`.
+
 **Wi-Fi recognition, 2026-10-19:** server empty-room calibration now pins an
 operator-declared reference and temporarily requests complete 4-second batches.
 The dashboard records operator-labelled local trials; stationary presence is

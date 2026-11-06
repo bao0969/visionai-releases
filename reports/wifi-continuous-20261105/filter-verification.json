@@ -1,0 +1,119 @@
+{
+  "checked_at_utc": "2026-11-05T03:34:48.746240+00:00",
+  "change_scope": "Python CSI quality-filter worker and documentation only; collector/firmware/app unchanged this turn",
+  "wifi_tests": {
+    "result": "passed",
+    "count": 160,
+    "seconds": 7.68
+  },
+  "ruff": "passed",
+  "source_and_window_hashes": "verified against retained byte prefixes; unique ids; null activity labels",
+  "app_typecheck_lint_build": "Previous passing checks still apply; no app TS changes",
+  "github_actions": "Current base HEAD CI and verify success; local filter changes uncommitted",
+  "secret_guard": "passed; isolated audit index includes 970 files",
+  "whitespace": "passed; actual Git index unchanged",
+  "capture_at_check": {
+    "pid": 3460,
+    "state": "receiving",
+    "updated_at_utc": "2026-11-05T03:34:33.813655+00:00",
+    "accepted_packets": 11301,
+    "csi_reports": 9387,
+    "invalid_lines": 0,
+    "last_data_epoch_ms": 1793849673761,
+    "last_csi_epoch_ms": 1793849673715,
+    "invalid_reasons": {},
+    "radio_diagnostics": {
+      "host": 1793849673811,
+      "rx_cb": "ESP_OK",
+      "config": "ESP_OK",
+      "promiscuous": "ESP_OK",
+      "enable": "ESP_OK",
+      "ping_ok": 78075,
+      "ping_timeout": 31,
+      "callbacks": 90508,
+      "other_source": 7667,
+      "near_ap": 0,
+      "recoveries": 0,
+      "serial_short": 270,
+      "serial_lost": 79735,
+      "locked": 512,
+      "formats": [
+        0,
+        0,
+        0,
+        0,
+        82841,
+        0,
+        0,
+        0
+      ]
+    },
+    "uplink_diagnostics": {
+      "host": 1793849673812,
+      "paired": true,
+      "active": true,
+      "interval_ms": 10000,
+      "ok": 194,
+      "fail": 0,
+      "last_http": 202
+    },
+    "scan_diagnostics": {
+      "host": 1793847765447,
+      "visible_networks": 15,
+      "configured_matches": [
+        {
+          "channel": 6,
+          "rssi": -55
+        },
+        {
+          "channel": 6,
+          "rssi": -68
+        }
+      ]
+    },
+    "disk_bytes_at_last_check": 6174687,
+    "label_source": "none",
+    "missing_signal": "unknown, never empty",
+    "capture": "CSI only; no PC input/screen"
+  },
+  "filter_at_check": {
+    "pid": 22864,
+    "state": "watching",
+    "updated_at_utc": "2026-11-05T03:34:32.537629+00:00",
+    "quality_windows": 184,
+    "supervised_labels_created": 0
+  },
+  "supervised_labels_created": 0,
+  "recognition_accuracy_measured": false,
+  "receipts": {
+    "filter-python-tests.txt": {
+      "sha256": "3043a071d0578903c7834089fd9b2618d952e52c8f96980b6213efee21703a59",
+      "bytes": 260
+    },
+    "filter-ruff.txt": {
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19
+    },
+    "auto-filter-first-pass.json": {
+      "sha256": "f62c646af6494409640e3ba7692c39da5877cfdbdf69439d00dd63b0bb451f09",
+      "bytes": 2051
+    },
+    "auto-filter-current.json": {
+      "sha256": "b8dce97f98cbb311e050bef3cbfbd4a2a79a437813b71c3291a8605de82d7126",
+      "bytes": 2274
+    },
+    "filter-github-actions.json": {
+      "sha256": "7f09ffb5fce4a50858ca40f726eba48536859f7fc296660ed8cf24fb29735b37",
+      "bytes": 2126
+    },
+    "filter-secret-scan.txt": {
+      "sha256": "2a59dc4fca54f33613a9711d3fa4b8f9b38350325140046a40b805b170c97ba6",
+      "bytes": 83
+    },
+    "filter-whitespace.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "final_checked_at_utc": "2026-11-05T03:35:14.222971+00:00"
+}

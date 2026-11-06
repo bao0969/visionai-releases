@@ -1,0 +1,853 @@
+{
+  "espectre": {
+    "catalog_sha256": "9050b44de06d45789d8eaf7d91feb83b88f9371006b2b8c91dc1a6a9a481e5b3",
+    "excluded": {
+      "derived_prefix_or_tail": 5,
+      "role_room_not_selected": 33,
+      "mixed_phy": 2
+    }
+  },
+  "site": {
+    "version": 1,
+    "updated_at_utc": "2026-11-06T01:35:30.311786+00:00",
+    "implementation_sha256": "d727ef945a6bebd7c26e428e10d36ab72d4fe0a8206c768c5045204b4c22b596",
+    "validator_sha256": "b579307e424ac11626575e4d907796350c2e63fbf19ed622219e009bdbfe68c3",
+    "sources": [
+      {
+        "file": "serial-20261105-09.jsonl",
+        "bytes": 1868507,
+        "sha256": "a05c8dab37b6e2bac847a77a56eb206535dd599e9b8bb1156708a71fd7decf38"
+      },
+      {
+        "file": "serial-20261105-10.jsonl",
+        "bytes": 7797678,
+        "sha256": "f18ce1858d047972fe8c11e49adf6e1b54d906b4d0304da5fe2f64409765406c"
+      },
+      {
+        "file": "serial-20261105-11.jsonl",
+        "bytes": 6835108,
+        "sha256": "dc96c3a348a7d5bf954ca261c7edfd78633b7ae42f6c21b1ba4712222371ec43"
+      },
+      {
+        "file": "serial-20261105-13.jsonl",
+        "bytes": 2228057,
+        "sha256": "3a9deafcbe5e3bfa2937f11c26e2a32890893f6da990f4b86ba89e1a2a03b798"
+      },
+      {
+        "file": "serial-20261105-14.jsonl",
+        "bytes": 8034332,
+        "sha256": "5b7c63ecd5ddec1040fb5968d42564660d5a9aa0abded5c9fa9afb165f00f598"
+      },
+      {
+        "file": "serial-20261105-15.jsonl",
+        "bytes": 7970378,
+        "sha256": "f7ef8912522203104b5e886c54b4e0c2f37517d13a3499591d55e408c8055174"
+      },
+      {
+        "file": "serial-20261105-16.jsonl",
+        "bytes": 6206341,
+        "sha256": "d5371d628d18c5e9398599e84829b0a3a206e5b391f96f0779fdf7c55cdb6340"
+      }
+    ],
+    "policy": {
+      "reports": 50,
+      "maximum_gap_ms": 400,
+      "minimum_support": 0.95,
+      "maximum_delivery_spread_ms": 1500,
+      "boot_warmup_ms": 5000,
+      "recovery_guard_ms": 1000,
+      "bootstrap_windows": 30,
+      "minimum_extent_ms": 9800,
+      "maximum_extent_ms": 10200,
+      "both_lags_required": true,
+      "window_overlap": false
+    },
+    "counts": {
+      "csi_reports": 91371,
+      "legacy_without_boot": 2800,
+      "discarded_partial_reports": 2881,
+      "missing_fresh_connected_status": 7,
+      "session_boundary": 3,
+      "missing_lag_or_zero_power": 2,
+      "radio_or_delivery_gap": 186,
+      "warmup_reports": 787,
+      "quality_windows": 1692,
+      "radio_counter_discontinuity": 4,
+      "rejected_window_timing_or_delivery": 5
+    },
+    "trailing_partial_reports": 44,
+    "counter_meaning": "Boundary events and rejected reports overlap; not an accuracy denominator.",
+    "signal_bands": {
+      "insufficient_bootstrap": 13,
+      "higher_variation": 776,
+      "middle_variation": 488,
+      "lower_variation": 415
+    },
+    "sessions": [
+      {
+        "session": "0.6.3/2272600179/6/512",
+        "windows": 13,
+        "bootstrap_windows": 13,
+        "q25_q75": null
+      },
+      {
+        "session": "0.6.4/616972832/6/512",
+        "windows": 614,
+        "bootstrap_windows": 30,
+        "q25_q75": [
+          0.052036,
+          0.07935605
+        ]
+      },
+      {
+        "session": "0.6.4/150368602/6/512",
+        "windows": 1065,
+        "bootstrap_windows": 30,
+        "q25_q75": [
+          0.05737815,
+          0.12219920000000001
+        ]
+      }
+    ],
+    "windows_sha256": "3bc6ff7cd28e389c7f945d18e23e6f7724bf7af84bec245125713a5fbc1c86fc",
+    "supervised_labels_created": 0,
+    "recognition_accuracy_measured": false,
+    "uses": [
+      "signal-quality analysis",
+      "unlabelled representation research"
+    ],
+    "meaning": "Relative CSI variation only; never empty/still/walking ground truth."
+  },
+  "source_code_sha256": "e5a4220b933d15c84363b1d36b592abcff655a404e7bdbb96056b090dfc0003a",
+  "corpus_sha256": "478267d2ccdf3cc3053744df34f5f2f7ad74b9e7a1344e74f59ca3fd33e21ca5",
+  "inventory": [
+    {
+      "source": "home",
+      "split": "train",
+      "group": "empty_1.csv",
+      "label": 0,
+      "sha256": "749014da69494ae60ac849b1d20ffd4bd836c110a3c4f039bcbd09abfe567f41",
+      "windows": 98
+    },
+    {
+      "source": "home",
+      "split": "validation",
+      "group": "empty_2.csv",
+      "label": 0,
+      "sha256": "05ef3982967594ac40bffa749997e3fe51f9771e44e97a1f155ed151c6ff2268",
+      "windows": 99
+    },
+    {
+      "source": "home",
+      "split": "regression",
+      "group": "empty_3.csv",
+      "label": 0,
+      "sha256": "46aadcf8299eb4e7af3b2ef9106401f860193c925c3bc4408016f06c9eadacdd",
+      "windows": 99
+    },
+    {
+      "source": "home",
+      "split": "train",
+      "group": "sleep_1.csv",
+      "label": 3,
+      "sha256": "85a0f3876c5b9fe37913a7a40abf4c16afc170fe5aa0e8163e37754e04df8cce",
+      "windows": 99
+    },
+    {
+      "source": "home",
+      "split": "validation",
+      "group": "sleep_2.csv",
+      "label": 3,
+      "sha256": "6b32161afd7d0c6b77dd3adee47aef4037c795dc6ccd90c315820ace93288de3",
+      "windows": 99
+    },
+    {
+      "source": "home",
+      "split": "regression",
+      "group": "sleep_3.csv",
+      "label": 3,
+      "sha256": "10ff28ef74cb83417a01da4a38244e1f40fabec4475631b0fd5aaf45094e3d27",
+      "windows": 98
+    },
+    {
+      "source": "home",
+      "split": "train",
+      "group": "work_1.csv",
+      "label": 3,
+      "sha256": "62c0ea3ee9e57a6aabab015548f6f8a3459401016affa667d10102bdbb6bcee1",
+      "windows": 99
+    },
+    {
+      "source": "home",
+      "split": "validation",
+      "group": "work_2.csv",
+      "label": 3,
+      "sha256": "e938c41810e95c63cbfac5dc19e884a50cea5fdd09870b0b96b37524bb66d97c",
+      "windows": 98
+    },
+    {
+      "source": "home",
+      "split": "regression",
+      "group": "work_3.csv",
+      "label": 3,
+      "sha256": "367c1b5b690c46d64757453a005d865c8610aee50ae4e8388cb6f9560e165a6d",
+      "windows": 99
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/empty_c6_64sc_dev00007c2c6742bbac_20260731_145534_810338_0001.npz",
+      "label": 0,
+      "sha256": "701581084bb61bd44cdcfba6b459b60bb6bd19ecc3adb340ac46c3d98889a217",
+      "windows": 59
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/empty_s3_64sc_devec65a3e95955ccd8_20261004_165336_090595_0001.npz",
+      "label": 0,
+      "sha256": "0a0e02146080f2beb3ca8375f5638632dd364c76fc2c29dc763d082e2fbc9c2f",
+      "windows": 11
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/empty_c5_64sc_devfcf36d40cde0c5df_20261004_172224_320247_0001.npz",
+      "label": 0,
+      "sha256": "b1c0f8850df368b5fe8fcb0b2032e2083991e066463139aef5a5a797f696f53a",
+      "windows": 11
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/empty_esp32_64sc_dev5566279062754e5b_20261004_172849_747914_0001.npz",
+      "label": 0,
+      "sha256": "191ae0e31f33d1fd7d8b8350827d1767dcf3135711bef6e6dbf6fc1233461977",
+      "windows": 11
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/empty_c6_64sc_dev3cf79180d3a0aca4_20261005_215837_745894_0001.npz",
+      "label": 0,
+      "sha256": "54f59c7682c580b07996c751abdfe301bcea66d4f8aba67cf1de046ed47b8398",
+      "windows": 11
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/empty_c3_64sc_dev6b67adafa4a27076_20261005_224557_717133_0001.npz",
+      "label": 0,
+      "sha256": "f5f33a4495a8ccfa0b0b8bb63d575057f0a3212b31eece799fa6061aaf14b865",
+      "windows": 59
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "hobby_room/empty_c5_64sc_devfcf36d40cde0c5df_20261005_232240_916742_0001.npz",
+      "label": 0,
+      "sha256": "6f26b2bea377ca6a4c088adcb61594e956b73daf1e4b33a0cb313a95610b0d54",
+      "windows": 59
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/empty_esp32_64sc_dev5566279062754e5b_20261006_002035_939331_0001.npz",
+      "label": 0,
+      "sha256": "38ee60ec4a53b0a9609411a38acf2b9b6ce074eb1410ee071dfbb6b9f5d27531",
+      "windows": 59
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_s3_64sc_dev000010b41de8ec00_20260711_195741_405999_0001.npz",
+      "label": 1,
+      "sha256": "75fcfd8b83318d562f54552de520aeb3a10f1767b283cbbe6d0463c65fe3cdfe",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c3_64sc_dev0000acebe64ae708_20260712_172816_395303_0001.npz",
+      "label": 1,
+      "sha256": "b74c9c7070be0d0828d4e1c9cae525d7eaa81a6ff36e526e8e79b69efb3fc322",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c5_64sc_dev000030eda0e46278_20260712_190449_592557_0001.npz",
+      "label": 1,
+      "sha256": "6817eef69085c274341854e677aec64bd20d5bd2a5318470220730615509f901",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/static_presence_s3_64sc_dev000010b41de8ec00_20260716_101027_181260_0001.npz",
+      "label": 1,
+      "sha256": "b0a0904c2a177359e6972cb669b6778d439e68b002db635041e0ff5f620f7e72",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/static_presence_c5_64sc_dev000030eda0e46278_20260716_104311_777671_0001.npz",
+      "label": 1,
+      "sha256": "24cd6c7ec141cab349e28bb6ae0f6911f57052bf66b2b69a8cf5c549488184be",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/static_presence_c6_64sc_dev00007c2c6742bbac_20260716_104311_877726_0002.npz",
+      "label": 1,
+      "sha256": "e167e2d4ae6e9e00956f19da849426812ea0e6dd850019b94a3b2ff0f1a0b60d",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/static_presence_c3_64sc_dev0000acebe64ae708_20260719_224149_177959_0001.npz",
+      "label": 1,
+      "sha256": "e031ee5f14dcfad7ed0ce3660e65628742fa22a33345a342b29c046fefbc4d63",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c6_64sc_dev00007c2c6742bbac_20260722_191653_148862_0001.npz",
+      "label": 1,
+      "sha256": "6b3b34a9ef5afac6bef1a3480864f0fec25eedeedc1f1f255ca0298c9bc7ff8a",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c5_64sc_dev000030eda0e46278_20260722_205156_405317_0001.npz",
+      "label": 1,
+      "sha256": "eef76d46a723adc38c293d94d131a9c15a72ec2594aedf73906622a40be14e7e",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c3_64sc_dev0000acebe64ae708_20260723_120030_769423_0001.npz",
+      "label": 1,
+      "sha256": "c661e95907673e8514088637c4a68b2cb3d6098f5521b71e9bdbb3996a37b0f0",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_s3_64sc_dev000080b54ef1ee78_20260723_121059_606276_0001.npz",
+      "label": 1,
+      "sha256": "90e49482c97bebb7b0ced883da92c2e1439f216fd002f27363ee96215d2d1717",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_s3_64sc_dev000010b41de8ec00_20260723_130651_930086_0001.npz",
+      "label": 1,
+      "sha256": "924f81bc878ce6164fb96ffe7ca5cb4036dfe81be91caac2c40641e5350f2038",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c6_64sc_dev00007c2c6742bbac_20260723_133317_279759_0001.npz",
+      "label": 1,
+      "sha256": "9a2ed5587bd77b1f071ea1d0486459a11887838f2b607d070d2ebf1102ce22f9",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c6_64sc_dev00007c2c6742bbac_20260724_125917_926272_0002.npz",
+      "label": 1,
+      "sha256": "176d043093a76451ca78d6ac5a75e549c0ebced365942609a4365540a34f1c68",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c6_64sc_dev00007c2c6742bbac_20260724_155953_837027_0001.npz",
+      "label": 1,
+      "sha256": "81b398c5d3bae874d0a59860f0a1d421779d43d57686daff95b179079d224bcf",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c5_64sc_dev000030eda0e46278_20260724_182124_554857_0001.npz",
+      "label": 1,
+      "sha256": "66792646594f48220c2ca8c283b05e2945211f0845a3469e5b893bfb636af97a",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_s3_64sc_dev000010b41de8ec00_20260725_124905_563793_0001.npz",
+      "label": 1,
+      "sha256": "148d7bdd6cf2c6dd436e4bbfd443724575097680d6afe302daab127f29c2b614",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/static_presence_c3_64sc_dev0000acebe64adb64_20260725_130650_915905_0001.npz",
+      "label": 1,
+      "sha256": "2e88fc123de7697c659e38d3c939ea7a46ba58273bc212f1cb8f26493c34ebbc",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c5_64sc_dev000030eda0e46278_20260728_114729_552051_0001.npz",
+      "label": 1,
+      "sha256": "b0fb0beea4fc150f7dc9ba7d9eadffb271919e8e7f578012207ccd5fc3ce1fb4",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c3_64sc_dev0000acebe64ae708_20260728_121127_735859_0001.npz",
+      "label": 1,
+      "sha256": "075c46bc9bf4a26c0c5f10c8e883ca7870389084127d7a681e1a84be9b67be46",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_s3_64sc_dev000010b41de8ec00_20260728_123906_230383_0001.npz",
+      "label": 1,
+      "sha256": "101f32eb803cdddc2df8577f54bbdfe8f1943f6aefa5713581276252ac660e1f",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_s3_64sc_dev000010b41de8ec00_20260728_125456_174006_0001.npz",
+      "label": 1,
+      "sha256": "32c0ad64b47f75a9a45546ae5baab1e5dae9c695fb9e8b5355a25e4138f2d3ad",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c3_64sc_dev0000acebe64adb64_20260729_005553_607144_0001.npz",
+      "label": 1,
+      "sha256": "7308d1bcf49985cee247d6834e3ae7eeacb118688cf221e1ae481c1e7cce9b58",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c6_64sc_dev00007c2c6742bbac_20260729_102752_587151_0001.npz",
+      "label": 1,
+      "sha256": "d15e6f8cefcbccc23d1986ede9ab3b4f92ddd31f599a34df3a1420b83288af50",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c6_64sc_dev00007c2c6742bbac_20260729_164602_953056_0001.npz",
+      "label": 1,
+      "sha256": "8cb34cf2b24d2ec496be5fd2fb2456c13d6ae259f75d02b6568a63ddd4ac3868",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c5_64sc_dev000030eda0e46278_20260729_221911_080062_0001.npz",
+      "label": 1,
+      "sha256": "514ce332f0a9444c7c096c6cf85d8b710c1d6391c4fb7084bb54aec25cd2db8a",
+      "windows": 16
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_s3_64sc_dev000010b41de8ec00_20260731_125145_251424_0001.npz",
+      "label": 1,
+      "sha256": "b7b23e671406ca4d451afdee3c75512caedc8b9d96d92d153d7fd13b50cd14ef",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_c3_64sc_dev0000acebe64adb64_20260731_143455_183846_0001.npz",
+      "label": 1,
+      "sha256": "f4b3f5c10033638c6bc3c2a86df987c49186878fc1b60453d4fc89d6e96dbdfe",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/static_presence_esp32_64sc_dev5566279062754e5b_20261003_193354_229696_0001.npz",
+      "label": 1,
+      "sha256": "daec1726948ae4368c7705c805955b91f65f863c41c3f7d39070ad4e4b112593",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/static_presence_c3_64sc_dev6b67adafa4a27076_20261004_124105_229710_0001.npz",
+      "label": 1,
+      "sha256": "a70e73cf8291b8ea02e63d2d239699a536d0004a5ab16daffdcf711894ba7ecb",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/static_presence_c5_64sc_devfcf36d40cde0c5df_20261004_155139_335101_0001.npz",
+      "label": 1,
+      "sha256": "62a40f20e57e9faa19d0218176001a4a1bfd639783037a28e3f328ec7a434269",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/static_presence_esp32_64sc_dev5566279062754e5b_20261004_162825_671970_0001.npz",
+      "label": 1,
+      "sha256": "85bc0800caee43350584da61fb478b931972499a9f28fbaedabbb22d7c40dba1",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/static_presence_s3_64sc_devec65a3e95955ccd8_20261004_173902_585743_0001.npz",
+      "label": 1,
+      "sha256": "15fa6beb40f280eeb40bfd435df30b1bd9a746c64581d2c9d0d6803fa3f5b1ca",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/static_presence_c6_64sc_dev3cf79180d3a0aca4_20261004_175401_007473_0001.npz",
+      "label": 1,
+      "sha256": "439132337b34bc39d2d3f976e01400698f31cac5089406d7222362426dab5f06",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/static_presence_esp32_64sc_dev5566279062754e5b_20261004_180423_850112_0001.npz",
+      "label": 1,
+      "sha256": "e16b1abf3902436d46e5fb3f9fbaac39cc0ddadd3a482ce4dbb5c0c756ffe066",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "living_room/static_presence_esp32_64sc_dev5566279062754e5b_20261004_182531_905458_0001.npz",
+      "label": 1,
+      "sha256": "08514c50a3a901c0af74834902691282a6b4ed44f188b7da3e06a83c0536c638",
+      "windows": 17
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_s3_64sc_dev000010b41de8ec00_20260711_200403_160376_0001.npz",
+      "label": 2,
+      "sha256": "d4d53bd37b50a594ed52b2a884908cb9d7e3139de640b0d88c798778dff2bc71",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c3_64sc_dev0000acebe64ae708_20260712_173027_716425_0001.npz",
+      "label": 2,
+      "sha256": "35775aa03ce553ca47387f4e14fc087cb09e89442f09769fdc4e160ecea61693",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c5_64sc_dev000030eda0e46278_20260712_192653_576724_0001.npz",
+      "label": 2,
+      "sha256": "b8fd48a74f8f1b4cee27d8952d208dac9c9f3cc73d70599e90977d395e665e04",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/motion_s3_64sc_dev000010b41de8ec00_20260716_102200_622276_0001.npz",
+      "label": 2,
+      "sha256": "043bee5c0c083e797321f7ea23ef8c73cd86881ad4633d42706fdc0b71cc8152",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/motion_c5_64sc_dev000030eda0e46278_20260716_104800_125919_0001.npz",
+      "label": 2,
+      "sha256": "a6e079caf3036198e52ff7109c8eccea223d9fd1448ec3727f565ed601b932ac",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/motion_c6_64sc_dev00007c2c6742bbac_20260716_104800_358109_0002.npz",
+      "label": 2,
+      "sha256": "23e03b498a614affdca479bedad80c7374a1276b4a3f2bea11988c7b8f19e79f",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/motion_c3_64sc_dev0000acebe64ae708_20260719_224815_000645_0001.npz",
+      "label": 2,
+      "sha256": "58c51657f56db86b72a1575a3235c0ebff290778143c1a26794fb39f3e28fdb5",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c6_64sc_dev00007c2c6742bbac_20260722_191914_560463_0001.npz",
+      "label": 2,
+      "sha256": "8c33d5dfd14cc71259f32bb79f0582a3ff48bfd2c8c75135bfb01f135940bf12",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c5_64sc_dev000030eda0e46278_20260722_205350_355335_0001.npz",
+      "label": 2,
+      "sha256": "75db18e3aaaa2f653b7b34c166eeee3912e66eca2aa2dd5c64a2cf76fc81307f",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c3_64sc_dev0000acebe64ae708_20260723_120227_676445_0001.npz",
+      "label": 2,
+      "sha256": "fb1b16e29646dbabe8b44af594ab834641d9423778185d4ae2a8c75cf5b6a3d7",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_s3_64sc_dev000080b54ef1ee78_20260723_121259_714810_0001.npz",
+      "label": 2,
+      "sha256": "793920303d8601bfd48fe749a6f787fd2c04b5d399aee6c0124ea6df2d8f896f",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_s3_64sc_dev000010b41de8ec00_20260723_130900_697661_0001.npz",
+      "label": 2,
+      "sha256": "38401e30a083ab94ffcc923403db06c0aa7713b994db21dc1388bdfac36b00e8",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c6_64sc_dev00007c2c6742bbac_20260723_133515_742709_0001.npz",
+      "label": 2,
+      "sha256": "5db41020604ba2c580fc80dde252662876db4238f37fcbc5713bab864b270a93",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c6_64sc_dev00007c2c6742bbac_20260724_130555_377748_0002.npz",
+      "label": 2,
+      "sha256": "b5b4b265b65de8d9ae7db03b7fdc760cb20ab56d4ebea6d749400269f7fa9de7",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c6_64sc_dev00007c2c6742bbac_20260724_160150_405763_0001.npz",
+      "label": 2,
+      "sha256": "9edf8bd6dd0876fd055e59566ca80e268b1cf089eb9800f82fedfaba29238583",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c5_64sc_dev000030eda0e46278_20260724_182458_501798_0001.npz",
+      "label": 2,
+      "sha256": "2af0d73b95ecad32a8530aed890fdab72a896aa7a71b0f73ac102102f1f73903",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_s3_64sc_dev000010b41de8ec00_20260725_125205_333734_0001.npz",
+      "label": 2,
+      "sha256": "1e217df8d721d63c35050d701ab9f93ca5ecbc0e7b04175b1319832ab4986cb2",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "bedroom/motion_c3_64sc_dev0000acebe64adb64_20260725_130901_873845_0001.npz",
+      "label": 2,
+      "sha256": "c264640382fa13279c44fd8c68532442e231bc03334b489ec9e54afa9a432d10",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c5_64sc_dev000030eda0e46278_20260728_115025_188167_0001.npz",
+      "label": 2,
+      "sha256": "a2cc32f707311ed70ec65f73b24c2b125b729a4cde09b74abfa97b7faca5ee81",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c3_64sc_dev0000acebe64ae708_20260728_121351_713841_0001.npz",
+      "label": 2,
+      "sha256": "16ce12cde75f5f0ad1f66b95c45efc3a139e5797ba9cd39243392302df533e1b",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_s3_64sc_dev000010b41de8ec00_20260728_124148_676675_0001.npz",
+      "label": 2,
+      "sha256": "f981d05c0c418db7637f1616b9665d5f50d8891edfec8127869069ca20102d9e",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_s3_64sc_dev000010b41de8ec00_20260728_125654_757979_0001.npz",
+      "label": 2,
+      "sha256": "cb13aea7e4f403f5cce525375973c6d0f58aa0a1cb797c38917111ae09988acc",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c3_64sc_dev0000acebe64adb64_20260729_005744_538430_0001.npz",
+      "label": 2,
+      "sha256": "d890b84b42d1e4e28b0ae0869cfd09ecb6aa6573cdd7b3c23c92266f1163f015",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c6_64sc_dev00007c2c6742bbac_20260729_103019_148441_0001.npz",
+      "label": 2,
+      "sha256": "a24f96d216a3ae60eab0ecf7a3ef93afe40e4d0b248c98503c4e72b7d2506a53",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c6_64sc_dev00007c2c6742bbac_20260729_164809_749002_0001.npz",
+      "label": 2,
+      "sha256": "7bdfaefd5740aa2dacf15802e532aba2b665605ccf526efdf0f455abfa3995b2",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c5_64sc_dev000030eda0e46278_20260729_222116_278416_0001.npz",
+      "label": 2,
+      "sha256": "d01c53e7bb87f93bfc62301a2aeae1f91e07a69fbca2ba8dfd2f15e412e0d8e9",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_s3_64sc_dev000010b41de8ec00_20260731_125711_059979_0001.npz",
+      "label": 2,
+      "sha256": "92bdb7a5232f30e2fad8486a3d8a78690865960d84539f461fc18058f060916d",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_c3_64sc_dev0000acebe64adb64_20260731_143701_673436_0001.npz",
+      "label": 2,
+      "sha256": "97699111ffb339695e7bd3d242cc3c6cefe162aa7aae3d44cb458bc5ced3bc4c",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "bedroom/motion_esp32_64sc_dev5566279062754e5b_20261003_215521_864705_0001.npz",
+      "label": 2,
+      "sha256": "6afb89b8addfb1698d76ce4ceed2b03615e166bdf4446ea57115d365f1b1102f",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/motion_c3_64sc_dev6b67adafa4a27076_20261004_124325_657689_0001.npz",
+      "label": 2,
+      "sha256": "301c56eb913e039638e923d2cf98db7a5389e7ba018222e7b9826674eb889baa",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/motion_c5_64sc_devfcf36d40cde0c5df_20261004_155531_426860_0001.npz",
+      "label": 2,
+      "sha256": "f1b0c43b211d824aee3cec5785ea09ce5cc0e21666e755cb76907d977e3f74bc",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "train",
+      "group": "living_room/motion_esp32_64sc_dev5566279062754e5b_20261004_163234_180596_0001.npz",
+      "label": 2,
+      "sha256": "b01dff2d26c30df8f0652bbfecf2301a56f4afe35affcd20cd1559c43d68b1a0",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/motion_s3_64sc_devec65a3e95955ccd8_20261004_174403_070759_0001.npz",
+      "label": 2,
+      "sha256": "12f0e083f2d2e345f0ff0e25b24acb8d026b158cd5235edb117d3c2254ab0378",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/motion_c6_64sc_dev3cf79180d3a0aca4_20261004_175620_831058_0001.npz",
+      "label": 2,
+      "sha256": "21936be4fb18f6a448f39944761b58145e12e2ca42a0d0477105fe4d2207e311",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "validation",
+      "group": "hobby_room/motion_esp32_64sc_dev5566279062754e5b_20261004_180709_961620_0001.npz",
+      "label": 2,
+      "sha256": "513fe710627a3e6932df0858d1bb46b0e19123ec3a39615435853c54673581cc",
+      "windows": 8
+    },
+    {
+      "source": "espectre",
+      "split": "regression",
+      "group": "living_room/motion_esp32_64sc_dev5566279062754e5b_20261004_182743_824920_0001.npz",
+      "label": 2,
+      "sha256": "562b4e2ee90dea866555a4c00cdd36b65b7e8527f626b5b03b07622e68286198",
+      "windows": 8
+    },
+    {
+      "source": "site",
+      "split": "site_holdout",
+      "group": "0.6.4/616972832/6/512",
+      "label": -1,
+      "sha256": "2e43a143f9340b640a2a8bc2cc01881c6985bb364f8dd4cda54b3db4134fd9e9",
+      "windows": 614
+    },
+    {
+      "source": "site",
+      "split": "site_train",
+      "group": "0.6.4/150368602/6/512",
+      "label": -1,
+      "sha256": "7d1579cfc5ee8b2d424d4b7d189a020f4f2bdbb9802b3f0207e803842da13c47",
+      "windows": 1065
+    }
+  ]
+}

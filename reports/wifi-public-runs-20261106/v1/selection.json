@@ -1,0 +1,1353 @@
+{
+  "frozen_utc": "2026-11-06T01:37:42.268612+00:00",
+  "code_sha256": "03959f43832cbb3f96778e26d6a3908129597af3fdf9bd6cf6ba7baa5e130e52",
+  "corpus_sha256": "478267d2ccdf3cc3053744df34f5f2f7ad74b9e7a1344e74f59ca3fd33e21ca5",
+  "selected": "scratch-41",
+  "selection_rule": "best variant mean validation score across seeds, then best seed",
+  "variant_means": {
+    "scratch": 0.7992724867724867,
+    "public_ssl": 0.7401695526695526,
+    "mixed_ssl": 0.7698412698412698,
+    "statistics": 0.6507936507936508,
+    "gain_control": 0.5888888888888889
+  },
+  "models": [
+    {
+      "name": "scratch-17",
+      "variant": "scratch",
+      "seed": 17,
+      "epoch": 7,
+      "validation_score": 0.7791005291005291,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              59,
+              59,
+              0
+            ],
+            [
+              44,
+              34,
+              7
+            ],
+            [
+              9,
+              1,
+              30
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              59,
+              59
+            ],
+            [
+              46,
+              79
+            ]
+          ],
+          "macro_f1_3": 0.5573841752126911,
+          "occupancy_macro_f1": 0.5649542191682723,
+          "empty_false_presence": 0.5,
+          "still_recall": 0.4,
+          "motion_recall": 0.75,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                3,
+                2,
+                0
+              ],
+              [
+                1,
+                0,
+                4
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                1
+              ],
+              [
+                3,
+                7
+              ]
+            ],
+            "macro_f1_3": 0.5582010582010581,
+            "occupancy_macro_f1": 0.5555555555555556,
+            "empty_false_presence": 0.5,
+            "still_recall": 0.4,
+            "motion_recall": 0.8
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 0.5,
+            "still_recall": 0.4
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              45,
+              152
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.8429374933672928,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 0,
+      "checkpoint_sha256": "f39a704169fd2c09b3e6e5e761835e90780ecf7181e381c32914f73a94082b97"
+    },
+    {
+      "name": "scratch-41",
+      "variant": "scratch",
+      "seed": 41,
+      "epoch": 18,
+      "validation_score": 0.8194444444444444,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              41,
+              73,
+              4
+            ],
+            [
+              17,
+              68,
+              0
+            ],
+            [
+              1,
+              14,
+              25
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              37,
+              81
+            ],
+            [
+              18,
+              107
+            ]
+          ],
+          "macro_f1_3": 0.5848603946614263,
+          "occupancy_macro_f1": 0.5557258675137122,
+          "empty_false_presence": 0.6864406779661016,
+          "still_recall": 0.8,
+          "motion_recall": 0.625,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                4,
+                0
+              ],
+              [
+                0,
+                2,
+                3
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                9
+              ]
+            ],
+            "macro_f1_3": 0.6388888888888888,
+            "occupancy_macro_f1": 0.7,
+            "empty_false_presence": 0.5,
+            "still_recall": 0.8,
+            "motion_recall": 0.6
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 0.8,
+            "still_recall": 0.8
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              38,
+              159
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.8661207389068748,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 0,
+      "checkpoint_sha256": "fdf6a19d51c38cb4ab88ee599d6872524f6b88e6f8fcd67ecb2478753a1935ab"
+    },
+    {
+      "name": "public_ssl-17",
+      "variant": "public_ssl",
+      "seed": 17,
+      "epoch": 13,
+      "validation_score": 0.7693602693602694,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              0,
+              118,
+              0
+            ],
+            [
+              25,
+              60,
+              0
+            ],
+            [
+              11,
+              3,
+              26
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              118
+            ],
+            [
+              35,
+              90
+            ]
+          ],
+          "macro_f1_3": 0.41300220247588665,
+          "occupancy_macro_f1": 0.2702702702702703,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.7058823529411765,
+          "motion_recall": 0.65,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                1,
+                4,
+                0
+              ],
+              [
+                1,
+                0,
+                4
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                0,
+                2
+              ],
+              [
+                2,
+                8
+              ]
+            ],
+            "macro_f1_3": 0.5387205387205387,
+            "occupancy_macro_f1": 0.4,
+            "empty_false_presence": 1.0,
+            "still_recall": 0.8,
+            "motion_recall": 0.8
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 0.7,
+            "still_recall": 0.7
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              46,
+              151
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.8396457508950443,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 0,
+      "checkpoint_sha256": "286169d9ed153ce06db496b0c96d422b1767716ecd49c14b425f6f76f68706ba",
+      "pretrain_sha256": "60b1e8f9cffd5c5443b8004cdddafaad40c2066737f9d6230ab3a56ac057fe1b"
+    },
+    {
+      "name": "public_ssl-41",
+      "variant": "public_ssl",
+      "seed": 41,
+      "epoch": 12,
+      "validation_score": 0.7109788359788359,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              35,
+              82,
+              1
+            ],
+            [
+              55,
+              30,
+              0
+            ],
+            [
+              12,
+              6,
+              22
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              35,
+              83
+            ],
+            [
+              66,
+              59
+            ]
+          ],
+          "macro_f1_3": 0.4373870063525236,
+          "occupancy_macro_f1": 0.38079113436970913,
+          "empty_false_presence": 0.7033898305084746,
+          "still_recall": 0.35294117647058826,
+          "motion_recall": 0.55,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                1,
+                1,
+                0
+              ],
+              [
+                3,
+                2,
+                0
+              ],
+              [
+                2,
+                1,
+                2
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                1
+              ],
+              [
+                4,
+                6
+              ]
+            ],
+            "macro_f1_3": 0.4219576719576719,
+            "occupancy_macro_f1": 0.4957983193277311,
+            "empty_false_presence": 0.5,
+            "still_recall": 0.4,
+            "motion_recall": 0.4
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 0.35,
+            "still_recall": 0.35
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              34,
+              163
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.8795019157088122,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 0,
+      "checkpoint_sha256": "1d8f667d46d634dff336bd108bf34ddf43140afbac6eddd26e43c3ac9cd4edc1",
+      "pretrain_sha256": "08c559283ccd70b778bbbbac90dd204c9475d38a768d85953439990a707eb15c"
+    },
+    {
+      "name": "mixed_ssl-17",
+      "variant": "mixed_ssl",
+      "seed": 17,
+      "epoch": 18,
+      "validation_score": 0.787037037037037,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              0,
+              118,
+              0
+            ],
+            [
+              7,
+              76,
+              2
+            ],
+            [
+              5,
+              6,
+              29
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              118
+            ],
+            [
+              12,
+              113
+            ]
+          ],
+          "macro_f1_3": 0.4500782472613459,
+          "occupancy_macro_f1": 0.31741573033707865,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.8941176470588236,
+          "motion_recall": 0.725,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                5,
+                0
+              ],
+              [
+                1,
+                0,
+                4
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                9
+              ]
+            ],
+            "macro_f1_3": 0.5740740740740741,
+            "occupancy_macro_f1": 0.42857142857142855,
+            "empty_false_presence": 1.0,
+            "still_recall": 1.0,
+            "motion_recall": 0.8
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 0.95,
+            "still_recall": 0.95
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              8,
+              189
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.9702198299713265,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 1062,
+      "checkpoint_sha256": "2430a3d10a40c18d4a250075937c03b4d671767f1f5c93d918c5d3465ea070ed",
+      "pretrain_sha256": "97efddc360b4c3d4a5ec17469ae38e69192aff31c9cd81dccff1b33d1738f1ee"
+    },
+    {
+      "name": "mixed_ssl-41",
+      "variant": "mixed_ssl",
+      "seed": 41,
+      "epoch": 11,
+      "validation_score": 0.7526455026455026,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              85,
+              33,
+              0
+            ],
+            [
+              49,
+              36,
+              0
+            ],
+            [
+              9,
+              13,
+              18
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              85,
+              33
+            ],
+            [
+              58,
+              67
+            ]
+          ],
+          "macro_f1_3": 0.5677227919639648,
+          "occupancy_macro_f1": 0.623448275862069,
+          "empty_false_presence": 0.2796610169491525,
+          "still_recall": 0.4235294117647059,
+          "motion_recall": 0.45,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                3,
+                2,
+                0
+              ],
+              [
+                1,
+                2,
+                2
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                2,
+                0
+              ],
+              [
+                4,
+                6
+              ]
+            ],
+            "macro_f1_3": 0.5052910052910052,
+            "occupancy_macro_f1": 0.625,
+            "empty_false_presence": 0.0,
+            "still_recall": 0.4,
+            "motion_recall": 0.4
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 0.35,
+            "still_recall": 0.35
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              98,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              98,
+              1
+            ],
+            [
+              16,
+              181
+            ]
+          ],
+          "macro_f1_3": 0.49746192893401014,
+          "occupancy_macro_f1": 0.9376664560803696,
+          "empty_false_presence": 0.010101010101010102,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 1064,
+      "checkpoint_sha256": "02588b9fd5892a37863058232a1bd3354b137767edc2e91e1ccef03847a2f3ed",
+      "pretrain_sha256": "8568afd450ab08a037cae95a7ef6c7e273a2431a86b601eb34bf77936521a1ac"
+    },
+    {
+      "name": "statistics-17",
+      "variant": "statistics",
+      "seed": 17,
+      "epoch": 3,
+      "validation_score": 0.6507936507936508,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              118,
+              0,
+              0
+            ],
+            [
+              85,
+              0,
+              0
+            ],
+            [
+              27,
+              0,
+              13
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              20,
+              98
+            ],
+            [
+              0,
+              125
+            ]
+          ],
+          "macro_f1_3": 0.3895756524253596,
+          "occupancy_macro_f1": 0.5041229385307346,
+          "empty_false_presence": 0.8305084745762712,
+          "still_recall": 0.0,
+          "motion_recall": 0.325,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                5,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                2
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                0,
+                2
+              ],
+              [
+                0,
+                10
+              ]
+            ],
+            "macro_f1_3": 0.30158730158730157,
+            "occupancy_macro_f1": 0.45454545454545453,
+            "empty_false_presence": 1.0,
+            "still_recall": 0.0,
+            "motion_recall": 0.4
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 1.0,
+            "still_recall": 0.0
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              9,
+              188
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.9665725578769058,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 0,
+      "checkpoint_sha256": "18bd2bb0761e3fdf00db8e1c2d3eacb4ea74554865deeef5a185dc6dd48bdbd7"
+    },
+    {
+      "name": "gain_control-17",
+      "variant": "gain_control",
+      "seed": 17,
+      "epoch": 18,
+      "validation_score": 0.5888888888888889,
+      "validation": {
+        "espectre": {
+          "n": 243,
+          "confusion_3": [
+            [
+              0,
+              118,
+              0
+            ],
+            [
+              17,
+              68,
+              0
+            ],
+            [
+              8,
+              32,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              118
+            ],
+            [
+              0,
+              125
+            ]
+          ],
+          "macro_f1_3": 0.1496149614961496,
+          "occupancy_macro_f1": 0.33967391304347827,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.8,
+          "motion_recall": 0.0,
+          "recordings": 12,
+          "recording_macro": {
+            "n": 12,
+            "confusion_3": [
+              [
+                0,
+                2,
+                0
+              ],
+              [
+                1,
+                4,
+                0
+              ],
+              [
+                1,
+                4,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                0,
+                2
+              ],
+              [
+                0,
+                10
+              ]
+            ],
+            "macro_f1_3": 0.17777777777777778,
+            "occupancy_macro_f1": 0.45454545454545453,
+            "empty_false_presence": 1.0,
+            "still_recall": 0.8,
+            "motion_recall": 0.0
+          },
+          "still_after_130s": {
+            "windows": 20,
+            "recordings": 5,
+            "occupied_recall": 1.0,
+            "still_recall": 0.8
+          }
+        },
+        "home": {
+          "n": 296,
+          "confusion_3": [
+            [
+              99,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              99,
+              0
+            ],
+            [
+              26,
+              171
+            ]
+          ],
+          "macro_f1_3": 1.0,
+          "occupancy_macro_f1": 0.906638198757764,
+          "empty_false_presence": 0.0,
+          "still_recall": null,
+          "motion_recall": null,
+          "recordings": 3,
+          "recording_macro": {
+            "n": 3,
+            "confusion_3": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "occupancy_confusion": [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "macro_f1_3": 1.0,
+            "occupancy_macro_f1": 1.0,
+            "empty_false_presence": 0.0,
+            "still_recall": null,
+            "motion_recall": null
+          },
+          "still_after_130s": {
+            "windows": 0,
+            "recordings": 0,
+            "occupied_recall": null,
+            "still_recall": null
+          }
+        }
+      },
+      "native_pretrain_unique": 0,
+      "checkpoint_sha256": "18c8b0bab0c76d342f2c0bc81115991fdbba9ce02333afb690da6c670015b877"
+    }
+  ],
+  "train_windows": 815,
+  "validation_windows": 539,
+  "site_train_windows": 1065,
+  "protocol": {
+    "seeds": [
+      17,
+      41
+    ],
+    "ssl_steps": 280,
+    "epochs": 22,
+    "steps_per_epoch": 18,
+    "batch_size": 48
+  }
+}

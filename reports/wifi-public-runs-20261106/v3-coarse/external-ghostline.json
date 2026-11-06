@@ -1,0 +1,2335 @@
+{
+  "evaluated_utc": "2026-11-06T02:24:18.274891+00:00",
+  "selection_sha256": "2a739d14c2d747e9bedcd1c4c1f4b6f6b0fe2e8ab2dbd87139a844b4f634b793",
+  "predictions_sha256": "b71a8b36917650ef40e343794e332be716a4330008ff0ec938882573c0551193",
+  "code_sha256": "68d76fa656f6ec4d0dd0e910454faaa31e5acc9ed859573ff29b6aead1e8eaf5",
+  "audit": {
+    "archive_sha256": "2b8de493f0981bc8437beb042708dcd7edf9d2f70adabc6bc90e01e23b05215a",
+    "cues_sha256": "cdd319ea19576885e98364edfae74abb65058b7c88c37657803e80f21ba7c9e3",
+    "clock_offset_us": 113132,
+    "packets": {
+      "all_datagrams": 211254,
+      "router_v1": 32465
+    },
+    "coverage_by_receiver": {
+      "rx1": {
+        "candidate": {
+          "0": 28,
+          "1": 7,
+          "2": 11
+        },
+        "eligible": {
+          "0": 23,
+          "1": 7,
+          "2": 9
+        }
+      },
+      "rx2": {
+        "candidate": {
+          "0": 28,
+          "1": 7,
+          "2": 11
+        },
+        "eligible": {
+          "0": 25,
+          "1": 5,
+          "2": 11
+        }
+      },
+      "rx3": {
+        "candidate": {
+          "0": 28,
+          "1": 7,
+          "2": 11
+        },
+        "eligible": {
+          "0": 23,
+          "1": 7,
+          "2": 11
+        }
+      },
+      "rx4": {
+        "candidate": {
+          "0": 28,
+          "1": 7,
+          "2": 11
+        },
+        "eligible": {
+          "0": 23,
+          "1": 6,
+          "2": 11
+        }
+      },
+      "rx5": {
+        "candidate": {
+          "0": 28,
+          "1": 7,
+          "2": 11
+        },
+        "eligible": {
+          "0": 19,
+          "1": 5,
+          "2": 10
+        }
+      },
+      "rx6": {
+        "candidate": {
+          "0": 28,
+          "1": 7,
+          "2": 11
+        },
+        "eligible": {
+          "0": 25,
+          "1": 7,
+          "2": 11
+        }
+      }
+    },
+    "physical_recordings": 1,
+    "cue_phases": 10
+  },
+  "runtime_parity": false,
+  "models": {
+    "temporal/scratch-17": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            25,
+            56,
+            57
+          ],
+          [
+            6,
+            12,
+            19
+          ],
+          [
+            0,
+            6,
+            57
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            20,
+            118
+          ],
+          [
+            5,
+            95
+          ]
+        ],
+        "macro_f1_3": 0.3645689524810403,
+        "occupancy_macro_f1": 0.4262137634998726,
+        "empty_false_presence": 0.855072463768116,
+        "still_recall": 0.32432432432432434,
+        "motion_recall": 0.9047619047619048
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              10,
+              8,
+              5
+            ],
+            [
+              1,
+              4,
+              2
+            ],
+            [
+              0,
+              1,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              9,
+              14
+            ],
+            [
+              1,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.5516339869281045,
+          "occupancy_macro_f1": 0.606060606060606,
+          "empty_false_presence": 0.6086956521739131,
+          "still_recall": 0.5714285714285714,
+          "motion_recall": 0.8888888888888888
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              4,
+              10,
+              11
+            ],
+            [
+              1,
+              1,
+              3
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              3,
+              22
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.33425925925925926,
+          "occupancy_macro_f1": 0.40343915343915343,
+          "empty_false_presence": 0.88,
+          "still_recall": 0.2,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              4,
+              11,
+              8
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              0,
+              1,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              3,
+              20
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.3225749559082892,
+          "occupancy_macro_f1": 0.4368131868131868,
+          "empty_false_presence": 0.8695652173913043,
+          "still_recall": 0.14285714285714285,
+          "motion_recall": 0.9090909090909091
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              0,
+              5,
+              18
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              0,
+              2,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              2,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.2388888888888889,
+          "occupancy_macro_f1": 0.2727272727272727,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.3333333333333333,
+          "motion_recall": 0.8181818181818182
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              1,
+              10,
+              8
+            ],
+            [
+              1,
+              3,
+              1
+            ],
+            [
+              0,
+              2,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              19
+            ],
+            [
+              1,
+              14
+            ]
+          ],
+          "macro_f1_3": 0.3292768959435626,
+          "occupancy_macro_f1": 0.2916666666666667,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.6,
+          "motion_recall": 0.8
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              6,
+              12,
+              7
+            ],
+            [
+              1,
+              1,
+              5
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              5,
+              20
+            ],
+            [
+              1,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.37401960784313726,
+          "occupancy_macro_f1": 0.4703812316715542,
+          "empty_false_presence": 0.8,
+          "still_recall": 0.14285714285714285,
+          "motion_recall": 1.0
+        }
+      }
+    },
+    "temporal/scratch-41": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            41,
+            44,
+            53
+          ],
+          [
+            7,
+            8,
+            22
+          ],
+          [
+            0,
+            4,
+            59
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            30,
+            108
+          ],
+          [
+            4,
+            96
+          ]
+        ],
+        "macro_f1_3": 0.40396266579335194,
+        "occupancy_macro_f1": 0.4902080783353733,
+        "empty_false_presence": 0.782608695652174,
+        "still_recall": 0.21621621621621623,
+        "motion_recall": 0.9365079365079365
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              10,
+              7,
+              6
+            ],
+            [
+              2,
+              2,
+              3
+            ],
+            [
+              0,
+              1,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              9,
+              14
+            ],
+            [
+              1,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.47403576815341525,
+          "occupancy_macro_f1": 0.606060606060606,
+          "empty_false_presence": 0.6086956521739131,
+          "still_recall": 0.2857142857142857,
+          "motion_recall": 0.8888888888888888
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              8,
+              7,
+              10
+            ],
+            [
+              0,
+              1,
+              4
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              6,
+              19
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.4166019166019166,
+          "occupancy_macro_f1": 0.5072738772928527,
+          "empty_false_presence": 0.76,
+          "still_recall": 0.2,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              8,
+              9,
+              6
+            ],
+            [
+              0,
+              0,
+              7
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              5,
+              18
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.3815668202764977,
+          "occupancy_macro_f1": 0.5119047619047619,
+          "empty_false_presence": 0.782608695652174,
+          "still_recall": 0.0,
+          "motion_recall": 1.0
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              1,
+              5,
+              17
+            ],
+            [
+              4,
+              1,
+              1
+            ],
+            [
+              0,
+              2,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              22
+            ],
+            [
+              2,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.22932330827067668,
+          "occupancy_macro_f1": 0.3162393162393162,
+          "empty_false_presence": 0.9565217391304348,
+          "still_recall": 0.16666666666666666,
+          "motion_recall": 0.8181818181818182
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              5,
+              11,
+              3
+            ],
+            [
+              1,
+              2,
+              2
+            ],
+            [
+              0,
+              0,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              4,
+              15
+            ],
+            [
+              1,
+              14
+            ]
+          ],
+          "macro_f1_3": 0.4740740740740741,
+          "occupancy_macro_f1": 0.48484848484848486,
+          "empty_false_presence": 0.7894736842105263,
+          "still_recall": 0.4,
+          "motion_recall": 1.0
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              9,
+              5,
+              11
+            ],
+            [
+              0,
+              2,
+              5
+            ],
+            [
+              0,
+              1,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              5,
+              20
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.44553965730436323,
+          "occupancy_macro_f1": 0.48809523809523814,
+          "empty_false_presence": 0.8,
+          "still_recall": 0.2857142857142857,
+          "motion_recall": 0.9090909090909091
+        }
+      }
+    },
+    "temporal/mixed_ssl-17": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            41,
+            55,
+            42
+          ],
+          [
+            7,
+            11,
+            19
+          ],
+          [
+            0,
+            3,
+            60
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            36,
+            102
+          ],
+          [
+            7,
+            93
+          ]
+        ],
+        "macro_f1_3": 0.43352709930285416,
+        "occupancy_macro_f1": 0.5141492649124451,
+        "empty_false_presence": 0.7391304347826086,
+        "still_recall": 0.2972972972972973,
+        "motion_recall": 0.9523809523809523
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              12,
+              9,
+              2
+            ],
+            [
+              2,
+              1,
+              4
+            ],
+            [
+              0,
+              1,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              12,
+              11
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "macro_f1_3": 0.4851373112242678,
+          "occupancy_macro_f1": 0.6657877389584708,
+          "empty_false_presence": 0.4782608695652174,
+          "still_recall": 0.14285714285714285,
+          "motion_recall": 0.8888888888888888
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              7,
+              12,
+              6
+            ],
+            [
+              0,
+              3,
+              2
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              7,
+              18
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.49027777777777776,
+          "occupancy_macro_f1": 0.5387500000000001,
+          "empty_false_presence": 0.72,
+          "still_recall": 0.6,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              9,
+              9,
+              5
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              6,
+              17
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.448937908496732,
+          "occupancy_macro_f1": 0.5465191932335719,
+          "empty_false_presence": 0.7391304347826086,
+          "still_recall": 0.14285714285714285,
+          "motion_recall": 1.0
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              1,
+              3,
+              19
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              0,
+              2,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              22
+            ],
+            [
+              2,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.27454659161976236,
+          "occupancy_macro_f1": 0.3162393162393162,
+          "empty_false_presence": 0.9565217391304348,
+          "still_recall": 0.3333333333333333,
+          "motion_recall": 0.8181818181818182
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              3,
+              12,
+              4
+            ],
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              0,
+              0,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              3,
+              16
+            ],
+            [
+              2,
+              13
+            ]
+          ],
+          "macro_f1_3": 0.42017543859649126,
+          "occupancy_macro_f1": 0.42045454545454547,
+          "empty_false_presence": 0.8421052631578947,
+          "still_recall": 0.4,
+          "motion_recall": 1.0
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              9,
+              10,
+              6
+            ],
+            [
+              1,
+              2,
+              4
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              7,
+              18
+            ],
+            [
+              1,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.4707706766917293,
+          "occupancy_macro_f1": 0.5328759291023442,
+          "empty_false_presence": 0.72,
+          "still_recall": 0.2857142857142857,
+          "motion_recall": 1.0
+        }
+      }
+    },
+    "temporal/mixed_ssl-41": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            31,
+            50,
+            57
+          ],
+          [
+            3,
+            10,
+            24
+          ],
+          [
+            1,
+            3,
+            59
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            25,
+            113
+          ],
+          [
+            3,
+            97
+          ]
+        ],
+        "macro_f1_3": 0.3798874303558377,
+        "occupancy_macro_f1": 0.4635056354450059,
+        "empty_false_presence": 0.8188405797101449,
+        "still_recall": 0.2702702702702703,
+        "motion_recall": 0.9365079365079365
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              9,
+              9,
+              5
+            ],
+            [
+              2,
+              1,
+              4
+            ],
+            [
+              0,
+              0,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              7,
+              16
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "macro_f1_3": 0.43790849673202614,
+          "occupancy_macro_f1": 0.5230978260869565,
+          "empty_false_presence": 0.6956521739130435,
+          "still_recall": 0.14285714285714285,
+          "motion_recall": 1.0
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              5,
+              10,
+              10
+            ],
+            [
+              0,
+              1,
+              4
+            ],
+            [
+              0,
+              1,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              5,
+              20
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.34080298786181135,
+          "occupancy_macro_f1": 0.47435897435897434,
+          "empty_false_presence": 0.8,
+          "still_recall": 0.2,
+          "motion_recall": 0.9090909090909091
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              3,
+              10,
+              10
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              3,
+              20
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.30694257010046483,
+          "occupancy_macro_f1": 0.4368131868131868,
+          "empty_false_presence": 0.8695652173913043,
+          "still_recall": 0.14285714285714285,
+          "motion_recall": 1.0
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              0,
+              6,
+              17
+            ],
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              1,
+              2,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              1,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.22008547008547008,
+          "occupancy_macro_f1": 0.2857142857142857,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.3333333333333333,
+          "motion_recall": 0.7272727272727273
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              4,
+              9,
+              6
+            ],
+            [
+              0,
+              3,
+              2
+            ],
+            [
+              0,
+              0,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              3,
+              16
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.4716843259042747,
+          "occupancy_macro_f1": 0.4624505928853755,
+          "empty_false_presence": 0.8421052631578947,
+          "still_recall": 0.6,
+          "motion_recall": 1.0
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              10,
+              6,
+              9
+            ],
+            [
+              0,
+              2,
+              5
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              7,
+              18
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.48306878306878304,
+          "occupancy_macro_f1": 0.5520833333333333,
+          "empty_false_presence": 0.72,
+          "still_recall": 0.2857142857142857,
+          "motion_recall": 1.0
+        }
+      }
+    },
+    "differential/scratch-17": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            4,
+            56,
+            78
+          ],
+          [
+            1,
+            14,
+            22
+          ],
+          [
+            1,
+            1,
+            61
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            3,
+            135
+          ],
+          [
+            1,
+            99
+          ]
+        ],
+        "macro_f1_3": 0.2864858906525573,
+        "occupancy_macro_f1": 0.31753394619212283,
+        "empty_false_presence": 0.9782608695652174,
+        "still_recall": 0.3783783783783784,
+        "motion_recall": 0.9682539682539683
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              1,
+              16,
+              6
+            ],
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              0,
+              0,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.3487654320987654,
+          "occupancy_macro_f1": 0.2909090909090909,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.5714285714285714,
+          "motion_recall": 1.0
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              0,
+              6,
+              19
+            ],
+            [
+              0,
+              0,
+              5
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.15942028985507248,
+          "occupancy_macro_f1": 0.2807017543859649,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.0,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              1,
+              10,
+              12
+            ],
+            [
+              1,
+              2,
+              4
+            ],
+            [
+              1,
+              0,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              22
+            ],
+            [
+              1,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.27599664441769706,
+          "occupancy_macro_f1": 0.3382456140350877,
+          "empty_false_presence": 0.9565217391304348,
+          "still_recall": 0.2857142857142857,
+          "motion_recall": 0.9090909090909091
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              0,
+              1,
+              22
+            ],
+            [
+              0,
+              3,
+              3
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.35602836879432626,
+          "occupancy_macro_f1": 0.2982456140350877,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.5,
+          "motion_recall": 1.0
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              1,
+              7,
+              11
+            ],
+            [
+              0,
+              1,
+              4
+            ],
+            [
+              0,
+              1,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              18
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.2574229691876751,
+          "occupancy_macro_f1": 0.3625,
+          "empty_false_presence": 0.9473684210526315,
+          "still_recall": 0.2,
+          "motion_recall": 0.9
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              1,
+              16,
+              8
+            ],
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              24
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.3466286799620133,
+          "occupancy_macro_f1": 0.3384615384615385,
+          "empty_false_presence": 0.96,
+          "still_recall": 0.5714285714285714,
+          "motion_recall": 1.0
+        }
+      }
+    },
+    "differential/scratch-41": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            10,
+            42,
+            86
+          ],
+          [
+            0,
+            16,
+            21
+          ],
+          [
+            0,
+            4,
+            59
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            10,
+            128
+          ],
+          [
+            0,
+            100
+          ]
+        ],
+        "macro_f1_3": 0.3245504337207394,
+        "occupancy_macro_f1": 0.3724456163480554,
+        "empty_false_presence": 0.927536231884058,
+        "still_recall": 0.43243243243243246,
+        "motion_recall": 0.9365079365079365
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              3,
+              9,
+              11
+            ],
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              0,
+              0,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              3,
+              20
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.39775641025641023,
+          "occupancy_macro_f1": 0.42307692307692313,
+          "empty_false_presence": 0.8695652173913043,
+          "still_recall": 0.5714285714285714,
+          "motion_recall": 1.0
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              1,
+              5,
+              19
+            ],
+            [
+              0,
+              1,
+              4
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              24
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.24921004921004922,
+          "occupancy_macro_f1": 0.32417582417582413,
+          "empty_false_presence": 0.96,
+          "still_recall": 0.2,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              4,
+              6,
+              13
+            ],
+            [
+              0,
+              3,
+              4
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              4,
+              19
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.41179962013295346,
+          "occupancy_macro_f1": 0.4754208754208754,
+          "empty_false_presence": 0.8260869565217391,
+          "still_recall": 0.42857142857142855,
+          "motion_recall": 1.0
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              0,
+              7,
+              16
+            ],
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.2634920634920635,
+          "occupancy_macro_f1": 0.2982456140350877,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.3333333333333333,
+          "motion_recall": 1.0
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              1,
+              3,
+              15
+            ],
+            [
+              0,
+              2,
+              3
+            ],
+            [
+              0,
+              2,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              18
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.29259259259259257,
+          "occupancy_macro_f1": 0.3625,
+          "empty_false_presence": 0.9473684210526315,
+          "still_recall": 0.4,
+          "motion_recall": 0.8
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              1,
+              12,
+              12
+            ],
+            [
+              0,
+              4,
+              3
+            ],
+            [
+              0,
+              2,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              1,
+              24
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.3037362637362637,
+          "occupancy_macro_f1": 0.3384615384615385,
+          "empty_false_presence": 0.96,
+          "still_recall": 0.5714285714285714,
+          "motion_recall": 0.8181818181818182
+        }
+      }
+    },
+    "differential/mixed_ssl-17": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            1,
+            82,
+            55
+          ],
+          [
+            1,
+            26,
+            10
+          ],
+          [
+            2,
+            9,
+            52
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            0,
+            138
+          ],
+          [
+            2,
+            98
+          ]
+        ],
+        "macro_f1_3": 0.3098415408274563,
+        "occupancy_macro_f1": 0.2916666666666667,
+        "empty_false_presence": 1.0,
+        "still_recall": 0.7027027027027027,
+        "motion_recall": 0.8253968253968254
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              0,
+              17,
+              6
+            ],
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              0,
+              2,
+              7
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.3278985507246377,
+          "occupancy_macro_f1": 0.2909090909090909,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.8571428571428571,
+          "motion_recall": 0.7777777777777778
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              0,
+              12,
+              13
+            ],
+            [
+              0,
+              2,
+              3
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.2631578947368421,
+          "occupancy_macro_f1": 0.2807017543859649,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.4,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              0,
+              15,
+              8
+            ],
+            [
+              1,
+              4,
+              2
+            ],
+            [
+              1,
+              1,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              1,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.29876543209876544,
+          "occupancy_macro_f1": 0.29310344827586204,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.5714285714285714,
+          "motion_recall": 0.8181818181818182
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              0,
+              11,
+              12
+            ],
+            [
+              0,
+              4,
+              2
+            ],
+            [
+              1,
+              2,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              1,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.27755819060166886,
+          "occupancy_macro_f1": 0.2857142857142857,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.6666666666666666,
+          "motion_recall": 0.7272727272727273
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              0,
+              10,
+              9
+            ],
+            [
+              0,
+              3,
+              2
+            ],
+            [
+              0,
+              2,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              19
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "macro_f1_3": 0.2839080459770115,
+          "occupancy_macro_f1": 0.30612244897959184,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.6,
+          "motion_recall": 0.8
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              1,
+              17,
+              7
+            ],
+            [
+              0,
+              7,
+              0
+            ],
+            [
+              0,
+              2,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.3892773892773893,
+          "occupancy_macro_f1": 0.29508196721311475,
+          "empty_false_presence": 1.0,
+          "still_recall": 1.0,
+          "motion_recall": 0.8181818181818182
+        }
+      }
+    },
+    "differential/mixed_ssl-41": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            1,
+            89,
+            48
+          ],
+          [
+            1,
+            22,
+            14
+          ],
+          [
+            2,
+            4,
+            57
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            0,
+            138
+          ],
+          [
+            3,
+            97
+          ]
+        ],
+        "macro_f1_3": 0.3099772725421354,
+        "occupancy_macro_f1": 0.28955223880597014,
+        "empty_false_presence": 1.0,
+        "still_recall": 0.5945945945945946,
+        "motion_recall": 0.9047619047619048
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              0,
+              21,
+              2
+            ],
+            [
+              0,
+              5,
+              2
+            ],
+            [
+              0,
+              1,
+              8
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.3520074696545285,
+          "occupancy_macro_f1": 0.2909090909090909,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.7142857142857143,
+          "motion_recall": 0.8888888888888888
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              0,
+              13,
+              12
+            ],
+            [
+              0,
+              2,
+              3
+            ],
+            [
+              0,
+              0,
+              11
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.2648648648648649,
+          "occupancy_macro_f1": 0.2807017543859649,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.4,
+          "motion_recall": 1.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              1,
+              16,
+              6
+            ],
+            [
+              1,
+              3,
+              3
+            ],
+            [
+              1,
+              1,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              2,
+              16
+            ]
+          ],
+          "macro_f1_3": 0.30661165143923763,
+          "occupancy_macro_f1": 0.2807017543859649,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.42857142857142855,
+          "motion_recall": 0.8181818181818182
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              0,
+              4,
+              19
+            ],
+            [
+              0,
+              4,
+              2
+            ],
+            [
+              0,
+              1,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              17
+            ]
+          ],
+          "macro_f1_3": 0.3365079365079365,
+          "occupancy_macro_f1": 0.2982456140350877,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.6666666666666666,
+          "motion_recall": 0.9090909090909091
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              0,
+              12,
+              7
+            ],
+            [
+              0,
+              2,
+              3
+            ],
+            [
+              1,
+              0,
+              9
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              19
+            ],
+            [
+              1,
+              14
+            ]
+          ],
+          "macro_f1_3": 0.2770719903206292,
+          "occupancy_macro_f1": 0.2916666666666667,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.4,
+          "motion_recall": 0.9
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              0,
+              23,
+              2
+            ],
+            [
+              0,
+              6,
+              1
+            ],
+            [
+              0,
+              1,
+              10
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "macro_f1_3": 0.38588588588588585,
+          "occupancy_macro_f1": 0.29508196721311475,
+          "empty_false_presence": 1.0,
+          "still_recall": 0.8571428571428571,
+          "motion_recall": 0.9090909090909091
+        }
+      }
+    },
+    "level_control/gain_control-17": {
+      "all_receiver_windows": {
+        "n": 238,
+        "confusion_3": [
+          [
+            138,
+            0,
+            0
+          ],
+          [
+            37,
+            0,
+            0
+          ],
+          [
+            63,
+            0,
+            0
+          ]
+        ],
+        "occupancy_confusion": [
+          [
+            138,
+            0
+          ],
+          [
+            99,
+            1
+          ]
+        ],
+        "macro_f1_3": 0.24468085106382978,
+        "occupancy_macro_f1": 0.3779009900990099,
+        "empty_false_presence": 0.0,
+        "still_recall": 0.0,
+        "motion_recall": 0.0
+      },
+      "by_receiver": {
+        "rx1": {
+          "n": 39,
+          "confusion_3": [
+            [
+              23,
+              0,
+              0
+            ],
+            [
+              7,
+              0,
+              0
+            ],
+            [
+              9,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              23,
+              0
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          "macro_f1_3": 0.24731182795698925,
+          "occupancy_macro_f1": 0.3709677419354839,
+          "empty_false_presence": 0.0,
+          "still_recall": 0.0,
+          "motion_recall": 0.0
+        },
+        "rx2": {
+          "n": 41,
+          "confusion_3": [
+            [
+              25,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              11,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              25,
+              0
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          "macro_f1_3": 0.25252525252525254,
+          "occupancy_macro_f1": 0.3787878787878788,
+          "empty_false_presence": 0.0,
+          "still_recall": 0.0,
+          "motion_recall": 0.0
+        },
+        "rx3": {
+          "n": 41,
+          "confusion_3": [
+            [
+              23,
+              0,
+              0
+            ],
+            [
+              7,
+              0,
+              0
+            ],
+            [
+              11,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              23,
+              0
+            ],
+            [
+              18,
+              0
+            ]
+          ],
+          "macro_f1_3": 0.23958333333333334,
+          "occupancy_macro_f1": 0.359375,
+          "empty_false_presence": 0.0,
+          "still_recall": 0.0,
+          "motion_recall": 0.0
+        },
+        "rx4": {
+          "n": 40,
+          "confusion_3": [
+            [
+              23,
+              0,
+              0
+            ],
+            [
+              6,
+              0,
+              0
+            ],
+            [
+              11,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              23,
+              0
+            ],
+            [
+              16,
+              1
+            ]
+          ],
+          "macro_f1_3": 0.24338624338624337,
+          "occupancy_macro_f1": 0.42652329749103945,
+          "empty_false_presence": 0.0,
+          "still_recall": 0.0,
+          "motion_recall": 0.0
+        },
+        "rx5": {
+          "n": 34,
+          "confusion_3": [
+            [
+              19,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              10,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              19,
+              0
+            ],
+            [
+              15,
+              0
+            ]
+          ],
+          "macro_f1_3": 0.23899371069182387,
+          "occupancy_macro_f1": 0.3584905660377358,
+          "empty_false_presence": 0.0,
+          "still_recall": 0.0,
+          "motion_recall": 0.0
+        },
+        "rx6": {
+          "n": 43,
+          "confusion_3": [
+            [
+              25,
+              0,
+              0
+            ],
+            [
+              7,
+              0,
+              0
+            ],
+            [
+              11,
+              0,
+              0
+            ]
+          ],
+          "occupancy_confusion": [
+            [
+              25,
+              0
+            ],
+            [
+              18,
+              0
+            ]
+          ],
+          "macro_f1_3": 0.2450980392156863,
+          "occupancy_macro_f1": 0.36764705882352944,
+          "empty_false_presence": 0.0,
+          "still_recall": 0.0,
+          "motion_recall": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "snapshot_at_utc": "2026-11-05T03:04:14.169177+00:00",
+  "files": [
+    {
+      "file": "serial-20261105-09.jsonl",
+      "bytes": 1868507,
+      "sha256": "a05c8dab37b6e2bac847a77a56eb206535dd599e9b8bb1156708a71fd7decf38"
+    },
+    {
+      "file": "serial-20261105-10.jsonl",
+      "bytes": 398438,
+      "sha256": "8d5a21f35ef27b0792f43e7027fb59374ac30765cbd53a0f4e544160568d6a4e"
+    }
+  ],
+  "version": "0.6.4",
+  "boot": 616972832,
+  "all_current_boot_reports": {
+    "reports": 445,
+    "span_ms": 132914,
+    "observed_support_fraction": 0.6696059105888018,
+    "gaps_over_400ms": 2,
+    "gap_ms_p50_p95_max": [
+      200.0,
+      205.0,
+      43110.0
+    ],
+    "jitter_available": 444,
+    "jitter_slow_available": 445,
+    "rssi_min_median_max": [
+      -67.0,
+      -64.0,
+      -62.0
+    ],
+    "pps_min_median_max": [
+      17.0,
+      40.0,
+      178.0
+    ]
+  },
+  "last_observed_60s": {
+    "reports": 299,
+    "span_ms": 60044,
+    "observed_support_fraction": 0.9959363133701952,
+    "gaps_over_400ms": 0,
+    "gap_ms_p50_p95_max": [
+      200.0,
+      205.0,
+      210.0
+    ],
+    "jitter_available": 299,
+    "jitter_slow_available": 299,
+    "rssi_min_median_max": [
+      -65.0,
+      -64.0,
+      -62.0
+    ],
+    "pps_min_median_max": [
+      30.0,
+      40.0,
+      90.0
+    ]
+  },
+  "dense_windows_10s": 25,
+  "collector": {
+    "pid": 3460,
+    "state": "receiving",
+    "updated_at_utc": "2026-11-05T03:04:00.643444+00:00",
+    "accepted_packets": 465,
+    "csi_reports": 378,
+    "invalid_lines": 0,
+    "last_data_epoch_ms": 1793847840643,
+    "last_csi_epoch_ms": 1793847840610,
+    "invalid_reasons": {},
+    "radio_diagnostics": {
+      "host": 1793847837371,
+      "rx_cb": "ESP_OK",
+      "config": "ESP_OK",
+      "promiscuous": "ESP_OK",
+      "enable": "ESP_OK",
+      "ping_ok": 4647,
+      "ping_timeout": 0,
+      "callbacks": 5762,
+      "other_source": 855,
+      "near_ap": 0,
+      "recoveries": 0,
+      "serial_short": 270,
+      "serial_lost": 79735,
+      "locked": 512,
+      "formats": [
+        0,
+        0,
+        0,
+        0,
+        4907,
+        0,
+        0,
+        0
+      ]
+    },
+    "uplink_diagnostics": {
+      "host": 1793847837373,
+      "paired": true,
+      "active": true,
+      "interval_ms": 10000,
+      "ok": 12,
+      "fail": 0,
+      "last_http": 202
+    },
+    "scan_diagnostics": {
+      "host": 1793847765447,
+      "visible_networks": 15,
+      "configured_matches": [
+        {
+          "channel": 6,
+          "rssi": -55
+        },
+        {
+          "channel": 6,
+          "rssi": -68
+        }
+      ]
+    },
+    "disk_bytes_at_last_check": 2203650,
+    "label_source": "none",
+    "missing_signal": "unknown, never empty",
+    "capture": "CSI only; no PC input/screen"
+  },
+  "last_status": {
+    "type": "status",
+    "protocolVersion": 1,
+    "boot": 616972832,
+    "seq": 798,
+    "timeMs": 145394,
+    "wifi": "connected",
+    "rssi": -68,
+    "channel": 6,
+    "csiEnabled": true,
+    "firmwareVersion": "0.6.4",
+    "csiPackets": 5617,
+    "dropped": 0,
+    "pps": 47
+  },
+  "ground_truth": "occupied office, mixed activity; no still/walking/empty labels",
+  "recognition_accuracy_measured": false,
+  "rf_or_serial_improvement_causally_proven": false,
+  "notes": [
+    "Dense 10s windows are input eligibility only, not successful detections.",
+    "New boot and RSSI differ from 0.6.3; AP identity was not captured. Do not attribute changed coverage to the USB patch.",
+    "Earlier 0.6.3 sequence omissions were all in startup; after 30s there were none.",
+    "Buffered startup records precede active host consumption; all-boot sequence/counter loss must not be confused with the recent steady interval."
+  ],
+  "last_60s_protocol": {
+    "rows": 359,
+    "missing_sequences": 0,
+    "span_ms": 59844
+  },
+  "captured_diagnostic_counter_range_including_startup": {
+    "first_short": 0,
+    "last_short": 270,
+    "short_write_delta": 270,
+    "first_lost_bytes": 0,
+    "last_lost_bytes": 79735
+  },
+  "missing_protocol_sequences_including_buffered_startup": 255,
+  "last_60s_serial_diagnostic_delta": {
+    "short_writes": 0,
+    "lost_bytes": 0
+  }
+}

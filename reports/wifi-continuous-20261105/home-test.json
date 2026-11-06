@@ -1,0 +1,231 @@
+{
+  "selection_sha256": "0f568b78b2d2d8fd49bcd777d4107f19f58adcd943e2d309e7ed74a04b8f9bf3",
+  "evaluated_at_utc": "2026-11-05T01:52:23.401177+00:00",
+  "audit": [
+    {
+      "file": "empty_3.csv",
+      "partition": "test",
+      "sha256": "46aadcf8299eb4e7af3b2ef9106401f860193c925c3bc4408016f06c9eadacdd",
+      "rows": 181606,
+      "seconds": 999.480891,
+      "rejected_rows": {
+        "malformed_rows": 1204,
+        "isolated_clock_spike": 1
+      },
+      "interval_ms_p05_p50_p95": [
+        0.439,
+        4.204,
+        10.0
+      ],
+      "longest_gap_ms": 219.596,
+      "source_first_tick_us": 94927,
+      "gains_rssi_channel_min": [
+        -88,
+        43,
+        5,
+        6
+      ],
+      "gains_rssi_channel_max": [
+        -50,
+        49,
+        5,
+        6
+      ],
+      "report_count": 4998,
+      "windows": 394,
+      "after_130s_windows": 344
+    },
+    {
+      "file": "sleep_3.csv",
+      "partition": "test",
+      "sha256": "10ff28ef74cb83417a01da4a38244e1f40fabec4475631b0fd5aaf45094e3d27",
+      "rows": 181362,
+      "seconds": 999.642902,
+      "rejected_rows": {
+        "malformed_rows": 916
+      },
+      "interval_ms_p05_p50_p95": [
+        2.0,
+        5.913,
+        10.0
+      ],
+      "longest_gap_ms": 228.002,
+      "source_first_tick_us": 96042,
+      "gains_rssi_channel_min": [
+        -75,
+        54,
+        5,
+        6
+      ],
+      "gains_rssi_channel_max": [
+        -68,
+        54,
+        5,
+        6
+      ],
+      "report_count": 4998,
+      "windows": 390,
+      "after_130s_windows": 340
+    },
+    {
+      "file": "work_3.csv",
+      "partition": "test",
+      "sha256": "367c1b5b690c46d64757453a005d865c8610aee50ae4e8388cb6f9560e165a6d",
+      "rows": 193366,
+      "seconds": 999.680596,
+      "rejected_rows": {
+        "malformed_rows": 566
+      },
+      "interval_ms_p05_p50_p95": [
+        1.954,
+        4.0,
+        10.0
+      ],
+      "longest_gap_ms": 137.842,
+      "source_first_tick_us": 95885,
+      "gains_rssi_channel_min": [
+        -86,
+        49,
+        5,
+        6
+      ],
+      "gains_rssi_channel_max": [
+        -56,
+        50,
+        5,
+        6
+      ],
+      "report_count": 4999,
+      "windows": 394,
+      "after_130s_windows": 344
+    }
+  ],
+  "overall": {
+    "windows": 1178,
+    "confusion_empty_present": [
+      [
+        389,
+        5
+      ],
+      [
+        0,
+        784
+      ]
+    ],
+    "empty_false_presence_rate": 0.012690355329949238,
+    "present_recall": 1.0,
+    "macro_f1": 0.9952178322084277,
+    "by_activity": {
+      "empty": {
+        "windows": 394,
+        "present_share": 0.012690355329949238
+      },
+      "sleep": {
+        "windows": 390,
+        "present_share": 1.0
+      },
+      "work": {
+        "windows": 394,
+        "present_share": 1.0
+      }
+    }
+  },
+  "after_130s": {
+    "windows": 1028,
+    "confusion_empty_present": [
+      [
+        339,
+        5
+      ],
+      [
+        0,
+        684
+      ]
+    ],
+    "empty_false_presence_rate": 0.014534883720930232,
+    "present_recall": 1.0,
+    "macro_f1": 0.9945188475930382,
+    "by_activity": {
+      "empty": {
+        "windows": 344,
+        "present_share": 0.014534883720930232
+      },
+      "sleep": {
+        "windows": 340,
+        "present_share": 1.0
+      },
+      "work": {
+        "windows": 344,
+        "present_share": 1.0
+      }
+    }
+  },
+  "drift_control": {
+    "windows": 1178,
+    "confusion_empty_present": [
+      [
+        394,
+        0
+      ],
+      [
+        157,
+        627
+      ]
+    ],
+    "empty_false_presence_rate": 0.0,
+    "present_recall": 0.7997448979591837,
+    "macro_f1": 0.8612969150176804,
+    "by_activity": {
+      "empty": {
+        "windows": 394,
+        "present_share": 0.0
+      },
+      "sleep": {
+        "windows": 390,
+        "present_share": 1.0
+      },
+      "work": {
+        "windows": 394,
+        "present_share": 0.6015228426395939
+      }
+    }
+  },
+  "gain_control": {
+    "windows": 1178,
+    "confusion_empty_present": [
+      [
+        394,
+        0
+      ],
+      [
+        0,
+        784
+      ]
+    ],
+    "empty_false_presence_rate": 0.0,
+    "present_recall": 1.0,
+    "macro_f1": 1.0,
+    "by_activity": {
+      "empty": {
+        "windows": 394,
+        "present_share": 0.0
+      },
+      "sleep": {
+        "windows": 390,
+        "present_share": 1.0
+      },
+      "work": {
+        "windows": 394,
+        "present_share": 1.0
+      }
+    }
+  },
+  "cross_partition_duplicate_windows": 0,
+  "limitations": [
+    "one source room, only one held-out file per activity",
+    "overlapping windows are correlated, not independent people",
+    "sleep is not seated-office stillness; work is not walking",
+    "session and label can still be confounded; office gate is not satisfied"
+  ],
+  "qualified_for_production": false
+}

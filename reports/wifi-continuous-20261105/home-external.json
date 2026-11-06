@@ -1,0 +1,4377 @@
+{
+  "selection_sha256": "0f568b78b2d2d8fd49bcd777d4107f19f58adcd943e2d309e7ed74a04b8f9bf3",
+  "records": [
+    {
+      "id": "buet/empty_buet_empty_01_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "139a1840df490ae6b08a34473d70cf1e9882a96edd0d6e7389706bacb84193a4",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_01_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "9c9e210fc21f2edf77cfe5b967e4cf90c07c486115174a62182bf44de92b8af0",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_02_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "dda01f821c27643d8b4c32dc18443dd45a6193f4e4ea17165851ce59000f134e",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_02_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "3422c0142fe8a4f5f78e5488b6b94efc6626ceb8e18576ca1c42c6c356f987f8",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_03_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "f13dd477a193f40ba23ba37e7063ff7de9ddea6402b4403fbad7d6b68665e6dd",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_03_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "e6fc21cc83e7b0b1c724579b705cd5bc0f967fa1b08e70610947bb39634dc86a",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_04_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "a9b9cdc6e247f3c341b56e164a8f0a945eca64ede1aee214f311a5c912dd31f1",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_04_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "d32d01a876d0a3886b8e336606cecb90701352011d7074804141f84ec4e55494",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_05_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "03a84af11d29a49827e1925931689adbc743395c7b589a9fba9d760431686e31",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_05_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "3974e033a5bc49ba5e2d8e2c7ee3b545ebcc4343631bf7d54784ad43a8315b1a",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            19
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_06_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "488c1e508e55dca961f4b4c6e4c5181fc96fc65e026f41ed4862fb2dc8cdfbcb",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            19
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_06_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "c0c1d2375968d5da62a61f1ef747236ac0981c946f82bf8793548a925937d1eb",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_07_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "52650365a24ac0f7e92e9442f87505965fec6467f29ae66fad3459ad7e5c653f",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_07_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "2226114ea146c0f7f786840a9e14e68c6242e040e8e55f781f616c51cdcf5716",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_08_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "e8bc46c4e4f95e401bb08b9bf3cdd10f9b1c9c068ebc30e79d20f8dffb281e6d",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_08_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "2b478ba15987c9a18515bfe88998ff4c3aa658992d6b55930026b19efb5c1edc",
+      "metrics": {
+        "windows": 17,
+        "confusion_empty_present": [
+          [
+            0,
+            17
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_09_RX1.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "ab103e4e2af575db739062b8696e5d2f24b91065f66a52d8bd0b1ac7f63f104f",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/empty_buet_empty_09_RX2.npz",
+      "dataset": "buet",
+      "label": 0,
+      "report_sha256": "84ac6d9c4048e1db63ccd730d08c914c06da8645dcebbb5c85d72eb9ccd2abf2",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            18
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_sit_center_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "d8f35eebc84151d6c9c8e6ef61fd565f2d09bbc1fc96cc3feba894c0b194f7ec",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_sit_center_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "8f62fdf19cdf1e721b8cd40178ebfdbc0bf7f15798d2ace392d5c5470195f6c5",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_center_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "ad20cf4cc63f17155446b8c448a87a78d75dda61e3d3006101768c59fce24683",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_center_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "a5d7a34fc79e8231901a48a5532376097b51a54633f71d604b9c02f25c025d4b",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_left_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "46a3e0716ddf65370a388fa8c9afa7a42eb278b06350a26a60ea9ae6cd0a1a85",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_left_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "e004651e16e4a4a0f03ecaaccc97bc8b4eaa406bd9a65fe6916cf59a092de861",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_right_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "b1fcc15b53e7430a385ea052e45bae736974f4bf18c13da96ef47e28dca5d6e4",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_right_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "446de9dac4007a61ed5e0ff2ec00d7e99048cda81808a9e462949d02e252ec35",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_rxside_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "637fe912006701b424c1e883918e6199f7182e3d38421f643e7c8411db0a01f9",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_rxside_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "6fa2c3124f21cb1c190b72caf8cc5c106df1ee4c1dd24372fb6da4a310d90d7f",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_txside_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "44d11c86744f2b2d3119da90b2e850fa673e938f8d1b6c52ab417d35dc81dcee",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S01_stand_txside_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "68d46a4e8e8afefbae4f191256f61885d2ce1db7f2a14ab438eae2b3e88dee79",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_sit_center_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "43a1ffb3c9103bf2096a20692ff5d4a1f53a50527ad6bca39d57b9a83a0051c5",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_sit_center_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "3317cf1231792247d76dc783c0b103f3ea431d488adaff30921858bcff48e494",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_center_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "3eeaa76d87abffb0016c41915950494bfa3caf2b708107b1362bd3505adc3d6f",
+      "metrics": {
+        "windows": 17,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            17
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_center_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "2fa394cc0c366c8fc715c915d58e02011d5390af81c5ba7ad53494669c2a061b",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_left_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "749209b91e75358780cf664d58754c69e77ae5ff08bf5de586674e8ed996ba85",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_left_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "749da719ad2694b51a75fde82aacf14a9a1796cabf16d70fcdbf2f388c6fee39",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_right_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "cd62a05610fab9343f334d0f3e2efc6afeb85753f428b8c69004d645e66383d4",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_right_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "04dbea82ac405c91244a05498abe138f4763ea9cbc812104bb75922698f17260",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_rxside_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "c655e3f0042259938bf7b45356a32816b4b5362bbc3022e2bec8c39a7bcc5fd6",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_rxside_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "c039a9bf2bfba9ce9178979f0cb117a22644d0048e7804183a89dfceed6be8bc",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_txside_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "7fe8410b662e3d57eeaf690f5dabc6cd6d285298d9cc94a70f386b2303bb84eb",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S02_stand_txside_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "f2774693120439b726aa12aaef33eb788dca8e83b17b461c7b757dbe9cf43b2f",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_sit_center_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "7c9f84316bc0fcc34b11f222d85204db6ef83d2b08ddecaea8926654e58bb9e0",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_sit_center_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "1ae5cb0058a90db77962a480f577f82ba32c47efb9e6ed866ec11264b22648ac",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_center_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "49121049d2a64add6f26a67a4a8b724e6ee796b69b6f09630cc7d9293e19f25d",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_center_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "3ae0788798f94ae0601797fb2e88e44b02ec03cd95ca502218ea6dd7a2bb78cf",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_left_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "9f136a987aa29b7b687c6f3f443ecc6363d80e1771b814cbd0fdd3b0c8c1f1b5",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_left_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "51ae7fdb9705516c7ab5c711d0d022ff9743703dac0e343c01b45fc67e13a077",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_right_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "9ed89b116df9128b844937c43547d9187f8e71c0771bb5b077d671fb3780bd4b",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_right_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "f1cc2daa0702dcac43baff3cd91e8844469e55558996d2fd0db3d8c9e2d5d167",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_rxside_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "ab4eb227d0376d543701e871379aaa6968dd537bec8fdc6e5ccdd502259536ec",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_rxside_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "37c5aa0397ac820ab5b423ab6ecae9eb88241c372d1a90363716708c7d7cc01d",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_txside_RX1.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "8d634558ca8ecdc36b5d78d9df8c7e6fef19cac99d6582f45889d8c34c030f71",
+      "metrics": {
+        "windows": 17,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            17
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/static_presence_buet_S03_stand_txside_RX2.npz",
+      "dataset": "buet",
+      "label": 1,
+      "report_sha256": "305e04f3091d19115ea5f300d98f9c711da061cb79c58742537188d6e1c1210c",
+      "metrics": {
+        "windows": 17,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            17
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_normal_walk_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "3014f0adccbf7a3bf83eca4501e0eecdaab78b2454bcd846066fe64453e11f98",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_normal_walk_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "e90962ee6e587067da4aecf15f2c02399973738b776566f0d39ff4987b42d474",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_normal_walk_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "67b90218d3cffbc4c12a6f4c56ca28868676cf89294687ab9de4f0f6a0025967",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_normal_walk_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "d6d37c34a221e075596ceb5ae567e2bfe4a7da58393e1394dd8ddd03be7924c7",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_normal_walk_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "9311d7071a7f1a2d45159cf0a075f67364ddd72f3259f9e21d0ff80f42aaa55d",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_normal_walk_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "b12dc002e51c344d2f55421fb4982d21b9477471105797c599c837f20953d142",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_slow_walk_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "58f44b06d82ddf8a60b028f84602f251f18f8df3a67f4f4eb233a49c6f5c16b9",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_slow_walk_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "840ebcc9ba2766f198f5865a84476460942350cc01fe5112b8873b2b8180e24b",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_walk_left_right_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "d3cc8d3b4499b6ed4a0e532570ca4b6fef544c12733a1d2fc7293ecd3406c701",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_walk_left_right_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "0114a5ee9cdf2ba50da2c9c0b64d2d9683e85da1d753dfe6cc9820a1d6d9c085",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_walk_tx_rx_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "1c5342a099916b0497f6a455d8fc3932b7d345e1385f987df16e5f7f7eab0fc9",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S01_walk_tx_rx_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "039e73673df646ca02e8c5ff537729b000e03629b0fa4fc2fb62fe5a5aec38b5",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_slow_walk_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "568f2c988a0b09445a6c96649ab072562067ffc0b27c0358e99be8eb7d4ce5c8",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_slow_walk_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "2c96ebd301b60c4b09521d772b3d6bfd8551fd70d4dd2a38bb146a9caea70f03",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_walk_left_right_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "bb3b51ab393df943d1fcb01ca27cfa773b1f067d589a2228a8269b8c6b4c6377",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_walk_left_right_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "766c726c83ffc23dd6761cc77b44dd4cb8cca6ba122726e4eb5d777de1291f31",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_walk_tx_rx_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "806e89191699eed4120cecc59af7efe6098bdb1c7c3dbe276628a6db6ec5aca0",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S02_walk_tx_rx_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "c5c7ee9e89c133d0c8b78265653601ce34aa98322563f52f019360bc58a51d4c",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_slow_walk_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "eb31568d4193c8c9fb5549b2478b9c37771d83ff627bb1823a89bf3e6f605d03",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_slow_walk_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "4bbcf753bb7bf390125a7042050610023f68025690d86f762e3b48973c046207",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_walk_left_right_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "626694794de04db0b9f5ceaabc60c07256a28e47402e53f27a410e12d6c9cf8e",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_walk_left_right_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "68adb9e46f45a55b0c1b3fce5eee7d3384e6feeb9ce7104d66f021365c1aefd0",
+      "metrics": {
+        "windows": 19,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            19
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_walk_tx_rx_RX1.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "56c4f0f87c62ed13f9ad916274f6bc93f4a328a37f0751b5d0bcf5aca96372ac",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "buet/motion_buet_S03_walk_tx_rx_RX2.npz",
+      "dataset": "buet",
+      "label": 2,
+      "report_sha256": "94172550175b7b6484a8ccaf9e77ff95bfce44245d23ab940e367d4c413b586a",
+      "metrics": {
+        "windows": 18,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_s3_64sc_dev000010b41de8ec00_20260712_203314_805494_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "6d288b5e449d9a65eed3c6b5b10d99573759ef3df2fdd86581c0708f6a4f5c4b",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c6_64sc_dev00007c2c6742bbac_20260712_215645_774938_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "86009a18712abe68c5574207f290255e448009bd1abc3d6db26eeeb751ce76a0",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c3_64sc_dev0000acebe64ae708_20260712_235052_800678_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "ad242f403d974842ebb59d20a1b1db53e1db783e1729c180b6f37d9cb46d67b2",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_s3_64sc_dev000010b41de8ec00_20260713_002325_306350_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "27a23f9a10172b8c9010579460a0573028547c5522ab960349b9c905ab993344",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_s3_64sc_dev000010b41de8ec00_20260715_202019_268337_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "9b9aaee2d6eee46634de6983c40f568836f3a653d8f2021092518adc30c32d37",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c3_64sc_dev0000acebe64ae708_20260729_130739_615108_0003.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "ab4b1f5a6c27cd95f0d91fa1e7af868da3ab5cbc047918fa826a1eccbe01261b",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c6_64sc_dev00007c2c6742bbac_20260731_145534_810338_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "8bf2b21baea0ee8a34a75dd842104f6682c05f8256d3264f8ec7c6a7026bc2a2",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_s3_64sc_devec65a3e95955ccd8_20261004_165102_409263_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "91dfaf977e4f7fc2c98fc9472b995cfe56768542eac51a39acd69f668e073775",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_s3_64sc_devec65a3e95955ccd8_20261004_165336_090595_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "8fe5244d08f1b35975648a8459b7bd2edea737262d5308d1b6011b946f3db192",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_s3_64sc_devec65a3e95955ccd8_20261004_171437_294594_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "cf43abe8a67ba3cc742836a4fcdae6cc2154d170670b34f09c3da0f57dea15a7",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c5_64sc_devfcf36d40cde0c5df_20261004_172224_320247_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "496cbba124dca19e6f4deaf7dece655ab1b923feeceb4ba1958be1bcc2be50d8",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_esp32_64sc_dev5566279062754e5b_20261004_172849_747914_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "1721e45a438a3cf9d646b5defe839fe12f5b5c69a8252d6ca2b8f6a2a7d6775d",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c6_64sc_dev3cf79180d3a0aca4_20261005_215837_745894_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "57a09fbf8fe305567acb03c7268dd5ae61910b29f104c0a288a6fae9fb4bbb0e",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c6_64sc_dev3cf79180d3a0aca4_20261005_220427_155460_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "f53a859a3ebb3be13064a859133648ab16422eb711f2dba27515f67990b41e7d",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c3_64sc_dev6b67adafa4a27076_20261005_224557_717133_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "9200bfecd63cedfc577986547a415b503a40e9c27f30286b41eee3eb6c582338",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_c5_64sc_devfcf36d40cde0c5df_20261005_232240_916742_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "e625aa04f588a736034e3d553ff0fdb6f0227ac5e64b2004c28acf66575a269c",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            0,
+            235
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/empty_esp32_64sc_dev5566279062754e5b_20261006_002035_939331_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "1753d5ea73563653dfe2da640e67f1f76a2a985d39f064ed4351bce069d9fd7b",
+      "metrics": {
+        "windows": 235,
+        "confusion_empty_present": [
+          [
+            75,
+            160
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 0.6808510638297872,
+        "present_recall": null,
+        "macro_f1": 0.24193548387096775
+      },
+      "present_share": 0.6808510638297872
+    },
+    {
+      "id": "espectre/empty_s3_64sc_devec65a3e95955ccd8_20261006_004154_505195_0001.npz",
+      "dataset": "espectre",
+      "label": 0,
+      "report_sha256": "3ebfc3896eb7d4a3c305ae89e75eb2ca098af5d8a09e9132a55421567cf7e06e",
+      "metrics": {
+        "windows": 43,
+        "confusion_empty_present": [
+          [
+            0,
+            43
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": 1.0,
+        "present_recall": null,
+        "macro_f1": 0.0
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260711_195741_405999_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "62ad9b901008ad062c03ca1e7ea0c39b04af5246d13eabcbeaf522447b487ad0",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64ae708_20260712_172816_395303_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "92b1a1afa8b711e7d6080df01060974bef27b71547f2674e38aa3e4c6c68cac3",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260712_190449_592557_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "aa036d63ae944010f55bc497800847fd4e6f02a47b99d86fa7098a73adbd50f4",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260715_233959_136113_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "d13657e939ed7f8e9c3691a270a08ad46991ffb4f279ebc1987407988233bde5",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64adb64_20260716_003306_439990_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "68d61397179138aeeb1628801c500f26fa689d9597e6d0e5ae9aa874576e4e79",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260716_005225_855502_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "945c7abac848745008711bc11e73f2bdc66c456c4e549c3cb37fd8617422369f",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260716_101027_181260_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "63249be7c7133749d9a2354bc4b8ecc7952962d9e123c629ce57cbf0748bb4a0",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260716_104311_777671_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "068ead871661a4d3f91d19eb0373c1ef72eadfddc606a052a1a4a2635526d1d2",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260716_104311_877726_0002.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "fe3f8fa8997d464bab7072b99991b3898213900eec21b3591e6ececf00b00cdd",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev00004c11aeb86eb8_20260719_171301_344381_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "0b22fe3eb70d0a64c684a70673cad2886268e46da847c0ffee79ca8458537245",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64ae708_20260719_224149_177959_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "515ed3c972164beae006b39dc862dfe18b70a4631900ef116bdbda39f9227672",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260722_191653_148862_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "1e9b0b00a0c0f06c68c0e6f8a5d1a327335e60fa003e949bebbe5d4001359529",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260722_205156_405317_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "92d77c9fdd4c3b1628e869804e1008a3d7e862b7df43052549e9b31d5862cb2a",
+      "metrics": {
+        "windows": 66,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            62,
+            4
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.06060606060606061,
+        "macro_f1": 0.05714285714285714
+      },
+      "present_share": 0.06060606060606061
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64ae708_20260723_120030_769423_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "c1399cfbb0967e37be603dd9cb66be18b0ae635c06ba24cde4477279fe49acb9",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000080b54ef1ee78_20260723_121059_606276_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "f6a07e2290f5d311b78ddd1a025e7825dbb180c59238afe19d999a3d0cd9ae0b",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260723_130651_930086_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "4b16d4b6dea755b2c327cb0fefd1fab5716d7b7fbeeceb571643c289750cc69b",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260723_133317_279759_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "aadc8ad095e2f52b4832ff394b9f59a153538ff5a407b1dea7c79244de095e89",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260724_125917_926272_0002.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "18a11d4d1001e326f0ef32c5b445be672333fa8d10a94b2abf8785ab6b6f8f4b",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260724_155953_837027_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "d25a6d153ca8f317b6854174ea5fe9306547c65c2fd61e39069fe2d2fb67cd77",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260724_182124_554857_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "1e9d4661a203f947d4f6065a9b00f017c98e2186eb61d4aef992aad5e23b9fc0",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260725_124905_563793_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "de8b7dea66fa2d4f0c6e1dcefd7fefaefd5d298d484ec3e475991c523707d51b",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64adb64_20260725_130650_915905_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "8443ca2916ca165d03737481428c5e8997559f820a50cc702fe909e5ba3acdaf",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            67,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.0,
+        "macro_f1": 0.0
+      },
+      "present_share": 0.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64ae708_20260725_142002_522602_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "cc10ef74c41724dfeb7f10c87c3b6b0a126d932571a0cc1dccc65eb6a6664f6b",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260725_144740_601726_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "3149f9cc0343450aac14a0a7ab8ac3ea256fa4df471835c803560423729af12a",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260728_114729_552051_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "648a146218111274709bee386d197013345435ded442e5d312238223cbb22de3",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64ae708_20260728_121127_735859_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "6e22ee3ebe275c8a1e753d52ab43a948bd9ac23b1c896d19720dffdee9afd7b6",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260728_123906_230383_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "eb3930f3913bb54e95b0dd9b2bd7b2aa4a01aedfef50e25b5cee8ab4822b91ea",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260728_125456_174006_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "288d6d105e3967b240423460003cc02d501bb9026e412ee9cfc364651abce8da",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            66,
+            1
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.014925373134328358,
+        "macro_f1": 0.014705882352941176
+      },
+      "present_share": 0.014925373134328358
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64adb64_20260729_005553_607144_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "39b9d8f99e213cb6c366712f9993c84f25bab339b4052d1e19ffc5c575629853",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            66,
+            1
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.014925373134328358,
+        "macro_f1": 0.014705882352941176
+      },
+      "present_share": 0.014925373134328358
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260729_102752_587151_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "fab2a5957b2167da8c3e9c247d15901d814417bb3aeecd2c02a0cc9b3ccf887d",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev00007c2c6742bbac_20260729_164602_953056_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "b8aa382e5e8c6940e262d837a328bc8e35803e1aa0d034ce14270b4c54364166",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_dev000030eda0e46278_20260729_221911_080062_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "bc68b0a3bf1336ed6567738b14c97427a78c94b6707ab3e920e5e2e91723c1f4",
+      "metrics": {
+        "windows": 63,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            61
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.9682539682539683,
+        "macro_f1": 0.49193548387096775
+      },
+      "present_share": 0.9682539682539683
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_dev000010b41de8ec00_20260731_125145_251424_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "9f8c1d0f4ddfe1e80493bc30a08493dc4b4c7aa1ace64ac4fcca9f85f75a35a4",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev0000acebe64adb64_20260731_143455_183846_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "eb771ee8966951c517d10b3acf5d71ec79339ddd5dc41f54368495aa0ad5aca1",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261001_190939_890557_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "978cc6b4929d9e421ce1087f5d530aae4ebe5c9c98994765c79802052ba7bd25",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261003_193354_229696_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "b73ca0513bfae1ef64129bb1641be139f1bcc2f085cd3a7d3b7bec3eceac077c",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev3cf79180d3a0aca4_20261004_113059_327986_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "198f1863abc2f7313d0388c75fcfdba707fecea331c4e51345796a900d6615f4",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261004_115304_525665_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "3ac1ae0420f271eaf38952c654a62ed62affdcec74b62dba8acd706da078034a",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_devfcf36d40cde0c5df_20261004_121733_790289_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "050a13507d2f9fe45f1df85552d2c12b526555b8997be363239a2ac7cc94ef0d",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c3_64sc_dev6b67adafa4a27076_20261004_124105_229710_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "101f75ac00a547a7f35354324b8ae5424480f6e9e46a092541c359d57b426c65",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c5_64sc_devfcf36d40cde0c5df_20261004_155139_335101_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "47e476988597d5674461e9decb4a3019e6071544b5837a70c83e98d1e94ea0b2",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261004_160113_437170_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "c05a4ead8761ac86dba6f75c68f2e35f6e19fd0670ff3c714f2217b70c982998",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261004_162825_671970_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "4b575702b837a9cb2957f253afdc902943ce4d0283648c5f0721c114bcc8c1da",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            64
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.9552238805970149,
+        "macro_f1": 0.48854961832061067
+      },
+      "present_share": 0.9552238805970149
+    },
+    {
+      "id": "espectre/static_presence_s3_64sc_devec65a3e95955ccd8_20261004_173902_585743_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "683d5c700e97514f0669cc65f4e4802e7cebab177f45bccbf42cfdd48702b47b",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_c6_64sc_dev3cf79180d3a0aca4_20261004_175401_007473_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "7340a32a25e3894a06c63a34801f9b19449a271d00c12ba92f27dee0d20516a4",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261004_180423_850112_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "a6a212fe87c540b3372887e72254df8f8b56e8639eab29d1951793fdf5ec3ed8",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/static_presence_esp32_64sc_dev5566279062754e5b_20261004_182531_905458_0001.npz",
+      "dataset": "espectre",
+      "label": 1,
+      "report_sha256": "81d1f391735360194e76c162bc117477c3cae37010ad9d17406e794ea88b3b30",
+      "metrics": {
+        "windows": 67,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            67
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260711_200403_160376_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "9e70a3bb4efaa886dc36140b5c2e1e5e90e3cd5b880079c9f531d836d5c28f0f",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            29
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.9354838709677419,
+        "macro_f1": 0.48333333333333334
+      },
+      "present_share": 0.9354838709677419
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64ae708_20260712_173027_716425_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "8893c0638a98999ff30a5d72964be1d3fb015a22b75e60e558d8160e841d832a",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260712_192653_576724_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "5836fcfc52f55756c2a64aa75a234b4dae44b98242dfcd1f7559b3270abca5ff",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260715_234736_430941_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "8255a212f9122130467acfa05a4bef6f86516d0bdefcddb5f22cf5049a35ea73",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64adb64_20260716_003708_700607_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "53cf7ca89e2b0b33c2485c8b6cda70726424a96cf0cc6b493fcb99f2a50f0c9f",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260716_010414_615480_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "90e3aae6912567186f21544864d45e25853a5a8c1a089210b3bfceb7479c9ece",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            13,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.5806451612903226,
+        "macro_f1": 0.3673469387755102
+      },
+      "present_share": 0.5806451612903226
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260716_102200_622276_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "a31d3d010e144fa55fe97e07323628e576579b652399db10a9b2d2814af5686d",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260716_104800_125919_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "c366d3699d90e44ae64c3777394acf6186424c9f26afff96ad606346fc196d73",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            13,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.5806451612903226,
+        "macro_f1": 0.3673469387755102
+      },
+      "present_share": 0.5806451612903226
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260716_104800_358109_0002.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "85300cac7119aec077221906c1c675934571c04e537075b6a779d050b4fc4e36",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev00004c11aeb86eb8_20260719_171516_472716_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "5b1f5017a4b28c131ddca3ebe48c2d37ef3537f4846d60b07f2f4d69fd793e20",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64ae708_20260719_224815_000645_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "854a1f8b333424b358dc3426d4a2ae4237817b83afee45b72e893479d44bcfd4",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260722_191914_560463_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "e0315a630e1698c770da56cf54e34971b8358dd6a908c5a4ed10affa924552ea",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            30
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.967741935483871,
+        "macro_f1": 0.4918032786885246
+      },
+      "present_share": 0.967741935483871
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260722_205350_355335_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "0e79383cd8ea8c1a0819d9851b564d136f424de81cdd572c6408c9d1dbc64853",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            31,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.0,
+        "macro_f1": 0.0
+      },
+      "present_share": 0.0
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64ae708_20260723_120227_676445_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "db0167fc71b78794616439ade93c1d3114e089fbadc9d1d0b677ce967308cc21",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000080b54ef1ee78_20260723_121259_714810_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "4c44a37cc8f1586364862f9c9902a53b8eb9adb668828681f0411d5b15004902",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260723_130900_697661_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "65ea8c1d4a5a2239e2e24cc2cdc901b8d36495ae5b666f8e32bfb808bd4d86e4",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260723_133515_742709_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "6ff868e383a4ff2ef2674482fb62c6da2317ba6ccd86f62356d0fd4d5352dca0",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260724_130555_377748_0002.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "447b7cd789e8395f463a3d387e75b4ff3cf0f7be7ffc35f70495a63be21599ba",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260724_160150_405763_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "92694072bca20a89db5fc8a7ae87f5af6dbe6b24a752e97029350e7d123a65f4",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260724_182458_501798_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "90ab6d2dd78093695205a31cc788b615f0ff9a29b7bd3ecaddcb8e3ade60605f",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260725_125205_333734_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "51419e58960e008fce04ffaef51c9af6545dd532df133bb3134f82f014a9e377",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64adb64_20260725_130901_873845_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "481a0a667090e27122fc30e29d886180f030bc3d4d1ecf8fad17ead98d9c0620",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            31,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.0,
+        "macro_f1": 0.0
+      },
+      "present_share": 0.0
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64ae708_20260725_142210_772024_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "7adc98c1ec58d3092f3f626e4014f34322771be58013c31e30c0f14fa828185a",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260725_144939_908125_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "063cf349f0ed339411da202f6b9913c284da242a6e5f3ecfb87ec6335ad0d832",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            31,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.0,
+        "macro_f1": 0.0
+      },
+      "present_share": 0.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260728_115025_188167_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "71566c9f6ffa0ac3689027d2c24ef307e7cbcad89aaa001e82561ed105bab4f8",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            4,
+            27
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.8709677419354839,
+        "macro_f1": 0.46551724137931033
+      },
+      "present_share": 0.8709677419354839
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64ae708_20260728_121351_713841_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "a247808bff2d3665a3532e4983b7f4be6b77529377f69fc0ad9fc4b39d22fd98",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260728_124148_676675_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "6083b71a1dc0f77eb8af372a7dadb659418510dce67976201bf71f075435340a",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260728_125654_757979_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "0347040daf0c065a0aeda06316b643b4cf72fe64679cf0180df31de20b2f8c08",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            13,
+            18
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.5806451612903226,
+        "macro_f1": 0.3673469387755102
+      },
+      "present_share": 0.5806451612903226
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64adb64_20260729_005744_538430_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "f0139b58b245e4cfdec86783a0d694fcfef87064cd62dd4398c09acb0c915b07",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            31,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.0,
+        "macro_f1": 0.0
+      },
+      "present_share": 0.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260729_103019_148441_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "1e8fbf01c448bc12058087ba5f3206bc5f4c7dfb45a3c3a8d7602badfc3cbb68",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev00007c2c6742bbac_20260729_164809_749002_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "c6c31b69d1b201416cf5e178c822d2d803411f703d71f2618f8ce9a73f94c82d",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_dev000030eda0e46278_20260729_222116_278416_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "3c784272769124dc0e4a4e9460e88c7b06c82e2e75916b2af32fcaef618aab37",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            23,
+            8
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.25806451612903225,
+        "macro_f1": 0.20512820512820512
+      },
+      "present_share": 0.25806451612903225
+    },
+    {
+      "id": "espectre/motion_s3_64sc_dev000010b41de8ec00_20260731_125711_059979_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "3b81fd89aa02c9ffd3f4c32c32119f9f4c7b206a1f44b923c358b78589e25cfe",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            25,
+            6
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.1935483870967742,
+        "macro_f1": 0.16216216216216217
+      },
+      "present_share": 0.1935483870967742
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev0000acebe64adb64_20260731_143701_673436_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "6c43b1505468043962ead960a5b8d03709b2f0dc8064a2f669b5e843d3203bc3",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261001_191738_787788_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "e010e8670bb7bd6238c89964b881cbab899e43db8762a48b257f0f8b67a86dcb",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            29
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.9354838709677419,
+        "macro_f1": 0.48333333333333334
+      },
+      "present_share": 0.9354838709677419
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261003_215521_864705_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "bdb1156ef5ec3b4a61424c36415221dd253ffba08478ce04075bb17143a84b92",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            31,
+            0
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.0,
+        "macro_f1": 0.0
+      },
+      "present_share": 0.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev3cf79180d3a0aca4_20261004_113534_754968_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "b654da07155c7fd7aabde94435b13d555314f4cfae7984c23d4fdb0c927fae0b",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261004_115617_146302_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "7bcd266b7e1365c94ed0d405c1a133d64d3e654ac25ce9b2d83dc8d4b244531b",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_devfcf36d40cde0c5df_20261004_122146_511553_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "33367c65793fd51c5c528de139af5f8d97cba1bd7491739431de17ae3fc63ecc",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c3_64sc_dev6b67adafa4a27076_20261004_124325_657689_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "a0fceca04bca8310bef95da6b0e6986d6986d2f3a3195d94b0f28b1352b9a191",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c5_64sc_devfcf36d40cde0c5df_20261004_155531_426860_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "6133ce3facdc1ffc434e2e7bfabea71c822607e9a73ed49349832c698c1adc3b",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261004_160342_238873_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "7cd40ca72027f7030b6f914274537fc9b96254f86be03697e512c8e6e8c9528e",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261004_163234_180596_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "9e5e469ffef1627a40f7290666e781371520ba380181404ebdd40f725f454619",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            28
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.9032258064516129,
+        "macro_f1": 0.4745762711864407
+      },
+      "present_share": 0.9032258064516129
+    },
+    {
+      "id": "espectre/motion_s3_64sc_devec65a3e95955ccd8_20261004_174403_070759_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "9aed5137179c119b14b8532ca435d3fe8ca8f140edeac443225eea9f9ed64ded",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_c6_64sc_dev3cf79180d3a0aca4_20261004_175620_831058_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "a113dbe656c0342eba787566438353552d779b6aec61b96f994a373a7a765c0d",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261004_180709_961620_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "29d0e0d03069e586c8ea9d3b6913371d28a78bab06076c985289461a9fc1ab65",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            31
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 1.0,
+        "macro_f1": 0.5
+      },
+      "present_share": 1.0
+    },
+    {
+      "id": "espectre/motion_esp32_64sc_dev5566279062754e5b_20261004_182743_824920_0001.npz",
+      "dataset": "espectre",
+      "label": 2,
+      "report_sha256": "0a1a71b249e150995ac8624325b79fdf4e0fbaefe2ae9349670b77867d427326",
+      "metrics": {
+        "windows": 31,
+        "confusion_empty_present": [
+          [
+            0,
+            0
+          ],
+          [
+            14,
+            17
+          ]
+        ],
+        "empty_false_presence_rate": null,
+        "present_recall": 0.5483870967741935,
+        "macro_f1": 0.3541666666666667
+      },
+      "present_share": 0.5483870967741935
+    }
+  ],
+  "fit_on_external": false,
+  "limitations": "Earlier sources are known benchmark data with time/label confounds, not fresh office validation."
+}

@@ -1,5 +1,123 @@
 # VisionAI Project Status
 
+## Wi-Fi sensing now uses public sources only (2026-11-06)
+
+Owner cannot collect more CSI locally. Collector and filter stopped via STOP;
+both locks released and historical CSI retained without activity labels. The
+continuation now checks public sources only, without board access or requests
+to reconnect USB. V3 completed nine offline CPU fits with 1,926 labelled
+public training windows. On the held Scheurer day, 98/105 windows after
+130 s of stationary presence were detected as occupied, with 68/105 correctly
+classified as stationary. Only 279/601 eligible windows had full input, and
+29/63 observed empty windows falsely showed occupancy. On the independent
+Ghostline ESP32-S3 pilot, 52/63 walking windows were identified but all
+138 empty receiver-windows falsely showed occupancy. **V3 is rejected for
+deployment.** See `reports/wifi-public-long-20261106.md` for splits and hashes.
+
+## Wi-Fi sensing V2: OfficeHAR and independent EHUNAM replay (2026-11-06)
+
+Nine more offline CPU fits: 1,177 public training windows (including 308
+new ESP32-C6 OfficeHAR windows and 54 formerly exposed Dubal windows,
+now development only), plus 1,065 unlabelled office windows in mixed
+pretraining. Freeze selected per-band temporal model before evaluation.
+New EHUNAM subset: 196/200 binary correct, 2/100 empty false positives,
+but only 9/50 walks identified (three-class macro F1 0.5975).
+OfficeHAR same-recording tail detects occupied on only 8/18 seated-watching
+windows; ESPectre regression still has 76/118 empty false positives.
+**Not deployment-ready.** EHUNAM is a different receiver in one room, with
+no >130 s still trials; physical board truth is unverified. Evidence,
+source triage and hashes: `reports/wifi-mixed-v2-20261106.md`.
+
+## Wi-Fi sensing: public labels plus office CSI (2026-11-06)
+
+Eight offline CPU fits combined 815 labelled HomeOccupancy/ESPectre windows
+with an ablation that uses 1,065 native 0.6.4 office windows for masked
+pretraining. Another boot supplies 614 untouched office windows for signal
+reconstruction and unlabelled diagnostics. No office activity labels inferred.
+Public+office improves reconstruction over public-only, but is essentially
+tied with linear interpolation. Both mixed candidates falsely report occupancy
+on 50–56% of ESPectre empty windows. The new hash-verified Dubal et al. ESP32
+source, held entirely outside training/selection, gives 18/18 empty false
+positives for each neural model; both mixed candidates have three-class F1
+below 0.21. **All candidates rejected for deployment.** Office accuracy and
+runtime input parity remain unverified. Source triage, reproduction and hashes:
+`reports/wifi-mixed-20261106.md`. No firmware or production change.
+
+## Wi-Fi sensing: continued training and CSI-only collection (2026-11-05)
+
+Owner requested continuous development until occupied/still/walking detection
+works on real signals. Office always occupied: background, idle and missing data
+are never vacancy labels. No production sensing model/engine or alert changed.
+
+Latest service snapshot, 14:07 local: owner paused and then resumed this work.
+Collector PID 12948 and filter PID 25964 are running; use live locks/status to
+verify them. COM3 reappeared at 13:43 and firmware 0.6.4 resumed real CSI with
+a new boot id, retained pairing and HTTP 202. At 14:07, 7,154 reports since the
+collector restart, zero malformed lines, 143 successful uplinks/zero failures,
+and zero serial-loss/recovery counters in this boot. Verified filter snapshot:
+767 unique quality windows, source/output hashes intact, no activity labels.
+Thirty-minute continuation is ACTIVE. Earlier PID/count snapshots below are
+historical; they must not be used to restart or stop current processes.
+
+48 new CPU fits completed with frozen session/room holdouts. HomeOccupancy
+(CC BY 4.0, raw SHA-256 pinned): 32 candidates, selected logistic reaches F1
+0.9952 on held source sessions but calls all 36 external empty recordings
+occupied; gain/RSSI-only control is perfect. Rejected. OpenCSI (CC BY 4.0,
+archive verified): bursty arrivals yield zero dense firmware-rate windows.
+Separate R-sparse research with declared empty bootstrap, 16 fits, envA train /
+envB validation / frozen envC test: three-class F1 0.5338, moving recall 51.7%,
+still after 130 s occupied recall 49.6%, combined empty false presence 16.8%.
+Rejected; source buffer/time/coverage differs from firmware, no runtime parity.
+
+Reconnectable CSI-only collector runs outside the repository at
+`C:\Users\DP-IT\Downloads\du-an-data\wifi-csi\site-continuous-20261105`;
+Real 0.6.0 CSI was received on COM3 around 09:20, with mixed occupied activity
+confirmed by the owner. CSI repeatedly stalled despite successful gateway
+pings. USB disappeared around 09:32; at 09:38 Windows still enumerates no port
+after the owner reports reconnecting. COM3 returned at 09:43:58. No PC
+input/screen, serial commands or automatic labels. STOP / 5 GiB cap stops it.
+Compiled 0.6.3 repairs high-rate lag-history overwrite and invalid-first-word
+HE indexing, and adds bounded CSI-only recovery. Release/debug target builds
+and compile-time timing/index checks pass. Private application/bootloader/OTA
+backups succeeded after USB returned, with identical partition tables. The
+first 0.6.3 upload verified but lacked private Wi-Fi configuration; immediately
+restored the old firmware and confirmed connected 0.6.0 CSI. Existing owner
+Wi-Fi macros were recovered from the prior Claude checkout, kept gitignored
+and matched privately against the old and newly compiled images. Configured
+0.6.3 was flash-verified and ran before the later 0.6.4 update: connected, real
+CSI, retained pairing and HTTP 202, with watcher PID 16548 at that stage.
+At 09:56, 496 reports span 180.8 s;
+last observed minute has 79.1% support, 18 gaps >400 ms, no complete dense 10 s
+windows. Two recovery attempts preceded resumed CSI, without causal proof.
+Serial audit found 48 omitted sequences, all at startup; after 30 s there were
+none, so RF-sparse periods are separate. **0.6.4 is now flash-verified and
+running**, with combined USB line/newline writes, bounded TX waits and counters.
+Collector PID 3460 confirms connected, retained pairing and HTTP 202. At 10:04,
+last minute: 299 CSI reports, 99.6% observed support, zero gaps >400 ms, both
+jitter lags in 299/299, 25 complete dense 10 s windows. No recent protocol loss
+or increase in serial-loss counters. Startup still lost buffered reports;
+different boots/RSSI prevent attributing coverage changes to the USB patch.
+Owner chose natural occupied-office collection with automatic filtering rather
+than a controlled still trial. CSI collector continues; a separate filter worker
+(PID 22864, verify actual lock/PID) now runs each minute when input changes.
+It preserves raw captures, rejects gaps/replays/legacy boot ambiguity/queue
+drops/missing lags/USB backlog, and exports nonoverlapping 50-report windows.
+First pass: 144 quality windows; verified current snapshot: 166 unique windows.
+Relative lower/middle/higher CSI-variation bands use first-30-window bootstrap
+thresholds per instrument partition; these are not human activity labels.
+All outputs retain label=null and supervised_training_eligible=false. No new
+recognition score or classifier training from self-generated labels is claimed.
+160 Wi-Fi Python tests and Ruff pass; source-prefix/output hashes verified.
+Runbook and receipts: capture_filter.py, auto-filter-current.json. No new
+firmware flash was needed for this filtering. Do not repeat controlled-trial
+requests while the owner has chosen natural collection and self-filtering.
+Thread continuation every 30 min is active; unchanged data is not retrained.
+Real board truth/coverage and vacancy false positives are still required.
+Claude Code audit failed with organization-disabled subscription access (403),
+so no new Claude review. Local Windows library restriction was preserved.
+Evidence: `reports/wifi-continuous-20261105/`; runbook:
+`docs/wifi-continuous-training.md`. This is ongoing work, not achieved recognition.
+
 ## Recovery after owner reports no fall/running result (2026-11-01)
 
 Owner runs in place with legs visible but sees neither action. Three runtime

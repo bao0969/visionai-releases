@@ -1,0 +1,79 @@
+{
+  "prepared_at_utc": "2026-11-05T02:45:50.703121+00:00",
+  "version": "0.6.4",
+  "port": "COM3",
+  "partition_tables_identical": true,
+  "backup_outside_git": true,
+  "nvs_not_read_or_erased": true,
+  "backups": [
+    {
+      "file": "apps-before-063.bin",
+      "bytes": 3932160,
+      "sha256": "ce0beef27408e8a0d93758e426c09d5642cdb31cf34a64f1e3614b7ff313c751"
+    },
+    {
+      "file": "bootloader-before-063.bin",
+      "bytes": 32768,
+      "sha256": "d09aa0186d02f03a36c94b2b374b9f54f0582a0e3441732048b1fc72c5193528"
+    },
+    {
+      "file": "otadata-before-063.bin",
+      "bytes": 8192,
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    },
+    {
+      "file": "partition-table-before-063.bin",
+      "bytes": 4096,
+      "sha256": "5826ebb499d58c5707f565be1c80a6e3d1d5d2198dadadb4d9f75d5773ff12aa"
+    }
+  ],
+  "upload_status": "configured_0.6.4_verified; connected_CSI_and_pairing_HTTP202_observed",
+  "uploaded_at_utc": "2026-11-05T02:46:20.403684+00:00",
+  "verification": "arduino-cli upload --verify; flash hash verified",
+  "physical_recognition_verified": false,
+  "attempts": [
+    {
+      "version": "0.6.3",
+      "flash_verified": true,
+      "runtime_wifi": "unconfigured",
+      "result": "rolled back; release lacked private Wi-Fi configuration",
+      "image_sha256": "a2d5f7ba11a44d8247b22b1dacd066ccaa8741b8145b490063862e8b411c855f"
+    },
+    {
+      "version": "0.6.0",
+      "flash_verified": true,
+      "result": "private backup restored; runtime connected and CSI resumed"
+    },
+    {
+      "version": "0.6.3",
+      "flash_verified": true,
+      "private_wifi_preflight_passed": true,
+      "image_sha256": "9558241aa40fd60d7b3c3682fd4c924b874d0590e5aba0402b2b9774fba90d04",
+      "at_utc": "2026-11-05T02:54:00.251630+00:00"
+    },
+    {
+      "version": "0.6.4",
+      "flash_verified": true,
+      "private_wifi_preflight_passed": true,
+      "image_sha256": "259e6aae515f4f772c2a45c922ac4f9cdd26e5312937361d0caf25ebaad05167",
+      "at_utc": "2026-11-05T03:02:44.766446+00:00"
+    }
+  ],
+  "private_configuration": "Existing owner Wi-Fi macros restored from prior Claude checkout to gitignored header; values never logged",
+  "updated_at_utc": "2026-11-05T03:02:44.766446+00:00",
+  "configured_image_preflight": {
+    "passed_at_utc": "2026-11-05T02:53:12.501781+00:00",
+    "wifi_values_match_working_backup_and_new_image": true,
+    "private_values_logged": false,
+    "image_sha256": "9558241aa40fd60d7b3c3682fd4c924b874d0590e5aba0402b2b9774fba90d04"
+  },
+  "runtime_checked_at_utc": "2026-11-05T03:04:14.169177+00:00",
+  "runtime_firmware_version": "0.6.4",
+  "configured_064_preflight": {
+    "at_utc": "2026-11-05T03:01:38.204302+00:00",
+    "passed": true,
+    "version_verified_in_image": true,
+    "wifi_values_match_old_and_new": true,
+    "image_sha256": "259e6aae515f4f772c2a45c922ac4f9cdd26e5312937361d0caf25ebaad05167"
+  }
+}

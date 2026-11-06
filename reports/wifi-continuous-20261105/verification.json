@@ -1,0 +1,133 @@
+{
+  "recorded_at_utc": "2026-11-05T03:08:02.208987+00:00",
+  "branch": "main",
+  "base_head": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+  "workspace_changes_committed": false,
+  "checks": {
+    "wifi_python_tests": {
+      "result": "passed",
+      "count": 149,
+      "seconds": 8.12
+    },
+    "ruff": "passed",
+    "typescript_no_emit": "passed",
+    "eslint": "passed",
+    "vinext_build": "passed",
+    "next_build": "passed",
+    "firmware_064_release_target_compile": "passed",
+    "firmware_064_debug_target_compile": "passed",
+    "firmware_064_configured_image_preflight": "passed",
+    "firmware_064_upload_verify": "passed",
+    "firmware_runtime": "0.6.4 connected; CSI; retained pairing; HTTP 202",
+    "secret_guard_final": "passed; isolated index includes 961 tracked/audit files",
+    "whitespace_final": "passed; real index unchanged"
+  },
+  "scope_notes": [
+    "App TypeScript and build checks were run before final firmware/Python-only changes; no app TS source changed afterwards.",
+    "GitHub Actions success applies to base HEAD, not these uncommitted local changes.",
+    "Compile-time timing/index tests and synthetic Python tests are correctness checks, not recognition accuracy.",
+    "HomeOccupancy and OpenCSI candidates rejected; no production model promoted.",
+    "Collector remains running; only occupied mixed activity is known. No still/walking truth boundaries or office vacancy trial exist."
+  ],
+  "receipts": {
+    "python-tests.txt": {
+      "sha256": "bfca94fad8f003312ba4731895c49b00774c4d1a601177839bc21625d771b24c",
+      "bytes": 260
+    },
+    "ruff.txt": {
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19
+    },
+    "typecheck.txt": {
+      "sha256": "0f4d60888e9b08d0a45491d9f56e234b4ac5f9c2c0712b2e687329f719e2ab57",
+      "bytes": 62
+    },
+    "lint.txt": {
+      "sha256": "2b007f422317384b3ee33054d671dce2a8bf9b64832fbc0c56cf365aca70ccc8",
+      "bytes": 193
+    },
+    "build.txt": {
+      "sha256": "ab68776d166d118c2dea5f61d1d97f6695cc404d37f91dfba2822f608ce78fbc",
+      "bytes": 2005
+    },
+    "build-next.txt": {
+      "sha256": "4da590fcf5aa0dc354de305edf2dc3c5bd1db31d2718651f456719ce01a4c01d",
+      "bytes": 1659
+    },
+    "firmware-064-configured-compile.log": {
+      "sha256": "d36d8fb86b5c0cdb32cedbcc414347fcf947e863c02796760f92a3a365badb36",
+      "bytes": 211
+    },
+    "firmware-064-debug-compile.log": {
+      "sha256": "a47b15765cdad1a623545c7e3b3b84459f1eb92028744aec3ad5cf27c324bc03",
+      "bytes": 211
+    },
+    "firmware-064-configured-upload.log": {
+      "sha256": "8505071ba7469731e8cfc93c8705ebb1f17ad930af5cb194f04e5c61d140a57b",
+      "bytes": 6567
+    },
+    "firmware-064-live-input.json": {
+      "sha256": "7dafc7869ef28461332e78565205542b6f0f0901c7cacdeba299ccd9b47dc7a3",
+      "bytes": 4329
+    },
+    "firmware-maintenance.json": {
+      "sha256": "ebcf0eecc527d83a29f45964f5530af66ebc4d8a1d541291c0f4a749c4722b7e",
+      "bytes": 2998
+    },
+    "github-actions.json": {
+      "sha256": "e0853089a15aea727a1af5b326c3374ecf17b3be58c53609e31e3f3abb41583f",
+      "bytes": 2559
+    },
+    "secret-scan.txt": {
+      "sha256": "ddd6300f046b1f946c9e4c04a938fcad06d096b05f1af2649f7d9acc461ed8d7",
+      "bytes": 83
+    },
+    "whitespace-check.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "final_checked_at_utc": "2026-11-05T03:08:29.379786+00:00",
+  "collector_at_final_check": {
+    "pid": 3460,
+    "state": "receiving",
+    "updated_at_utc": "2026-11-05T03:09:02.448290+00:00",
+    "csi_reports": 1867,
+    "invalid_lines": 0,
+    "radio_diagnostics": {
+      "host": 1793848137576,
+      "rx_cb": "ESP_OK",
+      "config": "ESP_OK",
+      "promiscuous": "ESP_OK",
+      "enable": "ESP_OK",
+      "ping_ok": 16653,
+      "ping_timeout": 2,
+      "callbacks": 19949,
+      "other_source": 2297,
+      "near_ap": 0,
+      "recoveries": 0,
+      "serial_short": 270,
+      "serial_lost": 79735,
+      "locked": 512,
+      "formats": [
+        0,
+        0,
+        0,
+        0,
+        17652,
+        0,
+        0,
+        0
+      ]
+    },
+    "uplink_diagnostics": {
+      "host": 1793848137579,
+      "paired": true,
+      "active": true,
+      "interval_ms": 10000,
+      "ok": 41,
+      "fail": 0,
+      "last_http": 202
+    }
+  }
+}

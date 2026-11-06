@@ -1,0 +1,2 @@
+npm notice run visionai@0.1.0 lint
+npm notice run eslint . --ignore-pattern dist --ignore-pattern electron/dist --ignore-pattern electron/release --ignore-pattern mobile --ignore-pattern .next

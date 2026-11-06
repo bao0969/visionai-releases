@@ -1,0 +1,85 @@
+{
+  "snapshot_at_utc": "2026-11-05T02:41:32.520262+00:00",
+  "files": [
+    {
+      "file": "serial-20261105-09.jsonl",
+      "bytes": 480036,
+      "sha256": "7b21b8f1c31e7852a1f32cfe6d43ad21069d63f33b3f0c273b6e942af0f8e074"
+    }
+  ],
+  "protocol_counts": {
+    "status": 392,
+    "csi_features": 1041
+  },
+  "epochs": [
+    {
+      "legacy_no_boot_id": true,
+      "versions": [
+        "0.6.0"
+      ],
+      "reports": 9,
+      "board_span_ms": 2150,
+      "host_span_ms": 4016,
+      "jitter_reports": 7,
+      "jitter_slow_reports": 9,
+      "gap_ms_p50_p95_max": [
+        200.5,
+        552.1499999999997,
+        738.0
+      ],
+      "gaps_over_400ms": 1,
+      "max_5hz_report_support_fraction": 0.7659574468085106,
+      "dense_windows_10s": 0,
+      "pps_min_median_max": [
+        5.0,
+        45.0,
+        191.0
+      ],
+      "rssi_min_max": [
+        -64,
+        -62
+      ],
+      "csi_lengths": [
+        512
+      ]
+    },
+    {
+      "legacy_no_boot_id": true,
+      "versions": [
+        "0.6.0"
+      ],
+      "reports": 1032,
+      "board_span_ms": 721157,
+      "host_span_ms": 734253,
+      "jitter_reports": 1000,
+      "jitter_slow_reports": 992,
+      "gap_ms_p50_p95_max": [
+        200.0,
+        209.0,
+        300410.0
+      ],
+      "gaps_over_400ms": 37,
+      "max_5hz_report_support_fraction": 0.2861273960050294,
+      "dense_windows_10s": 49,
+      "pps_min_median_max": [
+        5.0,
+        40.0,
+        220.0
+      ],
+      "rssi_min_max": [
+        -82,
+        -53
+      ],
+      "csi_lengths": [
+        512
+      ]
+    }
+  ],
+  "operator_truth": "occupied background; mixed activity unknown; no still/walking/empty labels",
+  "accuracy_measured": false,
+  "notes": [
+    "Support is report-count upper bound; not slot occupancy or recognition accuracy.",
+    "Split on boot/sequence/clock breaks; legacy boot grouping is diagnostic only.",
+    "No production prediction or training performed on this mixed-activity capture."
+  ]
+}

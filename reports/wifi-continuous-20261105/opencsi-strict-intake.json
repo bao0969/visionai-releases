@@ -1,0 +1,300 @@
+{
+  "reader_sha256": "2483218f8bd09f101efbf29ed6950e58a34b132aed27f8b55df5cce71bbe7353",
+  "audit": {
+    "packets": 881266,
+    "trial": "envA_S3",
+    "partition": "train",
+    "source_pairs": [
+      52
+    ],
+    "raw_sha256": "dc50846b7d4dcde6613d82e0cf2ccc7cda8f8cfe77ce9e447190e4bf8d7d88ac",
+    "truth_sha256": "9e7be40762db3d9e1854b06371c2cff93bd661dc0d7e2e6062a2debd04ca2b11",
+    "links": [
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1406
+      },
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1262
+      },
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1383
+      },
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1012
+      },
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1390
+      },
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1361
+      },
+      {
+        "link": "90:70:69:18:87:44>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1377
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1338
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1325
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1359
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1364
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1245
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1343
+      },
+      {
+        "link": "90:70:69:18:8C:D0>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1268
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1357
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1387
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1322
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1342
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1398
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1098
+      },
+      {
+        "link": "90:70:69:18:9B:48>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1353
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1361
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1180
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1402
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1375
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1360
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1363
+      },
+      {
+        "link": "90:70:69:18:A1:84>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1354
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1386
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1412
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 996
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1368
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1401
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1357
+      },
+      {
+        "link": "90:70:69:18:A2:64>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1393
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1268
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1384
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1355
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1341
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1327
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1333
+      },
+      {
+        "link": "90:70:69:18:A3:1C>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1114
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1378
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1363
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1406
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1125
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1380
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1382
+      },
+      {
+        "link": "90:70:69:18:A4:C8>90:70:69:18:A5:50",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1356
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:87:44",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1307
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:8C:D0",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1270
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:9B:48",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1328
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:A1:84",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1373
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:A2:64",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1363
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:A3:1C",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1333
+      },
+      {
+        "link": "90:70:69:18:A5:50>90:70:69:18:A4:C8",
+        "reason": "insufficient observed empty bootstrap",
+        "reports": 1349
+      }
+    ],
+    "windows": 0,
+    "runtime_parity": false,
+    "empty_bootstrap_seconds": 120,
+    "timestamp_source": "server arrival seconds"
+  },
+  "finding": "Zero complete firmware-rate windows; the source cannot support an A-parity temporal benchmark using arrival time."
+}

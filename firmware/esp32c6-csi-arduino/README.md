@@ -44,6 +44,8 @@ can hold COM3.
   windows without it.
 - Only trusted HE20 subcarrier pairs (6–126, 130–195) are used: the rest of
   the 256-pair buffer is guard/DC zeros or bytes left from earlier frames.
+  Since 0.6.3, an invalid first four bytes are skipped without shifting native
+  indices; this keeps the HE mask active for a 256-pair buffer.
 - `jitter` = mean of 1 − Pearson r between each AP frame's subcarrier power
   and the newest frame at least 150 ms older; `jitterSlow` the same at 300 ms
   (walking shows more at the slower lag). Earlier firmware (0.4) used the
@@ -53,12 +55,22 @@ can hold COM3.
   `-DCSI_DEBUG_STREAM` prints every frame's trusted subcarrier powers as
   `# f t=… r=… p=…` for offline analysis (pass via
   `--build-property compiler.cpp.extra_flags=…`).
+  Since 0.6.3, only history writes are spaced by at least 22 ms, so high-rate
+  bursts cannot overwrite the 300 ms reference. Amplitude/report aggregation
+  still uses every queued frame; missing or stale references stay missing.
 - CSI is re-applied after every `GOT_IP`, matching the ESP-CSI examples,
   which configure CSI on a connected station.
+  Since 0.6.3, five seconds without AP CSI while connected triggers a CSI-only
+  disable/reconfigure, at most once per 15 seconds. `recoveries` counts attempts
+  in the diagnostic line; a successful SDK call does not prove CSI is arriving.
 - Pings the gateway 40 times per second (32-byte ICMP, `SENSING_PING_INTERVAL_MS`) so the AP keeps sending
   frames to the board. Without traffic a connected station can see zero CSI.
 - The Wi-Fi callback only bins I/Q power and queues it. Reports leave
   `loop()` at most 5 times per second.
+- Since 0.6.4, a serial line and its newline use one bounded write. A 2 ms
+  per-attempt USB timeout gives the host time to drain; the bundled core caps
+  retries (about 40 ms per blocked ring item). Diagnostics count `serial_short`
+  and `serial_lost` bytes; reception/sequence continuity must still be measured.
 
 ## Running from a charger (Wi-Fi uplink)
 

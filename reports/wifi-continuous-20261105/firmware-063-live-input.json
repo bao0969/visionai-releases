@@ -1,0 +1,130 @@
+{
+  "snapshot_at_utc": "2026-11-05T02:56:28.720314+00:00",
+  "files": [
+    {
+      "file": "serial-20261105-09.jsonl",
+      "bytes": 1473617,
+      "sha256": "d1b825edaef1b57ded1692dccf047d8b771156117434efc3ca72626cb1db4848"
+    }
+  ],
+  "version": "0.6.3",
+  "boot": 2272600179,
+  "all_current_boot_reports": {
+    "reports": 496,
+    "span_ms": 180832,
+    "observed_support_fraction": 0.5485754733675455,
+    "gaps_over_400ms": 52,
+    "gap_ms_p50_p95_max": [
+      201.0,
+      1000.3,
+      27905.0
+    ],
+    "jitter_available": 457,
+    "jitter_slow_available": 477,
+    "rssi_min_median_max": [
+      -80.0,
+      -76.0,
+      -72.0
+    ],
+    "pps_min_median_max": [
+      5.0,
+      80.5,
+      292.0
+    ]
+  },
+  "last_observed_60s": {
+    "reports": 238,
+    "span_ms": 60171,
+    "observed_support_fraction": 0.7910787588705522,
+    "gaps_over_400ms": 18,
+    "gap_ms_p50_p95_max": [
+      201.0,
+      643.9999999999977,
+      2005.0
+    ],
+    "jitter_available": 225,
+    "jitter_slow_available": 234,
+    "rssi_min_median_max": [
+      -77.0,
+      -75.0,
+      -74.0
+    ],
+    "pps_min_median_max": [
+      5.0,
+      100.0,
+      292.0
+    ]
+  },
+  "dense_windows_10s": 0,
+  "collector": {
+    "pid": 16548,
+    "state": "receiving",
+    "updated_at_utc": "2026-11-05T02:56:16.531369+00:00",
+    "accepted_packets": 598,
+    "csi_reports": 454,
+    "invalid_lines": 0,
+    "last_data_epoch_ms": 1793847376531,
+    "last_csi_epoch_ms": 1793847376531,
+    "invalid_reasons": {},
+    "radio_diagnostics": {
+      "host": 1793847372075,
+      "rx_cb": "ESP_OK",
+      "config": "ESP_OK",
+      "promiscuous": "ESP_OK",
+      "enable": "ESP_OK",
+      "ping_ok": 6179,
+      "ping_timeout": 57,
+      "callbacks": 8352,
+      "other_source": 551,
+      "near_ap": 50,
+      "recoveries": 2,
+      "locked": 512,
+      "formats": [
+        0,
+        0,
+        0,
+        0,
+        7801,
+        0,
+        0,
+        0
+      ]
+    },
+    "uplink_diagnostics": {
+      "host": 1793847372076,
+      "paired": true,
+      "active": true,
+      "interval_ms": 10000,
+      "ok": 14,
+      "fail": 1,
+      "last_http": 202
+    },
+    "disk_bytes_at_last_check": 1424794,
+    "label_source": "none",
+    "missing_signal": "unknown, never empty",
+    "capture": "CSI only; no PC input/screen"
+  },
+  "last_status": {
+    "type": "status",
+    "protocolVersion": 1,
+    "boot": 2272600179,
+    "seq": 699,
+    "timeMs": 185526,
+    "wifi": "connected",
+    "rssi": -75,
+    "channel": 6,
+    "csiEnabled": true,
+    "firmwareVersion": "0.6.3",
+    "csiPackets": 9180,
+    "dropped": 0,
+    "pps": 94
+  },
+  "ground_truth": "occupied office, mixed activity; no still/walking/empty labels",
+  "recognition_accuracy_measured": false,
+  "causal_watchdog_recovery_proven": false,
+  "notes": [
+    "Observed support = union of 200 ms report supports; no interpolation.",
+    "60s subset is retrospective input health, not a labelled human activity test.",
+    "CSI recovered after two watchdog attempts, but this does not establish the cause or a permanent recovery."
+  ]
+}

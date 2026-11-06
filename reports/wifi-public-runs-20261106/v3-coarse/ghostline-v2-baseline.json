@@ -1,0 +1,42 @@
+{
+  "selected": "temporal/mixed_ssl-17",
+  "source_selection_sha256": "7adf4d2e801343a4bd35b959ef669bd0492079bd7aa669dde46ee82af943a4d7",
+  "v3_selection_sha256": "2a739d14c2d747e9bedcd1c4c1f4b6f6b0fe2e8ab2dbd87139a844b4f634b793",
+  "evaluated_utc": "2026-11-06T02:24:52.788837+00:00",
+  "test_scope": "same eligible Ghostline router windows; V2 retains 5 Hz rather than V3 1 Hz",
+  "metrics": {
+    "n": 238,
+    "confusion_3": [
+      [
+        7,
+        93,
+        38
+      ],
+      [
+        3,
+        22,
+        12
+      ],
+      [
+        4,
+        20,
+        39
+      ]
+    ],
+    "occupancy_confusion": [
+      [
+        7,
+        131
+      ],
+      [
+        7,
+        93
+      ]
+    ],
+    "macro_f1_3": 0.2870257037943697,
+    "occupancy_macro_f1": 0.3330896686159844,
+    "empty_false_presence": 0.9492753623188406,
+    "still_recall": 0.5945945945945946,
+    "motion_recall": 0.6190476190476191
+  }
+}

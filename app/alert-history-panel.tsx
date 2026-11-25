@@ -13,8 +13,8 @@
  *     open it, as a click does.
  *
  * The status line under each alert reports only what the record knows: whether
- * it reached the server (`delivery`), and the operator's review. Telegram
- * delivery is not recorded per alert, so nothing here claims it.
+ * it reached the history server (`delivery`), the provider's send result for
+ * this session, and the operator's review.
  *
  * Presentational: no hooks, no fetching, no state. Everything it needs arrives
  * as a prop, which is what makes the dashboard shorter rather than merely
@@ -111,6 +111,11 @@ export default function AlertHistoryPanel({
                     {delivery.text}
                     {item.feedback ? ` · ${VERDICT_LABELS[item.feedback.verdict] ?? 'Đã duyệt'}` : ''}
                   </small>
+                  {item.notification && (
+                    <small className={item.notification.sent ? 'history-meta' : 'history-meta failed'}>
+                      {item.notification.sent ? 'Đã gửi thông báo' : item.notification.error ?? 'Chưa gửi được thông báo'}
+                    </small>
+                  )}
                   {item.clip && (
                     <button
                       type="button"

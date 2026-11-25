@@ -179,3 +179,55 @@ export function fallPostureTransition(samples: readonly Readonly<{ t: number; sk
   }
   return false;
 }
+
+type FloorPose = {
+  t: number; tilt: number; head: number; x: number; hip: number;
+  height: number; width: number; foot: number | null;
+};
+
+function floorPose(t: number, pose: ActionSkeleton): FloorPose | null {
+  if (![0, 11, 12, 23, 24].every(j => pose[j]?.[2] >= 0.5)) return null;
+  const [sx, sy] = centre(pose, 11, 12);
+  const [x, hip] = centre(pose, 23, 24);
+  const tilt = Math.atan2(Math.abs(sx - x), hip - sy) * 180 / Math.PI;
+  const visible = BODY_JOINTS.filter(j => pose[j]?.[2] >= 0.5);
+  const xs = visible.map(j => pose[j][0]);
+  const ys = visible.map(j => pose[j][1]);
+  const ankles = [27, 28].filter(j => pose[j]?.[2] >= 0.5).map(j => pose[j][1]);
+  return {
+    t, tilt, head: pose[0][1], x, hip,
+    height: Math.max(...ys) - Math.min(...ys),
+    width: Math.max(...xs) - Math.min(...xs),
+    foot: ankles.length ? Math.max(...ankles) : null,
+  };
+}
+
+/** The same track went from upright to near its prior feet and stayed horizontal
+ * in a second pose. Uses the old foot level to distinguish a floor impact from
+ * sitting or landing on a raised surface. This is geometric evidence, not a
+ * replacement probability for the action classifier. */
+export function fallNearFloor(samples: readonly Readonly<{ t: number; skeleton: ActionSkeleton | null }>[], now: number): boolean {
+  const latest = samples.at(-1);
+  if (!latest?.skeleton || latest.t !== now) return false;
+  const end = floorPose(now, latest.skeleton);
+  const horizontal = (pose: FloorPose) => pose.tilt >= 65 && pose.width >= 1.05 * pose.height;
+  if (!end || !horizontal(end)) return false;
+
+  const recent = samples.flatMap(({ t, skeleton }) => {
+    const pose = skeleton && now - t <= 3.8 ? floorPose(t, skeleton) : null;
+    return pose ? [pose] : [];
+  });
+  for (const down of recent) {
+    if (now - down.t < 0.34 || now - down.t > 1.6 || !horizontal(down)) continue;
+    for (const up of recent) {
+      const h = up.height;
+      if (up.t >= down.t || down.t - up.t > 2.2 || up.tilt > 32 || h < 60 || up.foot === null) continue;
+      if (end.height <= 0.52 * h && end.width >= 0.51 * h
+        && end.hip - up.hip >= 0.32 * h && end.head - up.head >= 0.4 * h
+        && Math.min(end.hip, end.head) >= up.foot - 0.22 * h
+        && Math.abs(end.x - up.x) <= 0.85 * h
+        && Math.abs(end.x - down.x) <= 0.25 * h && Math.abs(end.hip - down.hip) <= 0.17 * h) return true;
+    }
+  }
+  return false;
+}

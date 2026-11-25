@@ -86,8 +86,10 @@ export async function withDeadline<T>(start: (signal: AbortSignal) => Promise<T>
  * request merely succeeded. */
 async function notificationError(response: FetchResponseLike) {
   try {
-    const payload = await response.json() as { sent?: unknown; reason?: unknown };
-    if (payload?.sent === true) return null;
+    const payload = await response.json() as { sent?: unknown; reason?: unknown; detail?: unknown; error?: unknown };
+    if (response.ok && payload?.sent === true) return null;
+    if (typeof payload?.detail === 'string' && payload.detail.trim()) return payload.detail.trim().slice(0, 300);
+    if (typeof payload?.error === 'string' && payload.error.trim()) return payload.error.trim().slice(0, 300);
     return typeof payload?.reason === 'string' ? `Không gửi được thông báo (${payload.reason}).` : 'Không gửi được thông báo.';
   } catch {
     return 'Không gửi được thông báo.';
@@ -163,8 +165,8 @@ export async function deliverJson(
           body: JSON.stringify(body),
           signal,
         });
-        if (!response.ok) return { response, error: await errorMessage(response) };
-        return { response, error: target === 'notification' ? await notificationError(response) : null };
+        if (target === 'notification') return { response, error: await notificationError(response) };
+        return { response, error: response.ok ? null : await errorMessage(response) };
       }, env.attemptTimeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS);
       const response = outcome.response;
       lastStatus = response.status;

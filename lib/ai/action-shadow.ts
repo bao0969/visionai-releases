@@ -20,7 +20,7 @@
 
 import { ACTION_WINDOW_S, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { predictActionProba, type ActionDangerClass, type ActionModel } from './action-model.ts';
-import { FALL_POSTURE_HISTORY_S, fallPostureTransition, actionMotionEvidence, fallTrajectory, sampledFallTransition } from './action-motion.ts';
+import { FALL_POSTURE_HISTORY_S, fallPostureTransition, fallNearFloor, actionMotionEvidence, fallTrajectory, sampledFallTransition } from './action-motion.ts';
 
 export const ACTION_EPISODE_GAP_S = 5;
 /** A gap longer than this between pose runs is a stopped or stalled camera,
@@ -57,6 +57,7 @@ export type ActionFallConfirmation = Readonly<{
   trackId: number;
   captureTimeMs: number;
   probability: number;
+  nearFloor?: true;
 }>;
 
 export const ACTION_SCORE_MAX_AGE_MS = 2_000;
@@ -150,7 +151,7 @@ export class ActionShadow {
       history.push({ t, skeleton });
       this.histories.delete(trackId);
       this.histories.set(trackId, history.filter((entry) => entry.t > t - ACTION_WINDOW_S - 1e-9));
-      if (this.options.fallPreview) {
+      if (this.model.danger_classes.includes('falling')) {
         const posture = this.fallPostureHistories.get(trackId) ?? [];
         posture.push({ t, skeleton });
         this.fallPostureHistories.set(trackId, posture.filter((entry) => entry.t > t - FALL_POSTURE_HISTORY_S - 1e-9));
@@ -196,9 +197,10 @@ export class ActionShadow {
     const partner = this.options.singlePerson ? null : this.partnerOf(trackId, own);
     const samples: ActionSample[] = own.map((entry) => ({ t: entry.t, slots: [entry.skeleton, partner?.get(entry.t) ?? null] }));
     const features = actionWindowFeatures(samples);
-    if (!features) { this.confirmations.delete(trackId); return; }
-    this.windowsScored += 1;
-    const proba = predictActionProba(this.model, features);
+    const nearFloor = fallNearFloor(this.fallPostureHistories.get(trackId) ?? [], t);
+    if (!features && !nearFloor) { this.confirmations.delete(trackId); return; }
+    if (features) this.windowsScored += 1;
+    const proba = features ? predictActionProba(this.model, features) : [];
     const probabilities = { fighting: proba[this.classIndex.fighting] ?? 0, falling: proba[this.classIndex.falling] ?? 0,
       running: proba[this.classIndex.running] ?? 0 };
     const motion = actionMotionEvidence(samples);
@@ -211,6 +213,13 @@ export class ActionShadow {
     const checks: Partial<Record<ActionDangerClass, string>> = {};
     const confirmations = this.confirmations.get(trackId) ?? {};
     for (const kind of this.model.danger_classes) {
+      if (kind === 'falling' && nearFloor) {
+        detected.push(kind);
+        checks[kind] = 'Đã hạ thấp nhanh và giữ tư thế nằm sát sàn.';
+        delete confirmations[kind];
+        continue;
+      }
+      if (!features) continue;
       const threshold = this.model.thresholds[kind];
       const support = kind === 'falling' && this.options.fallSupport === 'hysteresis' ? 0.7 * threshold : threshold;
       const above = probabilities[kind] >= support;
@@ -280,6 +289,7 @@ export class ActionShadow {
         : probabilities.falling;
       this.fallConfirmations.set(trackId, {
         episode: this.counts.falling, trackId, captureTimeMs: t * 1000, probability,
+        ...(nearFloor ? { nearFloor: true as const } : {}),
       });
     }
   }

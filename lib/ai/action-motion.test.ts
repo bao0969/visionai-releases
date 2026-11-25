@@ -190,3 +190,15 @@ test('the display-only fall preview can confirm one qualifying frame', () => {
   assert.equal(preview.summary().events.falling, 1);
   assert.equal(preview.latestFalls(1600).length, 1);
 });
+
+test('a sharp drop to the floor followed by a second low pose can signal a fall below the classifier threshold', () => {
+  const shadow = new ActionShadow(model('running'), () => 0);
+  const withHead = (kind: 'standing' | 'lying') => pose(kind).map((joint, index) =>
+    index === 0 ? [joint[0], kind === 'lying' ? 260 : 120, joint[2]] as const : joint);
+  shadow.observe(0, [{ trackId: 1, skeleton: withHead('standing') }]);
+  shadow.observe(750, [{ trackId: 1, skeleton: withHead('lying') }]);
+  assert.equal(shadow.summary().events.falling, 0);
+  shadow.observe(1500, [{ trackId: 1, skeleton: withHead('lying') }]);
+  assert.equal(shadow.summary().events.falling, 1);
+  assert.equal(shadow.latestFalls(1500)[0]?.nearFloor, true);
+});

@@ -1364,6 +1364,7 @@ export default function Home() {
         },
       }, notification);
       const failure = report.results.find((entry) => !entry.ok && entry.target !== 'notification');
+      const sendResult = report.results.find((entry) => entry.target === 'notification');
       // A 401 means the session expired. The 60-second heartbeat would find it
       // eventually, and in the meantime every confirmed event would be lost with
       // only a line in the sync column to show it, so react to the first one.
@@ -1373,7 +1374,8 @@ export default function Home() {
       }
       historyMutationRef.current += 1;
       setHistory((previous) => previous.map((entry) => entry.id === id
-        ? { ...entry, delivery: { synced: report.synced, error: failure?.error ?? null } }
+        ? { ...entry, delivery: { synced: report.synced, error: failure?.error ?? null },
+          notification: sendResult ? { sent: sendResult.ok, error: sendResult.error } : undefined }
         : entry));
       setDeliveryState((previous) => ({
         pending: Math.max(0, previous.pending - 1),

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { app, dialog, shell, type BrowserWindow } from 'electron';
-import { messengerCredentials, sendMessengerText } from './messenger-transport';
+import { messengerCredentials, sendMessengerImage, sendMessengerText } from './messenger-transport';
 import { updateDesktopAlertSettings } from './desktop-alert-settings';
 
 const title = 'Cảnh báo Messenger';
@@ -25,13 +25,21 @@ export async function configureMessenger(window: BrowserWindow, directory: strin
     }
 
     const { response } = await dialog.showMessageBox(window, {
-      title, type: 'info', message: 'Gửi tin nhắn thử qua Messenger?',
+      title, type: 'info', message: 'Kiểm tra gửi qua Messenger?',
       detail: `VisionAI sẽ gửi tin thử từ Page ${credentials.pageId} tới người nhận có PSID kết thúc bằng ${credentials.recipientId.slice(-4)}. Người nhận cần nhắn cho Page trong 24 giờ qua.`,
-      buttons: ['Gửi tin thử', 'Hủy'], cancelId: 1, defaultId: 1,
+      buttons: ['Gửi ảnh thử', 'Gửi tin thử', 'Mở Page để nhắn', 'Hủy'], cancelId: 3, defaultId: 3,
     });
-    if (response !== 0) return;
+    if (response === 3) return;
+    if (response === 2) {
+      await shell.openExternal('https://m.me/' + credentials.pageId);
+      return;
+    }
 
-    const result = await sendMessengerText(credentials, 'VisionAI · Tin nhắn thử kết nối Messenger.');
+    const result = response === 0
+      ? await sendMessengerImage(credentials, 'data:image/png;base64,' + readFileSync(
+        join(process.resourcesPath, 'visionai-local', 'public', 'icon-512.png'),
+      ).toString('base64'))
+      : await sendMessengerText(credentials, 'VisionAI · Tin nhắn thử kết nối Messenger.');
     if (window.isDestroyed()) return;
     if (!result.sent) {
       await dialog.showMessageBox(window, {
@@ -40,7 +48,7 @@ export async function configureMessenger(window: BrowserWindow, directory: strin
       return;
     }
     const { response: activate } = await dialog.showMessageBox(window, {
-      title, type: 'info', message: 'Messenger đã nhận yêu cầu gửi tin thử.',
+      title, type: 'info', message: response === 0 ? 'Meta đã nhận yêu cầu gửi ảnh thử.' : 'Meta đã nhận yêu cầu gửi tin thử.',
       detail: 'Kiểm tra tin thử trong Messenger của bạn. Chọn Dùng Messenger để chuyển kênh gửi cảnh báo và mở lại VisionAI. Tin thông thường gửi được trong 24 giờ từ lần bạn nhắn cho Page.',
       buttons: ['Dùng Messenger', 'Để sau'], cancelId: 1, defaultId: 1,
     });

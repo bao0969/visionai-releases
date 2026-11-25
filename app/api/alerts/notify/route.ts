@@ -94,6 +94,6 @@ export async function POST(request: NextRequest) {
   // A message that did not go out is not a 200: the caller's delivery report
   // used to count a Telegram timeout as delivered and never retried it.
   // Transient failures are 503 (retried), a rejection is 424 (not retried).
-  const status = result.sent ? 200 : result.reason === 'invalid-image' ? 422 : result.reason === 'rejected' ? 424 : 503;
+  const status = result.sent ? 200 : result.reason === 'invalid-image' ? 422 : (result.reason === 'rejected' || result.reason === 'window-closed') ? 424 : 503;
   return NextResponse.json(callStatus ? { ...result, callStatus } : result, { status, headers: noStoreHeaders });
 }

@@ -345,3 +345,14 @@ test('thân phản hồi treo sau khi đã có header cũng bị hết hạn', a
   assert.equal(result.ok, true);
   assert.equal(result.attempts, 2);
 });
+
+test('a closed Messenger window surfaces the recovery instruction without retrying', async () => {
+  const detail = 'Messenger đã hết cửa sổ 24 giờ. Hãy nhắn một tin từ tài khoản nhận tới Page rồi thử lại.';
+  const { environment, calls } = env([{
+    ok: false, status: 424, json: async () => ({ sent: false, reason: 'window-closed', detail }),
+  }]);
+  const result = await deliverJson(environment, 'notification', '/api/alerts/notify', {}, 'closed');
+  assert.equal(result.ok, false);
+  assert.equal(result.error, detail);
+  assert.equal(calls.length, 1);
+});

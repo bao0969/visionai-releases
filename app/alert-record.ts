@@ -48,6 +48,7 @@ export type AlertRecord = {
   /** Whether the record is known to have reached the server. `undefined` means
    * restored from the server (so, by definition, stored). */
   delivery?: { synced: boolean; error: string | null };
+  notification?: { sent: boolean; error: string | null };
   /** Present when the seconds before this alert were captured. The bytes stay in
    * this tab; the server is told only that a clip exists and how long it is. */
   clip?: { startMs: number; endMs: number; byteLength: number };

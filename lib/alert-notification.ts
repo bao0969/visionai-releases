@@ -5,7 +5,7 @@ import { isCameraPhotoAlert, type CameraPhotoAlert } from './camera-alert-policy
 type AlertProvider = 'telegram' | 'zalo' | 'messenger' | 'off';
 export type AlertNotificationResult = {
   sent: boolean;
-  reason?: TelegramFailureReason | 'rate-limited';
+  reason?: TelegramFailureReason | 'rate-limited' | 'window-closed';
   detail?: string;
 };
 export type AlertNotifier = Readonly<{

@@ -2,7 +2,7 @@ type MessengerCredentials = Readonly<{ pageId: string; token: string; recipientI
 
 type MessengerDelivery =
   | { sent: true }
-  | { sent: false; reason: 'rejected' | 'rate-limited' | 'network' | 'timeout' | 'invalid-image'; detail: string };
+  | { sent: false; reason: 'rejected' | 'window-closed' | 'rate-limited' | 'network' | 'timeout' | 'invalid-image'; detail: string };
 
 export function messengerCredentials(settings: Readonly<Record<string, string | undefined>>) {
   const pageId = settings.MESSENGER_PAGE_ID?.trim();
@@ -49,13 +49,20 @@ async function sendMessengerMessage(credentials: MessengerCredentials, body: str
     });
     const result: unknown = await response.json().catch(() => null);
     const reply = result && typeof result === 'object'
-      ? result as { recipient_id?: unknown; message_id?: unknown; error?: { code?: number; is_transient?: boolean } }
+      ? result as { recipient_id?: unknown; message_id?: unknown; error?: { code?: number; error_subcode?: number; is_transient?: boolean } }
       : null;
     if (response.ok && !reply?.error && reply?.recipient_id === recipientId
       && typeof reply.message_id === 'string' && reply.message_id.length > 0) return { sent: true };
 
     // Graph errors can include request data. Only send our own messages back to the caller.
     const code = reply?.error?.code;
+    const subcode = reply?.error?.error_subcode;
+    if (subcode === 2018278 || subcode === 2018108) {
+      return {
+        sent: false, reason: 'window-closed',
+        detail: 'Messenger đã hết cửa sổ 24 giờ. Hãy nhắn một tin từ tài khoản nhận tới Page rồi thử lại.',
+      };
+    }
     if (response.status === 429 || code === 613) {
       return { sent: false, reason: 'rate-limited', detail: 'Messenger đang giới hạn tần suất gửi.' };
     }

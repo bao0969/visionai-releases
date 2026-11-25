@@ -111,3 +111,31 @@ the repo root). Input hashes: validation replay `5c034e97…a44795`, test replay
 `c1ea088e…dd29c`, model `e64e85fa…05e078`. Files in
 `reports/fall-sealed-20261125/`: validation metrics (shipped, candidate),
 calibration grid, sealed test replay and summary, timing.
+
+## Next step tried: detector person-box features (validation only, 2026-11-25 later)
+
+The dashboard's COCO detector (YOLO26s, `public/models/coco/model.onnx`) runs
+every frame cycle and keeps a person box when MediaPipe loses the skeleton. Its
+boxes were extracted at the 3 Hz pose times with the dashboard's preprocessing
+(`training/extract_person_boxes.py`, train/val only; the opened test clips were
+not used again) and turned into 14 features per track: box aspect now / min /
+change, height and width relative to the tallest box in the last 6 s, top /
+bottom / centre drop within 1.5 s and its speed, box coverage
+(`training/experiments/fall_sealed_20261125/box_exp.py`). Gradient boosting,
+binary fall vs not, own track, lie-down windows x5; clip score = best window
+(no runtime confirmation yet, so this is a ranking proxy, not the exact runtime).
+
+| Validation, 73 falls / 325 non-fall clips | Clip AUROC | Falls at <= 2% false clips |
+|---|---:|---:|
+| Skeleton features only (same setup) | 0.930 | 35/73 |
+| Box features only | 0.920 | 51/73 |
+| **Skeleton + box features** (3 cadence draws + mirror) | **0.941** | **54/73** |
+| Same, two consecutive windows required | 0.880 | 52/73 |
+
+Best per source: GMDCSA-24 32/36 (5/42 false), CAUCAFall 13/20 (1/20 false:
+kneel), Shreeya 9/17, SPHAR 0/250 false. Box features help most where the
+skeleton fails; the remaining false alarms are deliberate lying down, floor
+exercise and kneeling. This is the best validation ranking so far (54/73 vs
+48/73 for the shipped model) but still far from 90%; it is not ported to the
+runtime and has no clean test yet. Logs:
+`fall-sealed-20261125/box-experiment-validation*.txt`.

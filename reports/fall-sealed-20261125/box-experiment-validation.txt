@@ -1,0 +1,14 @@
+train windows 9345 val clips 398 val falls 73
+skeleton only                clipAUROC 0.925 recall@2% 37/73
+boxes only                   clipAUROC 0.917 recall@2% 48/73
+skeleton + boxes             clipAUROC 0.936 recall@2% 50/73
+== DRAWS=3 MIRROR=1
+train windows 28074 val clips 398 val falls 73
+skeleton only                clipAUROC 0.930 recall@2% 35/73
+boxes only                   clipAUROC 0.920 recall@2% 51/73
+skeleton + boxes             clipAUROC 0.941 recall@2% 54/73
+== DRAWS=3 MIRROR=1 SMOOTH=1
+train windows 28074 val clips 398 val falls 73
+skeleton only                clipAUROC 0.862 recall@2% 31/73
+boxes only                   clipAUROC 0.872 recall@2% 50/73
+skeleton + boxes             clipAUROC 0.880 recall@2% 52/73

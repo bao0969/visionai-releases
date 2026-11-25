@@ -1,0 +1,22 @@
+train windows 28074 val clips 398 val falls 73
+skeleton only                clipAUROC 0.930 recall@2% 35/73
+   caucafall        falls 8/20  false 0/20
+   gmdcsa24         falls 23/36  false 6/42
+   running-posture  falls 0/0  false 0/13
+   shreeya          falls 4/17  false 0/0
+   sphar            falls 0/0  false 0/250
+   top negatives: gmdcsa24.s4.adl.10:0.998, gmdcsa24.s4.adl.06:0.996, gmdcsa24.s4.adl.15:0.994, gmdcsa24.s4.adl.05:0.991, gmdcsa24.s3.adl.04:0.991, gmdcsa24.s3.adl.03:0.989, caucafall.S06.PickUpObject:0.988, gmdcsa24.s4.adl.07:0.987
+boxes only                   clipAUROC 0.920 recall@2% 51/73
+   caucafall        falls 11/20  false 1/20
+   gmdcsa24         falls 31/36  false 4/42
+   running-posture  falls 0/0  false 0/13
+   shreeya          falls 9/17  false 0/0
+   sphar            falls 0/0  false 1/250
+   top negatives: gmdcsa24.s4.adl.05:1.000, caucafall.S08.Kneel:0.999, gmdcsa24.s4.adl.06:0.999, gmdcsa24.s3.adl.08:0.998, sphar.virat_VIRAT_S_010200_03_000470_000567_carrying_68:0.993, gmdcsa24.s4.adl.10:0.993, gmdcsa24.s3.adl.06:0.923, sphar.virat_VIRAT_S_050000_01_000207_000361_carrying_41:0.812
+skeleton + boxes             clipAUROC 0.941 recall@2% 54/73
+   caucafall        falls 13/20  false 1/20
+   gmdcsa24         falls 32/36  false 5/42
+   running-posture  falls 0/0  false 0/13
+   shreeya          falls 9/17  false 0/0
+   sphar            falls 0/0  false 0/250
+   top negatives: caucafall.S08.Kneel:1.000, gmdcsa24.s4.adl.10:1.000, gmdcsa24.s4.adl.06:0.999, gmdcsa24.s3.adl.08:0.999, gmdcsa24.s4.adl.05:0.999, gmdcsa24.s3.adl.06:0.938, sphar.virat_VIRAT_S_010200_03_000470_000567_carrying_68:0.881, sphar.virat_VIRAT_S_000003_unload_car_11:0.829

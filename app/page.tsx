@@ -1309,7 +1309,8 @@ export default function Home() {
 
     const deliveryEnvironment = browserDeliveryEnvironment();
     const notification = startAlertNotification(deliveryEnvironment, {
-      id, label, level: event.level, time: item.time, image: thumbnail, person, camera: cameraName,
+      // The message has its own "Người:" line; the label without the name avoids saying it twice.
+      id, label: event.label, level: event.level, time: item.time, image: thumbnail, person, camera: cameraName,
     });
     persistHistory(async () => {
       const report: AlertDeliveryReport = await deliverAlert(deliveryEnvironment, {
@@ -2390,7 +2391,10 @@ export default function Home() {
       faceClientRef.current?.stop();
       faceClientRef.current = null;
       if (knownPeopleRef.current.length) {
-        faceClientRef.current = new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
+        // Reuse the worker an earlier enrolment capture already loaded: a second
+        // one would load the 39 MB recogniser again and both would stay alive.
+        faceClientRef.current = enrollClientRef.current ?? new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
+        enrollClientRef.current = null;
         faceClientRef.current.setPeople(knownPeopleRef.current);
         faceClientRef.current.start();
       }

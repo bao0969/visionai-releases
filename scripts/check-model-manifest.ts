@@ -39,6 +39,7 @@ import {
   type ModelManifest,
 } from '../app/vision-base.ts';
 import { POSE_ASSETS } from '../app/pose-assets.ts';
+import { FACE_ASSETS } from '../app/face-assets.ts';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repositoryRoot, 'public');
@@ -164,7 +165,7 @@ function main() {
   // Shadow assets live outside the ONNX manifest (see app/pose-assets.ts), but
   // the browser still fetches and executes them, so they get the same
   // byte-for-byte check.
-  for (const asset of POSE_ASSETS) {
+  for (const asset of [...POSE_ASSETS, ...FACE_ASSETS]) {
     const target = assetPath(asset.key, asset.url);
     if (!target) continue;
     const size = fileSize(target);
@@ -188,7 +189,7 @@ function main() {
   const publishedKeys = entries.filter(([, entry]) => entry.published !== false).map(([key]) => key);
   console.log(
     `Model manifest gate passed (${entries.length} entries; ${publishedCount} published and verified against disk: ${
-      publishedKeys.join(', ')}; pose assets verified: ${POSE_ASSETS.map((asset) => asset.key).join(', ')}).`,
+      publishedKeys.join(', ')}; pose/face assets verified: ${[...POSE_ASSETS, ...FACE_ASSETS].map((asset) => asset.key).join(', ')}).`,
   );
 }
 

@@ -109,6 +109,8 @@ hình hai biến sau (bỏ trống để tắt tính năng, ứng dụng vẫn c
 ```bash
 TELEGRAM_BOT_TOKEN=...   # lấy từ @BotFather
 TELEGRAM_CHAT_ID=...     # id của người/nhóm sẽ nhận cảnh báo
+MESSENGER_PAGE_ACCESS_TOKEN=...  # (tuỳ chọn) token của Facebook Page gửi cảnh báo qua Messenger
+MESSENGER_RECIPIENT_ID=...       # PSID của bạn với Page; Messenger chỉ gửi trong 24 giờ sau tin nhắn cuối của bạn tới Page
 ```
 
 Cảnh báo được gửi kèm ảnh bằng chứng qua `sendPhoto`, có giới hạn tốc độ gửi phía

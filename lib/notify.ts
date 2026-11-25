@@ -5,6 +5,9 @@ export type TelegramAlertPayload = {
   level: 'warning' | 'danger';
   time: string;
   image?: string;
+  /** Who did it, as lib/ai/person-identity.ts describes them; absent when unknown. */
+  person?: string;
+  camera?: string;
 };
 
 const TELEGRAM_API = 'https://api.telegram.org';
@@ -18,10 +21,19 @@ export function telegramConfigured() {
 
 /** Kept separate from the network call so the exact text sent to an operator
  * can be unit tested without mocking fetch. */
-export function buildTelegramCaption(payload: Pick<TelegramAlertPayload, 'label' | 'level' | 'time'>) {
+export function buildTelegramCaption(payload: Pick<TelegramAlertPayload, 'label' | 'level' | 'time' | 'person' | 'camera'>) {
   const marker = payload.level === 'danger' ? '🚨 NGUY HIỂM' : '⚠️ Cảnh báo';
-  return `${marker}: ${payload.label}\n${payload.time}`;
+  if (!payload.person && !payload.camera) return `${marker}: ${payload.label}\n${payload.time}`;
+  return [
+    `${marker}: ${payload.label}`,
+    payload.person ? `Người: ${payload.person}` : null,
+    payload.camera ? `Camera: ${payload.camera}` : null,
+    `Thời gian: ${payload.time}`,
+  ].filter(Boolean).join('\n');
 }
+
+/** The same text for every channel. */
+export const buildAlertText = buildTelegramCaption;
 
 function imageToBytes(image: string): Uint8Array<ArrayBuffer> | null {
   const match = /^data:image\/(?:jpeg|png|webp);base64,([a-zA-Z0-9+/=]+)$/.exec(image);

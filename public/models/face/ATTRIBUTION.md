@@ -1,0 +1,20 @@
+# Face models for known-person recognition (2026-11-25)
+
+Both files are byte-for-byte the OpenCV Zoo releases (github.com/opencv/opencv_zoo),
+pinned by SHA-256 in `app/face-assets.ts` and checked by `pnpm models:verify`.
+
+| File | Model | Licence | SHA-256 |
+|---|---|---|---|
+| `yunet-2023mar.onnx` | YuNet face detector, 640x640, 5 landmarks (Shiqi Yu et al.) | MIT, `LICENSE-yunet-MIT.txt` | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` |
+| `sface-2021dec.onnx` | SFace MobileFaceNet, 128-d embedding (Yaoyao Zhong; ONNX by Chengrui Wang) | Apache-2.0, `LICENSE-sface-Apache-2.0.txt` | `0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79` |
+
+Measured here (not a camera result): OpenCV's own YuNet + SFace pipeline on the
+6,000 LFW pairs, 10-fold, 99.42% verification accuracy; at cosine 0.363, 0.07% of
+different-person pairs accepted and 1.5% of same-person pairs rejected. LFW is
+news photographs, mostly frontal; CCTV faces are smaller, blurrier and turned.
+See `reports/face-identity-20261125.md`.
+
+SFace's upstream training data was a public face-recognition set (per the SFace
+paper); the trained weights are released under Apache-2.0. Enrolled faces in
+VisionAI are biometric personal data: only embeddings are stored, with the
+operator's recorded consent, and they can be deleted from the dashboard.

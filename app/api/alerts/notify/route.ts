@@ -1,7 +1,8 @@
 import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-body.ts';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { verifySessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
-import { sendTelegramAlert, telegramConfigured } from '../../../../lib/notify.ts';
+import { buildAlertText, sendTelegramAlert, telegramConfigured } from '../../../../lib/notify.ts';
+import { messengerConfigured, sendMessengerAlert } from '../../../../lib/notify-messenger.ts';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { claimSharedDelivery, consumeSharedRateLimit, settleSharedDelivery, type SharedDeliveryClaim } from '../../../../lib/http/shared-rate-limit-store.ts';
 
@@ -34,7 +35,11 @@ export async function POST(request: NextRequest) {
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
 
-  if (!telegramConfigured()) {
+  const channels = [
+    ...(telegramConfigured() ? ['telegram' as const] : []),
+    ...(messengerConfigured() ? ['messenger' as const] : []),
+  ];
+  if (!channels.length) {
     return NextResponse.json({ sent: false, reason: 'not-configured' }, { headers: noStoreHeaders });
   }
 
@@ -47,7 +52,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ sent: false, reason: 'rate-limited' }, { status: 429, headers: noStoreHeaders });
   }
 
-  let body: { label?: unknown; level?: unknown; time?: unknown; image?: unknown };
+  let body: { label?: unknown; level?: unknown; time?: unknown; image?: unknown; person?: unknown; camera?: unknown };
   try {
     body = await readJsonObject(request, MAX_BODY_BYTES);
   } catch (error) { return NextResponse.json({ error: 'Dữ liệu cảnh báo không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
@@ -57,24 +62,46 @@ export async function POST(request: NextRequest) {
   const time = typeof body.time === 'string' ? body.time.slice(0, 60) : new Date().toISOString();
   const image = typeof body.image === 'string' && body.image.length <= MAX_BODY_BYTES ? body.image : undefined;
   if (!label) return NextResponse.json({ error: 'Thiếu nội dung cảnh báo.' }, { status: 400, headers: noStoreHeaders });
+  const oneLine = (value: unknown, max: number) => typeof value === 'string'
+    ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) || undefined : undefined;
+  const person = oneLine(body.person, 160);
+  const camera = oneLine(body.camera, 80);
 
   // The browser retries with the same Idempotency-Key when it misses the answer;
-  // a message that already went out must not go out again.
+  // a message that already went out on a channel must not go out there again.
+  // Each channel has its own key, so a retry after Messenger failed and
+  // Telegram succeeded resends only to Messenger.
   const rawKey = request.headers.get('idempotency-key') ?? '';
-  const key = /^[A-Za-z0-9_-]{1,100}$/.test(rawKey) ? `telegram:${rawKey}` : null;
-  let claim: SharedDeliveryClaim | undefined;
-  if (key) {
-    claim = await claimSharedDelivery(key);
-    if (claim.outcome === 'already-sent') return NextResponse.json({ sent: true, duplicate: true }, { headers: noStoreHeaders });
-    if (claim.outcome === 'in-progress') {
-      return NextResponse.json({ sent: false, reason: 'in-progress' }, { status: 503, headers: { ...noStoreHeaders, 'Retry-After': '5' } });
+  const baseKey = /^[A-Za-z0-9_-]{1,100}$/.test(rawKey) ? rawKey : null;
+  const results: Record<string, { sent: boolean; reason?: string; detail?: string; duplicate?: boolean }> = {};
+  for (const channel of channels) {
+    const key = baseKey ? `${channel}:${baseKey}` : null;
+    let claim: SharedDeliveryClaim | undefined;
+    if (key) {
+      claim = await claimSharedDelivery(key);
+      if (claim.outcome === 'already-sent') { results[channel] = { sent: true, duplicate: true }; continue; }
+      if (claim.outcome === 'in-progress') { results[channel] = { sent: false, reason: 'in-progress' }; continue; }
     }
+    const result = channel === 'telegram'
+      ? await sendTelegramAlert({ label, level, time, image, person, camera })
+      : await sendMessengerAlert({ text: buildAlertText({ label, level, time, person, camera }), image });
+    if (key && claim) await settleSharedDelivery(key, claim, result.sent);
+    results[channel] = result;
   }
-  const result = await sendTelegramAlert({ label, level, time, image });
-  if (key && claim) await settleSharedDelivery(key, claim, result.sent);
+  const outcomes = Object.values(results);
+  const sent = outcomes.every((r) => r.sent);
+  const failed = outcomes.find((r) => !r.sent);
   // A message that did not go out is not a 200: the caller's delivery report
   // used to count a Telegram timeout as delivered and never retried it.
   // Transient failures are 503 (retried), a rejection is 424 (not retried).
-  const status = result.sent ? 200 : result.reason === 'rejected' ? 424 : 503;
-  return NextResponse.json(result, { status, headers: noStoreHeaders });
+  const permanent = outcomes.filter((r) => !r.sent).every((r) => r.reason === 'rejected' || r.reason === 'window-closed');
+  const status = sent ? 200 : permanent ? 424 : 503;
+  const headers = failed?.reason === 'in-progress' ? { ...noStoreHeaders, 'Retry-After': '5' } : noStoreHeaders;
+  return NextResponse.json({
+    sent,
+    ...(sent && outcomes.every((r) => r.duplicate) ? { duplicate: true } : {}),
+    ...(failed ? { reason: failed.reason, detail: failed.detail } : {}),
+    ...(results.telegram?.reason === 'invalid-image' && sent ? { reason: 'invalid-image', detail: results.telegram.detail } : {}),
+    channels: results,
+  }, { status, headers });
 }

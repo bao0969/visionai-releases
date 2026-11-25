@@ -1,5 +1,26 @@
 # VisionAI Project Status
 
+## Known-person recognition: face, continuity, clothing, Messenger (2026-11-25)
+
+Owner asked for face enrolment that then recognises the person's actions even
+without a visible face and sends who/when/where alerts to Messenger. No face
+feature existed on any pushed branch (Codex's 2026-11-24 work was not pushed).
+Added: a consent-recorded enrolment panel storing only SFace embeddings
+(`/api/known-people`); a face worker (YuNet + SFace, OpenCV Zoo, MIT/Apache-2.0,
+hash-pinned) naming a track after two agreeing matches at cosine >= 0.40 with a
+0.05 margin; a continuity handoff that keeps a face-confirmed name when the same
+person reappears within 8 s at the same place; clothing colour on the body,
+reported only as "có thể là"; names, method, camera and date/time on alert
+labels, history, Telegram and a new Messenger channel.
+
+Shipped TypeScript face pipeline on LFW: 99.45% (OpenCV 99.42%); 0/3,000
+different-person pairs accepted at 0.40. Clothing alone on GMDCSA-24 at the
+shipped point: 231 right, 40 wrong, 2,769 abstained, hence the hedged wording.
+Browser run: an enrolled person named from the second scan, another person
+never confused and marked "người lạ". Not measured on the owner's camera;
+Messenger delivery untested without a Page token (24 h window applies).
+Report: `reports/face-identity-20261125.md`.
+
 ## Fall recall raised with a rapid-transition check (2026-11-25)
 
 Owner asked Claude and Codex to keep upgrading recognition until it is real, not

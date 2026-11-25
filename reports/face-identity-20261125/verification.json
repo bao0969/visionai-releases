@@ -1,0 +1,91 @@
+{
+ "date": "2026-11-25",
+ "status": "LOCAL_VERIFIED_SCREEN_AND_ALERT_TEXT",
+ "models": {
+  "yunet-2023mar.onnx": {
+   "bytes": 232589,
+   "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+   "licence": "MIT"
+  },
+  "sface-2021dec.onnx": {
+   "bytes": 38696353,
+   "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+   "licence": "Apache-2.0"
+  }
+ },
+ "lfw_opencv_reference": {
+  "pairs": 6000,
+  "no_face": 0,
+  "tenfold_accuracy_mean": 0.9941666666666664,
+  "accuracy_at_0.363": 0.992,
+  "false_accept": {
+   "0.363": 0.0006666666666666666,
+   "0.4": 0.0003333333333333333,
+   "0.45": 0.0,
+   "0.5": 0.0
+  },
+  "false_reject": {
+   "0.363": 0.015333333333333332,
+   "0.4": 0.023,
+   "0.45": 0.04666666666666667,
+   "0.5": 0.08833333333333333
+  }
+ },
+ "lfw_shipped_typescript_pipeline": {
+  "pairs": 6000,
+  "no_face": 0,
+  "tenfold": 0.9945,
+  "at_0363": {
+   "far": 0.0003333333333333333,
+   "frr": 0.010333333333333333
+  },
+  "at_040": {
+   "far": 0,
+   "frr": 0.017333333333333333
+  },
+  "at_045": {
+   "far": 0,
+   "frr": 0.031
+  }
+ },
+ "appearance_gmdcsa24": {
+  "clips": 153,
+  "subjects": 4,
+  "protocol": "gallery = one clip per subject seen with a face; probe = every other clip, no face; 20 gallery draws",
+  "threshold_sweep_precision": {
+   "0.86/0.06": "706 right, 393 wrong",
+   "0.92/0.15": "315 right, 91 wrong",
+   "0.94/0.15 (shipped, 'c\u00f3 th\u1ec3 l\u00e0')": "231 right, 40 wrong, 2769 abstain of 3040",
+   "0.96/0.15": "119 right, 19 wrong"
+  },
+  "note": "subjects change clothes between sessions and wear similar dark clothes; clothing alone is not reported as a confirmed name"
+ },
+ "browser_chromium_fake_webcam": {
+  "known": {
+   "enrol": "LFW George_W_Bush_0001 uploaded, 1 sample",
+   "video": "six other photos of the same person",
+   "result": "named 'George #N (khu\u00f4n m\u1eb7t)' from the 2nd scan on; errors []",
+   "sface_ms_per_scan": "170-550 on container CPU"
+  },
+  "unknown": {
+   "enrol": "same",
+   "video": "six photos of Colin Powell",
+   "result": "never named George; marked 'ng\u01b0\u1eddi l\u1ea1'; errors []"
+  }
+ },
+ "checks": {
+  "web": "1344 passed",
+  "typescript": "PASS",
+  "eslint": "PASS",
+  "next_build": "PASS",
+  "vinext_build": "PASS",
+  "http_e2e": "9 checks PASS",
+  "model_manifest": "PASS incl. face.detector, face.embedding",
+  "secret_guard": "PASS"
+ },
+ "not_done": [
+  "owner camera (UGREEN/Imou) measurement",
+  "real Messenger delivery (no Page token in this environment)",
+  "continuity handoff measured only by unit tests"
+ ]
+}

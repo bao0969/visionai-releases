@@ -84,6 +84,7 @@ export class PoseClient {
   private trackComparisons = new Map<number, PoseTrackComparison>();
   private verdicts = new Map<number, TrackPoseVerdict>();
   private hands = new Map<number, { points: HandPoint[][]; observedAt: number }>();
+  private skeletons = new Map<number, { skeleton: ActionSkeleton; observedAt: number }>();
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAtMs = 0;
@@ -254,6 +255,13 @@ export class PoseClient {
     this.trackComparisons = addTrackComparisons(this.trackComparisons, pairs, message.latencyMs);
     this.rememberVerdicts(pairs, pending.captureTime);
     this.rememberHands(pending.targets, hands, pending.captureTime);
+    for (const item of skeletons) {
+      this.skeletons.delete(item.trackId);
+      if (item.skeleton) this.skeletons.set(item.trackId, { skeleton: item.skeleton, observedAt: pending.captureTime });
+    }
+    for (const [trackId, sample] of this.skeletons) {
+      if (pending.captureTime - sample.observedAt > POSE_HANDS_MAX_AGE_MS || this.skeletons.size > MAX_TRACK_VERDICTS) this.skeletons.delete(trackId);
+    }
     this.actionShadow?.observe(pending.captureTime, skeletons);
   };
 
@@ -270,6 +278,14 @@ export class PoseClient {
         this.hands.delete(trackId);
       }
     }
+  }
+
+  /** This person's whole skeleton (frame pixels) from a recent pose run, or null. */
+  skeletonFor(trackId: number, nowMs: number): ActionSkeleton | null {
+    const sample = this.skeletons.get(trackId);
+    if (!sample) return null;
+    const age = nowMs - sample.observedAt;
+    return age >= 0 && age <= POSE_HANDS_MAX_AGE_MS ? sample.skeleton : null;
   }
 
   /** Where this person's visible hands were in a recent pose run, or null. */
@@ -420,6 +436,7 @@ export class PoseClient {
     // decide the posture of the next person to be called #3.
     this.verdicts.clear();
     this.hands.clear();
+    this.skeletons.clear();
     this.latencies = [];
     this.actionShadow?.resetTracks();
   }

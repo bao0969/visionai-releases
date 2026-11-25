@@ -71,6 +71,10 @@ import {
 import { PoseClient } from './pose-client';
 import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient, type ActionTrialSnapshot } from './action-shadow-client';
 import ActionTrialPanel from './action-trial-panel';
+import KnownPeoplePanel, { type KnownPersonSummary } from './known-people-panel';
+import { FaceIdentityClient, identityOverlay, planFaceTargets } from './face-client';
+import { describeIdentity, type KnownPerson } from '../lib/ai/person-identity.ts';
+import { trackedIds } from '../lib/ai/person-tracker.ts';
 import { actionTrialOverlay } from './action-trial-overlay';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
@@ -539,6 +543,12 @@ export default function Home() {
   /** Fight/fall scoring of the pose skeletons when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW
    * is on. Counts and shows; never alerts. See lib/ai/action-shadow.ts. */
   const actionShadowRef = useRef<ActionShadowClient | null>(null);
+  // Known-person recognition (face, then clothing). The monitoring client runs
+  // only while the camera does and someone is enrolled; enrolment captures use
+  // whichever client exists, or a standalone one.
+  const faceClientRef = useRef<FaceIdentityClient | null>(null);
+  const enrollClientRef = useRef<FaceIdentityClient | null>(null);
+  const knownPeopleRef = useRef<KnownPerson[]>([]);
   /** Whether the worker produced a result for the frame just scored. Drives the
    * difference between "no knife found" and "nobody looked". */
   const knifeAssessedRef = useRef(false);
@@ -587,6 +597,13 @@ export default function Home() {
   const [poseShadowState, setPoseShadowState] = useState('Không chạy');
   const [actionShadowState, setActionShadowState] = useState<string | null>(null);
   const [actionTrialEnabled, setActionTrialEnabled] = useState(RUNTIME_FEATURES.actionShadow);
+  const [knownPeople, setKnownPeople] = useState<KnownPersonSummary[]>([]);
+  const [faceState, setFaceState] = useState('Chưa đăng ký ai');
+  useEffect(() => {
+    void refreshKnownPeople().then((error) => { if (error) setFaceState(error); });
+    return () => { enrollClientRef.current?.stop(); enrollClientRef.current = null; };
+    // Loaded once per page; enrolment and deletion refresh it explicitly.
+  }, []);
   const [actionTrialSnapshot, setActionTrialSnapshot] = useState<ActionTrialSnapshot | null>(null);
   // No camera yet means no evidence either way, so the idle copy concludes nothing.
   const [headline, setHeadline] = useState('Camera chưa hoạt động');
@@ -1139,10 +1156,69 @@ export default function Home() {
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
+  /** Enrolled people from the server. Embeddings stay in memory in this tab only. */
+  async function refreshKnownPeople(): Promise<string | null> {
+    try {
+      const response = await fetch('/api/known-people', { cache: 'no-store', credentials: 'same-origin' });
+      if (response.status === 401) return 'Phiên đăng nhập đã hết hạn.';
+      const payload = await response.json().catch(() => null) as { people?: Array<{ id: string; name: string; consentAt: string; embeddings: number[][] }>; error?: string } | null;
+      if (!response.ok || !payload?.people) return payload?.error ?? 'Không đọc được danh sách người quen.';
+      knownPeopleRef.current = payload.people.map((person) => ({
+        id: person.id, name: person.name, embeddings: person.embeddings.map((e) => Float32Array.from(e)),
+      }));
+      setKnownPeople(payload.people.map((person) => ({ id: person.id, name: person.name, samples: person.embeddings.length, consentAt: person.consentAt })));
+      faceClientRef.current?.setPeople(knownPeopleRef.current);
+      // First enrolment while the camera runs: start recognising without a restart.
+      if (!faceClientRef.current && knownPeopleRef.current.length && runningRef.current) {
+        faceClientRef.current = enrollClientRef.current ?? new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
+        enrollClientRef.current = null;
+        faceClientRef.current.setPeople(knownPeopleRef.current);
+        faceClientRef.current.start();
+      }
+      return null;
+    } catch {
+      return 'Mất kết nối khi đọc danh sách người quen.';
+    }
+  }
+
+  async function knownPeopleRequest(url: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): Promise<string | null> {
+    try {
+      const response = await fetch(url, {
+        method, credentials: 'same-origin', cache: 'no-store',
+        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: string } | null;
+        return payload?.error ?? `Máy chủ trả về ${response.status}.`;
+      }
+      return await refreshKnownPeople();
+    } catch {
+      return 'Mất kết nối, chưa lưu được.';
+    }
+  }
+
+  async function captureFace(source: () => Promise<ImageBitmap>): Promise<{ embedding: number[] | null; reason: string | null }> {
+    let client = faceClientRef.current ?? enrollClientRef.current;
+    if (!client) {
+      client = new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
+      enrollClientRef.current = client;
+    }
+    let bitmap: ImageBitmap;
+    try { bitmap = await source(); } catch { return { embedding: null, reason: 'Không đọc được ảnh.' }; }
+    const result = await client.enroll(bitmap);
+    return { embedding: result.embedding ? Array.from(result.embedding) : null, reason: result.reason };
+  }
+
   /** Persist one confirmed behaviour event together with the frame that caused
    * it, and report whether it actually reached the server. */
   function deliverEvent(event: BehaviorEvent, result: FrameResult) {
     const occurredAt = new Date().toISOString();
+    // Who did it, as decided before this event (several face matches, or
+    // clothing seen with a face earlier today). Stated with how it was decided.
+    const identity = event.trackId === null ? null : faceClientRef.current?.identity.identityOf(event.trackId) ?? null;
+    const person = describeIdentity(identity) ?? undefined;
+    const label = person ? `${event.label} — ${person}` : event.label;
     // Taken now, in the cycle that decided the event: the delivery below runs
     // later, when the frame canvas already holds another frame.
     const thumbnail = result.thumbnail();
@@ -1175,7 +1251,7 @@ export default function Home() {
     };
     const item: AlertRecord = {
       id,
-      label: event.label,
+      label,
       level: event.level,
       image: thumbnail,
       occurredAt,
@@ -1217,12 +1293,13 @@ export default function Home() {
 
     const deliveryEnvironment = browserDeliveryEnvironment();
     const notification = startAlertNotification(deliveryEnvironment, {
-      id, label: event.label, level: event.level, time: item.time, image: thumbnail,
+      id, label, level: event.level, time: item.time, image: thumbnail, person, camera: cameraName,
     });
     persistHistory(async () => {
       const report: AlertDeliveryReport = await deliverAlert(deliveryEnvironment, {
         id,
-        label: event.label,
+        label,
+        person,
         level: event.level,
         time: item.time,
         occurredAt,
@@ -1529,6 +1606,7 @@ export default function Home() {
     if (trackersClearedRef.current) return false;
     trackersClearedRef.current = true;
     poseClientRef.current?.resetObservations();
+    faceClientRef.current?.resetTracks();
     const resets = trackerResetsRef.current;
     resets.count += 1;
     resets.byReason[reason] = (resets.byReason[reason] ?? 0) + 1;
@@ -1855,6 +1933,8 @@ export default function Home() {
     poseClientRef.current?.stop();
     poseClientRef.current = null;
     setPoseShadowState('Không chạy');
+    faceClientRef.current?.stop();
+    faceClientRef.current = null;
     // The tally is the measurement, so the last one stays readable after Stop.
     if (actionShadowRef.current) {
       setActionShadowState(`Đã dừng · ${actionShadowRef.current.describe()}`);
@@ -2290,6 +2370,13 @@ export default function Home() {
             : {});
         poseClientRef.current.start();
       }
+      faceClientRef.current?.stop();
+      faceClientRef.current = null;
+      if (knownPeopleRef.current.length) {
+        faceClientRef.current = new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
+        faceClientRef.current.setPeople(knownPeopleRef.current);
+        faceClientRef.current.start();
+      }
       void loadOptionalModels(preferWebGpu, generation);
       void inferenceLoop(video, generation);
     } catch (reason) {
@@ -2430,6 +2517,8 @@ export default function Home() {
       + (hlsRef.current ? ` · ${describeHlsDiagnostics(hlsDiagnosticsRef.current, now)}` : ''),
     );
     setPoseShadowState(poseClientRef.current?.describe() ?? 'Không chạy');
+    setFaceState(faceClientRef.current?.describe()
+      ?? (knownPeopleRef.current.length ? 'Bật camera để nhận diện người quen' : 'Chưa đăng ký ai'));
     if (actionShadowRef.current) {
       setActionShadowState(actionShadowRef.current.describe());
       setActionTrialSnapshot(actionShadowRef.current.snapshot(now));
@@ -2815,6 +2904,37 @@ export default function Home() {
         { width: frameWidth, height: frameHeight },
       ));
 
+      // --- Known people: face first, clothing afterwards --------------------
+      // Offered, not awaited, like the knife worker. Names are decided over
+      // several runs by lib/ai/person-identity.ts, never from one frame.
+      const faceClient = faceClientRef.current;
+      if (faceClient) {
+        faceClient.identity.retain(trackedIds(postureStabilizerRef.current.tracker), sample.captureTime);
+        for (const person of people) {
+          if (typeof person.trackId === 'number') faceClient.identity.observePosition(person.trackId, person, sample.captureTime);
+        }
+        if (faceClient.readyForFrame()) {
+          const nativeWidth = video.videoWidth || frameWidth;
+          const nativeHeight = video.videoHeight || frameHeight;
+          const targets = planFaceTargets(people, nativeWidth / frameWidth, nativeWidth, nativeHeight,
+            (trackId) => {
+              const identity = faceClient.identity.identityOf(trackId);
+              return identity?.kind !== 'known' || identity.source !== 'face';
+            },
+            faceClient.turn,
+            (trackId) => poseClientRef.current?.skeletonFor(trackId, sample.captureTime) ?? null);
+          if (targets.length) {
+            void createImageBitmap(video)
+              .then((bitmap) => {
+                if (faceClientRef.current === faceClient && isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+                  faceClient.offer(bitmap, sample.captureTime, targets);
+                } else bitmap.close();
+              })
+              .catch(() => { /* a frame the browser cannot snapshot is simply skipped */ });
+          }
+        }
+      }
+
       // --- Standalone knife detector, in its own WASM worker ---------------
       // Offered, not awaited: the detector takes ~500-600ms and this loop runs
       // every ~100ms. The client drops the frame when a run is still out, so
@@ -2945,7 +3065,10 @@ export default function Home() {
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
       const trialNow = monotonicNow();
-      drawDetections(context, actionTrialOverlay(overlay, actionShadowRef.current?.snapshot(trialNow) ?? null, trialNow));
+      const named = faceClientRef.current
+        ? identityOverlay(overlay, (trackId) => faceClientRef.current?.identity.identityOf(trackId) ?? null)
+        : overlay;
+      drawDetections(context, actionTrialOverlay(named, actionShadowRef.current?.snapshot(trialNow) ?? null, trialNow));
       overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);
@@ -3297,6 +3420,21 @@ export default function Home() {
             <ActionTrialPanel enabled={actionTrialEnabled} running={running} loading={loading}
               stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled} />
           )}
+          <KnownPeoplePanel
+            people={knownPeople}
+            running={running}
+            status={faceState}
+            captureFromCamera={() => {
+              const video = videoRef.current;
+              if (!running || !video) return Promise.resolve({ embedding: null, reason: 'Bật camera trước khi chụp mẫu.' });
+              return captureFace(() => createImageBitmap(video));
+            }}
+            captureFromFile={(file) => captureFace(() => createImageBitmap(file))}
+            onEnroll={({ name, consentNote, embeddings }) => knownPeopleRequest('/api/known-people', 'POST',
+              { name, consent: true, consentNote, embeddings })}
+            onAddSamples={(personId, embeddings) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'PATCH', { embeddings })}
+            onDelete={(personId) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'DELETE')}
+          />
           {videoSource === 'webcam' && (
             <label className="desk-camera-toggle">
               <input

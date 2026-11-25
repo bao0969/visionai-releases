@@ -434,3 +434,17 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .action-trial-recent { margin: 10px 0; padding-left: 18px; font-size: 12px; }
 .action-trial-note { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 10px 0 0; }
 .action-trial-detected { border-color: var(--warning); background: var(--warning-bg); }
+
+/* Known people (face + appearance identity) */
+.known-people-note { margin: 0 0 10px; font-size: 13px; color: var(--muted, inherit); line-height: 1.45; }
+.known-people-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.known-people-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+.known-people-form { display: grid; gap: 8px; }
+.known-people-form > label { display: grid; gap: 4px; font-size: 13px; }
+.known-people-form input:not([type="checkbox"]), .known-people-form select { min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface, transparent); color: var(--text); font: inherit; }
+.known-people-form .known-people-consent { display: flex; align-items: flex-start; gap: 8px; }
+.known-people-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.kp-button { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.kp-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.kp-primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.known-people-message { margin: 0; font-size: 13px; }

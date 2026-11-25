@@ -201,6 +201,8 @@ export type AlertDeliveryPayload = Readonly<{
   cameraId: string;
   cameraName: string;
   image?: string;
+  /** Who did it (lib/ai/person-identity.ts describeIdentity), when known. */
+  person?: string;
   /**
    * The seconds before the alert, cut from what the player already received.
    *
@@ -267,13 +269,18 @@ function clipAttributes(clip: AlertDeliveryPayload['clip']) {
 
 /** Start the urgent branch at confirmation time, before entering the ordered
  * history mutation queue. The same promise is folded into its delivery report. */
+/** Danger alerts always notify. A warning notifies when it names who did it
+ * (an enrolled person or a stranger): the operator asked to be told what an
+ * identified person does, not only about knives. */
 export function startAlertNotification(
   env: DeliveryEnvironment,
-  payload: Pick<AlertDeliveryPayload, 'id' | 'label' | 'level' | 'time' | 'image'>,
+  payload: Pick<AlertDeliveryPayload, 'id' | 'label' | 'level' | 'time' | 'image' | 'person'> & { camera?: string },
 ): Promise<DeliveryResult> | null {
-  return payload.level === 'danger'
+  return payload.level === 'danger' || payload.person
     ? deliverJson(env, 'notification', '/api/alerts/notify', {
       label: payload.label, level: payload.level, time: payload.time, image: payload.image,
+      ...(payload.person ? { person: payload.person } : {}),
+      ...(payload.camera ? { camera: payload.camera } : {}),
     }, payload.id)
     : null;
 }
@@ -281,7 +288,7 @@ export function startAlertNotification(
 export async function deliverAlert(
   env: DeliveryEnvironment,
   payload: AlertDeliveryPayload,
-  notification: Promise<DeliveryResult> | null = startAlertNotification(env, payload),
+  notification: Promise<DeliveryResult> | null = startAlertNotification(env, { ...payload, camera: payload.cameraName }),
 ): Promise<AlertDeliveryReport> {
   const key = payload.id;
   const results: DeliveryResult[] = [];
@@ -304,6 +311,7 @@ export async function deliverAlert(
     attributes: {
       level: payload.level,
       behavior: payload.evidence.behavior,
+      ...(payload.person ? { person: payload.person } : {}),
       track_id: payload.evidence.trackId,
       frame_id: payload.evidence.frameId,
       media_time: payload.evidence.mediaTime,

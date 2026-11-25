@@ -1,0 +1,154 @@
+/// <reference lib="webworker" />
+
+/**
+ * Face detection (YuNet), face embedding (SFace) and clothing signatures, in a
+ * WASM runtime of its own so a fault here cannot reach the page's detectors
+ * (the same isolation as app/knife-worker.ts).
+ *
+ * It names nobody. It returns embeddings and histograms; the page's
+ * PersonIdentityTracker (lib/ai/person-identity.ts) decides, over several
+ * frames, who someone is. No pixels leave this worker.
+ */
+
+import { appearanceSignature } from '../lib/ai/appearance.ts';
+import {
+  SFACE_INPUT, YUNET_INPUT, alignedFaceTensor, decodeYunet, normalizeEmbedding, usableFace, yunetScale, yunetTensor,
+  type FaceBox, type Pixels,
+} from '../lib/ai/face-pipeline.ts';
+import type { FaceTrackResult, FaceWorkerRequest, FaceWorkerResponse, Rect } from './face-protocol.ts';
+
+type OrtWasm = typeof import('onnxruntime-web/wasm');
+type Session = Awaited<ReturnType<OrtWasm['InferenceSession']['create']>>;
+
+const scope = self as unknown as DedicatedWorkerGlobalScope;
+let ort: OrtWasm | null = null;
+let detector: Session | null = null;
+let embedder: Session | null = null;
+const square = new OffscreenCanvas(YUNET_INPUT, YUNET_INPUT);
+const squareContext = square.getContext('2d', { willReadFrequently: true })!;
+const body = new OffscreenCanvas(128, 256);
+const bodyContext = body.getContext('2d', { willReadFrequently: true })!;
+let detectorInput: Float32Array | undefined;
+let embedInput: Float32Array | undefined;
+
+/** Smallest face, in source pixels, worth an embedding. Upscaling a smaller
+ * one only enlarges blur, and blurred faces match the wrong people. */
+const MIN_FACE_SOURCE_PX = 28;
+const MAX_UPSCALE = 4;
+
+function post(message: FaceWorkerResponse, transfer: Transferable[] = []) {
+  scope.postMessage(message, transfer);
+}
+
+async function verifiedBytes(url: string, sha256: string): Promise<Uint8Array> {
+  const response = await fetch(url, { cache: 'force-cache', credentials: 'same-origin' });
+  if (!response.ok) throw new Error(`Không tải được model khuôn mặt (HTTP ${response.status}).`);
+  const buffer = await response.arrayBuffer();
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (digest !== sha256) throw new Error('Model khuôn mặt không khớp SHA-256 đã khai báo. Từ chối dùng.');
+  return new Uint8Array(buffer);
+}
+
+async function init(request: Extract<FaceWorkerRequest, { type: 'init' }>) {
+  ort = await import('onnxruntime-web/wasm');
+  ort.env.logLevel = 'error';
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
+  const [d, e] = await Promise.all([verifiedBytes(request.detector.url, request.detector.sha256),
+    verifiedBytes(request.embedder.url, request.embedder.sha256)]);
+  detector = await ort.InferenceSession.create(d, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  embedder = await ort.InferenceSession.create(e, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  post({ type: 'ready', modelBytes: d.length + e.length });
+}
+
+/** Draw `region` of the bitmap into the 640 square (top-left), detect, and
+ * embed the best usable face. Landmarks stay in square pixels, which is also
+ * where the face is aligned from. */
+async function bestFace(bitmap: ImageBitmap, region: Rect, minSourcePx: number): Promise<{ embedding: Float32Array; face: FaceBox } | null | 'none'> {
+  if (!ort || !detector || !embedder) throw new Error('Worker khuôn mặt chưa sẵn sàng.');
+  const scale = Math.min(yunetScale(region.width, region.height), MAX_UPSCALE);
+  squareContext.fillStyle = '#000';
+  squareContext.fillRect(0, 0, YUNET_INPUT, YUNET_INPUT);
+  squareContext.drawImage(bitmap, region.x, region.y, region.width, region.height, 0, 0, region.width * scale, region.height * scale);
+  const pixels: Pixels = squareContext.getImageData(0, 0, YUNET_INPUT, YUNET_INPUT);
+  detectorInput = yunetTensor(pixels, detectorInput);
+  const outputs = await detector.run({ [detector.inputNames[0]]: new ort.Tensor('float32', detectorInput, [1, 3, YUNET_INPUT, YUNET_INPUT]) });
+  const faces = decodeYunet(outputs as never, 1);
+  if (!faces.length) return 'none';
+  const candidates = faces.filter((face) => face.width / scale >= minSourcePx && usableFace(face, minSourcePx * scale));
+  if (!candidates.length) return null;
+  const face = candidates.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
+  embedInput = alignedFaceTensor(pixels, face.landmarks, embedInput);
+  const out = await embedder.run({ [embedder.inputNames[0]]: new ort.Tensor('float32', embedInput, [1, 3, SFACE_INPUT, SFACE_INPUT]) });
+  return { embedding: normalizeEmbedding(out[embedder.outputNames[0]].data as Float32Array), face };
+}
+
+function clothing(bitmap: ImageBitmap, rect: Rect, skeleton: readonly (readonly [number, number, number])[] | null) {
+  if (rect.width < 12 || rect.height < 30) return null;
+  const scale = Math.min(1, 256 / rect.height);
+  const w = Math.max(1, Math.round(rect.width * scale)), h = Math.max(1, Math.round(rect.height * scale));
+  if (body.width !== w || body.height !== h) { body.width = w; body.height = h; }
+  bodyContext.drawImage(bitmap, rect.x, rect.y, rect.width, rect.height, 0, 0, w, h);
+  const local = skeleton?.map(([x, y, v]) => [(x - rect.x) * scale, (y - rect.y) * scale, v] as const) ?? null;
+  return appearanceSignature(bodyContext.getImageData(0, 0, w, h), { x1: 0, y1: 0, x2: w, y2: h }, local);
+}
+
+async function runFrame(request: Extract<FaceWorkerRequest, { type: 'frame' }>) {
+  const { bitmap } = request;
+  try {
+    const started = performance.now();
+    const tracks: FaceTrackResult[] = [];
+    for (const target of request.targets) {
+      const found = await bestFace(bitmap, target.head, MIN_FACE_SOURCE_PX);
+      const signature = clothing(bitmap, target.body, target.skeleton);
+      tracks.push({
+        trackId: target.trackId,
+        embedding: found && found !== 'none' ? found.embedding : null,
+        faceScore: found && found !== 'none' ? found.face.score : null,
+        upper: signature?.upper ?? null,
+        lower: signature?.lower ?? null,
+      });
+    }
+    const transfer: Transferable[] = [];
+    for (const t of tracks) for (const a of [t.embedding, t.upper, t.lower]) if (a) transfer.push(a.buffer);
+    post({ type: 'result', generation: request.generation, captureTime: request.captureTime, latencyMs: performance.now() - started, tracks }, transfer);
+  } catch (reason) {
+    post({ type: 'error', phase: 'frame', generation: request.generation, message: reason instanceof Error ? reason.message : String(reason) });
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function enroll(request: Extract<FaceWorkerRequest, { type: 'enroll' }>) {
+  const { bitmap } = request;
+  try {
+    const found = await bestFace(bitmap, { x: 0, y: 0, width: bitmap.width, height: bitmap.height }, 60);
+    if (found === 'none') post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 0, reason: 'Không thấy khuôn mặt nào.' });
+    else if (!found) {
+      post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 1,
+        reason: 'Khuôn mặt quá nhỏ hoặc quay nghiêng. Nhìn thẳng vào camera, lại gần hơn.' });
+    } else post({ type: 'enrolled', requestId: request.requestId, embedding: found.embedding, faces: 1, reason: null }, [found.embedding.buffer]);
+  } catch (reason) {
+    post({ type: 'error', phase: 'enroll', requestId: request.requestId, message: reason instanceof Error ? reason.message : String(reason) });
+  } finally {
+    bitmap.close();
+  }
+}
+
+// One job at a time: the sessions are not re-entrant.
+let queue: Promise<void> = Promise.resolve();
+scope.addEventListener('message', (event: MessageEvent<FaceWorkerRequest>) => {
+  const request = event.data;
+  if (request.type === 'init') {
+    void init(request).catch((reason) => post({ type: 'error', phase: 'init', message: reason instanceof Error ? reason.message : String(reason) }));
+  } else if (request.type === 'frame') {
+    queue = queue.then(() => runFrame(request));
+  } else if (request.type === 'enroll') {
+    queue = queue.then(() => enroll(request));
+  } else if (request.type === 'stop') {
+    void detector?.release?.();
+    void embedder?.release?.();
+    detector = null;
+    embedder = null;
+  }
+});

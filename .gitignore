@@ -131,10 +131,15 @@ datasets/external/sphar/
 datasets/external/gmdcsa24/
 datasets/external/caucafall/
 datasets/external/running-posture/
+datasets/external/shreeya-fall/
+datasets/external/urfall/
+datasets/external/falldb/
+behavior-dataset/manifests-sealed/
 datasets/prepared/pose-actions/running-posture-3hz/
 reports/fall-running-20261101/candidate-model.json
 reports/fall-running-20261101/hgb/candidate-model.json
 datasets/prepared/pose-actions/poses-3hz/
+datasets/prepared/pose-actions/poses-10hz/
 datasets/prepared/pose-actions/poses-cauca-3hz/
 reports/action-camera-trial-20261101/candidate-model.json
 

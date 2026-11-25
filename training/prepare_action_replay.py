@@ -19,8 +19,11 @@ def main(argv=None) -> int:
     parser.add_argument("--manifest", type=Path, action="append", required=True)
     parser.add_argument("--poses", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--splits", default="val,test,benchmark",
+                        help="comma-separated splits to write; the sealed fall test is written separately and only at the end")
     args = parser.parse_args(argv)
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    wanted = set(args.splits.split(",")) - {"train"}
     count = 0
     with args.out.open("w", encoding="utf-8") as handle:
         for manifest in args.manifest:
@@ -28,7 +31,7 @@ def main(argv=None) -> int:
                 if not line.strip():
                     continue
                 row = json.loads(line)
-                if row["split"] == "train" or row["visionai_label"] not in FOLDER_TO_CLASS:
+                if row["split"] not in wanted or row["visionai_label"] not in FOLDER_TO_CLASS:
                     continue
                 path = args.poses / f"{row['sample_id']}.npz"
                 if not path.exists():

@@ -9,8 +9,11 @@ Branch `claude/optimistic-pascal-e6fk3v`. Research only: nothing here is in
 |---|---|---|
 | Candidate code, model, locked threshold, protocol | `0532fe5` | done (pre-registered before any UB-SuitFall frame was processed) |
 | UB-SuitFall ingestion + per angle/activity/subject reporting | `1cb9278`, `93ea2f0` | done (measurement only) |
-| UB-SuitFall pose + box extraction | – | see `reports/fall-box-20261126.md` |
-| Clean test run (once) and report | – | see `reports/fall-box-20261126.md` |
+| UB-SuitFall pose + box extraction | – | done, 108/108 recordings |
+| Clean test run (once) and report | this commit | **59/60 falls, 55/60 within 3 s, 0 early, 6/48 false (all lying down)** — `reports/fall-box-20261126.md` |
+
+Next (not started): separate deliberate lying down from falls on validation
+only, then a new unopened public test with lying-down ADLs.
 
 Locked: model sha256 `a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42`,
 threshold `0.8808565506525631`, event = first 3 s window of any tracked person

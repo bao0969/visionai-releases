@@ -154,3 +154,5 @@ weights/
 # whole second checkout; leaving this path untracked-but-not-ignored means one
 # `git add -A` tries to commit the entire tree inside it.
 .claude/
+datasets/prepared/pose-actions/poses-3hz-ubsuitfall/
+datasets/prepared/pose-actions/boxes-3hz-ubsuitfall/

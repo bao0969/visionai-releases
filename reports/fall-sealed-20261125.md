@@ -139,3 +139,9 @@ exercise and kneeling. This is the best validation ranking so far (54/73 vs
 48/73 for the shipped model) but still far from 90%; it is not ported to the
 runtime and has no clean test yet. Logs:
 `fall-sealed-20261125/box-experiment-validation*.txt`.
+
+## Follow-up
+
+The skeleton + box idea became a locked candidate and was tested once on a new
+clean public set: `reports/fall-box-20261126.md` (UB-SuitFall: 59/60 falls,
+55/60 within 3 s, 6/48 false alarms, all deliberate lying down).

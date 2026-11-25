@@ -1,0 +1,51 @@
+{
+ "split": "test",
+ "overall": {
+  "fall_clips": 60,
+  "caught": 49,
+  "recall": 0.8167,
+  "scorable_fall_clips": 60,
+  "scorable_recall": 0.8167,
+  "negative_clips": 48,
+  "unscorable_negatives": 0,
+  "false_clips": 3,
+  "false_rate": 0.0625,
+  "false_by_class": {
+   "other_normal": 3
+  }
+ },
+ "by_source": {
+  "ubsuitfall": {
+   "fall_clips": 60,
+   "caught": 49,
+   "recall": 0.8167,
+   "scorable_fall_clips": 60,
+   "scorable_recall": 0.8167,
+   "negative_clips": 48,
+   "unscorable_negatives": 0,
+   "false_clips": 3,
+   "false_rate": 0.0625,
+   "false_by_class": {
+    "other_normal": 3
+   }
+  }
+ },
+ "missed_falls": [
+  "ubsuitfall.S01_A02_T3.CCTV-A (windows 15)",
+  "ubsuitfall.S01_A05_T2.CCTV-A (windows 7)",
+  "ubsuitfall.S01_A03_T3.CCTV-B (windows 15)",
+  "ubsuitfall.S01_A04_T1.CCTV-B (windows 16)",
+  "ubsuitfall.S02_A02_T1.CCTV-A (windows 16)",
+  "ubsuitfall.S02_A02_T2.CCTV-A (windows 17)",
+  "ubsuitfall.S02_A04_T1.CCTV-A (windows 15)",
+  "ubsuitfall.S02_A05_T3.CCTV-A (windows 24)",
+  "ubsuitfall.S02_A02_T2.CCTV-B (windows 15)",
+  "ubsuitfall.S02_A03_T1.CCTV-B (windows 16)",
+  "ubsuitfall.S02_A04_T2.CCTV-B (windows 15)"
+ ],
+ "false_clips": [
+  "ubsuitfall.S02_A10_T1.CCTV-A [other_normal]",
+  "ubsuitfall.S02_A10_T2.CCTV-A [other_normal]",
+  "ubsuitfall.S02_A10_T1.CCTV-B [other_normal]"
+ ]
+}

@@ -4,9 +4,9 @@ import json, sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, '.')
-from training.pose_action_features import clip_windows, window_spans, window_features, mirror, _person_track, _person_features, MIN_SAMPLES, MIN_SPAN_S
+from training.pose_action_features import window_spans, window_features, mirror, _person_track, _person_features, MIN_SAMPLES, MIN_SPAN_S
 from training.train_pose_action import FOLDER_TO_CLASS, window_label, _views, lying_down
-from training.fall_physics_features import fall_features, FALL_FEATURES
+from training.fall_physics_features import fall_features
 
 import os
 POSES = Path('./datasets/prepared/pose-actions/' + os.environ.get('POSEDIR', 'poses-3hz'))

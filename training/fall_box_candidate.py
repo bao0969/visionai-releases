@@ -153,7 +153,7 @@ def score_clips(model, recs, poses=POSES, boxes_dir=BOXES):
         out.append({"sample_id": r["sample_id"], "source": r["source"], "truth": FOLDER_TO_CLASS[r["visionai_label"]],
                     "source_label": r.get("source_label"), "view": r.get("camera_view"), "person": r.get("person_id"),
                     "onset_s": onset_of(r),
-                    "windows": [(float(p), float(end), int(slot)) for p, (_, _, _, slot, end) in zip(probs, rows)]})
+                    "windows": [(float(p), float(end), int(slot)) for p, (_, _, _, slot, end) in zip(probs, rows, strict=True)]})
     return out
 
 

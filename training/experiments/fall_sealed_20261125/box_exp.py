@@ -158,8 +158,8 @@ def report(name, fit_x, val_x):
             if SMOOTH:  # two consecutive windows of the same slot must both be high
                 best = 0.0
                 for slot in (0, 1):
-                    seq = [p for p, r in zip(pr, rows) if r[5] == slot]
-                    best = max([best] + [min(a, b) for a, b in zip(seq, seq[1:])])
+                    seq = [p for p, r in zip(pr, rows, strict=True) if r[5] == slot]
+                    best = max([best] + [min(a, b) for a, b in zip(seq, seq[1:], strict=False)])
                 s = best
             else:
                 s = float(pr.max())
@@ -171,10 +171,10 @@ def report(name, fit_x, val_x):
     if os.environ.get('DETAIL') == '1':
         src = lambda sid: sid.split('.')[0]
         for source in sorted({src(i) for i in ids}):
-            f = [(i, sc) for i, (isf, sc) in zip(ids, scores) if isf and src(i) == source]
-            n = [(i, sc) for i, (isf, sc) in zip(ids, scores) if not isf and src(i) == source]
+            f = [(i, sc) for i, (isf, sc) in zip(ids, scores, strict=True) if isf and src(i) == source]
+            n = [(i, sc) for i, (isf, sc) in zip(ids, scores, strict=True) if not isf and src(i) == source]
             print(f'   {source:16s} falls {sum(sc > th for _, sc in f)}/{len(f)}  false {sum(sc > th for _, sc in n)}/{len(n)}')
-        top = sorted([(sc, i) for i, (isf, sc) in zip(ids, scores) if not isf], reverse=True)[:8]
+        top = sorted([(sc, i) for i, (isf, sc) in zip(ids, scores, strict=True) if not isf], reverse=True)[:8]
         print('   top negatives:', ', '.join(f'{i}:{sc:.3f}' for sc, i in top))
 
 

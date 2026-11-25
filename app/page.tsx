@@ -2938,7 +2938,7 @@ export default function Home() {
               const identity = faceClient.identity.identityOf(trackId);
               return identity?.kind !== 'known' || identity.source !== 'face';
             },
-            faceClient.turn,
+            (trackId) => faceClient.lastScanAt(trackId),
             (trackId) => poseClientRef.current?.skeletonFor(trackId, sample.captureTime) ?? null);
           if (targets.length) {
             void createImageBitmap(video)
@@ -3450,7 +3450,7 @@ export default function Home() {
                 const identity = faceClientRef.current?.identity.identityOf(trackId) ?? null;
                 if (!identity) return null;
                 return identity.kind === 'stranger' ? `người lạ #${trackId}`
-                  : identity.source === 'appearance' ? `có thể là ${identity.name}` : identity.name;
+                  : identity.source === 'appearance' || identity.contested ? `có thể là ${identity.name}` : identity.name;
               }} />
           )}
           <KnownPeoplePanel

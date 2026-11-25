@@ -1,6 +1,6 @@
 # VisionAI Feature Matrix
 
-Action camera trial updated 2026-11-01; other rows retain their recorded measurements.
+Action camera trial updated 2026-11-25 (fall recall, `reports/fall-transition-20261125.md`); other rows retain their recorded measurements.
 Reviewed 2026-10-12 (shared COCO detector YOLO26s and hand-joint "held", `reports/coco-detector-yolo26s-20261012.md`; YOLO26n swap, `reports/coco-detector-yolo26n-20261008.md`; knife-v3 fine-tune not promoted, `reports/knife-v3-evaluation-20261007.md`; knife-v2 camera-test release; recognition audit, `reports/recognition-audit-20261003.md`). Companion to `PROJECT_STATUS.md`,
 which is the source of truth.
 
@@ -24,7 +24,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | knife M512+S640 experiment | ⚠️ local browser tool | ✅ private AMD WebGPU worker | ⚠️ two verified candidates, explicit opt-in | VAL497/610=81.48%; locked TEST585/955=61.26%, negative13/187; integrated live-COCO alert observed | ❌ | 🚫 TEST failed goal; development only; shipped dashboard unchanged; see `docs/knife-ensemble-experiment.md` |
 | knife private WebGPU experiment | ⚠️ local browser tool | ✅ private AMD one-model worker | ✅ same v4 bytes as default WASM, explicit backend opt-in | live-COCO alert4.933s;16 accepted scans P95 239ms, one cold scan1683ms rejected | ❌ | ⚠️ WebGPU path remains experiment; main uses WASM; `reports/knife-v4/README.md` |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
-| pose action camera trial (fall/running + normal) | ✅ labels on video + panel, per-run switch, pose/scoring diagnostics | ✅ train CLI + browser port, motion/temporal confirmation; portrait/wide ROI and CPU cadence repairs | ⚠️ MediaPipe skeleton classifier including CAUCAFall and Running Posture Analysis, hash verified | ✅ runtime test: fall 9/23 caught, false 2/81 (prior 8/23, false 0/81); running 6/7, false 0/97; `reports/action-recovery-20261101.md` | ❌ | ⚠️ owner-requested trial ON by default; screen-only, no automatic alerts; substantial missed falls, no owner-camera accuracy measured; `docs/action-camera-trial.md` |
+| pose action camera trial (fall/running + normal) | ✅ labels on video + panel, per-run switch, pose/scoring diagnostics | ✅ train CLI + browser port, motion/temporal confirmation incl. rapid torso-rotation/hip-drop transition; portrait/wide ROI and CPU cadence repairs | ⚠️ MediaPipe skeleton classifier including CAUCAFall and Running Posture Analysis, lie-down windows weighted 5x, hash verified | ✅ runtime replay: fall 13/23 caught, false 2/81 (prior 9/23, 2/81; test reused); running 6/7, false 0/97; `reports/fall-transition-20261125.md` | ❌ | ⚠️ owner-requested trial ON by default; screen-only, no automatic alerts; substantial missed falls, no owner-camera accuracy measured; `docs/action-camera-trial.md` |
 | running | ⚠️ trial panel only | ✅ own-track cyclic leg motion + classifier | ⚠️ public treadmill training, limited transfer evidence | ✅ trial runtime replay; see row above | ❌ | ⚠️ trial only, not an alert BehaviorKind |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
 | fighting | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |

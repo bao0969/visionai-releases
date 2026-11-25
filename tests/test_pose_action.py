@@ -26,7 +26,9 @@ from training.train_pose_action import (
     export_model,
     exported_proba,
     full_proba,
+    lying_down,
     main as train_main,
+    sample_weights,
     window_label,
     window_report,
 )
@@ -172,6 +174,26 @@ class LabelTests(unittest.TestCase):
         self.assertEqual(window_label(self.record, {"start_s": 2.0, "end_s": 4.0}), "falling")
         self.assertIsNone(window_label(self.record, {"start_s": 1.5, "end_s": 3.5}))
         self.assertIsNone(window_label(self.record, {"start_s": 5.0, "end_s": 7.0}))
+
+    def test_after_fall_windows_are_only_labelled_when_asked(self):
+        late = {"start_s": 5.6, "end_s": 8.6}
+        self.assertIsNone(window_label(self.record, late))
+        self.assertEqual(window_label(self.record, late, "other_normal"), "other_normal")
+        # Still the fall itself, and still ambiguous straddling the onset.
+        self.assertEqual(window_label(self.record, {"start_s": 2.0, "end_s": 4.0}, "other_normal"), "falling")
+        self.assertIsNone(window_label(self.record, {"start_s": 1.5, "end_s": 3.5}, "other_normal"))
+
+    def test_deliberate_lie_down_windows_get_the_extra_weight(self):
+        record = {"visionai_label": "normal", "segments": [
+            {"label": "sitting", "start_s": 0.0, "end_s": 2.0}, {"label": "sleeping", "start_s": 2.0, "end_s": 6.0}]}
+        sitting, lying = {"start_s": 0.0, "end_s": 1.5}, {"start_s": 2.5, "end_s": 5.5}
+        self.assertFalse(lying_down(record, sitting))
+        self.assertTrue(lying_down(record, lying))
+        clip = {**record, "windows": [{**sitting, "label": "other_normal"}, {**lying, "label": "other_normal"},
+                                      {**lying, "label": None}],
+                "augmented_windows": [{**lying, "label": "falling"}]}
+        self.assertEqual(sample_weights([clip], True, 5.0).tolist(), [1.0, 5.0, 1.0])
+        self.assertEqual(sample_weights([clip], False, 5.0).tolist(), [1.0, 5.0])
 
     def test_folder_classes(self):
         self.assertEqual(window_label({"visionai_label": "punching"}, {"start_s": 0, "end_s": 2}), "fighting")

@@ -1,0 +1,76 @@
+{
+ "date": "2026-11-25",
+ "status": "LOCAL_VERIFIED_SCREEN_ONLY_TRIAL",
+ "baseline_commit": "e677b7db92b84f833b3b0afa52dec2351f69823e",
+ "targets": [
+  "falling",
+  "running"
+ ],
+ "thresholds": {
+  "falling": 0.95,
+  "running": 0.8
+ },
+ "model_bytes": 23614,
+ "model_sha256": "e64e85fabab77b5280f05c9d9c6bd108bcdd0d73a0d902f79b58e3b75905e078",
+ "baseline_model_sha256": "aa4d9f1e55736d820fa90dc15ea891fa84cd0c2c8d55b95bc53e877f360b64d4",
+ "replay_input_sha256": "95a0fcf0bf700247a66c44ddbd79c374a855515c4cb7581e05b010eaa663a33f",
+ "data_refetched": {
+  "caucafall_files_sha256_verified": 20199,
+  "running_posture_videos_sha256_verified": 93,
+  "pose_files": {
+   "sphar_gmdcsa": "1748 ok, 37 unreadable, 1 bad timestamps (same 38 missing as before)",
+   "caucafall": 100,
+   "running_posture": 93
+  }
+ },
+ "runtime_replay": {
+  "val": {
+   "falling": {
+    "before": "16/31 caught, 1/91 false",
+    "after": "23/31 caught, 1/91 false"
+   },
+   "running": {
+    "before": "6/7 caught, 0/115 false",
+    "after": "6/7 caught, 0/115 false"
+   }
+  },
+  "test": {
+   "falling": {
+    "before": "9/23 caught, 2/81 false",
+    "after": "13/23 caught, 2/81 false"
+   },
+   "running": {
+    "before": "6/7 caught, 0/97 false",
+    "after": "6/7 caught, 0/97 false"
+   }
+  },
+  "benchmark": {
+   "falling": {
+    "before": "0/1 caught, 0/337 false",
+    "after": "0/1 caught, 0/337 false"
+   },
+   "running": {
+    "before": "59/61 caught, 0/277 false",
+    "after": "59/61 caught, 0/277 false"
+   }
+  }
+ },
+ "test_split_use": "opened twice (first candidate 13/23, 4/81 false); not a blind holdout",
+ "checks": {
+  "web": "1322 passed",
+  "python": "364 passed; 8 failed + 1 collection error all from torch missing in this container (Wi-Fi HAR tests), unrelated",
+  "python_pose_action": "24 passed",
+  "typescript": "PASS",
+  "eslint": "PASS",
+  "ruff_changed_python": "PASS",
+  "next_production_build": "PASS (first run stopped by Next.js security advisory notice for 16.4.3, retry passed)",
+  "vinext_production_build": "PASS",
+  "http_e2e": "9 checks PASS",
+  "model_manifest": "PASS",
+  "secret_guard": "PASS"
+ },
+ "not_done": [
+  "owner camera measurement",
+  "browser fake-webcam run of the new model"
+ ]
+}

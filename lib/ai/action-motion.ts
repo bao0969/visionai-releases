@@ -7,6 +7,27 @@ const centre = (pose: ActionSkeleton, a: number, b: number) => [
 ] as const;
 const mean = (xs: readonly number[]) => xs.reduce((sum, n) => sum + n, 0) / xs.length;
 
+/** Rapid posture change (2026-11-25, chosen on validation only, see
+ * reports/fall-transition-20261125.md): torso rotation towards horizontal or a
+ * hip drop relative to the visible body size, within one second. */
+export const FALL_RAPID_WINDOW_S = 1;
+export const FALL_RAPID_ROTATION_DEG = 40;
+export const FALL_RAPID_DROP = 0.3;
+const BODY_JOINTS = [0, 11, 12, 23, 24, 25, 26, 27, 28];
+
+/** Degrees from upright: 0 standing, 90 horizontal, 180 upside down (image y grows down). */
+function torsoTiltDeg(sample: Readonly<{ hip: readonly number[]; shoulder: readonly number[]; scale: number }>): number {
+  const cos = -(sample.shoulder[1] - sample.hip[1]) / Math.max(1e-6, sample.scale);
+  return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+}
+
+/** Larger side of the visible joints' box, in pixels; the scale that survives a person turning or lying. */
+function bodyExtent(pose: ActionSkeleton): number {
+  const joints = BODY_JOINTS.filter((j) => pose[j]?.[2] >= 0.3);
+  const xs = joints.map((j) => pose[j][0]), ys = joints.map((j) => pose[j][1]);
+  return Math.max(1, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
 /** Evidence about this track alone: a neighbour's movement cannot confirm it.
  * A high class score for a static lying pose is not a newly observed fall.
  * These checks reject missing evidence rather than infer hidden legs/motion. */
@@ -33,7 +54,21 @@ export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMo
     const previous=usable[i-1],dt=current.t-previous.t;
     return dt>0 && dt<=1.2 && (current.hip[1]-previous.hip[1])/(dt*scale)>=1;
   });
-  const fallTransition = (lastY - firstY) / scale >= 0.35 && (tilted || nearFloor) && fastDrop;
+  // A fall from a chair or towards the camera barely moves the hips in the
+  // image: the torso rotates instead. Either cue counts when it happens within
+  // FALL_RAPID_WINDOW_S, far faster than lying down on purpose (2-4 s at ~3 Hz).
+  // A person already lying still never shows it, so static lying stays out.
+  let rapidTransition = false;
+  for (let i = 0; i < usable.length && !rapidTransition; i += 1) {
+    for (let j = i + 1; j < usable.length && usable[j].t - usable[i].t <= FALL_RAPID_WINDOW_S + 1e-6; j += 1) {
+      if (torsoTiltDeg(usable[j]) - torsoTiltDeg(usable[i]) >= FALL_RAPID_ROTATION_DEG
+        || (usable[j].hip[1] - usable[i].hip[1]) / bodyExtent(usable[i].pose) >= FALL_RAPID_DROP) {
+        rapidTransition = true;
+        break;
+      }
+    }
+  }
+  const fallTransition = ((lastY - firstY) / scale >= 0.35 && (tilted || nearFloor) && fastDrop) || rapidTransition;
 
   const legs = usable.filter((sample) => good(sample.pose, [25, 26, 27, 28]));
   const speeds: number[] = [];

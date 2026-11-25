@@ -38,13 +38,34 @@ function model(target: 'falling' | 'running') {
   });
 }
 
-test('bending, sitting down and already lying do not count as a new fall', () => {
-  for (const kind of ['bent', 'sitting', 'lying'] as const) {
-    const sequence = kind === 'lying' ? samples(new Array(8).fill(kind))
-      : samples(['standing', 'standing', 'standing', 'standing', kind, kind, kind, kind]);
-    assert.equal(actionMotionEvidence(sequence).fallTransition, false, kind);
+test('already lying, standing or sitting still is not a new fall', () => {
+  for (const kind of ['lying', 'standing', 'sitting', 'bent'] as const) {
+    assert.equal(actionMotionEvidence(samples(new Array(8).fill(kind))).fallTransition, false, kind);
   }
   assert.equal(actionMotionEvidence(samples(['standing', 'standing', 'standing', 'standing', 'lying', 'lying', 'lying', 'lying'])).fallTransition, true);
+});
+
+test('a fast posture change is only a candidate: bending and sitting down are left to the trained classifier', () => {
+  // Since 2026-11-25 the motion check is a transition detector, not a fall
+  // classifier. Quick bending or sitting passes it; on real clips the trained
+  // score rejects them (reports/fall-transition-20261125.md: 0 false alarms on
+  // bending, sitting down, kneeling and picking up across validation and test).
+  for (const kind of ['bent', 'sitting'] as const) {
+    assert.equal(actionMotionEvidence(samples(['standing', 'standing', 'standing', 'standing', kind, kind, kind, kind])).fallTransition, true, kind);
+  }
+  const shadow = new ActionShadow(model('running'), () => 0);
+  for (const [i, sample] of samples(['standing', 'standing', 'standing', 'standing', 'bent', 'bent', 'bent', 'bent']).entries()) {
+    shadow.observe(i * 400, [{ trackId: 1, skeleton: sample.slots[0] }]);
+  }
+  assert.equal(shadow.summary().events.falling, 0, 'a low fall score never confirms a fall, whatever the motion');
+});
+
+test('falling backwards off a chair rotates the torso without dropping the hips and still counts', () => {
+  const seated = pose('sitting');
+  const tipped = seated.map((joint, j) => ([11, 12].includes(j) ? [joint[0] - 70, seated[23][1] + 10, joint[2]] : [...joint]) as unknown as readonly [number, number, number]);
+  const sequence = samples(['sitting', 'sitting', 'sitting', 'sitting']).concat(
+    [4, 5, 6, 7].map((i) => ({ t: i * 0.4, slots: [tipped, null] as [ActionSkeleton, null] })));
+  assert.equal(actionMotionEvidence(sequence).fallTransition, true);
 });
 
 test('running needs visible moving alternating legs; standing, waving and missing legs are rejected', () => {

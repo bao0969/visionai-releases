@@ -17,7 +17,12 @@ khung xương, nhịp xử lý và hiển thị nhãn trực tiếp. Tập trung
 
 Điểm mô hình không phải độ chính xác trên camera. Điểm cao vẫn cần đủ chuyển động
 và xác nhận liên tiếp; giao diện giải thích khi đang xác minh hoặc chưa đủ bằng chứng.
-Té ngã cần hông hạ xuống nhanh kèm thân nghiêng/gần sàn; chạy cần nhiều khoảng
+Té ngã cần một lần đổi tư thế nhanh trong khoảng 1 giây: hông hạ xuống nhanh kèm
+thân nghiêng/gần sàn, **hoặc** thân xoay từ 40° trở lên, **hoặc** hông rơi từ 30%
+kích thước người trở lên (thêm ngày 25/11/2026 để bắt ngã ngửa khỏi ghế và ngã về
+phía camera). Người đã nằm yên hoặc nằm xuống chậm không có bước này. Cúi người hay
+ngồi xuống nhanh cũng qua bước này, nên chính điểm mô hình (ngưỡng 0,95) phải loại
+chúng; chạy cần nhiều khoảng
 chuyển động chân rõ và thân đứng. Cần ít nhất hai lần chấm kéo dài 0,3 giây (ngã)
 / 0,8 giây (chạy). Chân không cần đổi vị trí chéo nhau trong ảnh lấy mẫu.
 Không phát hiện không xác nhận cảnh đó an toàn. Chưa đủ khung xương,
@@ -59,9 +64,10 @@ không mang nhãn ngã. Khung xương được lấy ở 3 Hz, rồi lấy mẫu
 
 Chia train/validation/test theo người hoặc nhóm quay; BIT-Interaction/CASIA
 chỉ dùng đo ngoài nguồn, không huấn luyện. Chọn model và ngưỡng trên validation,
-giữ test riêng khi chọn ngưỡng. Phát lại đúng bộ xử lý trình duyệt:
-hiện bắt 9/23 clip ngã, nhầm 2/81 clip âm tính; chạy bắt
-6/7, nhầm 0/97. 83 clip test không chấm được không được tính là đúng.
-Đây vẫn là bản thử, **còn bỏ sót nhiều cú ngã**, chưa phù hợp cảnh báo tự động.
-Kết quả chi tiết và giới hạn ở `reports/action-recovery-20261101.md`.
+giữ test riêng khi chọn ngưỡng. Phát lại đúng bộ xử lý trình duyệt (bản 25/11/2026):
+bắt 13/23 clip ngã (trước đó 9/23), nhầm 2/81 clip âm tính (không đổi); chạy bắt
+6/7, nhầm 0/97. 83 clip test không chấm được không được tính là đúng. Model được
+train lại với cảnh "nằm xuống giường" có trọng số gấp 5 vì đó là cảnh dễ nhầm nhất.
+Đây vẫn là bản thử, **còn bỏ sót 10/23 cú ngã**, chưa phù hợp cảnh báo tự động.
+Kết quả chi tiết và giới hạn ở `reports/fall-transition-20261125.md`.
 Đây vẫn chưa phải số đo camera của chủ dự án. Đánh nhau tạm không được chấm trong bản này.

@@ -84,8 +84,14 @@ FALL_LEAD_S = 0.25
 SEED = 20261028
 
 
-def window_label(record: dict, window: dict) -> str | None:
-    """Training class of one window, None when it is neither clearly before nor during a fall."""
+def window_label(record: dict, window: dict, after_fall: str | None = None) -> str | None:
+    """Training class of one window, None when it is neither clearly before nor during a fall.
+
+    ``after_fall`` names the class of a window that starts once the fall span is
+    over (the person is already down, still or getting up). By default such
+    windows are not trained on; ``--label-after-fall`` teaches the model that
+    lying after a fall is not itself a new fall, which the runtime previously
+    left to a hand-written motion rule."""
     clip_class = FOLDER_TO_CLASS.get(record["visionai_label"])
     segments = record.get("segments")
     if not segments:
@@ -100,6 +106,8 @@ def window_label(record: dict, window: dict) -> str | None:
         onset = falls[0]["start_s"]
         if onset - FALL_LEAD_S <= mid <= onset + FALL_SPAN_S:
             return "falling"
+        if after_fall is not None and window["start_s"] >= onset + FALL_SPAN_S:
+            return after_fall
         if window["end_s"] >= onset:
             return None
     for segment in segments:
@@ -121,7 +129,8 @@ def _views(data, sample_id: str, cadence: str, draw: int) -> tuple[np.ndarray, n
 
 
 def load_clips(manifests: list[Path], poses: Path, cadence: str = "native",
-               draws: int = 1, augment_train_only: bool = False) -> tuple[list[dict], Counter]:
+               draws: int = 1, augment_train_only: bool = False,
+               after_fall: str | None = None) -> tuple[list[dict], Counter]:
     clips, missing = [], Counter()
     for manifest in manifests:
         for line in manifest.read_text(encoding="utf-8").splitlines():
@@ -151,7 +160,7 @@ def load_clips(manifests: list[Path], poses: Path, cadence: str = "native",
                 extra += clip_windows(kp_d, present_d, t_d)
                 extra += clip_windows(mirror(kp_d, float(data["width"])), present_d, t_d)
             for window in windows + extra:
-                window["label"] = window_label(record, window)
+                window["label"] = window_label(record, window, after_fall)
             record["clip_class"] = FOLDER_TO_CLASS[record["visionai_label"]]
             record["windows"] = windows
             record["augmented_windows"] = extra
@@ -159,6 +168,34 @@ def load_clips(manifests: list[Path], poses: Path, cadence: str = "native",
             record.setdefault("trainable", record.get("split") in ("train", "val", "test"))
             clips.append(record)
     return clips, missing
+
+
+LYING_DOWN = ("sleeping",)
+
+
+def lying_down(record: dict, window: dict) -> bool:
+    """Whether the window's centre is inside a deliberate lie-down segment (GMDCSA-24 "sleeping")."""
+    mid = (window["start_s"] + window["end_s"]) / 2
+    return any(s["label"] in LYING_DOWN and s["start_s"] <= mid <= s["end_s"] for s in record.get("segments") or [])
+
+
+def sample_weights(clips: list[dict], augment: bool, lying_weight: float) -> np.ndarray:
+    """Per-window weights in ``stack`` order: lying down on purpose is the fall's hardest look-alike."""
+    weights = []
+    for clip in clips:
+        for window in clip["windows"] + (clip["augmented_windows"] if augment else []):
+            if window["label"] is not None:
+                weights.append(lying_weight if window["label"] != "falling" and lying_down(clip, window) else 1.0)
+    return np.array(weights, dtype=float)
+
+
+def fit_model(kind: str, X: np.ndarray, y: np.ndarray, weights: np.ndarray | None = None):
+    model = make_model(kind)
+    if weights is None or np.all(weights == 1.0):
+        return model.fit(X, y)
+    if kind == "logreg":
+        return model.fit(X, y, logisticregression__sample_weight=weights)
+    return model.fit(X, y, sample_weight=weights)
 
 
 def stack(clips: list[dict], augment: bool = False) -> tuple[np.ndarray, np.ndarray]:
@@ -389,13 +426,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-false-positive-rate", type=float, help="validation-only false-positive cap, conservative score floor 0.80")
     parser.add_argument("--skip-oof", action="store_true", help="keep fixed train/val/test; omit auxiliary OOF refits")
     parser.add_argument("--collapse-normal", action="store_true", help="train target classes against one combined normal class")
+    parser.add_argument("--label-after-fall", action="store_true",
+                        help="train windows that start after the fall span as other_normal (down, not falling)")
+    parser.add_argument("--lying-weight", type=float, default=1.0,
+                        help="training weight of non-fall windows inside a deliberate lie-down segment")
     args = parser.parse_args(argv)
     targets = tuple(args.targets.split(","))
     if not targets or len(set(targets)) != len(targets) or any(n not in (*DANGER, "running") for n in targets):
         parser.error("unsupported or duplicate target classes")
 
     print(json.dumps({"phase": "features", "targets": targets}), flush=True)
-    clips, missing = load_clips(args.manifest, args.poses, args.cadence, args.draws, args.skip_oof)
+    clips, missing = load_clips(args.manifest, args.poses, args.cadence, args.draws, args.skip_oof,
+                                "other_normal" if args.label_after_fall else None)
     if args.collapse_normal:
         for clip in clips:
             for window in clip["windows"] + clip["augmented_windows"]:
@@ -418,7 +460,7 @@ def main(argv: list[str] | None = None) -> int:
     for kind in args.models.split(","):
         print(json.dumps({"phase": "fit", "model": kind, "train_clips": len(by_split["train"])}), flush=True)
         X, y = stack(by_split["train"], augment=True)
-        models[kind] = make_model(kind).fit(X, y)
+        models[kind] = fit_model(kind, X, y, sample_weights(by_split["train"], True, args.lying_weight))
         val_rows = score_clips(models[kind], by_split["val"], targets)
         selection[kind] = {"val_windows": window_report(models[kind], by_split["val"]),
                            **{f"val_{n}_auroc": danger_metrics(val_rows, n, None)["auroc"] for n in targets}}
@@ -460,6 +502,8 @@ def main(argv: list[str] | None = None) -> int:
         "thresholds_from_val": thresholds,
         "threshold_policy": {"max_false_positive_rate": args.max_false_positive_rate, "selected_on": "validation_only"},
         "collapse_normal": args.collapse_normal,
+        "label_after_fall": args.label_after_fall,
+        "lying_weight": args.lying_weight,
         "out_of_fold": {"folds": 0 if args.skip_oof else args.folds, "status": "NOT_RUN" if args.skip_oof else "SCORED",
                         **{n: danger_metrics(oof_rows, n, thresholds[n]) for n in targets},
                         "by_source": per_source(oof_rows)},

@@ -1,5 +1,31 @@
 # VisionAI Project Status
 
+## Fall recall raised with a rapid-transition check (2026-11-25)
+
+Owner asked Claude and Codex to keep upgrading recognition until it is real, not
+a demo. Codex's work from 2026-11-24 was never pushed and was not reachable from
+this cloud session, so Claude continued alone from `e677b7d`. All public data was
+re-fetched with publisher hashes (CAUCAFall and Running Posture via Mendeley,
+SPHAR and GMDCSA-24 via GitHub) and the shipped model reproduced its recorded
+replay exactly (fall 16/31 val, 9/23 test).
+
+Most missed falls already had a classifier score of 0.98 or more; the hand-made
+motion rule rejected them (chair falls rotate the torso without dropping the
+hips; falls towards the camera keep the torso upright in the image). The rule
+now also accepts a 40 degree torso rotation or a hip drop of 30% of body size
+within 1 s, while static or slow lying still never qualifies. The classifier was
+retrained with deliberate lie-down windows weighted 5x; validation chose fall
+threshold 0.95 (running 0.8 unchanged).
+
+Exact runtime replay: validation falls **16 -> 23/31**, false 1 -> 1/91; test
+**9 -> 13/23**, false 2 -> 2/81; running unchanged (6/7, 0 false). The test split
+was opened twice during development, so it is reused evidence, not a blind
+holdout. Lying down on a bed is still the main confusion and 10/23 test falls are
+still missed. Still screen-only: no alert, Telegram or BehaviorKind. No owner
+camera (UGREEN or Imou) measurement yet. Report:
+`reports/fall-transition-20261125.md`; receipt
+`reports/fall-transition-20261125/verification.json`.
+
 ## Recovery after owner reports no fall/running result (2026-11-01)
 
 Owner runs in place with legs visible but sees neither action. Three runtime

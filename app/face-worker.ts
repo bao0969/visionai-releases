@@ -15,7 +15,7 @@ import {
   SFACE_INPUT, YUNET_INPUT, alignedFaceTensor, decodeYunet, normalizeEmbedding, usableFace, yunetScale, yunetTensor,
   type FaceBox, type Pixels,
 } from '../lib/ai/face-pipeline.ts';
-import type { FaceTrackResult, FaceWorkerRequest, FaceWorkerResponse, Rect } from './face-protocol.ts';
+import { uniqueTransferables, type FaceTrackResult, type FaceWorkerRequest, type FaceWorkerResponse, type Rect } from './face-protocol.ts';
 
 type OrtWasm = typeof import('onnxruntime-web/wasm');
 type Session = Awaited<ReturnType<OrtWasm['InferenceSession']['create']>>;
@@ -112,8 +112,7 @@ async function runFrame(request: Extract<FaceWorkerRequest, { type: 'frame' }>) 
         lower: signature?.lower ?? null,
       });
     }
-    const transfer: Transferable[] = [];
-    for (const t of tracks) for (const a of [t.embedding, t.upper, t.lower]) if (a) transfer.push(a.buffer);
+    const transfer = uniqueTransferables(tracks.flatMap((t) => [t.embedding, t.upper, t.lower]));
     post({ type: 'result', generation: request.generation, captureTime: request.captureTime, latencyMs: performance.now() - started, tracks }, transfer);
   } catch (reason) {
     post({ type: 'error', phase: 'frame', generation: request.generation, message: reason instanceof Error ? reason.message : String(reason) });

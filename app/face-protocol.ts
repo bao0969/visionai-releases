@@ -40,3 +40,12 @@ export type FaceWorkerResponse =
   | Readonly<{ type: 'result'; generation: number; captureTime: number; latencyMs: number; tracks: readonly FaceTrackResult[] }>
   | Readonly<{ type: 'enrolled'; requestId: number; embedding: Float32Array | null; faces: number; reason: string | null }>
   | Readonly<{ type: 'error'; phase: 'init' | 'frame' | 'enroll'; message: string; requestId?: number; generation?: number }>;
+
+/** Each buffer once: a signature whose legs were hidden reuses the torso
+ * histogram for `lower`, and listing the same ArrayBuffer twice makes
+ * postMessage throw (DataCloneError), which dropped the whole result. */
+export function uniqueTransferables(arrays: readonly (ArrayBufferView | null | undefined)[]): Transferable[] {
+  const buffers = new Set<Transferable>();
+  for (const array of arrays) if (array) buffers.add(array.buffer as ArrayBuffer);
+  return [...buffers];
+}

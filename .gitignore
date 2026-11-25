@@ -140,6 +140,7 @@ reports/fall-running-20261101/candidate-model.json
 reports/fall-running-20261101/hgb/candidate-model.json
 datasets/prepared/pose-actions/poses-3hz/
 datasets/prepared/pose-actions/poses-10hz/
+datasets/prepared/pose-actions/boxes-3hz/
 datasets/prepared/pose-actions/poses-cauca-3hz/
 reports/action-camera-trial-20261101/candidate-model.json
 

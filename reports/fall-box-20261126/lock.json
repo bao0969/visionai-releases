@@ -1,0 +1,9 @@
+{
+ "threshold": 0.8808565506525631,
+ "rule": "first window with P(fall) > threshold",
+ "train_windows": 28074,
+ "train_falls": 2430,
+ "model_sha256": "a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42",
+ "features": 245,
+ "false_clip_cap": 0.02
+}

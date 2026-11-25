@@ -57,3 +57,19 @@ the pose stream (largest downward hip velocity), never from the test groups.
 Done only if, on the sealed test, primary recall > 90% **and** false-clip rate
 < 2%, with per-source counts reported. Otherwise the best candidate is reported
 with its numbers and the remaining gap.
+
+## Amendment 1 (before any test evaluation, after training experiments on validation only)
+
+- **FALL DATABASE is dropped from the sealed test.** The archive (md5
+  `bc48d47217004663a00ab6ad9689d3c5`, matches Zenodo) holds only depth images and
+  Kinect skeletons, no RGB video, so the VisionAI camera pipeline cannot run on
+  it. The sealed test is therefore Shreeya test groups (13 falls) + UR Fall
+  camera 0 (30 falls, 40 ADL). With 40 non-fall clips, "< 2% false clips" means
+  zero false clips.
+- **Event timing (requested by Codex).** For fall clips with a published onset
+  (UR Fall per-frame labels `urfall-cam0-falls.csv`, first frame labelled 0;
+  CAUCAFall first fall frame; GMDCSA-24 fall segment start; Shreeya onsets are
+  estimated and reported separately) also report: the share of falls whose first
+  `falling` event starts within 3 s after onset (from 0.5 s before onset, to allow
+  for 3 Hz sampling), and the number of falls whose first event starts earlier
+  than that (early alarms). Clip-level recall stays the primary metric.

@@ -448,3 +448,4 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .kp-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .kp-primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
 .known-people-message { margin: 0; font-size: 13px; }
+.messenger-code { font-family: ui-monospace, monospace; font-size: 15px; letter-spacing: 0.04em; user-select: all; }

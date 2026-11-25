@@ -2,7 +2,7 @@ import { readJsonObject, bodyErrorStatus } from '../../../../lib/http/request-bo
 import { NextRequest, NextResponse } from 'next/server.js';
 import { verifySessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
 import { buildAlertText, sendTelegramAlert, telegramConfigured } from '../../../../lib/notify.ts';
-import { messengerConfigured, sendMessengerAlert } from '../../../../lib/notify-messenger.ts';
+import { messengerReady, sendMessengerAlert } from '../../../../lib/notify-messenger.ts';
 import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/http/same-origin.ts';
 import { claimSharedDelivery, consumeSharedRateLimit, settleSharedDelivery, type SharedDeliveryClaim } from '../../../../lib/http/shared-rate-limit-store.ts';
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
   const channels = [
     ...(telegramConfigured() ? ['telegram' as const] : []),
-    ...(messengerConfigured() ? ['messenger' as const] : []),
+    ...(await messengerReady() ? ['messenger' as const] : []),
   ];
   if (!channels.length) {
     return NextResponse.json({ sent: false, reason: 'not-configured' }, { headers: noStoreHeaders });

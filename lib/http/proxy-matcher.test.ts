@@ -28,7 +28,7 @@ const proxied = (path: string) => matchers.some((matcher) => matcher.test(path))
 test('trang đăng nhập, API công khai và biểu tượng vẫn không qua proxy', () => {
   for (const path of [
     '/login', '/login.rsc', '/login.segments/_tree.segment.rsc',
-    '/api/auth/login', '/api/auth/session', '/api/health', '/api/wifi-sensing/ingest',
+    '/api/auth/login', '/api/auth/session', '/api/health', '/api/wifi-sensing/ingest', '/api/messenger/webhook',
     '/favicon.svg', '/apple-touch-icon.png', '/icon-512.png', '/manifest.webmanifest', '/og.png',
     '/_next/static/chunks/main.js', '/_next/image',
   ]) {
@@ -42,6 +42,7 @@ test('đường dẫn chỉ trùng tiền tố với ngoại lệ vẫn phải �
     '/api/healthz', '/api/health/details',
     '/api/auth/login-history', '/api/auth/sessions', '/api/auth/session/all', '/api/auth/logout',
     '/api/wifi-sensing/ingestx', '/api/wifi-sensing/ingest/replay', '/api/wifi-sensing/stream',
+    '/api/messenger', '/api/messenger/webhookx', '/api/messenger/webhook/replay',
     '/og.png.bak', '/favicon.svgz', '/icon-512.png/x', '/manifest.webmanifest.json',
     '/models/manifest.json', '/models/yolo26s.onnx', '/api/imou/media', '/api/alerts',
   ]) {

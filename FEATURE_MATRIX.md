@@ -38,7 +38,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | video search | 🚫 hidden | ✅ dormant | n/a query parser | ✅ unit | ❌ | 🚫 stability mode |
 | alerts | ✅ | ✅ | n/a | ✅ unit + route | ❌ | ✅ |
 | Telegram | ✅ | ✅ | n/a | ✅ unit | ❌ | ✅ |
-| Messenger | ⚠️ server env only | ✅ Graph Send API, per-channel idempotency | n/a | ✅ unit + route (24 h window classified) | ❌ | ⚠️ needs Page token + recipient id; untested live |
+| Messenger (Page Vision) | ✅ pairing panel, 24 h window, test message | ✅ Graph Send API, signed webhook pairing, per-channel idempotency | n/a | ✅ unit + route (signature, pairing, window) | ❌ | ⚠️ needs Page token, App Secret, verify token and webhook in Meta; untested live |
 | voice / desktop Voice PTZ | 🚫 hidden by default | ✅ microphone/VAD/STT/agent/IPC | ⚠️ external STT; TTS unavailable | ✅ unit + route + build; physical test pending | ❌ | 🚫 stability mode |
 | PTZ | ✅ | ✅ | n/a ONVIF | ✅ unit + safety | ❌ | ⚠️ desktop only |
 | RTSP | ✅ | ✅ | n/a FFmpeg | ✅ unit | ❌ | ⚠️ desktop only |

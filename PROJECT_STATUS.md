@@ -1,5 +1,19 @@
 # VisionAI Project Status
 
+## Messenger pairing for the Page "Vision" (2026-11-25, later)
+
+Owner confirmed the Messenger target is the Facebook Page "Vision". Getting the
+owner's page-scoped id and living with Meta's 24 h window were the practical
+blockers, so the dashboard now has a "Cảnh báo qua Messenger" panel: it shows a
+one-time code (VS-XXXX-XXXX, 10 min, stored hashed, cancelled after 20 wrong
+tries) that the owner sends to the Page; the public webhook
+`/api/messenger/webhook` accepts only Meta-signed requests (fail-closed without
+`MESSENGER_APP_SECRET`) and makes that sender the recipient, replies to confirm,
+and refreshes the window on every later message. The panel shows when the window
+closes and sends a test message; the PSID never reaches the browser. Needs the
+three Meta values on Vercel and the webhook declared (`docs/messenger-setup.md`);
+not yet exercised against Meta live from here.
+
 ## Known-person recognition: face, continuity, clothing, Messenger (2026-11-25)
 
 Owner asked for face enrolment that then recognises the person's actions even

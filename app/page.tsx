@@ -72,6 +72,7 @@ import { PoseClient } from './pose-client';
 import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient, type ActionTrialSnapshot } from './action-shadow-client';
 import ActionTrialPanel from './action-trial-panel';
 import KnownPeoplePanel, { type KnownPersonSummary } from './known-people-panel';
+import MessengerPanel from './messenger-panel';
 import { FaceIdentityClient, identityOverlay, planFaceTargets } from './face-client';
 import { describeIdentity, type KnownPerson } from '../lib/ai/person-identity.ts';
 import { trackedIds } from '../lib/ai/person-tracker.ts';
@@ -3435,6 +3436,7 @@ export default function Home() {
             onAddSamples={(personId, embeddings) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'PATCH', { embeddings })}
             onDelete={(personId) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'DELETE')}
           />
+          <MessengerPanel />
           {videoSource === 'webcam' && (
             <label className="desk-camera-toggle">
               <input

@@ -4,8 +4,9 @@
  *
  * Configuration (server-side only, never in browser code):
  * - MESSENGER_PAGE_ACCESS_TOKEN: the Page access token (Meta app, Messenger product);
- * - MESSENGER_RECIPIENT_ID: the operator's page-scoped id (PSID), visible in the
- *   webhook or Page inbox after they message the Page once;
+ * - the recipient: paired from the dashboard by messaging a one-time code to the
+ *   Page (lib/messenger/store.ts, needs MESSENGER_APP_SECRET and
+ *   MESSENGER_VERIFY_TOKEN for the webhook), or fixed with MESSENGER_RECIPIENT_ID;
  * - MESSENGER_GRAPH_VERSION (optional, default v21.0).
  *
  * Messenger only lets a Page message someone freely within 24 hours of that
@@ -17,11 +18,12 @@
  */
 
 import { redactedErrorMessage } from './redact.ts';
+import { messengerRecipient } from './messenger/store.ts';
 
 export type MessengerFailureReason = 'not-configured' | 'timeout' | 'network' | 'window-closed' | 'rejected' | 'unknown';
 
 const REASON_TEXT: Record<MessengerFailureReason, string> = {
-  'not-configured': 'Chưa cấu hình Messenger trên máy chủ.',
+  'not-configured': 'Chưa cấu hình Messenger trên máy chủ hoặc chưa ghép nối người nhận.',
   timeout: 'Messenger không phản hồi kịp thời.',
   network: 'Không kết nối được tới Messenger.',
   'window-closed': 'Messenger chặn tin vì đã quá 24 giờ kể từ tin nhắn cuối của bạn tới Page. Nhắn Page một tin để mở lại.',
@@ -31,8 +33,13 @@ const REASON_TEXT: Record<MessengerFailureReason, string> = {
 
 const TIMEOUT_MS = 8_000;
 
-export function messengerConfigured(): boolean {
-  return Boolean(process.env.MESSENGER_PAGE_ACCESS_TOKEN && process.env.MESSENGER_RECIPIENT_ID);
+export function messengerTokenConfigured(): boolean {
+  return Boolean(process.env.MESSENGER_PAGE_ACCESS_TOKEN);
+}
+
+/** A Page token and someone to send to. */
+export async function messengerReady(): Promise<boolean> {
+  return messengerTokenConfigured() && Boolean(await messengerRecipient());
 }
 
 export function describeMessengerFailure(reason: MessengerFailureReason): string {
@@ -90,15 +97,16 @@ function imageBytes(image: string | undefined): Uint8Array<ArrayBuffer> | null {
 }
 
 /** Text first (so the alert arrives even if the photo fails), then the evidence photo. */
-export async function sendMessengerAlert(payload: { text: string; image?: string }):
+export async function sendMessengerAlert(payload: { text: string; image?: string; messagingType?: 'UPDATE' | 'RESPONSE'; recipient?: string }):
 Promise<{ sent: boolean; reason?: MessengerFailureReason; detail?: string }> {
   const token = process.env.MESSENGER_PAGE_ACCESS_TOKEN;
-  const recipient = process.env.MESSENGER_RECIPIENT_ID;
+  const recipient = payload.recipient ?? await messengerRecipient();
+  const messagingType = payload.messagingType ?? 'UPDATE';
   if (!token || !recipient) return { sent: false, reason: 'not-configured', detail: REASON_TEXT['not-configured'] };
   try {
     await post(JSON.stringify({
       recipient: { id: recipient },
-      messaging_type: 'UPDATE',
+      messaging_type: messagingType,
       message: { text: payload.text.slice(0, 1900) },
     }), token, true);
     const bytes = imageBytes(payload.image);
@@ -106,7 +114,7 @@ Promise<{ sent: boolean; reason?: MessengerFailureReason; detail?: string }> {
       try {
         const form = new FormData();
         form.append('recipient', JSON.stringify({ id: recipient }));
-        form.append('messaging_type', 'UPDATE');
+        form.append('messaging_type', messagingType);
         form.append('message', JSON.stringify({ attachment: { type: 'image', payload: { is_reusable: false } } }));
         form.append('filedata', new Blob([bytes], { type: 'image/jpeg' }), 'evidence.jpg');
         await post(form, token, false);

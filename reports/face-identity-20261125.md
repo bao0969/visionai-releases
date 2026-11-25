@@ -90,9 +90,12 @@ scan on the container CPU. Plumbing evidence, not accuracy.
 
 ## Configuration
 
-Server-only environment variables for Messenger: `MESSENGER_PAGE_ACCESS_TOKEN`,
-`MESSENGER_RECIPIENT_ID` (the owner's page-scoped id) and optionally
-`MESSENGER_GRAPH_VERSION`. `VISIONAI_KNOWN_PEOPLE_DB` overrides the local SQLite
+Messenger (the owner's Facebook Page "Vision"): `MESSENGER_PAGE_ACCESS_TOKEN`,
+`MESSENGER_APP_SECRET` and `MESSENGER_VERIFY_TOKEN` on the server, the webhook
+`/api/messenger/webhook` declared in the Meta app, then pairing from the
+dashboard panel by messaging a one-time code to the Page (step by step in
+`docs/messenger-setup.md`). The panel shows when the 24 h window closes and can
+send a test message. `MESSENGER_RECIPIENT_ID` still fixes a recipient directly. `VISIONAI_KNOWN_PEOPLE_DB` overrides the local SQLite
 path; deployments use Turso like the other stores (`pnpm doctor:turso` migrates it).
 
 Receipt: `face-identity-20261125/verification.json`.

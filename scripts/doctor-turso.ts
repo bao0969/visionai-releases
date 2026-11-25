@@ -31,6 +31,7 @@ import { ensureLoginThrottleSchema } from '../lib/auth/login-throttle.ts';
 import { ensureRateLimitSchema } from '../lib/http/shared-rate-limit.ts';
 import { migrateVoiceStore } from '../lib/voice/voice-store.ts';
 import { migrateKnownPeople } from '../lib/known-people/store.ts';
+import { migrateMessengerStore } from '../lib/messenger/store.ts';
 
 type Migration = Readonly<{ name: string; feature: string; run: (db: DatabaseAdapter) => Promise<void> }>;
 
@@ -41,6 +42,7 @@ const MIGRATIONS: readonly Migration[] = [
   { name: 'Giới hạn gửi Telegram', feature: '/api/alerts/notify', run: ensureRateLimitSchema },
   { name: 'Kho thoại', feature: 'Voice AI', run: migrateVoiceStore },
   { name: 'Người quen (khuôn mặt)', feature: '/api/known-people', run: migrateKnownPeople },
+  { name: 'Ghép nối Messenger', feature: '/api/messenger', run: migrateMessengerStore },
 ];
 
 /**

@@ -151,7 +151,8 @@ def score_clips(model, recs, poses=POSES, boxes_dir=BOXES):
         rows = clip_windows(r, 0, poses=poses, boxes_dir=boxes_dir) or []
         probs = model.predict_proba(np.array([x for x, *_ in rows]))[:, 1] if rows else np.zeros(0)
         out.append({"sample_id": r["sample_id"], "source": r["source"], "truth": FOLDER_TO_CLASS[r["visionai_label"]],
-                    "source_label": r.get("source_label"), "view": r.get("camera_view"), "onset_s": onset_of(r),
+                    "source_label": r.get("source_label"), "view": r.get("camera_view"), "person": r.get("person_id"),
+                    "onset_s": onset_of(r),
                     "windows": [(float(p), float(end), int(slot)) for p, (_, _, _, slot, end) in zip(probs, rows)]})
     return out
 
@@ -179,9 +180,20 @@ def metrics(clips, threshold: float) -> dict:
         by[f"source:{c['source']}"].append(c)
         if c.get("view"):
             by[f"view:{c['view']}"].append(c)
-        if c["truth"] != "falling" and c.get("source_label"):
-            by[f"negative:{c['source']}:{c['source_label']}"].append(c)
-    return {"threshold": threshold, "overall": summarise(clips), "by": {k: summarise(v) for k, v in sorted(by.items())}}
+        if c.get("person") and c["source"] == "ubsuitfall":
+            by[f"person:{c['person']}"].append(c)
+        if c.get("source_label"):
+            by[f"{'fall' if c['truth'] == 'falling' else 'negative'}:{c['source']}:{c['source_label']}"].append(c)
+        if c.get("view") and c.get("source_label"):
+            by[f"view-activity:{c['view']}:{c['source_label']}"].append(c)
+    per_clip = []
+    for c in clips:
+        hits = [end for p, end, _ in c["windows"] if p > threshold]
+        per_clip.append({"sample_id": c["sample_id"], "truth": c["truth"], "activity": c.get("source_label"), "view": c.get("view"),
+                         "onset_s": c["onset_s"], "first_event_s": min(hits) if hits else None,
+                         "max_p": round(max((p for p, _, _ in c["windows"]), default=0.0), 4), "windows": len(c["windows"])})
+    return {"threshold": threshold, "overall": summarise(clips), "by": {k: summarise(v) for k, v in sorted(by.items())},
+            "clips": per_clip}
 
 
 def train(args) -> int:

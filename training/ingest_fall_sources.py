@@ -12,11 +12,18 @@ clip in the behavior-dataset manifest format.
 - urfall: UR Fall Detection (CC BY-NC-SA 4.0), camera 0 only: 30 falls, 40 ADL.
   Evaluation only (split "test").
 - falldb: FALL DATABASE (Zenodo 3886586, research use only): evaluation only.
+- ubsuitfall: UB-SuitFall (Zenodo 23884437, CC BY-NC-SA 4.0), 2 subjects in an
+  age-simulation suit, frontal (CCTV-A) and lateral (CCTV-B) cameras, 60 fall
+  and 48 ADL recordings. Evaluation only (split "test"); pre-registered in
+  reports/fall-box-protocol-20261126.md. Videos unzipped to
+  datasets/external/ubsuitfall/<S0x>/<CCTV-x>/ActivityXTrialY.mp4, labels
+  (S0x/fall_labels.csv) from https://github.com/BaboonBongo/UB-SuitFall.
 
 Usage:
     python -m training.ingest_fall_sources shreeya
     python -m training.ingest_fall_sources urfall
     python -m training.ingest_fall_sources falldb
+    python -m training.ingest_fall_sources ubsuitfall
 """
 from __future__ import annotations
 
@@ -143,14 +150,38 @@ def falldb(root: Path, src: Path) -> list[dict]:
     return records
 
 
+def ubsuitfall(root: Path, src: Path) -> list[dict]:
+    import csv
+    records = []
+    for subject in ("S01", "S02"):
+        for row in csv.DictReader((src / subject / "fall_labels.csv").open(encoding="utf-8")):
+            if int(row["n_frames"]) == 0:  # released as missing/corrupted
+                continue
+            f = src / subject / row["camera"] / row["original_filename"]
+            fall = row["category"] == "FALL"
+            # Labels are 1-based frames of an ffmpeg fps=10 extraction: frame k is at (k - 1) / 10 s.
+            records.append({
+                "sample_id": f"ubsuitfall.{row['trial_uid']}.{row['camera']}", "source": "ubsuitfall",
+                "source_dataset": "UB-SuitFall (Zenodo 23884437)", "source_url": "https://zenodo.org/records/23884437",
+                "source_label": row["activity_name"], "visionai_label": "falling" if fall else "normal",
+                "media_path": f.relative_to(root).as_posix(), "media_type": "video", "checksum": sha256(f),
+                "split_group": "ubsuitfall", "split": "test", "trainable": False, "person_id": subject,
+                "camera_view": {"CCTV-A": "frontal", "CCTV-B": "lateral"}[row["camera"]],
+                "license": "CC BY-NC-SA 4.0 (evaluation only here)",
+                "first_fall_s": round((int(row["fall_start_frame"]) - 1) / float(row["fps"]), 3) if fall else None,
+                "impact_s": round((int(row["impact_frame"]) - 1) / float(row["fps"]), 3) if fall else None,
+            })
+    return records
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", choices=("shreeya", "urfall", "falldb"))
+    parser.add_argument("source", choices=("shreeya", "urfall", "falldb", "ubsuitfall"))
     parser.add_argument("--root", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)
     src = {"shreeya": "datasets/external/shreeya-fall", "urfall": "datasets/external/urfall",
-           "falldb": "datasets/external/falldb/extracted"}[args.source]
-    records = {"shreeya": shreeya, "urfall": urfall, "falldb": falldb}[args.source](args.root, args.root / src)
+           "falldb": "datasets/external/falldb/extracted", "ubsuitfall": "datasets/external/ubsuitfall"}[args.source]
+    records = {"shreeya": shreeya, "urfall": urfall, "falldb": falldb, "ubsuitfall": ubsuitfall}[args.source](args.root, args.root / src)
     out = args.root / "behavior-dataset" / "manifests" / f"{args.source}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")

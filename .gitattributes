@@ -16,5 +16,8 @@ public/models/pose/** -filter -diff -merge -text
 # Face detector/recogniser (app/face-assets.ts): served to the browser, so not LFS.
 public/models/face/** -filter -diff -merge -text
 
+# Face inference assets ship with the browser build.
+public/models/face/*.onnx -filter -diff -merge -text
+
 # Preserve the frozen research receipts byte-for-byte on Windows checkouts.
 reports/knife-v4/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol

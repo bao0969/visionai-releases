@@ -1,7 +1,7 @@
 /**
  * Contract between the page and the face worker (app/face-worker.ts).
  *
- * Results carry the generation and capture time of the frame they describe, so
+ * Results carry the camera generation, tracking epoch and capture time of the frame they describe, so
  * a name from a previous camera run can never be attached to whoever is
  * standing there now.
  */
@@ -29,14 +29,25 @@ export type FaceTrackResult = Readonly<{
   lower: Float32Array | null;
 }>;
 
+/** A frame can reuse the torso histogram as its lower-body histogram. */
+export function faceTrackTransfers(tracks: readonly FaceTrackResult[]): Transferable[] {
+  const buffers = new Set<Transferable>();
+  for (const { embedding, upper, lower } of tracks) {
+    for (const values of [embedding, upper, lower]) {
+      if (values) buffers.add(values.buffer);
+    }
+  }
+  return [...buffers];
+}
+
 export type FaceWorkerRequest =
   | Readonly<{ type: 'init'; detector: Readonly<{ url: string; sha256: string }>; embedder: Readonly<{ url: string; sha256: string }> }>
-  | Readonly<{ type: 'frame'; generation: number; captureTime: number; targets: readonly FaceTarget[]; bitmap: ImageBitmap }>
+  | Readonly<{ type: 'frame'; generation: number; trackingEpoch: number; captureTime: number; targets: readonly FaceTarget[]; bitmap: ImageBitmap }>
   | Readonly<{ type: 'enroll'; requestId: number; bitmap: ImageBitmap }>
   | Readonly<{ type: 'stop' }>;
 
 export type FaceWorkerResponse =
   | Readonly<{ type: 'ready'; modelBytes: number }>
-  | Readonly<{ type: 'result'; generation: number; captureTime: number; latencyMs: number; tracks: readonly FaceTrackResult[] }>
+  | Readonly<{ type: 'result'; generation: number; trackingEpoch: number; captureTime: number; latencyMs: number; tracks: readonly FaceTrackResult[] }>
   | Readonly<{ type: 'enrolled'; requestId: number; embedding: Float32Array | null; faces: number; reason: string | null }>
   | Readonly<{ type: 'error'; phase: 'init' | 'frame' | 'enroll'; message: string; requestId?: number; generation?: number }>;

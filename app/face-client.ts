@@ -15,19 +15,25 @@ export type FaceClientStatus = 'idle' | 'loading' | 'ready' | 'failed';
 /** At most this many people per run: each costs one YuNet + one SFace pass. */
 export const FACE_MAX_TARGETS = 3;
 export const FACE_MIN_INTERVAL_MS = 700;
+/** An unnamed person counts as if last looked at this much earlier. */
+export const UNNAMED_HEAD_START_MS = 1_500;
 const WATCHDOG_MS = 15_000;
+const LOAD_TIMEOUT_MS = 45_000;
 
 type PersonBox = Readonly<{ trackId?: number; x1: number; y1: number; x2: number; y2: number }>;
 
 /** Head and body regions of each tracked person, in bitmap pixels (`scale` = bitmap px per frame px).
- * People whose face has not named them yet go first; the rest take turns. */
+ * The person whose face was looked at longest ago goes first, with a head
+ * start for people not yet named by face. A strict "unnamed first" order let
+ * stray partial boxes take every slot, so a named track that now followed
+ * someone else was not re-checked for seconds. */
 export function planFaceTargets(
   people: readonly PersonBox[],
   scale: number,
   bitmapWidth: number,
   bitmapHeight: number,
   needsFace: (trackId: number) => boolean,
-  rotation: number,
+  lastScanAt: (trackId: number) => number,
   skeletonFor: (trackId: number) => readonly (readonly [number, number, number])[] | null = () => null,
   max = FACE_MAX_TARGETS,
 ): FaceTarget[] {
@@ -36,10 +42,8 @@ export function planFaceTargets(
     return { x, y, width: Math.max(1, Math.min(bitmapWidth, Math.ceil(r.x + r.width)) - x), height: Math.max(1, Math.min(bitmapHeight, Math.ceil(r.y + r.height)) - y) };
   };
   const tracked = people.filter((p): p is PersonBox & { trackId: number } => typeof p.trackId === 'number' && p.x2 - p.x1 > 8 && p.y2 - p.y1 > 16);
-  const urgent = tracked.filter((p) => needsFace(p.trackId));
-  const rest = tracked.filter((p) => !needsFace(p.trackId));
-  const turn = rest.length ? rotation % rest.length : 0;
-  const ordered = [...urgent, ...rest.slice(turn), ...rest.slice(0, turn)].slice(0, max);
+  const due = (p: { trackId: number }) => lastScanAt(p.trackId) - (needsFace(p.trackId) ? UNNAMED_HEAD_START_MS : 0);
+  const ordered = [...tracked].sort((a, b) => due(a) - due(b) || a.trackId - b.trackId).slice(0, max);
   return ordered.map((p) => {
     const x = p.x1 * scale, y = p.y1 * scale, w = (p.x2 - p.x1) * scale, h = (p.y2 - p.y1) * scale;
     // The head is in the top of the box for a standing person and still near the
@@ -59,13 +63,15 @@ export class FaceIdentityClient {
   private worker: Worker | null = null;
   private status: FaceClientStatus = 'idle';
   private inFlight = false;
+  private epoch = 0;
   private sentAt = 0;
   private lastError: string | null = null;
   private runs = 0;
   private facesSeen = 0;
   private latencyMs: number | null = null;
-  private rotation = 0;
+  private lastScan = new Map<number, number>();
   private watchdog: ReturnType<typeof setTimeout> | null = null;
+  private loadTimer: ReturnType<typeof setTimeout> | null = null;
   private enrollSeq = 0;
   private enrollWaiters = new Map<number, (result: { embedding: Float32Array | null; reason: string | null }) => void>();
   private readyWaiters: (() => void)[] = [];
@@ -88,8 +94,12 @@ export class FaceIdentityClient {
       return;
     }
     this.status = 'loading';
-    this.worker.addEventListener('message', this.onMessage);
-    this.worker.addEventListener('error', (event) => this.fail(event.message || 'Worker khuôn mặt lỗi.'));
+    const worker = this.worker;
+    worker.addEventListener('message', (event) => { if (this.worker === worker) this.onMessage(event); });
+    worker.addEventListener('error', (event) => {
+      if (this.worker === worker) this.fail(event.message || 'Worker khuôn mặt lỗi.');
+    });
+    this.loadTimer = setTimeout(() => this.fail('Model khuôn mặt tải quá lâu.'), LOAD_TIMEOUT_MS);
     this.post({ type: 'init', detector: { url: FACE_DETECTOR_MODEL.url, sha256: FACE_DETECTOR_MODEL.sha256 },
       embedder: { url: FACE_EMBEDDING_MODEL.url, sha256: FACE_EMBEDDING_MODEL.sha256 } });
   }
@@ -102,26 +112,41 @@ export class FaceIdentityClient {
     this.status = 'failed';
     this.lastError = reason instanceof Error ? reason.message : String(reason);
     this.inFlight = false;
+    this.clearFrameWatchdog();
+    if (this.loadTimer) clearTimeout(this.loadTimer);
+    this.loadTimer = null;
+    this.worker?.terminate();
+    this.worker = null;
+    this.resetTracks();
+    for (const resolve of this.readyWaiters.splice(0)) resolve();
     for (const resolve of this.enrollWaiters.values()) resolve({ embedding: null, reason: this.lastError });
     this.enrollWaiters.clear();
   }
+
+  private clearFrameWatchdog(): void {
+    if (this.watchdog) clearTimeout(this.watchdog);
+    this.watchdog = null;
+  }
+
+  get trackingEpoch(): number { return this.epoch; }
 
   readyForFrame(): boolean {
     return this.status === 'ready' && !this.inFlight && this.nowMs() - this.sentAt >= FACE_MIN_INTERVAL_MS;
   }
 
   /** Look at the given people in this bitmap (transferred; the worker closes it). */
-  offer(bitmap: ImageBitmap, captureTime: number, targets: readonly FaceTarget[]): void {
-    if (!this.readyForFrame() || !targets.length) { bitmap.close(); return; }
+  offer(bitmap: ImageBitmap, captureTime: number, targets: readonly FaceTarget[], trackingEpoch: number): void {
+    if (trackingEpoch !== this.epoch || !this.readyForFrame() || !targets.length) { bitmap.close(); return; }
     this.inFlight = true;
     this.sentAt = this.nowMs();
-    this.rotation += 1;
-    this.post({ type: 'frame', generation: this.currentGeneration(), captureTime, targets, bitmap }, [bitmap]);
-    if (this.watchdog) clearTimeout(this.watchdog);
-    this.watchdog = setTimeout(() => { this.inFlight = false; }, WATCHDOG_MS);
+    for (const target of targets) this.lastScan.set(target.trackId, captureTime);
+    if (this.lastScan.size > 256) this.lastScan.delete(this.lastScan.keys().next().value!);
+    this.post({ type: 'frame', generation: this.currentGeneration(), trackingEpoch, captureTime, targets, bitmap }, [bitmap]);
+    this.watchdog = setTimeout(() => this.fail('Worker khuôn mặt không phản hồi.'), WATCHDOG_MS);
   }
 
-  get turn(): number { return this.rotation; }
+  /** When this track's face was last looked for (capture time), or -Infinity. */
+  lastScanAt(trackId: number): number { return this.lastScan.get(trackId) ?? -Infinity; }
 
   /** Embedding of the one clear face in an image (camera frame or uploaded photo). */
   async enroll(bitmap: ImageBitmap): Promise<{ embedding: Float32Array | null; reason: string | null }> {
@@ -138,6 +163,8 @@ export class FaceIdentityClient {
   private onMessage = (event: MessageEvent<FaceWorkerResponse>) => {
     const message = event.data;
     if (message.type === 'ready') {
+      if (this.loadTimer) clearTimeout(this.loadTimer);
+      this.loadTimer = null;
       this.status = 'ready';
       for (const resolve of this.readyWaiters.splice(0)) resolve();
       return;
@@ -150,20 +177,20 @@ export class FaceIdentityClient {
     if (message.type === 'error') {
       if (message.phase === 'init') {
         this.fail(message.message);
-        for (const resolve of this.readyWaiters.splice(0)) resolve();
       } else if (message.phase === 'enroll' && message.requestId !== undefined) {
         this.enrollWaiters.get(message.requestId)?.({ embedding: null, reason: message.message });
         this.enrollWaiters.delete(message.requestId);
       } else {
         this.inFlight = false;
+        this.clearFrameWatchdog();
         this.lastError = message.message;
       }
       return;
     }
     // result
     this.inFlight = false;
-    if (this.watchdog) clearTimeout(this.watchdog);
-    if (message.generation !== this.currentGeneration()) return;
+    this.clearFrameWatchdog();
+    if (message.generation !== this.currentGeneration() || message.trackingEpoch !== this.epoch) return;
     this.runs += 1;
     this.latencyMs = message.latencyMs;
     const active = new Set(message.tracks.map((t) => t.trackId));
@@ -177,25 +204,23 @@ export class FaceIdentityClient {
   };
 
   /** Track ids are about to be reissued (camera switch, tracker reset). */
-  resetTracks(): void { this.identity.resetTracks(); }
+  resetTracks(): void {
+    this.epoch += 1;
+    this.identity.resetTracks();
+    this.lastScan.clear();
+  }
 
   describe(): string {
     if (this.status === 'failed') return `lỗi: ${this.lastError ?? 'không rõ'}`;
     if (this.status !== 'ready') return this.status === 'loading' ? 'đang tải model khuôn mặt' : 'chưa chạy';
     const seen = this.identity.identities().map(([trackId, identity]) => (identity.kind === 'stranger'
-      ? `người lạ #${trackId}` : `${identity.source === 'appearance' ? 'có thể ' : ''}${identity.name} #${trackId} (${identity.source === 'face' ? 'khuôn mặt' : identity.source === 'continuity' ? 'nối tiếp' : 'trang phục'})`));
+      ? `người lạ #${trackId}` : `${identity.source === 'appearance' || identity.contested ? 'có thể ' : ''}${identity.name} #${trackId} (${identity.contested ? 'đang xác nhận lại, ' : ''}${identity.source === 'face' ? 'khuôn mặt' : identity.source === 'continuity' ? 'nối tiếp' : 'trang phục'})`));
     return (seen.length ? `Đang thấy: ${seen.join(', ')} · ` : '')
       + `${this.identity.enrolledCount} người đã đăng ký · ${this.runs} lần quét · ${this.facesSeen} khuôn mặt rõ`
       + (this.latencyMs === null ? '' : ` · ${Math.round(this.latencyMs)} ms/lần`);
   }
 
   stop(): void {
-    if (this.watchdog) clearTimeout(this.watchdog);
-    this.post({ type: 'stop' });
-    this.worker?.terminate();
-    this.worker = null;
-    this.status = 'idle';
-    this.inFlight = false;
     this.fail('Đã dừng.');
     this.status = 'idle';
   }
@@ -213,7 +238,8 @@ export function identityOverlay<T extends { trackId?: number; label: string }>(
     const identity = identityOf(detection.trackId);
     if (!identity) return detection;
     const tag = identity.kind === 'stranger' ? 'Người lạ'
-      : identity.source === 'appearance' ? `${identity.name}? (trang phục)` : identity.name;
+      : identity.contested ? `${identity.name}? (đang xác nhận)`
+        : identity.source === 'appearance' ? `${identity.name}? (trang phục)` : identity.name;
     return { ...detection, label: `${detection.label} · ${tag}` };
   });
 }

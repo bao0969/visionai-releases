@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { desktopBridge } from '../desktop-camera';
 import styles from './login.module.css';
 
 export default function LoginPage() {
@@ -42,6 +43,21 @@ export default function LoginPage() {
     }
   }
 
+  async function openDesktop() {
+    setError('');
+    setSubmitting(true);
+    try {
+      const openSession = desktopBridge()?.openLocalSession;
+      if (!openSession) throw new Error('Mở VisionAI bằng lối tắt trên màn hình Desktop.');
+      await openSession();
+      window.location.replace('/');
+    } catch {
+      setError('Không mở được phiên cục bộ. Hãy mở lại VisionAI từ màn hình Desktop.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <main className={styles.page}>
       <section className={styles.panel}>
@@ -63,14 +79,25 @@ export default function LoginPage() {
           <h2>VisionAI</h2>
           <p className={styles.caption}>Đăng nhập vào trung tâm điều khiển</p>
 
+          {process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1' ? (
+            <div className={styles.form}>
+              {error && <div className={styles.error} role="alert">{error}</div>}
+              <button type="button" onClick={openDesktop} disabled={submitting}>
+                {submitting ? 'Đang mở…' : 'Mở VisionAI trên máy này'}
+              </button>
+              <p className={styles.secure}>Phiên dùng tài khoản Windows đang chạy ứng dụng.</p>
+            </div>
+          ) : (
           <form onSubmit={submit} className={styles.form}>
             {error && <div className={styles.error}>! <span>{error}</span></div>}
             <label htmlFor="password">Mật khẩu</label>
             <input id="password" name="password" type="password" required autoFocus autoComplete="current-password" placeholder="Nhập mật khẩu" />
             <button type="submit" disabled={submitting}>{submitting ? 'Đang xác thực…' : 'Đăng nhập'}</button>
           </form>
+          )}
 
-          <p className={styles.secure}>Kết nối HTTPS bảo mật • Phiên tự hết hạn sau 30 phút</p>
+          {process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL !== '1' &&
+            <p className={styles.secure}>Kết nối HTTPS bảo mật • Phiên tự hết hạn sau 30 phút</p>}
         </div>
       </section>
     </main>

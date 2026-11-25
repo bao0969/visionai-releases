@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server.js';
+import { createHmac } from 'node:crypto';
 import { createDatabaseAdapter } from '../../../lib/db/adapter.ts';
 import { redactSecrets } from '../../../lib/redact.ts';
 
@@ -33,18 +34,24 @@ function safeFailureDetail(error: unknown) {
  * row data leave the server. A real `SELECT 1` is used so "healthy" means the
  * persistence layer is reachable, not merely configured.
  */
-export async function GET() {
+export async function GET(request?: Request) {
   let database: ReturnType<typeof createDatabaseAdapter> | undefined;
   try {
     database = createDatabaseAdapter({ localFilename: ':memory:' });
     await database.execute({ sql: 'SELECT 1 AS ok' });
+    const nonce = request?.headers.get('x-visionai-desktop-nonce');
+    const key = process.env.VISIONAI_DESKTOP_PROBE_KEY;
+    const desktopProof = process.env.VISIONAI_DESKTOP_LOOPBACK === '1' && process.env.VERCEL !== '1'
+      && key && nonce && /^[a-f\d]{64}$/.test(nonce)
+      ? createHmac('sha256', key).update(nonce).digest('hex')
+      : undefined;
     return NextResponse.json({
       status: 'ok',
       database: 'ok',
       backend: database.kind,
       commit: buildCommit(),
       checked_at: new Date().toISOString(),
-    }, { headers: noStoreHeaders });
+    }, { headers: desktopProof ? { ...noStoreHeaders, 'X-VisionAI-Desktop-Proof': desktopProof } : noStoreHeaders });
   } catch (error) {
     // Useful enough for Vercel logs, but never let a third-party client echo a
     // Turso URL/token into logs or the HTTP response.

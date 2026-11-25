@@ -22,6 +22,7 @@
 
 import { createDatabaseAdapter, type DatabaseAdapter } from '../db/adapter.ts';
 import { telegramConfigured } from '../notify.ts';
+import { alertNotifier, type AlertNotifier } from '../alert-notification.ts';
 import {
   getSearchHistoryLimit,
   getSnapshotMaxBytes,
@@ -64,7 +65,7 @@ export type Diagnostics = Readonly<{
   database: DatabaseDiagnostics;
   models: readonly ModelDiagnostics[];
   retention: Readonly<Record<string, number>>;
-  alerting: Readonly<{ telegramConfigured: boolean }>;
+  alerting: Readonly<{ telegramConfigured: boolean; provider: AlertNotifier['provider']; configured: boolean }>;
   telemetry: Readonly<{
     available: boolean;
     snapshots: readonly StoredRuntimeTelemetry[];
@@ -104,7 +105,7 @@ const CLIENT_METRICS: readonly UnavailableMetric[] = Object.freeze([
 const SERVER_METRICS: readonly UnavailableMetric[] = Object.freeze([
   Object.freeze({
     metric: 'alert_delivery_result',
-    reason: 'Chưa lưu kết quả gửi Telegram theo từng cảnh báo; telemetry chỉ có bộ đếm lỗi tổng hợp.',
+    reason: 'Chưa lưu kết quả gửi thông báo theo từng cảnh báo; telemetry chỉ có bộ đếm lỗi tổng hợp.',
   }),
 ]);
 
@@ -194,6 +195,7 @@ export async function collectDiagnostics(
   telemetry: Diagnostics['telemetry'] = { available: true, snapshots: [] },
 ): Promise<Diagnostics> {
   const database = await collectDatabaseDiagnostics();
+  const notifier = alertNotifier();
   return {
     status: database.reachable && telemetry.available ? 'ok' : 'degraded',
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.trim()?.slice(0, 12) ?? null,
@@ -202,7 +204,7 @@ export async function collectDiagnostics(
     database,
     models: describeModels(manifest),
     retention: retentionSettings(),
-    alerting: { telegramConfigured: telegramConfigured() },
+    alerting: { telegramConfigured: telegramConfigured(), provider: notifier.provider, configured: notifier.configured },
     telemetry,
     unavailable: telemetry.snapshots.length ? SERVER_METRICS : [...CLIENT_METRICS, ...SERVER_METRICS],
   };

@@ -14,6 +14,8 @@ function vec(axis: number, towards = -1, amount = 0): Float32Array {
   return v.map((x) => x / n);
 }
 
+const contestedOf = (id: ReturnType<PersonIdentityTracker['identityOf']>) => id?.kind === 'known' && id.contested === true;
+
 const ana: KnownPerson = { id: 'p-ana', name: 'Ana', embeddings: [vec(0), vec(0, 5, 0.2)] };
 const binh: KnownPerson = { id: 'p-binh', name: 'Bình', embeddings: [vec(1)] };
 
@@ -209,4 +211,62 @@ test('a tracker reset hands names on, and a face of someone else overrides a car
   const now = tracker.identityOf(1);
   assert.equal(now?.kind === 'known' && now.name, 'Bình');
   assert.equal(now?.kind === 'known' && now.source, 'face');
+});
+
+test('two named people passing close are both hedged until each face is seen again', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana, binh]);
+  tracker.observePosition(1, { x1: 0, y1: 0, x2: 100, y2: 300 }, 0);
+  tracker.observePosition(2, { x1: 400, y1: 0, x2: 500, y2: 300 }, 0);
+  for (const t of [0, 300]) { tracker.observeFace(1, vec(0), t); tracker.observeFace(2, vec(1), t); }
+  assert.equal(contestedOf(tracker.identityOf(1)), false);
+  // They walk past each other.
+  tracker.observePosition(1, { x1: 180, y1: 0, x2: 280, y2: 300 }, 1_000);
+  tracker.observePosition(2, { x1: 220, y1: 0, x2: 320, y2: 300 }, 1_000);
+  const a = tracker.identityOf(1), b = tracker.identityOf(2);
+  assert.equal(contestedOf(a), true);
+  assert.equal(contestedOf(b), true);
+  assert.match(describeIdentity(a)!, /^có thể là Ana \(vừa đứng sát/);
+  // Apart again; Ana's face confirms her track, Bình's is still hedged.
+  tracker.observePosition(1, { x1: 0, y1: 0, x2: 100, y2: 300 }, 2_000);
+  tracker.observePosition(2, { x1: 400, y1: 0, x2: 500, y2: 300 }, 2_000);
+  tracker.observeFace(1, vec(0), 2_100);
+  tracker.observeFace(1, vec(0), 2_400);
+  tracker.observePosition(1, { x1: 0, y1: 0, x2: 100, y2: 300 }, 2_500);
+  assert.equal(contestedOf(tracker.identityOf(1)), false);
+  const still = tracker.identityOf(2);
+  assert.equal(contestedOf(still), true);
+  tracker.observePosition(2, { x1: 400, y1: 0, x2: 500, y2: 300 }, 8_000);
+  assert.equal(contestedOf(tracker.identityOf(2)), true, 'time cannot confirm the identity');
+  tracker.retain(new Set([1]), 8_100);
+  tracker.observePosition(3, { x1: 400, y1: 0, x2: 500, y2: 300 }, 8_200);
+  assert.equal(tracker.identityOf(3), null, 'a contested name is never passed to a new track');
+});
+
+test('a face-named track whose clothes suddenly change is hedged (the tracker may now follow someone else)', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana]);
+  tracker.observePosition(1, { x1: 0, y1: 0, x2: 60, y2: 160 }, 0);
+  tracker.observeAppearance(1, redShirt, 0, new Set([1]));
+  tracker.observeFace(1, vec(0), 100);
+  tracker.observeFace(1, vec(0), 400);
+  tracker.observeAppearance(1, redShirt, 500, new Set([1]));
+  assert.equal(contestedOf(tracker.identityOf(1)), false);
+  tracker.observeAppearance(1, blueShirt, 900, new Set([1]));
+  tracker.observePosition(1, { x1: 0, y1: 0, x2: 60, y2: 160 }, 900);
+  assert.equal(contestedOf(tracker.identityOf(1)), true);
+});
+
+test('a clear face of someone else on a named track is enough, with one more, to rename it', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana, binh]);
+  tracker.observeFace(1, vec(0), 0);
+  tracker.observeFace(1, vec(0), 300);
+  const before = tracker.identityOf(1);
+  assert.equal(before?.kind === 'known' && before.name, 'Ana');
+  tracker.observeFace(1, vec(1), 1_000); // the tracker now follows Bình
+  assert.equal(tracker.identityOf(1), null, 'withdrawn at the first clear conflicting face');
+  tracker.observeFace(1, vec(1), 1_700);
+  const now = tracker.identityOf(1);
+  assert.equal(now?.kind === 'known' && now.name, 'Bình', 'renamed without waiting for the old votes to expire');
 });

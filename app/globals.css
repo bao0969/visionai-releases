@@ -47,7 +47,8 @@ time, .mono { font-variant-numeric: tabular-nums; }
 .rtsp-list button, .onvif-heading button, .zone-heading > button, .zone-actions button,
 .wifi-actions button, .feedback-verdicts button, .feedback-reasons button, .evidence-lightbox-body > button,
 .video-search-result-actions button, .result-actions button, .voice-ai-heading > button, .voice-diagnostics button,
-.video-search-hint button, .video-search-history button, .ai-review-item .feedback-verdicts button, .model-lab-item .feedback-verdicts button {
+.video-search-hint button, .video-search-history button, .ai-review-item .feedback-verdicts button, .model-lab-item .feedback-verdicts button,
+.face-panel button, .face-scan-button {
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: 8px 12px;
@@ -60,7 +61,7 @@ time, .mono { font-variant-numeric: tabular-nums; }
 :is(.logout-button, .stop-button, .capture-row button, .history-heading button, .clip-save, .rtsp-list button,
   .onvif-heading button, .zone-heading > button, .zone-actions button, .wifi-actions button, .feedback-verdicts button,
   .feedback-reasons button, .evidence-lightbox-body > button, .result-actions button, .voice-ai-heading > button,
-  .voice-diagnostics button, .video-search-history button):hover:not(:disabled) { border-color: var(--muted); background: var(--elevated); }
+  .voice-diagnostics button, .video-search-history button, .face-panel button):hover:not(:disabled) { border-color: var(--muted); background: var(--elevated); }
 :is(.rtsp-list button, .onvif-heading button, .wifi-actions button, .result-actions button, .voice-diagnostics button, .zone-actions button,
   .feedback-verdicts button):disabled { opacity: .5; }
 .start-button, .rtsp-form > button, .video-search-form button, .voice-text-fallback button {
@@ -133,6 +134,7 @@ option { background: var(--elevated); }
 /* iOS Safari puts a playing video in its own layer and paints an unpositioned sibling beneath it, hiding the boxes; positioning stacks the canvas above. */
 .source-video { position: relative; z-index: 0; grid-area: 1 / 1; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }.source-video.visible { background: #05080a; }
 .camera-canvas { position: relative; z-index: 1; grid-area: 1 / 1; display: none; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; pointer-events: none; }.camera-canvas.visible { display: block; }
+.face-camera-canvas { z-index: 2; }
 .camera-placeholder { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
 .camera-icon { width: 56px; height: 56px; margin-bottom: 12px; display: grid; place-items: center; border: 1px solid #46514e; border-radius: 50%; color: #8b9e9b; font-size: 24px; }
 .camera-icon .spinner { margin: 0; color: var(--warning); }
@@ -155,7 +157,10 @@ option { background: var(--elevated); }
 .camera-picker { display: grid; gap: 6px; min-width: 0; }
 .camera-picker select { width: 100%; }
 .mini-label { color: var(--muted); font-size: 12px; }
+.camera-action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .start-button, .stop-button { min-height: 40px; min-width: 132px; white-space: nowrap; }
+.face-scan-button { min-height: 40px; color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.face-scan-button:hover { background: var(--field); }
 .stop-button { border-color: #6a3a37; color: #f0c4c0; }
 .stop-button:hover { background: var(--danger-bg); }
 .camera-readouts { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 12px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
@@ -376,7 +381,7 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
   .dashboard { padding: 16px 24px 0; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); }
   .details-grid { padding: 16px 24px 40px; }
   .camera-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .camera-actions > button { grid-column: 1 / -1; }
+  .camera-action-buttons { grid-column: 1 / -1; }
   .video-search-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .model-lab-list { grid-template-columns: 1fr; }
 }
@@ -397,7 +402,7 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
   .status-overlay small { display: none; }
   .status-overlay strong { white-space: normal; }
   .camera-actions { padding: 12px; gap: 10px; }
-  .start-button, .stop-button { min-height: 44px; width: 100%; }
+  .start-button, .stop-button, .face-scan-button { min-height: 44px; width: 100%; min-width: 0; }
   select, .rtsp-form input, .zone-grid input, .zone-heading > button, .zone-actions button, .history-heading button { min-height: 44px; }
   .camera-readouts { padding: 10px 12px; gap: 4px 16px; }
   .desk-camera-toggle, .capture-row { padding: 10px 12px; }
@@ -411,6 +416,7 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 }
 @media (max-width: 480px) {
   .camera-actions { grid-template-columns: 1fr; }
+  .camera-action-buttons > button { padding: 6px 8px; white-space: normal; }
   .fold > summary { flex-wrap: wrap; }
 }
 @media (max-width: 360px) {
@@ -435,6 +441,17 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .action-trial-note { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 10px 0 0; }
 .action-trial-detected { border-color: var(--warning); background: var(--warning-bg); }
 
+.face-panel .fold-body, .face-enroll { display: grid; gap: 10px; }
+.face-panel h3 { margin: 0; font-size: 13px; }
+.face-checkbox { display: flex; align-items: center; gap: 8px; }
+.face-enroll { grid-template-columns: minmax(0, 300px); }
+.face-name-input { width: 100%; min-height: 38px; color: var(--text); background: var(--field); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; }
+.face-note { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.face-people { display: grid; gap: 6px; list-style: none; padding: 0; margin: 6px 0 0; }
+.face-people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.face-people li > span { color: var(--muted); }
+.face-panel button:disabled { opacity: .5; }
+
 /* Known people (face + appearance identity) */
 .known-people-note { margin: 0 0 10px; font-size: 13px; color: var(--muted, inherit); line-height: 1.45; }
 .known-people-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
@@ -449,4 +466,3 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .kp-primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
 .known-people-message { margin: 0; font-size: 13px; }
 .messenger-code { font-family: ui-monospace, monospace; font-size: 15px; letter-spacing: 0.04em; user-select: all; }
-.action-trial-alerts { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font-size: 13px; line-height: 1.45; }

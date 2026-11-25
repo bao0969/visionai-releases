@@ -1,6 +1,6 @@
 /**
  * Delivers the Wi-Fi monitor's pending alert: a row in the alert history the
- * dashboard already shows, then a Telegram message. The alert stays pending
+ * dashboard already shows, then the configured notification. The alert stays pending
  * (and is retried by the board's next post) until both have gone through; the
  * history write is an idempotent upsert on the alert id, so a retry never
  * makes a second row.
@@ -9,13 +9,8 @@
 import type { DatabaseAdapter } from '../db/adapter.ts';
 import { insertAlert } from '../alert-history/store.ts';
 import { consumeSharedRateLimit } from '../http/shared-rate-limit-store.ts';
-import { describeTelegramFailure, sendTelegramAlert, telegramConfigured } from '../notify.ts';
+import { alertNotifier, ALERT_NOTIFICATION_LIMIT, ALERT_NOTIFICATION_WINDOW_MS } from '../alert-notification.ts';
 import { claimPendingAlert, settleAlert, type PendingAlert } from './monitor.ts';
-
-/** The budget /api/alerts/notify counts in; Wi-Fi alerts share it. */
-const TELEGRAM_KEY = 'telegram-notify';
-const TELEGRAM_LIMIT = 20;
-const TELEGRAM_WINDOW_MS = 60_000;
 
 export function wifiAlertLabel(alert: PendingAlert) {
   return `Wi‑Fi sensing: có chuyển động khi đang canh gác (board ${alert.deviceId})`;
@@ -27,13 +22,12 @@ export function wifiAlertTime(at: number) {
 
 export type WifiDeliveryDependencies = Readonly<{
   insertAlert: typeof insertAlert;
-  sendTelegramAlert: typeof sendTelegramAlert;
-  telegramConfigured: typeof telegramConfigured;
+  alertNotifier: typeof alertNotifier;
   consumeRateLimit: (key: string, limit: number, windowMs: number) => Promise<{ allowed: boolean }>;
 }>;
 
 const defaults: WifiDeliveryDependencies = {
-  insertAlert, sendTelegramAlert, telegramConfigured, consumeRateLimit: consumeSharedRateLimit,
+  insertAlert, alertNotifier, consumeRateLimit: consumeSharedRateLimit,
 };
 
 /** Delivers the oldest pending alert. Returns 'none' when nothing was pending
@@ -58,14 +52,15 @@ export async function deliverPendingWifiAlert(
     await settleAlert(database, alert, 'Chưa ghi được vào lịch sử cảnh báo; sẽ thử lại.', owner);
     return 'pending';
   }
-  if (dependencies.telegramConfigured()) {
-    if (!(await dependencies.consumeRateLimit(TELEGRAM_KEY, TELEGRAM_LIMIT, TELEGRAM_WINDOW_MS)).allowed) {
-      await settleAlert(database, alert, 'Telegram đang bị giới hạn tần suất; sẽ thử lại.', owner);
+  const notifier = dependencies.alertNotifier();
+  if (notifier.configured) {
+    if (!(await dependencies.consumeRateLimit(`${notifier.provider}-notify`, ALERT_NOTIFICATION_LIMIT, ALERT_NOTIFICATION_WINDOW_MS)).allowed) {
+      await settleAlert(database, alert, `${notifier.label} đang bị giới hạn tần suất; sẽ thử lại.`, owner);
       return 'pending';
     }
-    const result = await dependencies.sendTelegramAlert({ label, level: 'warning', time });
+    const result = await notifier.send({ label, level: 'warning', time });
     if (!result.sent) {
-      await settleAlert(database, alert, `${describeTelegramFailure(result.reason ?? 'unknown')} Sẽ thử lại.`, owner);
+      await settleAlert(database, alert, `${result.detail ?? `Không gửi được cảnh báo qua ${notifier.label}.`} Sẽ thử lại.`, owner);
       return 'pending';
     }
   }

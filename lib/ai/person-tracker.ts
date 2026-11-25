@@ -60,6 +60,7 @@ export function updatePersonTracker(
   previous: PersonTrackerState,
   detections: readonly PersonBox[],
   observedAt: number,
+  trackTtlMs = TRACK_TTL_MS,
 ): PersonTrackerState {
   const regression = previous.lastUpdatedAt === null ? 0 : previous.lastUpdatedAt - observedAt;
   const clockReset = regression > BACKWARD_TOLERANCE_MS;
@@ -68,7 +69,7 @@ export function updatePersonTracker(
   const now = clockReset ? observedAt : Math.max(observedAt, previous.lastUpdatedAt ?? observedAt);
   const candidates = clockReset
     ? []
-    : [...previous.tracks, ...previous.lost].filter((track) => now - track.lastSeenAt <= TRACK_TTL_MS);
+    : [...previous.tracks, ...previous.lost].filter((track) => now - track.lastSeenAt <= trackTtlMs);
 
   const pairs: Array<{ candidateIndex: number; detectionIndex: number; overlap: number }> = [];
   candidates.forEach((track, candidateIndex) => {

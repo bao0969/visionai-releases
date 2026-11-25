@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { openedWebcamIdentity, type CameraIdentity } from './camera-identity';
 import { createNativeHlsPlayer } from './native-hls';
 import { releaseCameraRun } from './camera-run-ownership';
@@ -73,12 +73,15 @@ import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient, type ActionTrialSna
 import ActionTrialPanel from './action-trial-panel';
 import KnownPeoplePanel, { type KnownPersonSummary } from './known-people-panel';
 import MessengerPanel from './messenger-panel';
-import { ACTION_SHADOW_MODEL } from './pose-assets';
-import { FALL_ALERT_STORAGE_KEY, fallTrialAlert, newFallEvents, type DeliverableEvent, type FallAlertCursor } from './fall-alert';
 import { FaceIdentityClient, identityOverlay, planFaceTargets } from './face-client';
 import { describeIdentity, type KnownPerson } from '../lib/ai/person-identity.ts';
 import { trackedIds } from '../lib/ai/person-tracker.ts';
 import { actionTrialOverlay } from './action-trial-overlay';
+import { confirmedFallAlert, type FallAlert } from './fall-alert';
+import { ACTION_SHADOW_MODEL } from './pose-assets';
+import { FALL_ALERT_STORAGE_KEY, fallTrialAlert, newFallEvents, type DeliverableEvent } from './web-fall-alert';
+import FaceRecognitionPanel from './face-recognition-panel';
+import { useFaceRecognition } from './use-face-recognition';
 import { selectPoseTargets } from './pose-shadow';
 import { describeKnives, describePeople, describePhones } from '../lib/ai/observation.ts';
 import {
@@ -87,6 +90,7 @@ import {
   sittingPhoneBanner,
   evaluateFrame,
   resetTemporal,
+  type BehaviorEvent,
   type FrameObservation,
 } from '../lib/ai/decision-engine.ts';
 import {
@@ -440,6 +444,8 @@ export default function Home() {
   const wifi = useWifiSensing(RUNTIME_FEATURES.wifiSensing);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const facePanelRef = useRef<HTMLDetailsElement>(null);
+  const knownPeoplePanelRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const activeCameraRef = useRef<CameraIdentity | null>(null);
   const latestFpsRef = useRef(0);
@@ -545,14 +551,14 @@ export default function Home() {
   /** Fight/fall scoring of the pose skeletons when NEXT_PUBLIC_VISIONAI_ACTION_SHADOW
    * is on. Counts and shows; never alerts. See lib/ai/action-shadow.ts. */
   const actionShadowRef = useRef<ActionShadowClient | null>(null);
+  const fallAlertEpisodeRef = useRef(0);
+  const webFallCursorRef = useRef({ count: 0 });
   // Known-person recognition (face, then clothing). The monitoring client runs
   // only while the camera does and someone is enrolled; enrolment captures use
   // whichever client exists, or a standalone one.
   const faceClientRef = useRef<FaceIdentityClient | null>(null);
   const enrollClientRef = useRef<FaceIdentityClient | null>(null);
   const knownPeopleRef = useRef<KnownPerson[]>([]);
-  const fallCursorRef = useRef<FallAlertCursor>({ count: 0 });
-  const fallAlertsRef = useRef(false);
   /** Whether the worker produced a result for the frame just scored. Drives the
    * difference between "no knife found" and "nobody looked". */
   const knifeAssessedRef = useRef(false);
@@ -581,6 +587,18 @@ export default function Home() {
   const modelLoadDurationMsRef = useRef<number | null>(null);
 
   const [running, setRunning] = useState(false);
+  const faceRecognition = useFaceRecognition(running, videoRef);
+  const { clearLive: clearFaceLive, clearBody: clearFaceBody } = faceRecognition;
+  const fallNotificationRef = useRef(false);
+  const [fallNotifications, setFallNotifications] = useState(false);
+  const [fallPreview, setFallPreview] = useState(false);
+  useEffect(() => {
+    let saved = false;
+    try { saved = window.localStorage.getItem(FALL_ALERT_STORAGE_KEY) === 'on'; } catch { /* default off */ }
+    if (!saved) return;
+    fallNotificationRef.current = true;
+    queueMicrotask(() => setFallNotifications(true));
+  }, []);
   const [loading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('Model chỉ tải khi bạn bật camera');
   const [backend, setBackend] = useState('Chưa khởi động');
@@ -603,23 +621,6 @@ export default function Home() {
   const [actionTrialEnabled, setActionTrialEnabled] = useState(RUNTIME_FEATURES.actionShadow);
   const [knownPeople, setKnownPeople] = useState<KnownPersonSummary[]>([]);
   const [faceState, setFaceState] = useState('Chưa đăng ký ai');
-  const [fallAlerts, setFallAlertsState] = useState(false);
-  useEffect(() => {
-    let stored = false;
-    try { stored = window.localStorage.getItem(FALL_ALERT_STORAGE_KEY) === 'on'; } catch { /* private mode: default off */ }
-    fallAlertsRef.current = stored;
-    if (stored) queueMicrotask(() => setFallAlertsState(true));
-  }, []);
-  function setFallAlerts(enabled: boolean) {
-    fallAlertsRef.current = enabled;
-    setFallAlertsState(enabled);
-    try { window.localStorage.setItem(FALL_ALERT_STORAGE_KEY, enabled ? 'on' : 'off'); } catch { /* not persisted */ }
-  }
-  useEffect(() => {
-    void refreshKnownPeople().then((error) => { if (error) setFaceState(error); });
-    return () => { enrollClientRef.current?.stop(); enrollClientRef.current = null; };
-    // Loaded once per page; enrolment and deletion refresh it explicitly.
-  }, []);
   const [actionTrialSnapshot, setActionTrialSnapshot] = useState<ActionTrialSnapshot | null>(null);
   // No camera yet means no evidence either way, so the idle copy concludes nothing.
   const [headline, setHeadline] = useState('Camera chưa hoạt động');
@@ -1172,30 +1173,52 @@ export default function Home() {
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
+  const startFaceRecognition = useCallback(() => {
+    const client = faceClientRef.current ?? enrollClientRef.current
+      ?? new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
+    faceClientRef.current = client;
+    enrollClientRef.current = null;
+    client.setPeople(knownPeopleRef.current);
+    client.start();
+  }, []);
+
   /** Enrolled people from the server. Embeddings stay in memory in this tab only. */
-  async function refreshKnownPeople(): Promise<string | null> {
+  const refreshKnownPeople = useCallback(async (signal?: AbortSignal): Promise<string | null> => {
     try {
-      const response = await fetch('/api/known-people', { cache: 'no-store', credentials: 'same-origin' });
+      const response = await fetch('/api/known-people', { cache: 'no-store', credentials: 'same-origin', signal });
       if (response.status === 401) return 'Phiên đăng nhập đã hết hạn.';
       const payload = await response.json().catch(() => null) as { people?: Array<{ id: string; name: string; consentAt: string; embeddings: number[][] }>; error?: string } | null;
       if (!response.ok || !payload?.people) return payload?.error ?? 'Không đọc được danh sách người quen.';
+      if (signal?.aborted) return null;
       knownPeopleRef.current = payload.people.map((person) => ({
         id: person.id, name: person.name, embeddings: person.embeddings.map((e) => Float32Array.from(e)),
       }));
       setKnownPeople(payload.people.map((person) => ({ id: person.id, name: person.name, samples: person.embeddings.length, consentAt: person.consentAt })));
       faceClientRef.current?.setPeople(knownPeopleRef.current);
       // First enrolment while the camera runs: start recognising without a restart.
-      if (!faceClientRef.current && knownPeopleRef.current.length && runningRef.current) {
-        faceClientRef.current = enrollClientRef.current ?? new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
-        enrollClientRef.current = null;
-        faceClientRef.current.setPeople(knownPeopleRef.current);
-        faceClientRef.current.start();
-      }
+      if (!faceClientRef.current && knownPeopleRef.current.length && runningRef.current) startFaceRecognition();
       return null;
     } catch {
-      return 'Mất kết nối khi đọc danh sách người quen.';
+      return signal?.aborted ? null : 'Mất kết nối khi đọc danh sách người quen.';
     }
-  }
+  }, [startFaceRecognition]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void refreshKnownPeople(controller.signal).then((error) => {
+        if (error && !controller.signal.aborted) setFaceState(error);
+      });
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+      enrollClientRef.current?.stop();
+      enrollClientRef.current = null;
+      faceClientRef.current?.stop();
+      faceClientRef.current = null;
+    };
+  }, [refreshKnownPeople]);
 
   async function knownPeopleRequest(url: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): Promise<string | null> {
     try {
@@ -1222,18 +1245,21 @@ export default function Home() {
     }
     let bitmap: ImageBitmap;
     try { bitmap = await source(); } catch { return { embedding: null, reason: 'Không đọc được ảnh.' }; }
+    if (client !== faceClientRef.current && client !== enrollClientRef.current) {
+      bitmap.close();
+      return { embedding: null, reason: 'Đã dừng quét khuôn mặt. Hãy thử lại.' };
+    }
     const result = await client.enroll(bitmap);
     return { embedding: result.embedding ? Array.from(result.embedding) : null, reason: result.reason };
   }
 
   /** Persist one confirmed behaviour event together with the frame that caused
    * it, and report whether it actually reached the server. */
-  function deliverEvent(event: DeliverableEvent, result: FrameResult) {
+  function deliverEvent(event: BehaviorEvent | FallAlert | (DeliverableEvent & { reminder: false }), result: FrameResult) {
     const occurredAt = new Date().toISOString();
     // Who did it, as decided before this event (several face matches, or
     // clothing seen with a face earlier today). Stated with how it was decided.
-    const identity = event.trackId === null ? null : faceClientRef.current?.identity.identityOf(event.trackId) ?? null;
-    const person = describeIdentity(identity) ?? undefined;
+    const person = event.trackId === null ? undefined : actionPersonName(event.trackId);
     const label = person ? `${event.label} — ${person}` : event.label;
     // Taken now, in the cycle that decided the event: the delivery below runs
     // later, when the frame canvas already holds another frame.
@@ -1309,7 +1335,9 @@ export default function Home() {
 
     const deliveryEnvironment = browserDeliveryEnvironment();
     const notification = startAlertNotification(deliveryEnvironment, {
-      id, label, level: event.level, time: item.time, image: thumbnail, person, camera: cameraName,
+      id, label: event.label, level: event.level, time: item.time, image: thumbnail, person, camera: cameraName,
+      behavior: event.behavior, reminder: event.reminder,
+      desktopPhonePhoto: process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1',
     });
     persistHistory(async () => {
       const report: AlertDeliveryReport = await deliverAlert(deliveryEnvironment, {
@@ -1556,6 +1584,7 @@ export default function Home() {
   }
 
   function resetDetectionState() {
+    clearFaceLive();
     cycleRef.current = 0;
     frameErrorRef.current = null;
     setFeedStalled(false);
@@ -1621,6 +1650,7 @@ export default function Home() {
     // and rebuilt five tracker objects several times a second for nothing.
     if (trackersClearedRef.current) return false;
     trackersClearedRef.current = true;
+    clearFaceBody();
     poseClientRef.current?.resetObservations();
     faceClientRef.current?.resetTracks();
     const resets = trackerResetsRef.current;
@@ -1769,6 +1799,7 @@ export default function Home() {
     if (!running) return undefined;
     const watchdog = window.setInterval(() => {
       if (!isOverlayStale(overlayDrawnAtRef.current, monotonicNow())) return;
+      clearFaceBody();
       const canvas = canvasRef.current;
       const context = canvas && canvas.getContext('2d');
       if (!canvas || !context) return;
@@ -1779,7 +1810,7 @@ export default function Home() {
       overlayDrawnAtRef.current = 0;
     }, OVERLAY_WATCHDOG_INTERVAL_MS);
     return () => window.clearInterval(watchdog);
-  }, [running]);
+  }, [running, clearFaceBody]);
 
   /** An expired media ticket cannot be retried, only replaced: the ticket is
    * inside the URL, so a new one has to come from /api/imou/live. */
@@ -1994,6 +2025,23 @@ export default function Home() {
       setDetail('Nhấn Bật camera khi bạn muốn tiếp tục giám sát.');
       setLevel('idle');
     }
+  }
+
+  function actionPersonName(trackId: number) {
+    return describeIdentity(faceClientRef.current?.identity.identityOf(trackId) ?? null) ?? undefined;
+  }
+
+  function changeFallNotifications(enabled: boolean) {
+    fallNotificationRef.current = enabled;
+    setFallNotifications(enabled);
+    try { window.localStorage.setItem(FALL_ALERT_STORAGE_KEY, enabled ? 'on' : 'off'); } catch { /* session only */ }
+  }
+
+  function startFaceScan() {
+    const panel = knownPeoplePanelRef.current;
+    panel?.scrollIntoView({ block: 'nearest' });
+    panel?.querySelector<HTMLInputElement>('input:not([type=checkbox])')?.focus({ preventScroll: true });
+    if (!runningRef.current && !startingRef.current) void startCamera();
   }
 
   async function startCamera() {
@@ -2373,11 +2421,12 @@ export default function Home() {
       poseClientRef.current?.stop();
       actionShadowRef.current?.stop();
       actionShadowRef.current = null;
+      fallAlertEpisodeRef.current = 0;
+      webFallCursorRef.current = { count: 0 };
       setActionTrialSnapshot(null);
       setActionShadowState(null);
       if (RUNTIME_FEATURES.actionShadow && actionTrialEnabled) {
-        actionShadowRef.current = new ActionShadowClient();
-        fallCursorRef.current = { count: 0 };
+        actionShadowRef.current = new ActionShadowClient(fallPreview);
         actionShadowRef.current.start();
       }
       if (RUNTIME_FEATURES.posePosture) {
@@ -2387,13 +2436,7 @@ export default function Home() {
             : {});
         poseClientRef.current.start();
       }
-      faceClientRef.current?.stop();
-      faceClientRef.current = null;
-      if (knownPeopleRef.current.length) {
-        faceClientRef.current = new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
-        faceClientRef.current.setPeople(knownPeopleRef.current);
-        faceClientRef.current.start();
-      }
+      if (knownPeopleRef.current.length) startFaceRecognition();
       void loadOptionalModels(preferWebGpu, generation);
       void inferenceLoop(video, generation);
     } catch (reason) {
@@ -2936,15 +2979,16 @@ export default function Home() {
           const targets = planFaceTargets(people, nativeWidth / frameWidth, nativeWidth, nativeHeight,
             (trackId) => {
               const identity = faceClient.identity.identityOf(trackId);
-              return identity?.kind !== 'known' || identity.source !== 'face';
+              return identity?.kind !== 'known' || identity.source !== 'face' || identity.contested === true;
             },
-            faceClient.turn,
+            (trackId) => faceClient.lastScanAt(trackId),
             (trackId) => poseClientRef.current?.skeletonFor(trackId, sample.captureTime) ?? null);
           if (targets.length) {
+            const trackingEpoch = faceClient.trackingEpoch;
             void createImageBitmap(video)
               .then((bitmap) => {
                 if (faceClientRef.current === faceClient && isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
-                  faceClient.offer(bitmap, sample.captureTime, targets);
+                  faceClient.offer(bitmap, sample.captureTime, targets, trackingEpoch);
                 } else bitmap.close();
               })
               .catch(() => { /* a frame the browser cannot snapshot is simply skipped */ });
@@ -3046,29 +3090,42 @@ export default function Home() {
       // A phone box on a confirmed knife is that knife: the COCO model calls
       // blades phones, the knife model does not call phones knives as often.
       const phonesSeen = dropPhonesOnKnives(phones, freshKnives);
+      const phoneObservations = describePhones(phonesSeen, people, handsFor);
       const overlay: readonly Detection[] = Object.freeze([...people, ...phonesSeen, ...freshKnives]);
-      const frameResult = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, overlay);
+      const named = faceClientRef.current
+        ? identityOverlay(overlay, (trackId) => faceClientRef.current?.identity.identityOf(trackId) ?? null)
+        : overlay;
+      const frameResult = buildFrameResult(sample, frameCanvas, frameWidth, frameHeight, named);
 
       const decideStarted = monotonicNow();
-      const evaluated = evaluateFrame(decisionRef.current, buildObservation(sample, {
+      const observation = buildObservation(sample, {
         quality: { compromised: false, reason: 'ok' },
         people: describePeople(people, postureStabilizerRef.current),
-        phones: describePhones(phonesSeen, people, handsFor),
+        phones: phoneObservations,
         knives: knifeObservations,
         intrusionTrackIds,
         intrusionEntries,
-      }), DEFAULT_DECISION_OPTIONS);
+      });
+      const evaluated = evaluateFrame(decisionRef.current, observation, DEFAULT_DECISION_OPTIONS);
       decisionRef.current = evaluated.state;
       stageTimingRef.current.decide = monotonicNow() - decideStarted;
 
       for (const event of evaluated.decision.events) deliverEvent(event, frameResult);
-      // Trial falls become alerts only when the operator ticked it; the cursor
-      // always advances so ticking it later does not flush old events.
-      if (actionShadowRef.current) {
-        const step = newFallEvents(actionShadowRef.current.snapshot(monotonicNow()).summary, fallCursorRef.current);
-        fallCursorRef.current = step.cursor;
-        if (fallAlertsRef.current) {
-          for (const fall of step.events) deliverEvent(fallTrialAlert(fall, sample, ACTION_SHADOW_MODEL.sha256), frameResult);
+      const trialNow = monotonicNow();
+      const trial = actionShadowRef.current?.snapshot(trialNow) ?? null;
+      if (process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1') {
+        const fall = confirmedFallAlert(trial, observation, fallAlertEpisodeRef.current);
+        if (fall) {
+          fallAlertEpisodeRef.current = fall.episode;
+          if (fallNotificationRef.current) deliverEvent(fall.event, frameResult);
+        }
+      } else {
+        const step = newFallEvents(trial?.fallPreview ? null : trial?.summary ?? null, webFallCursorRef.current);
+        webFallCursorRef.current = step.cursor;
+        if (fallNotificationRef.current) {
+          for (const fall of step.events) {
+            deliverEvent({ ...fallTrialAlert(fall, sample, ACTION_SHADOW_MODEL.sha256), reminder: false }, frameResult);
+          }
         }
       }
       applyDecision(evaluated.decision, sample);
@@ -3090,11 +3147,12 @@ export default function Home() {
 
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
-      const trialNow = monotonicNow();
-      const withActions = actionTrialOverlay(overlay, actionShadowRef.current?.snapshot(trialNow) ?? null, trialNow);
-      drawDetections(context, faceClientRef.current
-        ? identityOverlay(withActions, (trackId) => faceClientRef.current?.identity.identityOf(trackId) ?? null)
-        : withActions);
+      const trialOverlay = actionTrialOverlay(named, trial, trialNow, actionPersonName);
+      faceRecognition.updateBody(
+        frameWidth, frameHeight, sample.captureTime, people, trialOverlay, evaluated.state,
+        phoneObservations, knifeObservations, intrusionTrackIds,
+      );
+      drawDetections(context, trialOverlay);
       overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);
@@ -3397,6 +3455,8 @@ export default function Home() {
               className={running ? 'source-video visible' : 'source-video'}
             />
             <canvas ref={canvasRef} className={running ? 'camera-canvas visible' : 'camera-canvas'} />
+            <canvas ref={faceRecognition.faceOverlayRef} aria-hidden="true"
+              className={running && faceRecognition.enabled ? 'camera-canvas face-camera-canvas visible' : 'camera-canvas face-camera-canvas'} />
             {!running && (
               <div className="camera-placeholder">
                 <div className="camera-icon" aria-hidden="true">{loading ? <span className="spinner" /> : '▣'}</div>
@@ -3440,19 +3500,17 @@ export default function Home() {
             fps={fps}
             onStartCamera={startCamera}
             onStopCamera={() => stopCamera()}
+            onScanFace={startFaceScan}
           />
           {error && <div className="error-banner" role="alert">{error}</div>}
           {RUNTIME_FEATURES.actionShadow && (
             <ActionTrialPanel enabled={actionTrialEnabled} running={running} loading={loading}
               stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled}
-              fallAlerts={fallAlerts} onFallAlertsChange={setFallAlerts}
-              nameOf={(trackId) => {
-                const identity = faceClientRef.current?.identity.identityOf(trackId) ?? null;
-                if (!identity) return null;
-                return identity.kind === 'stranger' ? `người lạ #${trackId}`
-                  : identity.source === 'appearance' ? `có thể là ${identity.name}` : identity.name;
-              }} />
+              nameForTrack={actionPersonName} fallPreview={fallPreview} onFallPreviewChange={setFallPreview}
+              fallNotifications={fallNotifications}
+              onFallNotificationsChange={changeFallNotifications} />
           )}
+          <div ref={knownPeoplePanelRef}>
           <KnownPeoplePanel
             people={knownPeople}
             running={running}
@@ -3468,7 +3526,11 @@ export default function Home() {
             onAddSamples={(personId, embeddings) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'PATCH', { embeddings })}
             onDelete={(personId) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'DELETE')}
           />
-          <MessengerPanel />
+          </div>
+          {process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL !== '1' && <MessengerPanel />}
+          {process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1' && faceRecognition.profiles.length > 0 && (
+            <FaceRecognitionPanel running={running} recognition={faceRecognition} panelRef={facePanelRef} />
+          )}
           {videoSource === 'webcam' && (
             <label className="desk-camera-toggle">
               <input
@@ -3577,7 +3639,12 @@ export default function Home() {
 
             <div className="privacy-panel">
               <div className="shield" aria-hidden="true">i</div>
-              <div><strong>Nơi xử lý · {sourceSummary.short}</strong><p>{sourceSummary.processing} Cảnh báo và ảnh thu nhỏ được lưu trên máy chủ VisionAI.</p></div>
+              <div>
+                <strong>Nơi xử lý · {sourceSummary.short}</strong>
+                <p>{sourceSummary.processing} Cảnh báo và ảnh thu nhỏ được lưu {process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1'
+                  ? 'trên máy này.'
+                  : 'trên máy chủ VisionAI.'}</p>
+              </div>
             </div>
 
             {DISABLED_RUNTIME_FEATURE_LABELS.length > 0 && (

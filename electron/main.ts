@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import ffmpegStatic from 'ffmpeg-static';
@@ -22,17 +22,22 @@ import { startStream, stopAllStreams, stopStream, testStream } from './rtsp';
 import { probeRtspAudio } from './audio';
 import { ptzService, type PtzAmount } from './ptz';
 import { startMobileGateway, stopMobileGateway, stopMobileViewsForCamera } from './mobile-gateway';
+import { bundledServerPath, LOCAL_SERVER_URL, startLocalServer } from './local-server';
+import { pairZalo } from './zalo-pairing';
+import { configureMessenger } from './messenger-settings';
 
 const DEV_SERVER = process.env.VISIONAI_DEV_SERVER || 'http://localhost:3000';
 const PROD_SERVER = process.env.VISIONAI_APP_URL || 'https://visionai-vn.vercel.app';
 const isDev = !app.isPackaged;
-const APP_URL = isDev ? DEV_SERVER : PROD_SERVER;
+const localBundle = !isDev && !process.env.VISIONAI_APP_URL ? bundledServerPath(process.resourcesPath) : null;
+const APP_URL = isDev ? DEV_SERVER : localBundle ? LOCAL_SERVER_URL : PROD_SERVER;
 const APP_ORIGIN = new URL(APP_URL).origin;
 
 let mainWindow: BrowserWindow | null = null;
 let lastUpdateCheckAt = 0;
 let updateCheckTimer: ReturnType<typeof setInterval> | null = null;
 let checkingForUpdates = false;
+let localServer: Awaited<ReturnType<typeof startLocalServer>> | null = null;
 
 if (process.argv.includes('--smoke-ui') && process.env.VISIONAI_SMOKE_USER_DATA) {
   // The smoke harness must never read or mutate an operator's real cameras.
@@ -182,6 +187,13 @@ function redactedHandle(
 }
 
 function registerHandlers() {
+  redactedHandle('desktop:open-local-session', async (event) => {
+    requireTrusted(event);
+    if (!localServer || event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('Phiên này chỉ có trong cửa sổ VisionAI cục bộ.');
+    }
+    await localServer.openSession(event.sender.session);
+  });
   redactedHandle('cameras:list', (event) => {
     requireTrusted(event);
     return listCameras();
@@ -310,6 +322,26 @@ function configurePermissions() {
   session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback, details) => {
     callback(trustedUrl(details.requestingUrl) && allowed.has(permission));
   });
+  session.defaultSession.on('select-serial-port', (event, ports, contents, select) => {
+    event.preventDefault();
+    const window = mainWindow;
+    if (!window || contents !== window.webContents || !trustedUrl(contents.getURL()) || !ports.length) {
+      select('');
+      return;
+    }
+    const buttons = [...ports.map((port) => port.displayName || port.portName), 'Hủy'];
+    void dialog.showMessageBox(window, {
+      type: 'question',
+      title: 'Kết nối ESP32',
+      message: 'Chọn cổng USB của thiết bị ESP32',
+      buttons,
+      cancelId: ports.length,
+      defaultId: ports.length,
+      noLink: true,
+    }).then(({ response }) => {
+      select(trustedUrl(contents.isDestroyed() ? undefined : contents.getURL()) ? ports[response]?.portId ?? '' : '');
+    }).catch(() => select(''));
+  });
 }
 
 function updateEnvironment() {
@@ -319,7 +351,7 @@ function updateEnvironment() {
     // electron-builder writes app-update.yml into the packaged resources when
     // the build declared a publish target. No file, nothing to ask.
     hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml')),
-    disabled: process.env.VISIONAI_DISABLE_UPDATES === '1',
+    disabled: Boolean(localBundle) || process.env.VISIONAI_DISABLE_UPDATES === '1',
   };
 }
 
@@ -429,12 +461,24 @@ function runDoctor() {
 
 async function runUiSmoke() {
   const window = await createWindow(false);
-  const result = await window.webContents.executeJavaScript(`(async () => ({
-    bridge: Boolean(window.visionai),
-    listMethod: typeof window.visionai?.listCameras === 'function',
-    cameraCount: window.visionai ? (await window.visionai.listCameras()).length : -1,
-    rendererLoaded: document.documentElement.dataset.visionaiSmoke === 'ready'
-  }))()`);
+  const result = await window.webContents.executeJavaScript(`(async () => {
+    const packaged = ${Boolean(localBundle)};
+    const knownPeople = packaged ? await fetch('/api/known-people', {
+      cache: 'no-store', signal: AbortSignal.timeout(5000),
+    }).then(async (response) => response.ok && Array.isArray((await response.json()).people)) : false;
+    const fallToggle = document.querySelector('#fall-trial-notifications');
+    return {
+      bridge: Boolean(window.visionai),
+      listMethod: typeof window.visionai?.listCameras === 'function',
+      cameraCount: window.visionai ? (await window.visionai.listCameras()).length : -1,
+      knownPeople,
+      fallAlertsOff: fallToggle instanceof HTMLInputElement && !fallToggle.checked,
+      rendererLoaded: packaged
+        ? knownPeople && Boolean(document.querySelector('#known-people-heading'))
+          && fallToggle instanceof HTMLInputElement && !fallToggle.checked
+        : document.documentElement.dataset.visionaiSmoke === 'ready',
+    };
+  })()`);
   const report = { ok: result.bridge && result.listMethod && result.rendererLoaded, ...result };
   console.log(JSON.stringify(report));
   app.exit(report.ok ? 0 : 1);
@@ -456,6 +500,29 @@ if (!app.requestSingleInstanceLock()) {
     }
     configurePermissions();
     registerHandlers();
+    if (localBundle) {
+      const userData = app.getPath('userData');
+      const settings = join(userData, 'local-data');
+      localServer = await startLocalServer(localBundle, settings, () => {
+        dialog.showErrorBox('VisionAI', 'Dịch vụ cục bộ đã dừng. Hãy mở lại VisionAI.');
+        app.quit();
+      });
+      await localServer.openSession(session.defaultSession);
+      Menu.setApplicationMenu(Menu.buildFromTemplate([
+        {
+          label: 'VisionAI',
+          submenu: [
+            { label: 'Ghép bot Zalo…', click: () => { if (mainWindow) void pairZalo(mainWindow, settings); } },
+            { label: 'Thiết lập Messenger…', click: () => { if (mainWindow) void configureMessenger(mainWindow, settings); } },
+            { label: 'Mở thư mục cấu hình', click: () => { void shell.openPath(settings); } },
+            { type: 'separator' },
+            { label: 'Thoát', role: 'quit' },
+          ],
+        },
+        { label: 'Chỉnh sửa', role: 'editMenu' },
+        { label: 'Hiển thị', role: 'viewMenu' },
+      ]));
+    }
     try { startMobileGateway(); } catch { console.warn('[mobile] Gateway chưa khởi động. Kiểm tra cấu hình HTTPS và token.'); }
     if (process.argv.includes('--smoke-ui')) {
       await runUiSmoke();
@@ -468,7 +535,10 @@ if (!app.requestSingleInstanceLock()) {
       if (BrowserWindow.getAllWindows().length === 0) void createWindow();
     });
   }).catch((error) => {
-    console.error(`[startup] ${redactedErrorMessage(error, 'Không khởi động được VisionAI.')}`);
+    localServer?.stop();
+    const message = redactedErrorMessage(error, 'Không khởi động được VisionAI.');
+    console.error(`[startup] ${message}`);
+    if (localBundle) dialog.showErrorBox('Không mở được VisionAI', message);
     app.exit(1);
   });
 
@@ -478,6 +548,7 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== 'darwin') app.quit();
   });
   app.on('before-quit', () => {
+    localServer?.stop();
     stopUpdateChecks();
     stopMobileGateway();
     stopAllStreams();

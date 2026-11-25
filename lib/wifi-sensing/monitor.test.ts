@@ -163,13 +163,15 @@ test('armed: waits for two quiet minutes, then alerts once per motion episode, a
   let telegramUp = false;
   const fakes: WifiDeliveryDependencies = {
     insertAlert: async input => { sent.push(`history:${input.id}`); return { ...input, createdAt: '' }; },
-    telegramConfigured: () => true,
     consumeRateLimit: async () => ({ allowed: true }),
-    sendTelegramAlert: async payload => {
-      if (!telegramUp) return { sent: false, reason: 'network' };
-      sent.push(`telegram:${payload.label}`);
-      return { sent: true };
-    },
+    alertNotifier: () => ({
+      provider: 'zalo', label: 'Zalo', configured: true,
+      send: async payload => {
+        if (!telegramUp) return { sent: false, reason: 'network' };
+        sent.push(`telegram:${payload.label}`);
+        return { sent: true };
+      },
+    }),
   };
   assert.equal(await deliverPendingWifiAlert(db, board.id, fakes), 'pending');
   const failed = (await readMonitor(db, [{ id: board.id, lastSeenAt: null }])).monitors[0];
@@ -255,11 +257,12 @@ test('missing data is not quiet: holes between partial posts do not count toward
   assert.equal(row.in_episode, 1);
 });
 
-const fakes = (overrides: Partial<WifiDeliveryDependencies> = {}): WifiDeliveryDependencies => ({
+const fakes = (overrides: Partial<WifiDeliveryDependencies> & {
+  send?: ReturnType<WifiDeliveryDependencies['alertNotifier']>['send'];
+} = {}): WifiDeliveryDependencies => ({
   insertAlert: async input => ({ ...input, createdAt: '' }),
-  telegramConfigured: () => true,
+  alertNotifier: () => ({ provider: 'zalo', label: 'Zalo', configured: true, send: overrides.send ?? (async () => ({ sent: true })) }),
   consumeRateLimit: async () => ({ allowed: true }),
-  sendTelegramAlert: async () => ({ sent: true }),
   ...overrides,
 });
 
@@ -285,7 +288,7 @@ test('an undelivered alert is not overwritten by the next episode', async () => 
   assert.equal(JSON.parse(queued).length, 2);
   assert.equal((await pendingAlert(db, board.id))?.id, first.id, 'the oldest goes first');
   const sent: string[] = [];
-  const deps = fakes({ sendTelegramAlert: async () => { sent.push('x'); return { sent: true }; } });
+  const deps = fakes({ send: async () => { sent.push('x'); return { sent: true }; } });
   assert.equal(await deliverPendingWifiAlert(db, board.id, deps), 'delivered');
   assert.equal(await deliverPendingWifiAlert(db, board.id, deps), 'delivered');
   assert.equal(await deliverPendingWifiAlert(db, board.id, deps), 'none');
@@ -318,7 +321,7 @@ test('a history store that did not keep the row is not a delivered alert', async
   await armedEpisode(board, t);
   let telegram = 0;
   const result = await deliverPendingWifiAlert(db, board.id,
-    fakes({ insertAlert: async () => null, sendTelegramAlert: async () => { telegram += 1; return { sent: true }; } }));
+    fakes({ insertAlert: async () => null, send: async () => { telegram += 1; return { sent: true }; } }));
   assert.equal(result, 'pending');
   assert.equal(telegram, 0);
   assert.ok(await pendingAlert(db, board.id));

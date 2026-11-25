@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+const desktopBuild = process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1';
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
@@ -24,7 +26,7 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'no-referrer' },
-  { key: 'Permissions-Policy', value: 'camera=(self), serial=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+  { key: 'Permissions-Policy', value: `camera=(self), serial=(self), microphone=${desktopBuild ? '(self)' : '()'}, geolocation=(), payment=(), usb=()` },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
   { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
@@ -41,6 +43,7 @@ const privateNoStoreHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  ...(desktopBuild ? { output: 'standalone' as const } : {}),
   poweredByHeader: false,
   // Client JavaScript can never be truly hidden because a browser must execute
   // it, but production source maps unnecessarily expose original source layout,

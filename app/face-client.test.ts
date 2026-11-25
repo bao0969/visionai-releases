@@ -4,18 +4,19 @@ import { planFaceTargets } from './face-client.ts';
 
 const person = (trackId: number, x1 = 100, y1 = 50) => ({ trackId, x1, y1, x2: x1 + 100, y2: y1 + 300 });
 
-test('people still waiting for a face go first, the rest take turns, at most three', () => {
+test('the longest-unchecked person goes first, unnamed people get a head start, at most three', () => {
   const people = [person(1), person(2), person(3), person(4), person(5)];
+  const scanned = new Map([[1, 1000], [2, 900], [3, 5000], [4, 4000], [5, 5000]]);
   const needs = (id: number) => id === 4;
-  const first = planFaceTargets(people, 1, 1920, 1080, needs, 0).map((t) => t.trackId);
-  assert.deepEqual(first, [4, 1, 2]);
-  const second = planFaceTargets(people, 1, 1920, 1080, needs, 1).map((t) => t.trackId);
-  assert.deepEqual(second, [4, 2, 3]);
-  assert.equal(planFaceTargets([{ x1: 0, y1: 0, x2: 50, y2: 90 }], 1, 640, 480, () => true, 0).length, 0, 'untracked boxes are skipped');
+  const order = planFaceTargets(people, 1, 1920, 1080, needs, (id) => scanned.get(id) ?? -Infinity).map((t) => t.trackId);
+  assert.deepEqual(order, [2, 1, 4], 'named people unchecked for long are not starved by unnamed ones');
+  const fresh = planFaceTargets([...people, person(6)], 1, 1920, 1080, needs, (id) => scanned.get(id) ?? -Infinity).map((t) => t.trackId);
+  assert.equal(fresh[0], 6, 'a never-checked person goes first');
+  assert.equal(planFaceTargets([{ x1: 0, y1: 0, x2: 50, y2: 90 }], 1, 640, 480, () => true, () => 0).length, 0, 'untracked boxes are skipped');
 });
 
 test('regions are scaled to the bitmap, clipped to it, and the head covers the top of the box', () => {
-  const [target] = planFaceTargets([person(7, 0, 0)], 2, 400, 700, () => true, 0,
+  const [target] = planFaceTargets([person(7, 0, 0)], 2, 400, 700, () => true, () => -Infinity,
     () => Array.from({ length: 33 }, () => [10, 20, 0.9] as const));
   assert.equal(target.head.x, 0);
   assert.equal(target.head.y, 0);

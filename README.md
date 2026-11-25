@@ -179,6 +179,43 @@ pnpm run pack
 
 Bộ cài được tạo tại `electron/release/VisionAI-Setup-<phiên bản>.exe`.
 
+Để đóng gói cả giao diện, model và máy chủ cục bộ vào bộ cài Windows x64,
+cài các thư viện ở thư mục gốc và `electron/`, dùng Node.js 24 rồi chạy
+`pnpm --dir electron run pack:local`. Cài file `VisionAI-Desktop-Setup-*.exe`
+và mở VisionAI từ lối tắt Desktop. Ứng dụng dùng phiên Windows hiện tại
+để mở dashboard. Cơ sở dữ liệu và cấu hình nằm trong hồ sơ người dùng.
+Các tích hợp Imou Cloud, Telegram, Zalo, Messenger, giọng nói và Mobile Gateway được cấu hình
+qua **VisionAI → Mở thư mục cấu hình → desktop.env**.
+
+Để nhận cảnh báo trên Zalo Desktop hoặc điện thoại, tạo bot trong
+[Zalo Bot Manager](https://docs.zaloplatforms.com/docs/BOT/create_bot) và thêm
+`ZALO_BOT_TOKEN=<token>` vào `desktop.env`. Chọn **VisionAI → Ghép bot Zalo**,
+nhắn mã hiển thị cho bot bằng Zalo cá nhân và chọn **Tìm cuộc trò chuyện**.
+Mở lại VisionAI để dùng Zalo làm kênh cảnh báo. Zalo nhận tin nhắn văn bản và
+ảnh bằng chứng vẫn hiển thị trong lịch sử cảnh báo. Với bản web, cấu hình
+`VISIONAI_ALERT_PROVIDER=zalo`, `ZALO_BOT_TOKEN` và `ZALO_CHAT_ID` trên máy chủ.
+
+Kết nối Facebook Page với một ứng dụng Meta có quyền `pages_messaging`, rồi dùng
+Messenger cá nhân nhắn vào Page. Điền `MESSENGER_PAGE_ID`,
+`MESSENGER_PAGE_ACCESS_TOKEN` và `MESSENGER_RECIPIENT_PSID` vào `desktop.env`.
+PSID là ID người gửi tin nhắn mà Meta cung cấp cho Page trong
+[webhook Messenger](https://developers.facebook.com/documentation/business-messaging/messenger-platform/webhooks/webhook-events/messages),
+hoặc ID người tham gia mà quản trị viên có thể tra qua
+[Conversations API](https://developers.facebook.com/docs/graph-api/reference/page/conversations/)
+với quyền phù hợp. Trong VisionAI Desktop, chọn **VisionAI → Thiết lập Messenger**,
+gửi tin thử rồi chọn **Dùng Messenger** sau khi tin đến. Bản web chọn
+`VISIONAI_ALERT_PROVIDER=messenger` và đặt ba giá trị trên ở máy chủ.
+Tin nhắn thông thường chỉ gửi được trong vòng 24 giờ kể từ lần người nhận nhắn cho Page.
+
+Khi dùng Messenger trên VisionAI Desktop, cảnh báo cầm dao, ngồi cầm điện thoại
+và nghi té ngã gửi ảnh trực tiếp vào cuộc trò chuyện. Té ngã dùng mô hình thử
+nghiệm và cần bật mục **Thử nhận diện hành động**. Khi cấu hình Twilio Voice,
+lần báo đầu tiên của một sự kiện cầm dao hoặc nghi té ngã gọi đến điện thoại.
+Điền `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`,
+`VISIONAI_CALL_FROM` và `VISIONAI_CALL_TO` trong `desktop.env` rồi mở lại ứng dụng.
+Hai số điện thoại dùng định dạng E.164. Dùng số Twilio quốc tế để gọi đến Việt Nam.
+Mỗi sự kiện chỉ yêu cầu một cuộc gọi và hệ thống giới hạn hai cuộc gọi mỗi phút.
+
 Muốn giảm độ trễ thêm thì đặt khoảng khung hình khóa (GOP / I-frame interval)
 của camera về 1 giây trong trang cấu hình của nó.
 

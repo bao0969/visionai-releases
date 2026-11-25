@@ -1,59 +1,34 @@
-/**
- * Owner-enabled alerts for the fall trial (lib/ai/action-shadow.ts).
- *
- * The trial is not a BehaviorKind and the decision engine still cannot see it.
- * When the operator ticks "Gửi cảnh báo khi nghi té ngã", each new trial fall
- * event becomes one alert through the same delivery path as the others
- * (history, Telegram, Messenger), labelled as a trial that must be checked:
- * on the replay it catches 13/23 test falls with 2/81 false clips, and lying
- * down on a bed is its main confusion (reports/fall-transition-20261125.md).
- */
+import type { ActionTrialSnapshot } from './action-shadow-client.ts';
+import { ACTION_SHADOW_MODEL } from './pose-assets.ts';
+import { isFreshActionResult } from '../lib/ai/action-shadow.ts';
+import type { BehaviorEvent, FrameObservation } from '../lib/ai/decision-engine.ts';
 
-import type { ActionShadowEvent, ActionShadowSummary } from '../lib/ai/action-shadow.ts';
+export type FallAlert = Omit<BehaviorEvent, 'behavior' | 'confidenceBasis'> & {
+  behavior: 'falling';
+  confidenceBasis: 'fall_trial_score';
+};
 
-export type FallAlertCursor = Readonly<{ count: number }>;
+export function confirmedFallAlert(snapshot: ActionTrialSnapshot | null, observation: FrameObservation, lastEpisode: number) {
+  const { frame } = observation;
+  if (snapshot?.status !== 'ready' || snapshot.fallPreview || !snapshot.summary || frame.status !== 'fresh' || frame.discontinuity
+    || observation.quality.compromised) return null;
+  const episode = snapshot.summary.events.falling;
+  if (episode <= lastEpisode) return null;
 
-export const FALL_ALERT_CONFIG_VERSION = 'fall-trial-alert-20261125';
-export const FALL_ALERT_STORAGE_KEY = 'visionai.fallTrialAlerts';
+  const fall = snapshot.fallConfirmations.find(item => item.episode === episode
+    && isFreshActionResult(item.captureTimeMs, frame.captureTime)
+    && observation.people.some(person => person.trackId === item.trackId));
+  if (!fall) return null;
 
-/** Fall events the summary has counted since the cursor, newest last. */
-export function newFallEvents(summary: ActionShadowSummary | null, cursor: FallAlertCursor): { events: ActionShadowEvent[]; cursor: FallAlertCursor } {
-  if (!summary) return { events: [], cursor };
-  const count = summary.events.falling ?? 0;
-  if (count <= cursor.count) return { events: [], cursor: { count: Math.max(count, 0) } };
-  const falls = summary.recent.filter((event) => event.kind === 'falling');
-  return { events: falls.slice(-(count - cursor.count)), cursor: { count } };
-}
-
-export type DeliverableEvent = Readonly<{
-  behavior: string;
-  trackId: number | null;
-  level: 'warning' | 'danger';
-  label: string;
-  confidence: number | null;
-  confidenceBasis: string;
-  reason: string;
-  frameId: number;
-  mediaTime: number;
-  captureTime: number;
-  modelVersion: string;
-  configVersion: string;
-}>;
-
-export function fallTrialAlert(event: ActionShadowEvent, frame: Readonly<{ frameId: number; mediaTime: number; captureTime: number }>,
-  modelSha256: string): DeliverableEvent {
-  return {
-    behavior: 'fall_trial',
-    trackId: event.trackIds[0] ?? null,
-    level: 'danger',
-    label: `Nghi té ngã (thử nghiệm, cần kiểm tra) · người #${event.trackIds.join(', #')}`,
-    confidence: event.peak,
-    confidenceBasis: 'action_trial_score',
-    reason: 'Khung xương đổi tư thế nhanh (xoay thân hoặc hạ hông) và mô hình té ngã vượt ngưỡng qua nhiều lần chấm; bản thử nghiệm có thể nhầm khi nằm xuống giường.',
-    frameId: frame.frameId,
-    mediaTime: frame.mediaTime,
-    captureTime: frame.captureTime,
-    modelVersion: `action-shadow:${modelSha256.slice(0, 12)}`,
-    configVersion: FALL_ALERT_CONFIG_VERSION,
+  const event: FallAlert = {
+    behavior: 'falling', cameraId: observation.cameraId, trackId: fall.trackId, level: 'danger',
+    label: `Cảnh báo thử nghiệm: nghi té ngã · người #${fall.trackId}`,
+    confidence: fall.probability, confidenceBasis: 'fall_trial_score',
+    reason: 'Chuỗi tư thế và chuyển động ngã đủ điều kiện xác nhận của mô hình thử nghiệm.',
+    frameId: frame.frameId, mediaTime: frame.mediaTime, captureTime: frame.captureTime,
+    modelVersion: ACTION_SHADOW_MODEL.sha256, configVersion: observation.configVersion,
+    incidentKey: `${observation.cameraId}|falling|${fall.trackId}|${fall.episode}`,
+    reminder: false,
   };
+  return { event, episode: fall.episode };
 }

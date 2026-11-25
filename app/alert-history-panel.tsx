@@ -70,7 +70,9 @@ export default function AlertHistoryPanel({
         <div>
           <h2 id="alert-history-heading">Cảnh báo gần đây</h2>
           <p className="history-sub">
-            {history.length ? `${Math.min(history.length, 8)} mới nhất · lưu trên máy chủ VisionAI` : 'Lưu trên máy chủ VisionAI'}
+            {process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1'
+              ? (history.length ? `${Math.min(history.length, 8)} mới nhất · lưu trên máy này` : 'Lưu trên máy này')
+              : (history.length ? `${Math.min(history.length, 8)} mới nhất · lưu trên máy chủ VisionAI` : 'Lưu trên máy chủ VisionAI')}
           </p>
         </div>
         <div className="history-heading-actions">

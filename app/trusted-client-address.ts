@@ -6,6 +6,7 @@ type RuntimeEnvironment = Readonly<{
   VERCEL?: string;
   CF_PAGES?: string;
   VISIONAI_TRUST_CLOUDFLARE?: string;
+  VISIONAI_DESKTOP_LOOPBACK?: string;
 }>;
 
 export type ClientAddressResult =
@@ -40,6 +41,11 @@ export function trustedClientAddress(
       : { trusted: false, error: 'Thiếu địa chỉ máy khách đã được Cloudflare xác thực.' };
   }
 
+  // The bundled desktop server binds only to IPv4 loopback. Every client shares
+  // one rate-limit bucket and forwarding headers cannot split that budget.
+  if (environment.VISIONAI_DESKTOP_LOOPBACK === '1') {
+    return { trusted: true, address: '127.0.0.1' };
+  }
   if (environment.NODE_ENV !== 'production') {
     return { trusted: true, address: 'local-development' };
   }

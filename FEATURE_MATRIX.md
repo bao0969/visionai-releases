@@ -13,6 +13,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | Feature | UI | Code | Model | Tested | Real CCTV | Production |
 |---|---|---|---|---|---|---|
 | person | ✅ | ✅ | ✅ YOLO26s COCO cls 0, threshold0.35; containment dedup0.95 | ✅ unit + COCO val2017; measured recall/duplicate trade-off in source review | ❌ | ✅ |
+| face identity and live behavior | ✅ opt-in, enrollment and deletion | ✅ browser-local profiles linked to visible person tracks | ✅ YuNet + SFace INT8, hash verified | ✅ matching, ownership and track expiration | ❌ | ❌ local trial only |
 | phone | ✅ | ✅ | ✅ YOLO26s COCO cls67, threshold0.45 + five-class crop verifier; "held" from hand joints; phones/tablets add a full-width square scan of upright frames | ✅ unit; Sohas VAL37/46 phones retained, purse31→7/97 and card5→0/16 | ❌ | ⚠️ verifier merged; office-camera recall unmeasured |
 | knife | ✅ | ✅ | ✅ clean-init distilled v4 YOLO11s512, threshold0.35 | ✅ TEST419/461=90.89%; video180/188=95.74%; false22/970=2.27%; browser alert | ❌ | ⚠️ owner-directed interim main release; research NOT_QUALIFIED because false-image cap2% failed; real-camera accuracy unmeasured; `reports/knife-v4/README.md`; iPhone/iPad: in the page's runtime on CPU, 1 crop/1.5 s, trial, unverified on a device |
 | sitting | ✅ | ✅ | ⚠️ pose joints first, person box otherwise | ✅ unit + POLAR (eye-level) | ❌ | ✅ |
@@ -25,7 +26,7 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | knife private WebGPU experiment | ⚠️ local browser tool | ✅ private AMD one-model worker | ✅ same v4 bytes as default WASM, explicit backend opt-in | live-COCO alert4.933s;16 accepted scans P95 239ms, one cold scan1683ms rejected | ❌ | ⚠️ WebGPU path remains experiment; main uses WASM; `reports/knife-v4/README.md` |
 | action candidate (ST-GCN++) | ❌ | ✅ offline video/pose CLI | ⚠️ official checkpoint in local cache | ✅ unit + real upstream demo smoke | ❌ | 🚫 research only |
 | known-person recognition (face + continuity + clothing) | ✅ enrolment panel with consent, names on boxes, "Đang thấy" status | ✅ face worker, identity tracker, `/api/known-people`, alert text, Messenger | ✅ YuNet 2023mar + SFace 2021dec, hash verified | ✅ LFW 99.45% (0/3,000 false accepts at 0.40); clothing-only GMDCSA 231 right / 40 wrong; browser enrol+recognise; `reports/face-identity-20261125.md` | ❌ | ⚠️ on when someone is enrolled; clothing-only names hedged as "có thể là"; owner-camera accuracy unmeasured |
-| pose action camera trial (fall/running + normal) | ✅ labels on video + panel, per-run switch, pose/scoring diagnostics | ✅ train CLI + browser port, motion/temporal confirmation incl. rapid torso-rotation/hip-drop transition; portrait/wide ROI and CPU cadence repairs | ⚠️ MediaPipe skeleton classifier including CAUCAFall and Running Posture Analysis, lie-down windows weighted 5x, hash verified | ✅ runtime replay: fall 13/23 caught, false 2/81 (prior 9/23, 2/81; test reused); running 6/7, false 0/97; `reports/fall-transition-20261125.md` | ❌ | ⚠️ owner-requested trial ON by default; screen-only unless the opt-in fall alert box is ticked (then alerts marked trial); substantial missed falls, no owner-camera accuracy measured; `docs/action-camera-trial.md` |
+| pose action camera trial (fall/running + normal) | ✅ labels on video + panel, per-run switch, pose/scoring diagnostics | ✅ train CLI + browser port, motion/temporal confirmation incl. rapid torso-rotation/hip-drop transition; portrait/wide ROI and CPU cadence repairs | ⚠️ MediaPipe skeleton classifier including CAUCAFall and Running Posture Analysis, lie-down windows weighted 5x, hash verified | ✅ runtime replay: fall 13/23 caught, false 2/81 (prior 9/23, 2/81; test reused); running 6/7, false 0/97; `reports/fall-transition-20261125.md` | ❌ | ⚠️ owner-requested trial ON by default; screen-only, no automatic alerts; substantial missed falls, no owner-camera accuracy measured; `docs/action-camera-trial.md` |
 | running | ⚠️ trial panel only | ✅ own-track cyclic leg motion + classifier | ⚠️ public treadmill training, limited transfer evidence | ✅ trial runtime replay; see row above | ❌ | ⚠️ trial only, not an alert BehaviorKind |
 | punching | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
 | fighting | ⚠️ shows reason | ✅ fail-closed | 🚫 none | ✅ unit | ❌ | 🚫 |
@@ -39,6 +40,9 @@ Legend — ✅ yes · ⚠️ partial / rule-based, not a learned model · ❌ no
 | alerts | ✅ | ✅ | n/a | ✅ unit + route | ❌ | ✅ |
 | Telegram | ✅ | ✅ | n/a | ✅ unit | ❌ | ✅ |
 | Messenger (Page Vision) | ✅ pairing panel, 24 h window, test message | ✅ Graph Send API, signed webhook pairing, per-channel idempotency | n/a | ✅ unit + route (signature, pairing, window) | ❌ | ⚠️ needs Page token, App Secret, verify token and webhook in Meta; untested live |
+| Zalo Bot notifications | ✅ Desktop pairing menu | ✅ camera alerts and Wi-Fi monitor text | n/a | ✅ mocked pairing and delivery | ❌ | ❌ requires a paired bot |
+| Messenger notifications | ✅ Desktop test and activation menu | ✅ private photos for fall, knife-holder and sitting-phone in Desktop, plus text for other routed alerts | ⚠️ fall trial | ✅ live sample photo and mocked event routing | ❌ | ❌ requires configured Page and recipient |
+| Phone calls for camera alerts | Desktop configuration | ✅ first fall or knife alert queues one Twilio call | ⚠️ fall trial | ✅ mocked voice API | ❌ | ❌ requires Twilio Voice and an operator number |
 | voice / desktop Voice PTZ | 🚫 hidden by default | ✅ microphone/VAD/STT/agent/IPC | ⚠️ external STT; TTS unavailable | ✅ unit + route + build; physical test pending | ❌ | 🚫 stability mode |
 | PTZ | ✅ | ✅ | n/a ONVIF | ✅ unit + safety | ❌ | ⚠️ desktop only |
 | RTSP | ✅ | ✅ | n/a FFmpeg | ✅ unit | ❌ | ⚠️ desktop only |
@@ -102,7 +106,7 @@ gait classifier and cyclic-leg-motion confirmation. Most other uses of the word
 in code still refer to the detection loop's lifecycle state.
 
 **R3D fall** weights still have no runtime path. The separate **pose action camera trial**
-now scores falling and running in the visible panel. It is not an automatic alert `BehaviorKind`.
+now scores falling and running in the visible panel. Desktop can route confirmed fall episodes as alerts. Running remains display-only.
 
 **RTSP and PTZ** run in the Electron desktop app, which spawns FFmpeg locally. They are not
 available in the hosted web deployment, which is why Production reads ⚠️ rather than ✅.

@@ -201,6 +201,7 @@ export type AlertDeliveryPayload = Readonly<{
   cameraId: string;
   cameraName: string;
   image?: string;
+  reminder?: boolean;
   /** Who did it (lib/ai/person-identity.ts describeIdentity), when known. */
   person?: string;
   /**
@@ -274,11 +275,17 @@ function clipAttributes(clip: AlertDeliveryPayload['clip']) {
  * identified person does, not only about knives. */
 export function startAlertNotification(
   env: DeliveryEnvironment,
-  payload: Pick<AlertDeliveryPayload, 'id' | 'label' | 'level' | 'time' | 'image' | 'person'> & { camera?: string },
+  payload: Pick<AlertDeliveryPayload, 'id' | 'label' | 'level' | 'time' | 'image' | 'reminder' | 'person'> & {
+    camera?: string;
+    behavior?: string;
+    desktopPhonePhoto?: boolean;
+  },
 ): Promise<DeliveryResult> | null {
-  return payload.level === 'danger' || payload.person
+  const sendPhonePhoto = payload.desktopPhonePhoto && payload.behavior === 'sitting_phone' && payload.reminder !== true;
+  return payload.level === 'danger' || sendPhonePhoto || (Boolean(payload.person) && !payload.desktopPhonePhoto)
     ? deliverJson(env, 'notification', '/api/alerts/notify', {
       label: payload.label, level: payload.level, time: payload.time, image: payload.image,
+      behavior: payload.behavior, reminder: payload.reminder,
       ...(payload.person ? { person: payload.person } : {}),
       ...(payload.camera ? { camera: payload.camera } : {}),
     }, payload.id)
@@ -288,7 +295,7 @@ export function startAlertNotification(
 export async function deliverAlert(
   env: DeliveryEnvironment,
   payload: AlertDeliveryPayload,
-  notification: Promise<DeliveryResult> | null = startAlertNotification(env, { ...payload, camera: payload.cameraName }),
+  notification: Promise<DeliveryResult> | null = startAlertNotification(env, { ...payload, behavior: payload.evidence.behavior, camera: payload.cameraName }),
 ): Promise<AlertDeliveryReport> {
   const key = payload.id;
   const results: DeliveryResult[] = [];

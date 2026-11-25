@@ -18,3 +18,12 @@ SFace's upstream training data was a public face-recognition set (per the SFace
 paper); the trained weights are released under Apache-2.0. Enrolled faces in
 VisionAI are biometric personal data: only embeddings are stored, with the
 operator's recorded consent, and they can be deleted from the dashboard.
+
+## Earlier Desktop face models
+
+# Face models
+
+- YuNet uses the fixed-size `face_detection_yunet_2023mar.onnx` weights under the MIT license. [Source](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet)
+- SFace uses the `face_recognition_sface_2021dec_int8.onnx` weights under the Apache 2.0 license. [Source](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface)
+
+The weights are redistributed without modification. See [YuNet license](LICENSE-YuNet.txt) and [SFace license](LICENSE-SFace.txt).

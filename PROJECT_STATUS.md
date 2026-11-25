@@ -1,5 +1,45 @@
 # VisionAI Project Status
 
+## VisionAI Desktop 0.2.13
+
+The dashboard can opt in to a higher-sensitivity fall preview before the camera
+starts, with screen-only results for that run. The runtime uses the pose
+transition and one-scoring rule from 904764b, and dispatch remains blocked for
+the preview. The regular setting retains its two-scoring confirmation. On
+the paired 100-clip benchmark the preview caught 27/45 falls on time with
+9/55 false clips. The nine-branch offline reference caught 43/45 with 34/55
+false clips. [Paired benchmark](reports/fall-head-to-head-20261125.md).
+
+## Windows Desktop 0.2.12 audit (2026-11-25)
+
+Integrated fair rescans when two people swap tracks and kept uncertain names
+qualified until confirmed by a face. Delayed scans are discarded after a
+tracker reset. A face-worker failure releases pending enrolment, and a worker
+created by enrolment is reused by the camera and stopped when no longer needed.
+The two-person browser replay exercised enrolment, side-by-side labels, position
+changes and camera stop. The existing alert routing was checked with simulated
+providers and the native Electron self-test exercised FFmpeg and camera storage.
+The Expo app typechecked and exported iOS and Android bundles.
+
+Claude's independent replay measured 15/43 falls caught and 4/40 false clips
+for the deployed pose runtime, versus 26/43 caught and 6/40 false clips for
+experimental candidate 904764b. The candidate is held for research. See the
+Claude branch report at ce91f59 for the protocol and per-source counts.
+
+## Windows Desktop 0.2.11 (2026-11-25)
+
+The face worker sends each ArrayBuffer once when the pose has visible shoulders
+and hips but hidden legs. In that case the upper and lower clothing histograms
+share one array. The Windows bundle was installed and started from the Desktop
+shortcut. A simulated camera with two public portrait fixtures identified both
+people on their posture overlays and identified them again after they changed
+sides. The 1,364 web tests passed, including a worker transfer regression test.
+
+Fall decisions still use the 0.2.10 pose model and the opt-in trial alert.
+The saved Desktop Messenger settings were preserved and the alert routing tests
+used simulated providers. The Desktop configuration is missing at least one
+required Twilio voice setting.
+
 ## Names on actions, opt-in fall alerts, small-face check (2026-11-25, later)
 
 The fall/running trial panel and video labels show a recognised person's name.
@@ -70,6 +110,82 @@ still missed. Still screen-only: no alert, Telegram or BehaviorKind. No owner
 camera (UGREEN or Imou) measurement yet. Report:
 `reports/fall-transition-20261125.md`; receipt
 `reports/fall-transition-20261125/verification.json`.
+
+## Fall model fusion and external benchmark (2026-11-23 to 2026-11-25)
+
+Offline fall experiments replayed historical pose and RGB checkpoints
+alongside new image, motion and temporal classifiers. The primary training
+cohort contains 252 clips. The Essex extension brings it to 300 clips.
+Configurations use 90 validation clips. The original public benchmark has
+225 clips and the two first confirmation cohorts add 72 clips. The fully
+merged legacy and new branches caught 32/36 falls on the first confirmation
+cohorts and raised alerts in 14/36 daily-activity clips. A second pass
+reweighted 77 confusable training clips and recovered one of those misses.
+The resulting six-branch configuration was frozen before a new 60-clip
+EVIORA-HAR evaluation from 20 unseen participants. It caught 23/30 falls and
+raised 11/30 false alert clips. Every false alert came from the occluded
+camera view. The nine-branch follow-up caught 13/15 falls and raised 4/15
+false alert clips on the final reserve of unseen participants. The reserve
+caught 9/9 falls in the full view and 4/6 with partial occlusion. The target
+of over 90% event recall remains unverified on a new cohort. The candidate
+remains offline.
+See `reports/fall-fusion-20261123.md` for data sources and event-level results.
+
+## Public fall training and evaluation (2026-11-23)
+
+Two fall classifiers were fitted on 140 public recordings, with disjoint
+participant groups for validation and evaluation. The selected gradient
+boosting model caught 7/25 falls with 1/30 false alert clips at normal pose
+cadence, and 4/25 with 0/30 at slow cadence. The installed model caught 6/25 and
+3/25 on the same videos. The new model has not been promoted. See
+`reports/fall-public-20261123.md` for the data sources and reproducible workflow.
+
+## Desktop Messenger notifications
+
+Windows Desktop 0.2.9 retains each confirmed fall for the existing 2 s
+freshness window even when the next pose scores below the threshold. The
+overlay can show that confirmation and the desktop alert still needs a fresh
+camera frame with the same tracked person. Track resets invalidate pending
+confirmations. The action panel shows slow pose intervals and the minimum
+sample count. The fall classifier and motion thresholds are unchanged.
+Local browser replay fed GMDCSA-24 Subject 4 Fall 01 through the webcam
+pipeline with outbound notification providers disabled. One run during
+installer packaging reached a displayed 100% model score and produced no
+confirmed alert. A run after packaging showed the fall overlay and stored
+one alert with an evidence image. The physical webcam was idle.
+
+Windows Desktop 0.2.8 sends a private evidence attachment for confirmed
+knife-holder and sitting-phone alerts and for a qualifying fall trial episode.
+Fall alerts require a fresh pose score on a still-visible track and opt out
+with the existing action trial switch. The fall model remains experimental.
+The first fall or knife alert can also queue one Twilio call to the operator
+when calling credentials are configured. An image failure does not retry the
+call. The spending guard permits up to two new calls per minute.
+
+Windows Desktop 0.2.7 adds **VisionAI → Thiết lập Messenger**. Enter the Page
+ID, Page access token and recipient PSID in `desktop.env`, then send a test
+message before choosing Messenger as the active notification provider.
+Camera and armed Wi-Fi alerts use the same Meta Send API transport. The
+transport sends text in Meta's standard 24-hour window and leaves evidence
+in VisionAI's history. A live send requires an authorized Page and recipient.
+The web test suite covers provider isolation, missing configuration, rejection
+and duplicate requests. The installer builds with Next.js 16.4.6.
+
+## Face identity and live behavior trial
+
+The camera dashboard has a **Quét khuôn mặt** button beside the camera controls.
+It opens the **Khuôn mặt và hành vi** panel, enables face recognition, and starts
+the selected camera if needed. Enter a display name and confirm consent.
+Keep one person in view for three usable samples. A profile can be deleted from
+the panel. Profiles are tied to the browser and site origin and contain the
+name and numerical templates. Face scans use fresh video frames directly and
+show their own face boxes. Two matching scans confirm a name even when the
+behavior pipeline is slow or has no body detection.
+
+The live panel combines identity with posture, held object and zone signals
+when a recent body box can be assigned unambiguously. The existing fall and running trial labels retain
+their trial status. Named results remain on the dashboard and are excluded
+from alert evidence and delivery. Accuracy on physical cameras is unmeasured.
 
 ## Recovery after owner reports no fall/running result (2026-11-01)
 

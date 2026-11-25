@@ -113,7 +113,7 @@ export default function SystemStatePanel({
         <dl className="state-list">
           <div className="metric"><dt>Tư thế · pose (khớp xương, so với hộp)</dt><dd>{poseShadowState}</dd></div>
           {actionShadowState !== null && (
-            <div className="metric"><dt>Hành động · té ngã/chạy (thử, không cảnh báo)</dt><dd>{actionShadowState}</dd></div>
+            <div className="metric"><dt>Hành động · té ngã/chạy (thử)</dt><dd>{actionShadowState}</dd></div>
           )}
           <div className="metric"><dt>Chất lượng ảnh</dt><dd>{cameraQualityState}</dd></div>
           <div className="metric"><dt>Model</dt><dd>{modelRegistryState}</dd></div>

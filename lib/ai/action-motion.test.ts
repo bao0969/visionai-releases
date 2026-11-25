@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { actionMotionEvidence } from './action-motion.ts';
+import { actionMotionEvidence, fallTrajectory, sampledFallTransition } from './action-motion.ts';
 import { ACTION_FEATURES, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { parseActionModel } from './action-model.ts';
 import { ActionShadow } from './action-shadow.ts';
@@ -134,6 +134,14 @@ test('a new fall confirms quickly but a missing pose breaks running confirmation
   assert.equal(fall.summary().events.falling, 0);
   fall.observe(2000, [{ trackId: 1, skeleton: pose('lying') }]);
   assert.equal(fall.summary().events.falling, 1);
+  const confirmed = fall.latestFalls(2_000)[0];
+  assert.deepEqual(confirmed, { episode: 1, trackId: 1, captureTimeMs: 2_000, probability: fall.latest(2_000)[0].probabilities.falling });
+  assert.deepEqual(fall.latestFalls(1_999), []);
+  assert.deepEqual(fall.latestFalls(4_000), [confirmed]);
+  assert.deepEqual(fall.latestFalls(4_001), []);
+  fall.resetTracks();
+  assert.deepEqual(fall.latestFalls(2_000), []);
+  assert.equal(fall.summary().events.falling, 1);
   const run = new ActionShadow(model('running'), () => 0);
   for (let i = 0; i < 4; i++) run.observe(i * 400, [{ trackId: 1, skeleton: pose('running', i) }]);
   run.observe(1600, [{ trackId: 1, skeleton: null }]);
@@ -141,4 +149,44 @@ test('a new fall confirms quickly but a missing pose breaks running confirmation
   assert.equal(run.summary().events.running, 0);
   run.observe(4000, [{ trackId: 1, skeleton: pose('running', 6) }]);
   assert.equal(run.summary().events.running, 0, 'a long gap cannot complete an old confirmation');
+});
+
+test('a pose gap above one second leaves no scorable three-second window', () => {
+  const sequence = ['standing', 'standing', 'standing', 'standing', 'lying', 'lying', 'lying', 'lying'] as const;
+  const regular = new ActionShadow(model('falling'), () => 0);
+  const slow = new ActionShadow(model('falling'), () => 0);
+  for (const [index, kind] of sequence.entries()) {
+    const observations = [{ trackId: 1, skeleton: pose(kind) }];
+    regular.observe(index * 400, observations);
+    slow.observe(index * 1_010, observations);
+  }
+  assert.equal(regular.summary().events.falling, 1);
+  assert.equal(slow.summary().posesSeen, sequence.length);
+  assert.equal(slow.summary().windowsScored, 0);
+});
+
+test('fall motion with sparse sampling still needs a visible descent into a lower posture', () => {
+  const prior = samples(['standing', 'standing', 'lying']);
+  const sparse = prior.map((sample, index) => ({ ...sample, t: index * 0.8 }));
+  assert.equal(actionMotionEvidence(sparse).fallTransition, false);
+  assert.equal(sampledFallTransition(sparse), true);
+  assert.equal(sampledFallTransition(samples(['lying', 'lying', 'lying'])), false);
+  assert.equal(sampledFallTransition(samples(['standing', 'standing', 'sitting'])), false);
+  assert.equal(sampledFallTransition(sparse.map((sample, index) => index === 2 ? { ...sample, slots: [null, null] } : sample)), false);
+  assert.equal(fallTrajectory(sparse), true);
+  assert.equal(fallTrajectory(samples(['standing', 'standing', 'sitting'])), false);
+  assert.equal(fallTrajectory(samples(['lying', 'lying', 'lying'])), false);
+});
+
+test('the display-only fall preview can confirm one qualifying frame', () => {
+  const standard = new ActionShadow(model('falling'), () => 0);
+  const preview = new ActionShadow(model('falling'), () => 0, { fallPreview: true });
+  for (const engine of [standard, preview]) {
+    for (let i = 0; i < 4; i++) engine.observe(i * 400, [{ trackId: 1, skeleton: pose('standing') }]);
+    assert.equal(engine.summary().events.falling, 0);
+    engine.observe(1600, [{ trackId: 1, skeleton: pose('lying') }]);
+  }
+  assert.equal(standard.summary().events.falling, 0);
+  assert.equal(preview.summary().events.falling, 1);
+  assert.equal(preview.latestFalls(1600).length, 1);
 });

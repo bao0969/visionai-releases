@@ -28,17 +28,58 @@ function bodyExtent(pose: ActionSkeleton): number {
   return Math.max(1, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
 }
 
-/** Evidence about this track alone: a neighbour's movement cannot confirm it.
- * A high class score for a static lying pose is not a newly observed fall.
- * These checks reject missing evidence rather than infer hidden legs/motion. */
-export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMotionEvidence {
-  const usable = samples.flatMap((sample) => {
+function visibleTorso(samples: readonly ActionSample[]) {
+  return samples.flatMap((sample) => {
     const pose = sample.slots[0];
     if (!pose || !good(pose, [11, 12, 23, 24])) return [];
     const hip = centre(pose, 23, 24);
     const shoulder = centre(pose, 11, 12);
     return [{ t: sample.t, pose, hip, shoulder, scale: Math.hypot(hip[0] - shoulder[0], hip[1] - shoulder[1]) }];
   });
+}
+
+/** Use an observed descent between visible poses when sampling skips the middle of a fall. */
+export function sampledFallTransition(samples: readonly ActionSample[]): boolean {
+  const visible = visibleTorso(samples);
+  if (visible.length < 3) return false;
+  const last = visible.at(-1)!;
+  const scale = Math.max(1, mean(visible.map(sample => sample.scale)));
+  const horizontal = Math.abs(last.hip[0] - last.shoulder[0]) >= 0.58 * Math.abs(last.hip[1] - last.shoulder[1]);
+  const lowHips = good(last.pose, [27, 28])
+    && Math.abs(centre(last.pose, 27, 28)[1] - last.hip[1]) < 0.55 * scale;
+  if (!horizontal && !lowHips) return false;
+  return visible.some((start, index) => visible.slice(index + 1).some(end => {
+    const dt = end.t - start.t;
+    const drop = (end.hip[1] - start.hip[1]) / scale;
+    const beganUpright = start.hip[1] - start.shoulder[1] >= 0.45 * scale;
+    return beganUpright && dt > 0 && dt <= 1.35 && drop >= 0.40 && drop / dt >= 0.55
+      && last.hip[1] - start.hip[1] >= 0.3 * scale;
+  }));
+}
+
+/** Check a change of posture across the window, including falls towards the camera. */
+export function fallTrajectory(samples: readonly ActionSample[]): boolean {
+  const visible = visibleTorso(samples);
+  if (visible.length < 3) return false;
+  const current = visible.at(-1)!;
+  const scale = Math.max(1, mean(visible.map(sample => sample.scale)));
+  const currentAngle = Math.atan2(Math.abs(current.hip[0] - current.shoulder[0]), current.hip[1] - current.shoulder[1]);
+  return visible.slice(0, -1).some(before => {
+    const elapsed = current.t - before.t;
+    if (elapsed <= 0 || elapsed > 1.8) return false;
+    const beforeAngle = Math.atan2(Math.abs(before.hip[0] - before.shoulder[0]), before.hip[1] - before.shoulder[1]);
+    const shoulderDrop = (current.shoulder[1] - before.shoulder[1]) / scale;
+    const hipDrop = (current.hip[1] - before.hip[1]) / scale;
+    return shoulderDrop >= 0.55 && shoulderDrop / elapsed >= 0.40 && hipDrop >= 0.18
+      && (currentAngle - beforeAngle >= 0.4 || current.scale <= 0.70 * before.scale);
+  });
+}
+
+/** Evidence about this track alone: a neighbour's movement cannot confirm it.
+ * A high class score for a static lying pose is not a newly observed fall.
+ * These checks reject missing evidence rather than infer hidden legs/motion. */
+export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMotionEvidence {
+  const usable = visibleTorso(samples);
   if (usable.length < 4 || usable.at(-1)!.t - usable[0].t < 1) {
     return { fallTransition: false, runningMotion: false };
   }
@@ -88,4 +129,53 @@ export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMo
   const runningMotion = legs.length >= 4 && legs.at(-1)!.t - legs[0].t >= 1
     && speeds.filter((speed) => speed >= 0.3).length >= 3 && mean(speeds) >= 0.5 && upright;
   return { fallTransition, runningMotion };
+}
+
+/** Posture-transition evidence over a longer history (sealed fall protocol,
+ * reports/fall-sealed-20261125.md): an upright sample followed within
+ * FALL_POSTURE_MAX_GAP_S by a down sample (torso tilted or body wider than
+ * tall), the head lower by at least FALL_POSTURE_HEAD_DROP of the upright body
+ * height, and that down sample recent. At ~3 Hz the fast part of a fall is
+ * often between two samples; the before/after poses still show it. Lying still
+ * never qualifies: it has no upright sample before. Chosen on validation only. */
+export const FALL_POSTURE_HISTORY_S = 6;
+const FALL_POSTURE_UPRIGHT_DEG = 30;
+const FALL_POSTURE_DOWN_DEG = 55;
+const FALL_POSTURE_DOWN_ASPECT = 0.9;
+const FALL_POSTURE_MAX_GAP_S = 2.5;
+const FALL_POSTURE_RECENT_S = 1.5;
+const FALL_POSTURE_HEAD_DROP = 0.25;
+
+type PostureSample = { t: number; tilt: number; aspect: number; headY: number; height: number };
+
+function postureOf(pose: ActionSkeleton): Omit<PostureSample, 't'> | null {
+  if (!good(pose, [11, 12, 23, 24])) return null;
+  const sh = centre(pose, 11, 12), hip = centre(pose, 23, 24);
+  const torso = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]);
+  const tilt = Math.acos(Math.max(-1, Math.min(1, -(sh[1] - hip[1]) / Math.max(1e-6, torso)))) * 180 / Math.PI;
+  const joints = [0, 11, 12, 23, 24, 25, 26, 27, 28].filter((j) => pose[j][2] >= 0.3);
+  const xs = joints.map((j) => pose[j][0]), ys = joints.map((j) => pose[j][1]);
+  const width = Math.max(1, Math.max(...xs) - Math.min(...xs));
+  const height = Math.max(1, Math.max(...ys) - Math.min(...ys));
+  return { tilt, aspect: height / width, headY: pose[0][2] >= 0.3 ? pose[0][1] : sh[1], height };
+}
+
+export function fallPostureTransition(samples: readonly Readonly<{ t: number; skeleton: ActionSkeleton | null }>[], now: number): boolean {
+  const usable: PostureSample[] = [];
+  for (const sample of samples) {
+    if (!sample.skeleton || now - sample.t > FALL_POSTURE_HISTORY_S + 1e-9) continue;
+    const posture = postureOf(sample.skeleton);
+    if (posture) usable.push({ t: sample.t, ...posture });
+  }
+  const isDown = (s: PostureSample) => s.tilt >= FALL_POSTURE_DOWN_DEG || s.aspect <= FALL_POSTURE_DOWN_ASPECT;
+  const downs = usable.filter(isDown);
+  if (!downs.length || now - downs[downs.length - 1].t > FALL_POSTURE_RECENT_S) return false;
+  for (const up of usable) {
+    if (up.tilt > FALL_POSTURE_UPRIGHT_DEG) continue;
+    for (const down of downs) {
+      if (down.t > up.t && down.t - up.t <= FALL_POSTURE_MAX_GAP_S
+        && (down.headY - up.headY) / Math.max(1, up.height) >= FALL_POSTURE_HEAD_DROP) return true;
+    }
+  }
+  return false;
 }

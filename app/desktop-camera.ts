@@ -39,6 +39,7 @@ export type PtzResult = { ok: boolean; error?: string };
 
 type Unsubscribe = () => void;
 type DesktopBridge = {
+  openLocalSession?(): Promise<void>;
   listCameras(): Promise<DesktopCamera[]>;
   addCamera(camera: { name?: string; url: string; source?: 'rtsp'; transcode?: boolean }): Promise<DesktopCamera[]>;
   deleteCamera(id: string): Promise<DesktopCamera[]>;

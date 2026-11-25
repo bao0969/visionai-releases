@@ -20,7 +20,7 @@
 
 import { ACTION_WINDOW_S, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { predictActionProba, type ActionDangerClass, type ActionModel } from './action-model.ts';
-import { actionMotionEvidence } from './action-motion.ts';
+import { FALL_POSTURE_HISTORY_S, fallPostureTransition, actionMotionEvidence, fallTrajectory, sampledFallTransition } from './action-motion.ts';
 
 export const ACTION_EPISODE_GAP_S = 5;
 /** A gap longer than this between pose runs is a stopped or stalled camera,
@@ -52,7 +52,19 @@ export type ActionTrialScore = Readonly<{
   checks: Readonly<Partial<Record<ActionDangerClass, string>>>;
 }>;
 
+export type ActionFallConfirmation = Readonly<{
+  episode: number;
+  trackId: number;
+  captureTimeMs: number;
+  probability: number;
+}>;
+
 export const ACTION_SCORE_MAX_AGE_MS = 2_000;
+
+export function isFreshActionResult(captureTimeMs: number, nowMs: number): boolean {
+  const age = nowMs - captureTimeMs;
+  return Number.isFinite(age) && age >= 0 && age <= ACTION_SCORE_MAX_AGE_MS;
+}
 
 export type ActionShadowSummary = Readonly<{
   poseRuns: number;
@@ -70,6 +82,13 @@ export type ActionShadowSummary = Readonly<{
 
 type Entry = { t: number; skeleton: ActionSkeleton | null };
 type OpenEvent = { event: ActionShadowEvent; lastFlagT: number };
+type ActionShadowOptions = Readonly<{
+  singlePerson?: boolean;
+  fallPreview?: boolean;
+  fallMotion?: 'original' | 'sampled' | 'trajectory';
+  fallSupport?: 'hysteresis';
+}>;
+type Confirmation = { since: number; last: number; count: number; peak: number };
 
 const ACTIONS: readonly ActionDangerClass[] = ['fighting', 'falling', 'running'];
 export const ACTION_CONFIRM_MS = 800;
@@ -84,8 +103,10 @@ function hipCentre(skeleton: ActionSkeleton): [number, number] {
 export class ActionShadow {
   private readonly model: ActionModel;
   private readonly wallClock: () => number;
+  private readonly options: ActionShadowOptions;
   private readonly classIndex: Readonly<Record<ActionDangerClass, number>>;
   private histories = new Map<number, Entry[]>();
+  private fallPostureHistories = new Map<number, Entry[]>();
   private lastT: number | null = null;
   private gaps: number[] = [];
   private windowsScored = 0;
@@ -97,12 +118,14 @@ export class ActionShadow {
   private open: Partial<Record<ActionDangerClass, OpenEvent>> = {};
   private recent: ActionShadowEvent[] = [];
   private scores = new Map<number, ActionTrialScore>();
-  private confirmations = new Map<number, Partial<Record<ActionDangerClass, { since: number; last: number; count: number }>>>();
+  private fallConfirmations = new Map<number, ActionFallConfirmation>();
+  private confirmations = new Map<number, Partial<Record<ActionDangerClass, Confirmation>>>();
   private fallMotionAt = new Map<number, number>();
 
-  constructor(model: ActionModel, wallClock: () => number) {
+  constructor(model: ActionModel, wallClock: () => number, options: ActionShadowOptions = {}) {
     this.model = model;
     this.wallClock = wallClock;
+    this.options = options;
     this.classIndex = { fighting: model.classes.indexOf('fighting'), falling: model.classes.indexOf('falling'), running: model.classes.indexOf('running') };
   }
 
@@ -127,11 +150,18 @@ export class ActionShadow {
       history.push({ t, skeleton });
       this.histories.delete(trackId);
       this.histories.set(trackId, history.filter((entry) => entry.t > t - ACTION_WINDOW_S - 1e-9));
+      if (this.options.fallPreview) {
+        const posture = this.fallPostureHistories.get(trackId) ?? [];
+        posture.push({ t, skeleton });
+        this.fallPostureHistories.set(trackId, posture.filter((entry) => entry.t > t - FALL_POSTURE_HISTORY_S - 1e-9));
+      }
     }
     for (const [trackId, history] of this.histories) {
       if (!history.length || history[history.length - 1].t <= t - ACTION_WINDOW_S || this.histories.size > MAX_TRACKS) {
         this.histories.delete(trackId);
+        this.fallPostureHistories.delete(trackId);
         this.confirmations.delete(trackId);
+        this.fallConfirmations.delete(trackId);
         this.fallMotionAt.delete(trackId);
       }
     }
@@ -163,7 +193,7 @@ export class ActionShadow {
 
   private score(trackId: number, t: number) {
     const own = this.histories.get(trackId) ?? [];
-    const partner = this.partnerOf(trackId, own);
+    const partner = this.options.singlePerson ? null : this.partnerOf(trackId, own);
     const samples: ActionSample[] = own.map((entry) => ({ t: entry.t, slots: [entry.skeleton, partner?.get(entry.t) ?? null] }));
     const features = actionWindowFeatures(samples);
     if (!features) { this.confirmations.delete(trackId); return; }
@@ -172,16 +202,22 @@ export class ActionShadow {
     const probabilities = { fighting: proba[this.classIndex.fighting] ?? 0, falling: proba[this.classIndex.falling] ?? 0,
       running: proba[this.classIndex.running] ?? 0 };
     const motion = actionMotionEvidence(samples);
-    if (motion.fallTransition) this.fallMotionAt.set(trackId, t);
+    const transition = this.options.fallMotion === 'sampled' ? sampledFallTransition(samples)
+      : this.options.fallMotion === 'trajectory' ? motion.fallTransition || fallTrajectory(samples)
+        : motion.fallTransition;
+    if (transition) this.fallMotionAt.set(trackId, t);
     const detected: ActionDangerClass[] = [];
     const pending: ActionDangerClass[] = [];
     const checks: Partial<Record<ActionDangerClass, string>> = {};
     const confirmations = this.confirmations.get(trackId) ?? {};
     for (const kind of this.model.danger_classes) {
-      const above = probabilities[kind] >= this.model.thresholds[kind];
+      const threshold = this.model.thresholds[kind];
+      const support = kind === 'falling' && this.options.fallSupport === 'hysteresis' ? 0.7 * threshold : threshold;
+      const above = probabilities[kind] >= support;
       // A fall transition can precede the classifier's peak. Keep that
       // observation briefly so a later high score can confirm the same fall.
       const motionOk = kind === 'falling' ? t - (this.fallMotionAt.get(trackId) ?? -Infinity) <= FALL_MOTION_MEMORY_S
+        || (this.options.fallPreview && fallPostureTransition(this.fallPostureHistories.get(trackId) ?? [], t))
         : kind === 'running' ? motion.runningMotion : true;
       if (!above || !motionOk) {
         delete confirmations[kind];
@@ -194,9 +230,13 @@ export class ActionShadow {
       const previous = confirmations[kind];
       const ms = t * 1000;
       const current = previous && ms - previous.last <= ACTION_CONFIRM_MAX_GAP_MS
-        ? { ...previous, last: ms, count: previous.count + 1 } : { since: ms, last: ms, count: 1 };
+        ? { ...previous, last: ms, count: previous.count + 1, peak: Math.max(previous.peak, probabilities[kind]) }
+        : { since: ms, last: ms, count: 1, peak: probabilities[kind] };
       confirmations[kind] = current;
-      if (current.count >= 2 && ms - current.since >= (kind === 'falling' ? FALL_CONFIRM_MS : ACTION_CONFIRM_MS)) detected.push(kind);
+      const fallPreview = kind === 'falling' && this.options.fallPreview;
+      const runsRequired = fallPreview ? 1 : 2;
+      const timeRequired = kind === 'falling' ? (fallPreview ? 0 : FALL_CONFIRM_MS) : ACTION_CONFIRM_MS;
+      if (current.peak >= threshold && current.count >= runsRequired && ms - current.since >= timeRequired) detected.push(kind);
       else { pending.push(kind); checks[kind] = 'Đang xác minh qua nhiều lần chấm'; }
     }
     this.confirmations.delete(trackId);
@@ -208,7 +248,9 @@ export class ActionShadow {
     });
     if (this.scores.size > MAX_TRACKS) this.scores.delete(this.scores.keys().next().value!);
     for (const kind of detected) {
-      const p = proba[this.classIndex[kind]];
+      const p = kind === 'falling' && this.options.fallSupport === 'hysteresis'
+        ? confirmations.falling?.peak ?? probabilities.falling
+        : probabilities[kind];
       this.flagged[kind] += 1;
       const current = this.open[kind];
       if (current && t - current.lastFlagT <= ACTION_EPISODE_GAP_S) {
@@ -230,23 +272,37 @@ export class ActionShadow {
       this.recent.push(event);
       if (this.recent.length > MAX_RECENT_EVENTS) this.recent.shift();
     }
+    // The next pose can score lower after the person lands. Keep the actual
+    // confirmation so a subsequent fresh camera frame can still use it.
+    if (detected.includes('falling')) {
+      const probability = this.options.fallSupport === 'hysteresis'
+        ? confirmations.falling?.peak ?? probabilities.falling
+        : probabilities.falling;
+      this.fallConfirmations.set(trackId, {
+        episode: this.counts.falling, trackId, captureTimeMs: t * 1000, probability,
+      });
+    }
   }
 
   /** Track ids are about to be reissued: forget whose pose was whose, keep the counts. */
   resetTracks(): void {
     this.histories.clear();
+    this.fallPostureHistories.clear();
     this.lastT = null;
     this.scores.clear();
     this.open = {};
     this.confirmations.clear();
+    this.fallConfirmations.clear();
     this.fallMotionAt.clear();
   }
 
   /** Expire results when pose stops, the person leaves, or the stream stalls. */
   latest(nowMs: number): readonly ActionTrialScore[] {
-    return [...this.scores.values()].filter((score) =>
-      Number.isFinite(nowMs) && nowMs >= score.captureTimeMs
-      && nowMs - score.captureTimeMs <= ACTION_SCORE_MAX_AGE_MS);
+    return [...this.scores.values()].filter((score) => isFreshActionResult(score.captureTimeMs, nowMs));
+  }
+
+  latestFalls(nowMs: number): readonly ActionFallConfirmation[] {
+    return [...this.fallConfirmations.values()].filter((fall) => isFreshActionResult(fall.captureTimeMs, nowMs));
   }
 
   summary(): ActionShadowSummary {

@@ -40,6 +40,7 @@ export type CameraControlsProps = Readonly<{
   fps: number;
   onStartCamera: () => void;
   onStopCamera: () => void;
+  onScanFace: () => void;
 }>;
 
 /** The name the device picker shows for the selected webcam. A select with no
@@ -68,6 +69,7 @@ export default function CameraControls({
   fps,
   onStartCamera,
   onStopCamera,
+  onScanFace,
 }: CameraControlsProps) {
   const busy = running || loading;
 
@@ -121,13 +123,18 @@ export default function CameraControls({
             </select>
           )}
         </label>
-        {running ? (
-          <button className="stop-button" type="button" onClick={onStopCamera}>Dừng camera</button>
-        ) : (
-          <button className="start-button" type="button" onClick={onStartCamera} disabled={loading} aria-busy={loading}>
-            {loading ? <><span className="spinner" aria-hidden="true" /> Đang chuẩn bị</> : 'Bật camera'}
+        <div className="camera-action-buttons">
+          {running ? (
+            <button className="stop-button" type="button" onClick={onStopCamera}>Dừng camera</button>
+          ) : (
+            <button className="start-button" type="button" onClick={onStartCamera} disabled={loading} aria-busy={loading}>
+              {loading ? <><span className="spinner" aria-hidden="true" /> Đang chuẩn bị</> : 'Bật camera'}
+            </button>
+          )}
+          <button className="face-scan-button" type="button" onClick={onScanFace} aria-controls="face-registration">
+            Quét khuôn mặt
           </button>
-        )}
+        </div>
       </div>
       <div className="camera-readouts">
         <span>Model <strong>{loadedModels}/{totalModels ?? '—'} khả dụng</strong></span>

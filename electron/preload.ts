@@ -15,6 +15,7 @@ type ErrorMessage = { id: string; sessionId: string; message: string };
 /** Narrow, typed IPC surface. Camera credentials only cross this bridge while
  * adding a camera and are never returned to the remote renderer. */
 const bridge = {
+  openLocalSession: (): Promise<void> => ipcRenderer.invoke('desktop:open-local-session'),
   listCameras: (): Promise<CameraSummary[]> => ipcRenderer.invoke('cameras:list'),
   addCamera: (camera: CameraInput): Promise<CameraSummary[]> => ipcRenderer.invoke('cameras:add', camera),
   deleteCamera: (id: string): Promise<CameraSummary[]> => ipcRenderer.invoke('cameras:delete', id),

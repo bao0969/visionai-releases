@@ -107,6 +107,9 @@ export class FaceIdentityClient {
     this.inFlight = false;
     for (const resolve of this.enrollWaiters.values()) resolve({ embedding: null, reason: this.lastError });
     this.enrollWaiters.clear();
+    // An enrolment still waiting for the models must be answered too: a worker
+    // that fails to load (or a camera stopped mid-load) left it pending forever.
+    for (const resolve of this.readyWaiters.splice(0)) resolve();
   }
 
   readyForFrame(): boolean {

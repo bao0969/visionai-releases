@@ -127,14 +127,13 @@ test('confirmed motion is per track and requires sustained evidence across disti
   assert.equal(shadow.latest(4000).length, 0);
 });
 
-test('a new fall confirms on the first qualifying scoring but a missing pose breaks running confirmation', () => {
+test('a new fall confirms quickly but a missing pose breaks running confirmation', () => {
   const fall = new ActionShadow(model('falling'), () => 0);
   for (let i = 0; i < 4; i++) fall.observe(i * 400, [{ trackId: 1, skeleton: pose('standing') }]);
-  assert.equal(fall.summary().events.falling, 0, 'standing is not a fall, whatever the score');
   fall.observe(1600, [{ trackId: 1, skeleton: pose('lying') }]);
-  assert.equal(fall.summary().events.falling, 1);
+  assert.equal(fall.summary().events.falling, 0);
   fall.observe(2000, [{ trackId: 1, skeleton: pose('lying') }]);
-  assert.equal(fall.summary().events.falling, 1, 'the same fall stays one event');
+  assert.equal(fall.summary().events.falling, 1);
   const run = new ActionShadow(model('running'), () => 0);
   for (let i = 0; i < 4; i++) run.observe(i * 400, [{ trackId: 1, skeleton: pose('running', i) }]);
   run.observe(1600, [{ trackId: 1, skeleton: null }]);
@@ -142,21 +141,4 @@ test('a new fall confirms on the first qualifying scoring but a missing pose bre
   assert.equal(run.summary().events.running, 0);
   run.observe(4000, [{ trackId: 1, skeleton: pose('running', 6) }]);
   assert.equal(run.summary().events.running, 0, 'a long gap cannot complete an old confirmation');
-});
-
-test('the posture transition sees a fall between sparse samples and ignores lying still or lying down slowly', async () => {
-  const { fallPostureTransition } = await import('./action-motion.ts');
-  // The shared fixture leaves the nose at its default; give it a head.
-  const withHead = (kind: Parameters<typeof pose>[0]) => pose(kind).map((joint, j) => (j === 0
-    ? (kind === 'lying' ? [20, 260, 0.95] : [100, 120, 0.95]) : joint) as readonly [number, number, number]);
-  const seq = (kinds: Parameters<typeof pose>[0][], dt = 0.5) => kinds.map((kind, i) => ({ t: i * dt, skeleton: withHead(kind) }));
-  // Upright, then (one sample later) on the floor: the drop itself was not sampled.
-  const fall = seq(['standing', 'standing', 'standing', 'lying']);
-  assert.equal(fallPostureTransition(fall, fall.at(-1)!.t), true);
-  assert.equal(fallPostureTransition(seq(new Array(8).fill('lying')), 3.5), false, 'already lying');
-  // Upright then lying, but 4 s apart: a slow, deliberate lie-down.
-  const slow = [{ t: 0, skeleton: withHead('standing') }, { t: 4, skeleton: withHead('lying') }];
-  assert.equal(fallPostureTransition(slow, 4), false);
-  // The down pose must be recent.
-  assert.equal(fallPostureTransition(fall, fall.at(-1)!.t + 2), false);
 });

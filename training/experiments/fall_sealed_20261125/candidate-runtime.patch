@@ -1,0 +1,177 @@
+diff --git a/lib/ai/action-motion.test.ts b/lib/ai/action-motion.test.ts
+index 4913898..df24d14 100644
+--- a/lib/ai/action-motion.test.ts
++++ b/lib/ai/action-motion.test.ts
+@@ -127,13 +127,14 @@ test('confirmed motion is per track and requires sustained evidence across disti
+   assert.equal(shadow.latest(4000).length, 0);
+ });
+ 
+-test('a new fall confirms quickly but a missing pose breaks running confirmation', () => {
++test('a new fall confirms on the first qualifying scoring but a missing pose breaks running confirmation', () => {
+   const fall = new ActionShadow(model('falling'), () => 0);
+   for (let i = 0; i < 4; i++) fall.observe(i * 400, [{ trackId: 1, skeleton: pose('standing') }]);
++  assert.equal(fall.summary().events.falling, 0, 'standing is not a fall, whatever the score');
+   fall.observe(1600, [{ trackId: 1, skeleton: pose('lying') }]);
+-  assert.equal(fall.summary().events.falling, 0);
+-  fall.observe(2000, [{ trackId: 1, skeleton: pose('lying') }]);
+   assert.equal(fall.summary().events.falling, 1);
++  fall.observe(2000, [{ trackId: 1, skeleton: pose('lying') }]);
++  assert.equal(fall.summary().events.falling, 1, 'the same fall stays one event');
+   const run = new ActionShadow(model('running'), () => 0);
+   for (let i = 0; i < 4; i++) run.observe(i * 400, [{ trackId: 1, skeleton: pose('running', i) }]);
+   run.observe(1600, [{ trackId: 1, skeleton: null }]);
+@@ -142,3 +143,20 @@ test('a new fall confirms quickly but a missing pose breaks running confirmation
+   run.observe(4000, [{ trackId: 1, skeleton: pose('running', 6) }]);
+   assert.equal(run.summary().events.running, 0, 'a long gap cannot complete an old confirmation');
+ });
++
++test('the posture transition sees a fall between sparse samples and ignores lying still or lying down slowly', async () => {
++  const { fallPostureTransition } = await import('./action-motion.ts');
++  // The shared fixture leaves the nose at its default; give it a head.
++  const withHead = (kind: Parameters<typeof pose>[0]) => pose(kind).map((joint, j) => (j === 0
++    ? (kind === 'lying' ? [20, 260, 0.95] : [100, 120, 0.95]) : joint) as readonly [number, number, number]);
++  const seq = (kinds: Parameters<typeof pose>[0][], dt = 0.5) => kinds.map((kind, i) => ({ t: i * dt, skeleton: withHead(kind) }));
++  // Upright, then (one sample later) on the floor: the drop itself was not sampled.
++  const fall = seq(['standing', 'standing', 'standing', 'lying']);
++  assert.equal(fallPostureTransition(fall, fall.at(-1)!.t), true);
++  assert.equal(fallPostureTransition(seq(new Array(8).fill('lying')), 3.5), false, 'already lying');
++  // Upright then lying, but 4 s apart: a slow, deliberate lie-down.
++  const slow = [{ t: 0, skeleton: withHead('standing') }, { t: 4, skeleton: withHead('lying') }];
++  assert.equal(fallPostureTransition(slow, 4), false);
++  // The down pose must be recent.
++  assert.equal(fallPostureTransition(fall, fall.at(-1)!.t + 2), false);
++});
+diff --git a/lib/ai/action-motion.ts b/lib/ai/action-motion.ts
+index ee9d9ce..c47d1c5 100644
+--- a/lib/ai/action-motion.ts
++++ b/lib/ai/action-motion.ts
+@@ -89,3 +89,52 @@ export function actionMotionEvidence(samples: readonly ActionSample[]): ActionMo
+     && speeds.filter((speed) => speed >= 0.3).length >= 3 && mean(speeds) >= 0.5 && upright;
+   return { fallTransition, runningMotion };
+ }
++
++/** Posture-transition evidence over a longer history (sealed fall protocol,
++ * reports/fall-sealed-20261125.md): an upright sample followed within
++ * FALL_POSTURE_MAX_GAP_S by a down sample (torso tilted or body wider than
++ * tall), the head lower by at least FALL_POSTURE_HEAD_DROP of the upright body
++ * height, and that down sample recent. At ~3 Hz the fast part of a fall is
++ * often between two samples; the before/after poses still show it. Lying still
++ * never qualifies: it has no upright sample before. Chosen on validation only. */
++export const FALL_POSTURE_HISTORY_S = 6;
++const FALL_POSTURE_UPRIGHT_DEG = 30;
++const FALL_POSTURE_DOWN_DEG = 55;
++const FALL_POSTURE_DOWN_ASPECT = 0.9;
++const FALL_POSTURE_MAX_GAP_S = 2.5;
++const FALL_POSTURE_RECENT_S = 1.5;
++const FALL_POSTURE_HEAD_DROP = 0.25;
++
++type PostureSample = { t: number; tilt: number; aspect: number; headY: number; height: number };
++
++function postureOf(pose: ActionSkeleton): Omit<PostureSample, 't'> | null {
++  if (!good(pose, [11, 12, 23, 24])) return null;
++  const sh = centre(pose, 11, 12), hip = centre(pose, 23, 24);
++  const torso = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]);
++  const tilt = Math.acos(Math.max(-1, Math.min(1, -(sh[1] - hip[1]) / Math.max(1e-6, torso)))) * 180 / Math.PI;
++  const joints = [0, 11, 12, 23, 24, 25, 26, 27, 28].filter((j) => pose[j][2] >= 0.3);
++  const xs = joints.map((j) => pose[j][0]), ys = joints.map((j) => pose[j][1]);
++  const width = Math.max(1, Math.max(...xs) - Math.min(...xs));
++  const height = Math.max(1, Math.max(...ys) - Math.min(...ys));
++  return { tilt, aspect: height / width, headY: pose[0][2] >= 0.3 ? pose[0][1] : sh[1], height };
++}
++
++export function fallPostureTransition(samples: readonly Readonly<{ t: number; skeleton: ActionSkeleton | null }>[], now: number): boolean {
++  const usable: PostureSample[] = [];
++  for (const sample of samples) {
++    if (!sample.skeleton || now - sample.t > FALL_POSTURE_HISTORY_S + 1e-9) continue;
++    const posture = postureOf(sample.skeleton);
++    if (posture) usable.push({ t: sample.t, ...posture });
++  }
++  const isDown = (s: PostureSample) => s.tilt >= FALL_POSTURE_DOWN_DEG || s.aspect <= FALL_POSTURE_DOWN_ASPECT;
++  const downs = usable.filter(isDown);
++  if (!downs.length || now - downs[downs.length - 1].t > FALL_POSTURE_RECENT_S) return false;
++  for (const up of usable) {
++    if (up.tilt > FALL_POSTURE_UPRIGHT_DEG) continue;
++    for (const down of downs) {
++      if (down.t > up.t && down.t - up.t <= FALL_POSTURE_MAX_GAP_S
++        && (down.headY - up.headY) / Math.max(1, up.height) >= FALL_POSTURE_HEAD_DROP) return true;
++    }
++  }
++  return false;
++}
+diff --git a/lib/ai/action-shadow.ts b/lib/ai/action-shadow.ts
+index 250caad..310b0bb 100644
+--- a/lib/ai/action-shadow.ts
++++ b/lib/ai/action-shadow.ts
+@@ -20,7 +20,7 @@
+ 
+ import { ACTION_WINDOW_S, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
+ import { predictActionProba, type ActionDangerClass, type ActionModel } from './action-model.ts';
+-import { actionMotionEvidence } from './action-motion.ts';
++import { FALL_POSTURE_HISTORY_S, actionMotionEvidence, fallPostureTransition } from './action-motion.ts';
+ 
+ export const ACTION_EPISODE_GAP_S = 5;
+ /** A gap longer than this between pose runs is a stopped or stalled camera,
+@@ -73,7 +73,11 @@ type OpenEvent = { event: ActionShadowEvent; lastFlagT: number };
+ 
+ const ACTIONS: readonly ActionDangerClass[] = ['fighting', 'falling', 'running'];
+ export const ACTION_CONFIRM_MS = 800;
+-const FALL_CONFIRM_MS = 300;
++/** One qualifying scoring confirms a fall (sealed-protocol validation:
++ * requiring a second one inside 1.2 s mostly lost falls whose skeleton
++ * vanished on the floor). Running keeps two runs over ACTION_CONFIRM_MS. */
++const FALL_CONFIRM_RUNS = 1;
++const FALL_CONFIRM_MS = 0;
+ const FALL_MOTION_MEMORY_S = 1.2;
+ export const ACTION_CONFIRM_MAX_GAP_MS = 1_200;
+ 
+@@ -86,6 +90,8 @@ export class ActionShadow {
+   private readonly wallClock: () => number;
+   private readonly classIndex: Readonly<Record<ActionDangerClass, number>>;
+   private histories = new Map<number, Entry[]>();
++  /** Longer per-track history for fallPostureTransition only. */
++  private longHistories = new Map<number, Entry[]>();
+   private lastT: number | null = null;
+   private gaps: number[] = [];
+   private windowsScored = 0;
+@@ -127,10 +133,15 @@ export class ActionShadow {
+       history.push({ t, skeleton });
+       this.histories.delete(trackId);
+       this.histories.set(trackId, history.filter((entry) => entry.t > t - ACTION_WINDOW_S - 1e-9));
++      const long = this.longHistories.get(trackId) ?? [];
++      long.push({ t, skeleton });
++      this.longHistories.delete(trackId);
++      this.longHistories.set(trackId, long.filter((entry) => entry.t > t - FALL_POSTURE_HISTORY_S - 1e-9));
+     }
+     for (const [trackId, history] of this.histories) {
+       if (!history.length || history[history.length - 1].t <= t - ACTION_WINDOW_S || this.histories.size > MAX_TRACKS) {
+         this.histories.delete(trackId);
++        this.longHistories.delete(trackId);
+         this.confirmations.delete(trackId);
+         this.fallMotionAt.delete(trackId);
+       }
+@@ -182,6 +193,7 @@ export class ActionShadow {
+       // A fall transition can precede the classifier's peak. Keep that
+       // observation briefly so a later high score can confirm the same fall.
+       const motionOk = kind === 'falling' ? t - (this.fallMotionAt.get(trackId) ?? -Infinity) <= FALL_MOTION_MEMORY_S
++        || fallPostureTransition(this.longHistories.get(trackId) ?? [], t)
+         : kind === 'running' ? motion.runningMotion : true;
+       if (!above || !motionOk) {
+         delete confirmations[kind];
+@@ -196,7 +208,8 @@ export class ActionShadow {
+       const current = previous && ms - previous.last <= ACTION_CONFIRM_MAX_GAP_MS
+         ? { ...previous, last: ms, count: previous.count + 1 } : { since: ms, last: ms, count: 1 };
+       confirmations[kind] = current;
+-      if (current.count >= 2 && ms - current.since >= (kind === 'falling' ? FALL_CONFIRM_MS : ACTION_CONFIRM_MS)) detected.push(kind);
++      const runs = kind === 'falling' ? FALL_CONFIRM_RUNS : 2;
++      if (current.count >= runs && ms - current.since >= (kind === 'falling' ? FALL_CONFIRM_MS : ACTION_CONFIRM_MS)) detected.push(kind);
+       else { pending.push(kind); checks[kind] = 'Đang xác minh qua nhiều lần chấm'; }
+     }
+     this.confirmations.delete(trackId);
+@@ -235,6 +248,7 @@ export class ActionShadow {
+   /** Track ids are about to be reissued: forget whose pose was whose, keep the counts. */
+   resetTracks(): void {
+     this.histories.clear();
++    this.longHistories.clear();
+     this.lastT = null;
+     this.scores.clear();
+     this.open = {};

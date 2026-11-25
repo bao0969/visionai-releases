@@ -20,7 +20,7 @@
 
 import { ACTION_WINDOW_S, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { predictActionProba, type ActionDangerClass, type ActionModel } from './action-model.ts';
-import { FALL_POSTURE_HISTORY_S, actionMotionEvidence, fallPostureTransition } from './action-motion.ts';
+import { actionMotionEvidence } from './action-motion.ts';
 
 export const ACTION_EPISODE_GAP_S = 5;
 /** A gap longer than this between pose runs is a stopped or stalled camera,
@@ -73,11 +73,7 @@ type OpenEvent = { event: ActionShadowEvent; lastFlagT: number };
 
 const ACTIONS: readonly ActionDangerClass[] = ['fighting', 'falling', 'running'];
 export const ACTION_CONFIRM_MS = 800;
-/** One qualifying scoring confirms a fall (sealed-protocol validation:
- * requiring a second one inside 1.2 s mostly lost falls whose skeleton
- * vanished on the floor). Running keeps two runs over ACTION_CONFIRM_MS. */
-const FALL_CONFIRM_RUNS = 1;
-const FALL_CONFIRM_MS = 0;
+const FALL_CONFIRM_MS = 300;
 const FALL_MOTION_MEMORY_S = 1.2;
 export const ACTION_CONFIRM_MAX_GAP_MS = 1_200;
 
@@ -90,8 +86,6 @@ export class ActionShadow {
   private readonly wallClock: () => number;
   private readonly classIndex: Readonly<Record<ActionDangerClass, number>>;
   private histories = new Map<number, Entry[]>();
-  /** Longer per-track history for fallPostureTransition only. */
-  private longHistories = new Map<number, Entry[]>();
   private lastT: number | null = null;
   private gaps: number[] = [];
   private windowsScored = 0;
@@ -133,15 +127,10 @@ export class ActionShadow {
       history.push({ t, skeleton });
       this.histories.delete(trackId);
       this.histories.set(trackId, history.filter((entry) => entry.t > t - ACTION_WINDOW_S - 1e-9));
-      const long = this.longHistories.get(trackId) ?? [];
-      long.push({ t, skeleton });
-      this.longHistories.delete(trackId);
-      this.longHistories.set(trackId, long.filter((entry) => entry.t > t - FALL_POSTURE_HISTORY_S - 1e-9));
     }
     for (const [trackId, history] of this.histories) {
       if (!history.length || history[history.length - 1].t <= t - ACTION_WINDOW_S || this.histories.size > MAX_TRACKS) {
         this.histories.delete(trackId);
-        this.longHistories.delete(trackId);
         this.confirmations.delete(trackId);
         this.fallMotionAt.delete(trackId);
       }
@@ -193,7 +182,6 @@ export class ActionShadow {
       // A fall transition can precede the classifier's peak. Keep that
       // observation briefly so a later high score can confirm the same fall.
       const motionOk = kind === 'falling' ? t - (this.fallMotionAt.get(trackId) ?? -Infinity) <= FALL_MOTION_MEMORY_S
-        || fallPostureTransition(this.longHistories.get(trackId) ?? [], t)
         : kind === 'running' ? motion.runningMotion : true;
       if (!above || !motionOk) {
         delete confirmations[kind];
@@ -208,8 +196,7 @@ export class ActionShadow {
       const current = previous && ms - previous.last <= ACTION_CONFIRM_MAX_GAP_MS
         ? { ...previous, last: ms, count: previous.count + 1 } : { since: ms, last: ms, count: 1 };
       confirmations[kind] = current;
-      const runs = kind === 'falling' ? FALL_CONFIRM_RUNS : 2;
-      if (current.count >= runs && ms - current.since >= (kind === 'falling' ? FALL_CONFIRM_MS : ACTION_CONFIRM_MS)) detected.push(kind);
+      if (current.count >= 2 && ms - current.since >= (kind === 'falling' ? FALL_CONFIRM_MS : ACTION_CONFIRM_MS)) detected.push(kind);
       else { pending.push(kind); checks[kind] = 'Đang xác minh qua nhiều lần chấm'; }
     }
     this.confirmations.delete(trackId);
@@ -248,7 +235,6 @@ export class ActionShadow {
   /** Track ids are about to be reissued: forget whose pose was whose, keep the counts. */
   resetTracks(): void {
     this.histories.clear();
-    this.longHistories.clear();
     this.lastT = null;
     this.scores.clear();
     this.open = {};

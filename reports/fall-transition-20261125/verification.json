@@ -67,10 +67,34 @@
   "vinext_production_build": "PASS",
   "http_e2e": "9 checks PASS",
   "model_manifest": "PASS",
-  "secret_guard": "PASS"
+  "secret_guard": "PASS",
+  "dependency_security": "next 16.4.6 and react/react-dom/react-server-dom-webpack 19.2.9; pnpm audit --audit-level high passes for root, electron and mobile"
  },
  "not_done": [
-  "owner camera measurement",
-  "browser fake-webcam run of the new model"
- ]
+  "owner camera measurement (UGREEN webcam or office Imou)"
+ ],
+ "browser_chromium_fake_webcam": {
+  "fall": {
+   "sample_id": "caucafall.S04.FallBackwards",
+   "missed_by_previous_runtime_in_replay": true,
+   "loginStatus": 200,
+   "actionModelRequests": 1,
+   "errors": [],
+   "live_label": "Nghi t\u00e9 ng\u00e3 \u00b7 ng\u01b0\u1eddi #2",
+   "events": [
+    "T\u00e9 ng\u00e3 \u00b7 #2",
+    "T\u00e9 ng\u00e3 \u00b7 #5 (clip looped)"
+   ],
+   "status": "PASS"
+  },
+  "negative": {
+   "sample_id": "caucafall.S04.SitDown",
+   "loginStatus": 200,
+   "actionModelRequests": 1,
+   "errors": [],
+   "fall_detected": false,
+   "status": "PASS"
+  },
+  "note": "Production next start, headless Chromium, fake webcam at 640 px/15 fps; container CPU gave ~1 FPS. Selected clips: plumbing check, not an accuracy estimate."
+ }
 }

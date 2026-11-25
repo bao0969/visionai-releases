@@ -1,5 +1,24 @@
 # VisionAI Project Status
 
+## Sealed public fall test: target not reached (2026-11-25, branch only)
+
+Owner asked for >90% fall recall at <2% false clips on an independent test.
+A protocol was committed before training (`reports/fall-sealed-protocol-20261125.md`);
+new public data: Shreeya Fall-Detection-Dataset (CC BY 4.0, 59 falls, split by
+recording session) and UR Fall camera 0 (NC, test only); FALL DATABASE was
+dropped (depth only). Earlier test subjects became validation.
+
+On the sealed test (Shreeya test groups + UR Fall, 43 falls, 40 daily
+activities, exact runtime replay, skeleton-less falls counted as missed) the
+**shipped runtime catches 15/43 with 4/40 false clips**; the validation-chosen
+candidate (posture-transition evidence, one-scoring confirmation, same model)
+catches 26/43 with 6/40 false. Neither is close to the goal; the candidate is
+not merged. About ten model, feature, cadence and rule variants plateaued near
+two thirds of validation falls at the 2% cap. Details, blockers and rerun
+steps: `reports/fall-sealed-20261125.md`. Separate fixes on the same branch:
+face-worker transferables deduplicated (Codex's Windows finding) and names
+hedged/re-checked when two named people swap.
+
 ## Names on actions, opt-in fall alerts, small-face check (2026-11-25, later)
 
 The fall/running trial panel and video labels show a recognised person's name.

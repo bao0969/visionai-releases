@@ -1,0 +1,72 @@
+{
+ "split": "test",
+ "overall": {
+  "fall_clips": 43,
+  "caught": 26,
+  "recall": 0.6047,
+  "scorable_fall_clips": 39,
+  "scorable_recall": 0.6667,
+  "negative_clips": 40,
+  "unscorable_negatives": 0,
+  "false_clips": 6,
+  "false_rate": 0.15,
+  "false_by_class": {
+   "other_normal": 6
+  }
+ },
+ "by_source": {
+  "shreeya-fall": {
+   "fall_clips": 13,
+   "caught": 8,
+   "recall": 0.6154,
+   "scorable_fall_clips": 13,
+   "scorable_recall": 0.6154,
+   "negative_clips": 0,
+   "unscorable_negatives": 0,
+   "false_clips": 0,
+   "false_rate": null,
+   "false_by_class": {}
+  },
+  "urfall": {
+   "fall_clips": 30,
+   "caught": 18,
+   "recall": 0.6,
+   "scorable_fall_clips": 26,
+   "scorable_recall": 0.6923,
+   "negative_clips": 40,
+   "unscorable_negatives": 0,
+   "false_clips": 6,
+   "false_rate": 0.15,
+   "false_by_class": {
+    "other_normal": 6
+   }
+  }
+ },
+ "missed_falls": [
+  "shreeya.sleeping.video_20260223_151722 (windows 12)",
+  "shreeya.sleeping.video_20260223_153406 (windows 12)",
+  "shreeya.sleeping.video_20260223_153438 (windows 12)",
+  "shreeya.sleeping.video_20260223_153506 (windows 13)",
+  "shreeya.standing.video_20260216_154746 (windows 4)",
+  "urfall.fall-03-cam0 (windows 12)",
+  "urfall.fall-09-cam0 (windows 8)",
+  "urfall.fall-13-cam0 (windows 4)",
+  "urfall.fall-15-cam0 (windows 0)",
+  "urfall.fall-18-cam0 (windows 0)",
+  "urfall.fall-21-cam0 (windows 0)",
+  "urfall.fall-22-cam0 (windows 0)",
+  "urfall.fall-25-cam0 (windows 2)",
+  "urfall.fall-26-cam0 (windows 1)",
+  "urfall.fall-27-cam0 (windows 2)",
+  "urfall.fall-28-cam0 (windows 2)",
+  "urfall.fall-30-cam0 (windows 1)"
+ ],
+ "false_clips": [
+  "urfall.adl-30-cam0 [other_normal]",
+  "urfall.adl-31-cam0 [other_normal]",
+  "urfall.adl-34-cam0 [other_normal]",
+  "urfall.adl-35-cam0 [other_normal]",
+  "urfall.adl-38-cam0 [other_normal]",
+  "urfall.adl-40-cam0 [other_normal]"
+ ]
+}

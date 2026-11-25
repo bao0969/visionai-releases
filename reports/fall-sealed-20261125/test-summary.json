@@ -1,0 +1,54 @@
+{
+ "before": {
+  "all": {
+   "falls": 43,
+   "caught": 15,
+   "recall": 0.3488,
+   "scorable_falls": 39,
+   "negatives": 40,
+   "false": 4
+  },
+  "shreeya": {
+   "falls": 13,
+   "caught": 8,
+   "recall": 0.6154,
+   "scorable_falls": 13,
+   "negatives": 0,
+   "false": 0
+  },
+  "urfall": {
+   "falls": 30,
+   "caught": 7,
+   "recall": 0.2333,
+   "scorable_falls": 26,
+   "negatives": 40,
+   "false": 4
+  }
+ },
+ "after": {
+  "all": {
+   "falls": 43,
+   "caught": 26,
+   "recall": 0.6047,
+   "scorable_falls": 39,
+   "negatives": 40,
+   "false": 6
+  },
+  "shreeya": {
+   "falls": 13,
+   "caught": 8,
+   "recall": 0.6154,
+   "scorable_falls": 13,
+   "negatives": 0,
+   "false": 0
+  },
+  "urfall": {
+   "falls": 30,
+   "caught": 18,
+   "recall": 0.6,
+   "scorable_falls": 26,
+   "negatives": 40,
+   "false": 6
+  }
+ }
+}

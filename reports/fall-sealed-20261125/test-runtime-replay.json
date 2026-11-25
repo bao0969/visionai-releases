@@ -1,0 +1,1638 @@
+{
+  "metadata": {
+    "model_sha256": "e64e85fabab77b5280f05c9d9c6bd108bcdd0d73a0d902f79b58e3b75905e078",
+    "input_sha256": "c1ea088e0fbbcb9ef21709119b45c4fdfa5cbacf0ecdfade4c54ae7cde4dd29c",
+    "pose_sampling": "browser draw 0, seed 20261028; all pose runs, all present slots; no simulated tracking loss",
+    "runtime_sha256": {
+      "shadow": "783b68fc164b370ede6305014118b0b0b460df30814edccccb72780867930dd2",
+      "features": "f118a310906a4eeba4bca8a3e238e457fa5182775fb5af1dd066f1cdb0411278",
+      "model": "e35b1273d0a82fbfba3bf3f09e88de59b57540414887318751a5997f4af5e927",
+      "motion": "7d9dd6e71f59f6d3325e3153fae6b20fc8bbc5a74a9a575d81f82842115c1f8d"
+    },
+    "baseline_model_sha256": "e64e85fabab77b5280f05c9d9c6bd108bcdd0d73a0d902f79b58e3b75905e078",
+    "baseline_module_sha256": "87bc23172565932dfb5dcf967ec3471aba416a4a4853f95504d7fe1877c513ac"
+  },
+  "summary": {
+    "val": {
+      "falling": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        },
+        "before": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        }
+      },
+      "running": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        },
+        "before": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        }
+      }
+    },
+    "test": {
+      "falling": {
+        "after": {
+          "positives": 39,
+          "tp": 26,
+          "negatives": 40,
+          "fp": 6,
+          "unscorable": 4,
+          "false_by_class": {
+            "other_normal": "6/40"
+          }
+        },
+        "before": {
+          "positives": 39,
+          "tp": 15,
+          "negatives": 40,
+          "fp": 4,
+          "unscorable": 4,
+          "false_by_class": {
+            "other_normal": "4/40"
+          }
+        }
+      },
+      "running": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 79,
+          "fp": 0,
+          "unscorable": 4,
+          "false_by_class": {
+            "falling": "0/39",
+            "other_normal": "0/40"
+          }
+        },
+        "before": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 79,
+          "fp": 0,
+          "unscorable": 4,
+          "false_by_class": {
+            "falling": "0/39",
+            "other_normal": "0/40"
+          }
+        }
+      }
+    },
+    "benchmark": {
+      "falling": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        },
+        "before": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        }
+      },
+      "running": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        },
+        "before": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {}
+        }
+      }
+    }
+  },
+  "benchmark_by_source": {},
+  "clips": [
+    {
+      "sample_id": "shreeya.sleeping.video_20260223_151648",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Sleeping/video_20260223_151648.mp4",
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.sleeping.video_20260223_151722",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Sleeping/video_20260223_151722.mp4",
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.sleeping.video_20260223_153406",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Sleeping/video_20260223_153406.mp4",
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.sleeping.video_20260223_153438",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Sleeping/video_20260223_153438.mp4",
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.sleeping.video_20260223_153506",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Sleeping/video_20260223_153506.mp4",
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260216_154655",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260216_154655.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260216_154746",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260216_154746.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260216_154857",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260216_154857.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260216_155034",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260216_155034.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260216_155114",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260216_155114.mp4",
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260223_152105",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260223_152105.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260223_152210",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260223_152210.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "shreeya.standing.video_20260223_152238",
+      "source": "shreeya-fall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/shreeya-fall/Standing/video_20260223_152238.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-01-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-01-cam0.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-02-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-02-cam0.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-03-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-03-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-04-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-04-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-05-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-05-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-06-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-06-cam0.mp4",
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-07-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-07-cam0.mp4",
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-08-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-08-cam0.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-09-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-09-cam0.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-10-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-10-cam0.mp4",
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-11-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-11-cam0.mp4",
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-12-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-12-cam0.mp4",
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-13-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-13-cam0.mp4",
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-14-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-14-cam0.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-15-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-15-cam0.mp4",
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-16-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-16-cam0.mp4",
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-17-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-17-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-18-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-18-cam0.mp4",
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-19-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-19-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-20-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-20-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-21-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-21-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-22-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-22-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-23-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-23-cam0.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-24-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-24-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-25-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-25-cam0.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-26-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-26-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-27-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-27-cam0.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-28-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-28-cam0.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-29-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-29-cam0.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-30-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-30-cam0.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-31-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-31-cam0.mp4",
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-32-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-32-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-33-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-33-cam0.mp4",
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-34-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-34-cam0.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-35-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-35-cam0.mp4",
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-36-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-36-cam0.mp4",
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-37-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-37-cam0.mp4",
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-38-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-38-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-39-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-39-cam0.mp4",
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.adl-40-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "other_normal",
+      "media_path": "datasets/external/urfall/rgb/adl-40-cam0.mp4",
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-01-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-01-cam0.mp4",
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-02-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-02-cam0.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-03-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-03-cam0.mp4",
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-04-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-04-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-05-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-05-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-06-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-06-cam0.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-07-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-07-cam0.mp4",
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-08-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-08-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-09-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-09-cam0.mp4",
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-10-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-10-cam0.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-11-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-11-cam0.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-12-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-12-cam0.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-13-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-13-cam0.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-14-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-14-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-15-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-15-cam0.mp4",
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-16-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-16-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-17-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-17-cam0.mp4",
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-18-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-18-cam0.mp4",
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-19-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-19-cam0.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-20-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-20-cam0.mp4",
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-21-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-21-cam0.mp4",
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-22-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-22-cam0.mp4",
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-23-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-23-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-24-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-24-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-25-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-25-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-26-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-26-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-27-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-27-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-28-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-28-cam0.mp4",
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-29-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-29-cam0.mp4",
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    },
+    {
+      "sample_id": "urfall.fall-30-cam0",
+      "source": "urfall",
+      "split": "test",
+      "truth": "falling",
+      "media_path": "datasets/external/urfall/rgb/fall-30-cam0.mp4",
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "before": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      }
+    }
+  ]
+}

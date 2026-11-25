@@ -1,12 +1,48 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { app, dialog, shell, type BrowserWindow } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import { messengerCredentials, sendMessengerImage, sendMessengerText } from './messenger-transport';
 import { updateDesktopAlertSettings } from './desktop-alert-settings';
+import { formatAlertTime } from './alert-time';
 
 const title = 'Cảnh báo Messenger';
 let settingUp = false;
+
+async function makeTestImage(date: Date) {
+  const icon = readFileSync(join(process.resourcesPath, 'visionai-local', 'public', 'icon-512.png')).toString('base64');
+  const page = new BrowserWindow({
+    show: false, width: 512, height: 566, useContentSize: true,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  try {
+    const html = `<!doctype html><meta charset="utf-8">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:">
+      <img src="data:image/png;base64,${icon}" alt=""><div>${formatAlertTime(date)}</div>`;
+    await page.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    // Both inputs come from the fixed local document above. A canvas export
+    // also works when Windows cannot capture a hidden window's compositor.
+    return await page.webContents.executeJavaScript(`(async () => {
+      const icon = document.querySelector('img');
+      await icon.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 566;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#10171f';
+      context.fillRect(0, 0, 512, 566);
+      context.drawImage(icon, 0, 0, 512, 512);
+      context.fillStyle = '#fff';
+      context.font = '600 24px system-ui, sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(document.querySelector('div').textContent, 256, 539);
+      return canvas.toDataURL('image/png');
+    })()`);
+  } finally {
+    if (!page.isDestroyed()) page.destroy();
+  }
+}
 
 export async function configureMessenger(window: BrowserWindow, directory: string) {
   if (settingUp) return;
@@ -35,11 +71,10 @@ export async function configureMessenger(window: BrowserWindow, directory: strin
       return;
     }
 
+    const testTime = new Date();
     const result = response === 0
-      ? await sendMessengerImage(credentials, 'data:image/png;base64,' + readFileSync(
-        join(process.resourcesPath, 'visionai-local', 'public', 'icon-512.png'),
-      ).toString('base64'))
-      : await sendMessengerText(credentials, 'VisionAI · Tin nhắn thử kết nối Messenger.');
+      ? await sendMessengerImage(credentials, await makeTestImage(testTime))
+      : await sendMessengerText(credentials, `VisionAI · Tin nhắn thử kết nối Messenger.\n${formatAlertTime(testTime)}`);
     if (window.isDestroyed()) return;
     if (!result.sent) {
       await dialog.showMessageBox(window, {

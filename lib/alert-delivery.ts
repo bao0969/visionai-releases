@@ -55,6 +55,7 @@ export type DeliveryResult = Readonly<{
   /** True when the failure could succeed on a later attempt but the budget ran
    * out, as opposed to a request the server will always reject. */
   retryable: boolean;
+  queued?: boolean;
 }>;
 
 const DEFAULT_RETRY_DELAYS_MS = [400, 1_200, 3_000] as const;
@@ -86,13 +87,14 @@ export async function withDeadline<T>(start: (signal: AbortSignal) => Promise<T>
  * request merely succeeded. */
 async function notificationError(response: FetchResponseLike) {
   try {
-    const payload = await response.json() as { sent?: unknown; reason?: unknown; detail?: unknown; error?: unknown };
-    if (response.ok && payload?.sent === true) return null;
-    if (typeof payload?.detail === 'string' && payload.detail.trim()) return payload.detail.trim().slice(0, 300);
-    if (typeof payload?.error === 'string' && payload.error.trim()) return payload.error.trim().slice(0, 300);
-    return typeof payload?.reason === 'string' ? `Không gửi được thông báo (${payload.reason}).` : 'Không gửi được thông báo.';
+    const payload = await response.json() as { sent?: unknown; queued?: unknown; reason?: unknown; detail?: unknown; error?: unknown };
+    if (response.ok && payload?.sent === true) return { error: null };
+    const queued = response.status === 202 && payload?.queued === true;
+    if (typeof payload?.detail === 'string' && payload.detail.trim()) return { error: payload.detail.trim().slice(0, 300), queued };
+    if (typeof payload?.error === 'string' && payload.error.trim()) return { error: payload.error.trim().slice(0, 300), queued };
+    return { error: typeof payload?.reason === 'string' ? `Không gửi được thông báo (${payload.reason}).` : 'Không gửi được thông báo.', queued };
   } catch {
-    return 'Không gửi được thông báo.';
+    return { error: 'Không gửi được thông báo.' };
   }
 }
 
@@ -165,8 +167,8 @@ export async function deliverJson(
           body: JSON.stringify(body),
           signal,
         });
-        if (target === 'notification') return { response, error: await notificationError(response) };
-        return { response, error: response.ok ? null : await errorMessage(response) };
+        if (target === 'notification') return { response, ...await notificationError(response) };
+        return { response, error: response.ok ? null : await errorMessage(response), queued: false };
       }, env.attemptTimeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS);
       const response = outcome.response;
       lastStatus = response.status;
@@ -174,8 +176,9 @@ export async function deliverJson(
         if (outcome.error === null) {
           return { target, ok: true, status: response.status, attempts, error: null, idempotencyKey, retryable: false };
         }
-        // 200 without "sent": nothing will change on a retry (e.g. not configured).
-        return { target, ok: false, status: response.status, attempts, error: outcome.error, idempotencyKey, retryable: false };
+        // For a queued response, delivery has moved to the desktop outbox.
+        return { target, ok: false, status: response.status, attempts, error: outcome.error, idempotencyKey, retryable: false,
+          ...(outcome.queued ? { queued: true } : {}) };
       }
       lastError = outcome.error ?? `HTTP ${response.status}`;
       retryable = retryableStatus(response.status);

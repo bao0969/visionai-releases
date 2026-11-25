@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { NextRequest } from 'next/server.js';
 import { createSessionToken, SESSION_COOKIE } from '../../../../lib/session.ts';
 import { closeSharedRateLimitStoreForTests } from '../../../../lib/http/shared-rate-limit-store.ts';
-import { POST } from './route.ts';
+import { closeMessengerOutboxForTests } from '../../../../lib/messenger-outbox.ts';
+import { formatAlertTime } from '../../../../electron/alert-time.ts';
+import { POST, PUT } from './route.ts';
 
 function notify(session: string, key: string, image?: string, event: { behavior?: string; level?: string; reminder?: boolean } = {}) {
   const body = JSON.stringify({ label: 'Cầm dao', level: 'danger', time: '08:00:00', image, ...event });
@@ -13,6 +18,13 @@ function notify(session: string, key: string, image?: string, event: { behavior?
       'content-length': String(Buffer.byteLength(body)), cookie: `${SESSION_COOKIE}=${session}`, 'idempotency-key': key }),
     body,
   });
+}
+
+function retry(session: string) {
+  return PUT(new NextRequest('http://localhost/api/alerts/notify', {
+    method: 'PUT',
+    headers: { host: 'localhost', origin: 'http://localhost', cookie: `${SESSION_COOKIE}=${session}` },
+  }));
 }
 
 test('Telegram failures are not reported as success, and a retried alert is sent once', async () => {
@@ -160,14 +172,17 @@ test('desktop sends a private Messenger image for all three camera events and ca
   const previous = Object.fromEntries(Object.keys(settings).map((key) => [key, process.env[key]]));
   Object.assign(process.env, settings);
   closeSharedRateLimitStoreForTests();
-  t.after(() => {
+  t.after(async () => {
     closeSharedRateLimitStoreForTests();
+    await closeMessengerOutboxForTests();
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
   });
   const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMB/6XObcwAAAAASUVORK5CYII=';
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   let imageAttempts = 0;
   const calls: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, options?: RequestInit) => {
@@ -188,9 +203,17 @@ test('desktop sends a private Messenger image for all three camera events and ca
   const session = await createSessionToken();
   const fall = () => POST(notify(session, 'fall-photo', image, { behavior: 'falling', reminder: false }));
   const first = await fall();
-  assert.equal(first.status, 503);
-  assert.equal((await first.json() as { callStatus?: string }).callStatus, 'queued');
-  assert.deepEqual(await (await fall()).json(), { sent: true, callStatus: 'already-attempted' });
+  assert.equal(first.status, 202);
+  assert.deepEqual(await first.json(), {
+    sent: false, queued: true, reason: 'network', callStatus: 'queued',
+    detail: 'Messenger hoặc kết nối đang gián đoạn. VisionAI đang chờ để tự gửi lại.',
+  });
+  assert.equal((await fall()).status, 202);
+  assert.equal(imageAttempts, 1);
+  now += 15_001;
+  assert.deepEqual(await (await retry(session)).json(), {
+    deliveries: [{ id: 'fall-photo', sent: true, queued: false, error: null }],
+  });
   assert.deepEqual(await (await fall()).json(), { sent: true, duplicate: true });
   assert.equal((await POST(notify(session, 'knife-photo', image, { behavior: 'knife_holder', reminder: false }))).status, 200);
   assert.equal((await POST(notify(session, 'phone-photo', image, { behavior: 'sitting_phone', level: 'warning', reminder: false }))).status, 200);
@@ -200,4 +223,60 @@ test('desktop sends a private Messenger image for all three camera events and ca
   assert.equal(calls.length, 2);
   assert.match(calls[0], /té ngã/);
   assert.match(calls[1], /cầm dao/);
+});
+
+test('desktop retains the exact photo across a restart and retries after the Messenger window reopens', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'visionai-messenger-test-'));
+  const settings = {
+    VISIONAI_DESKTOP_LOOPBACK: '1', VERCEL: '',
+    VISIONAI_ALERT_PROVIDER: 'messenger', MESSENGER_PAGE_ID: '12345',
+    MESSENGER_PAGE_ACCESS_TOKEN: 'messenger-example-placeholder', MESSENGER_RECIPIENT_PSID: '67890',
+    VISIONAI_SESSION_SECRET: 'notify-route-test-session-secret-value', VISIONAI_AUTH_DB: join(directory, 'auth.db'),
+    TURSO_DATABASE_URL: '', TURSO_AUTH_TOKEN: '',
+  };
+  const previous = Object.fromEntries(Object.keys(settings).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, settings);
+  closeSharedRateLimitStoreForTests();
+  t.after(async () => {
+    closeSharedRateLimitStoreForTests();
+    await closeMessengerOutboxForTests();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(directory, { recursive: true, force: true });
+  });
+  assert.equal(formatAlertTime(new Date('2026-11-25T17:04:05Z')), '26/11/2026 00:04:05 (UTC+7)');
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  let windowOpen = false;
+  const originalPhoto = Buffer.from('photo with occurrence date');
+  const image = `data:image/png;base64,${originalPhoto.toString('base64')}`;
+  const send = t.mock.method(globalThis, 'fetch', async (_: string, options?: RequestInit) => {
+    assert.ok(options?.body instanceof FormData);
+    const file = options.body.get('filedata') as File;
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()), originalPhoto);
+    return windowOpen
+      ? Response.json({ recipient_id: '67890', message_id: 'test_image' })
+      : Response.json({ error: { code: 10, error_subcode: 2018278 } }, { status: 400 });
+  });
+  const session = await createSessionToken();
+  const post = () => POST(notify(session, 'phone-window', image, { behavior: 'sitting_phone', level: 'warning', reminder: false }));
+  const parked = await post();
+  assert.equal(parked.status, 202);
+  assert.match((await parked.json() as { detail: string }).detail, /24 giờ/);
+  await closeMessengerOutboxForTests();
+  assert.equal((await retry(session)).status, 200);
+  assert.equal(send.mock.callCount(), 1, 'does not send again before the recheck delay');
+  now += 120_001;
+  assert.equal((await retry(session)).status, 200);
+  assert.equal(send.mock.callCount(), 2);
+  windowOpen = true;
+  now += 120_001;
+  assert.deepEqual(await (await retry(session)).json(), {
+    deliveries: [{ id: 'phone-window', sent: true, queued: false, error: null }],
+  });
+  assert.deepEqual(await (await post()).json(), { sent: true, duplicate: true });
+  assert.equal((await retry(session)).status, 200);
+  assert.equal(send.mock.callCount(), 3, 'keeps the delivery acknowledged by Meta from being sent again');
 });

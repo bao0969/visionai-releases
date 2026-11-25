@@ -156,6 +156,9 @@ import {
 import AlertHistoryPanel from './alert-history-panel';
 import EvidenceLightbox from './evidence-lightbox';
 import type { AlertRecord, EventEvidence } from './alert-record';
+import { formatAlertTime } from '../electron/alert-time';
+import { isCameraPhotoAlert } from '../lib/camera-alert-policy';
+import type { MessengerOutboxStatus } from '../lib/messenger-outbox';
 import CameraControls, { webcamName } from './camera-controls';
 import RtspCameraPanel from './rtsp-camera-panel';
 import SystemStatePanel, { type DeliveryState, type SignalLevel } from './system-state-panel';
@@ -237,6 +240,7 @@ type FrameResult = Readonly<{
   /** Small JPEG for the operator's list. Never the review artefact. Encoded
    * on first call, and only while the frame canvas still holds this frame. */
   thumbnail: () => string | undefined;
+  datedThumbnail: (stamp: string) => string | undefined;
   /** Full-resolution crop-free capture, only when the operator opted in. */
   fullFrame: () => string | undefined;
 }>;
@@ -628,6 +632,50 @@ export default function Home() {
   const [level, setLevel] = useState<SignalLevel>('idle');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<AlertRecord[]>([]);
+  const messengerStatusRef = useRef(new Map<string, NonNullable<AlertRecord['notification']>>());
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL !== '1') return;
+    const lifetime = new AbortController();
+    let busy = false;
+    async function retryMessenger() {
+      if (busy) return;
+      busy = true;
+      try {
+        const response = await fetch('/api/alerts/notify', {
+          method: 'PUT', credentials: 'same-origin',
+          signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(30_000)]),
+        });
+        if (!response.ok || lifetime.signal.aborted) return;
+        const { deliveries } = await response.json() as { deliveries: MessengerOutboxStatus[] };
+        if (!deliveries.length || lifetime.signal.aborted) return;
+        const byId = new Map(deliveries.map(({ id, ...notification }) => [id, notification]));
+        messengerStatusRef.current = byId;
+        setHistory((previous) => {
+          let changed = false;
+          const next = previous.map((entry) => {
+            const update = byId.get(entry.id);
+            if (!update || (entry.notification?.sent === update.sent
+              && entry.notification?.error === update.error && Boolean(entry.notification?.queued) === update.queued)) return entry;
+            changed = true;
+            return { ...entry, notification: update };
+          });
+          return changed ? next : previous;
+        });
+      } catch {
+        // The next poll resumes from disk after the loopback server responds again.
+      } finally {
+        busy = false;
+      }
+    }
+    void retryMessenger();
+    const timer = window.setInterval(retryMessenger, 15_000);
+    window.addEventListener('online', retryMessenger);
+    return () => {
+      lifetime.abort();
+      window.clearInterval(timer);
+      window.removeEventListener('online', retryMessenger);
+    };
+  }, []);
   // Empty because nothing happened, or empty because the server could not read
   // the store? Those look identical in the list, and showing "chưa có cảnh báo"
   // over a broken backend tells the operator the opposite of the truth.
@@ -771,7 +819,10 @@ export default function Home() {
               // Server history is still valid; only local clip recovery is lost.
             }
           }
-          setHistory(restored);
+          setHistory(restored.map((item) => {
+            const notification = messengerStatusRef.current.get(item.id);
+            return notification ? { ...item, notification } : item;
+          }));
           if (ok) return setHistoryNotice('');
           setHistoryNotice(
             status === 503
@@ -1079,6 +1130,7 @@ export default function Home() {
     detections: readonly Detection[],
     maxWidth: number,
     quality: number,
+    stamp?: string,
   ): string | undefined {
     if (!source.width || !source.height) return undefined;
     const scale = Math.min(1, maxWidth / source.width);
@@ -1094,6 +1146,19 @@ export default function Home() {
       ...item,
       x1: item.x1 * scale, y1: item.y1 * scale, x2: item.x2 * scale, y2: item.y2 * scale,
     })));
+    if (stamp) {
+      const fontSize = Math.max(12, Math.round(width * 0.037));
+      const padding = Math.max(4, Math.round(fontSize * 0.45));
+      context.font = `600 ${fontSize}px system-ui, sans-serif`;
+      context.textBaseline = 'middle';
+      const boxHeight = fontSize + padding * 2;
+      const boxWidth = Math.min(width, Math.ceil(context.measureText(stamp).width) + padding * 2);
+      const y = Math.max(0, height - boxHeight);
+      context.fillStyle = 'rgba(0, 0, 0, 0.86)';
+      context.fillRect(0, y, boxWidth, boxHeight);
+      context.fillStyle = '#fff';
+      context.fillText(stamp, padding, y + boxHeight / 2, Math.max(1, boxWidth - padding * 2));
+    }
     try {
       return snapshot.toDataURL('image/jpeg', quality);
     } catch {
@@ -1256,14 +1321,17 @@ export default function Home() {
   /** Persist one confirmed behaviour event together with the frame that caused
    * it, and report whether it actually reached the server. */
   function deliverEvent(event: BehaviorEvent | FallAlert | (DeliverableEvent & { reminder: false }), result: FrameResult) {
-    const occurredAt = new Date().toISOString();
+    const eventDate = new Date();
+    const occurredAt = eventDate.toISOString();
+    const desktopLocal = process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1';
+    const cameraPhotoTime = desktopLocal && isCameraPhotoAlert(event.behavior) ? formatAlertTime(eventDate) : undefined;
     // Who did it, as decided before this event (several face matches, or
     // clothing seen with a face earlier today). Stated with how it was decided.
     const person = event.trackId === null ? undefined : actionPersonName(event.trackId);
     const label = person ? `${event.label} — ${person}` : event.label;
     // Taken now, in the cycle that decided the event: the delivery below runs
     // later, when the frame canvas already holds another frame.
-    const thumbnail = result.thumbnail();
+    const thumbnail = cameraPhotoTime ? result.datedThumbnail(cameraPhotoTime) : result.thumbnail();
     const fullFrame = result.fullFrame();
     const { cameraId, cameraName } = activeCameraIdentity();
     const id = deliveryIdempotencyKey({
@@ -1300,10 +1368,10 @@ export default function Home() {
       cameraId,
       evidence,
       delivery: { synced: false, error: null },
-      time: new Intl.DateTimeFormat('vi-VN', {
+      time: cameraPhotoTime ?? new Intl.DateTimeFormat('vi-VN', {
         hour: '2-digit', minute: '2-digit', second: '2-digit',
         day: '2-digit', month: '2-digit', year: 'numeric',
-      }).format(new Date()),
+      }).format(eventDate),
     };
     // Cut from what the player already received, around the media time this
     // event was decided on - the same clock the stream stamps fragments with.
@@ -1337,7 +1405,7 @@ export default function Home() {
     const notification = startAlertNotification(deliveryEnvironment, {
       id, label: event.label, level: event.level, time: item.time, image: thumbnail, person, camera: cameraName,
       behavior: event.behavior, reminder: event.reminder,
-      desktopPhonePhoto: process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1',
+      desktopPhonePhoto: desktopLocal,
     });
     persistHistory(async () => {
       const report: AlertDeliveryReport = await deliverAlert(deliveryEnvironment, {
@@ -1375,7 +1443,8 @@ export default function Home() {
       historyMutationRef.current += 1;
       setHistory((previous) => previous.map((entry) => entry.id === id
         ? { ...entry, delivery: { synced: report.synced, error: failure?.error ?? null },
-          notification: sendResult ? { sent: sendResult.ok, error: sendResult.error } : undefined }
+          notification: entry.notification?.sent ? entry.notification
+            : sendResult ? { sent: sendResult.ok, error: sendResult.error, queued: sendResult.queued } : entry.notification }
         : entry));
       setDeliveryState((previous) => ({
         pending: Math.max(0, previous.pending - 1),
@@ -3314,6 +3383,9 @@ export default function Home() {
         () => renderFrameImage(frameCanvas, detections, EVIDENCE_MAX_WIDTH, 0.72),
         isCurrent,
       ),
+      datedThumbnail: (stamp) => isCurrent()
+        ? renderFrameImage(frameCanvas, detections, EVIDENCE_MAX_WIDTH, 0.72, stamp)
+        : undefined,
       fullFrame: collectFullFramesRef.current
         ? lazyFrameImage(() => renderFrameImage(frameCanvas, [], Math.max(width, 1), 0.92), isCurrent)
         : NO_FRAME_IMAGE,

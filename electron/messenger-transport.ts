@@ -63,10 +63,10 @@ async function sendMessengerMessage(credentials: MessengerCredentials, body: str
         detail: 'Messenger đã hết cửa sổ 24 giờ. Hãy nhắn một tin từ tài khoản nhận tới Page rồi thử lại.',
       };
     }
-    if (response.status === 429 || code === 613) {
+    if (response.status === 429 || code === 4 || code === 17 || code === 32 || code === 341 || code === 613) {
       return { sent: false, reason: 'rate-limited', detail: 'Messenger đang giới hạn tần suất gửi.' };
     }
-    if (response.status >= 500 || reply?.error?.is_transient === true) {
+    if (response.status >= 500 || code === 1 || code === 2 || reply?.error?.is_transient === true) {
       return { sent: false, reason: 'network', detail: 'Dịch vụ Messenger đang gặp lỗi. Hãy thử lại sau.' };
     }
     if (response.ok && !reply?.error) {

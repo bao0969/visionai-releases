@@ -6,6 +6,7 @@ import { CROSS_ORIGIN_REJECTION, isSameOriginRequest } from '../../../../lib/htt
 import { claimSharedDelivery, consumeSharedRateLimit, settleSharedDelivery, type SharedDeliveryClaim } from '../../../../lib/http/shared-rate-limit-store.ts';
 import { callForCameraAlert } from '../../../../lib/camera-alert-call.ts';
 import { isCameraPhotoAlert, isUrgentCameraAlert } from '../../../../lib/camera-alert-policy.ts';
+import { enqueueMessengerAlert, messengerOutboxStatus, messengerRetryReason, retryMessengerOutbox } from '../../../../lib/messenger-outbox.ts';
 
 import { POST as notifyWeb } from './web-notification.ts';
 
@@ -23,6 +24,29 @@ const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0', Pragma: 'no-cac
 // generous JPEG frame with headroom, while still bounding the request body an
 // authenticated-but-untrusted tab could send.
 const MAX_BODY_BYTES = 6 * 1024 * 1024;
+
+function desktopLoopback() {
+  return process.env.VISIONAI_DESKTOP_LOOPBACK === '1' && process.env.VERCEL !== '1';
+}
+
+export async function PUT(request: NextRequest) {
+  if (!desktopLoopback()) return new NextResponse(null, { status: 405, headers: noStoreHeaders });
+  if (!isSameOriginRequest(request.headers)) {
+    return NextResponse.json(CROSS_ORIGIN_REJECTION.body, {
+      status: CROSS_ORIGIN_REJECTION.status, headers: CROSS_ORIGIN_REJECTION.headers,
+    });
+  }
+  const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) return NextResponse.json({ error: 'Chưa đăng nhập.' }, { status: 401, headers: noStoreHeaders });
+  const notifier = alertNotifier();
+  if (!notifier.messengerRecipient) return NextResponse.json({ deliveries: [] }, { headers: noStoreHeaders });
+  try {
+    const deliveries = await retryMessengerOutbox(notifier.messengerRecipient, notifier.send);
+    return NextResponse.json({ deliveries }, { headers: noStoreHeaders });
+  } catch {
+    return NextResponse.json({ error: 'Chưa đọc được hàng chờ Messenger.' }, { status: 503, headers: noStoreHeaders });
+  }
+}
 
 export async function POST(request: NextRequest) {
   if (process.env.VISIONAI_DESKTOP_LOOPBACK !== '1' && !process.env.VISIONAI_ALERT_PROVIDER?.trim()) {
@@ -68,7 +92,7 @@ export async function POST(request: NextRequest) {
     ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, limit) || undefined : undefined;
   const person = singleLine(body.person, 160);
   const camera = singleLine(body.camera, 80);
-  const desktop = process.env.VISIONAI_DESKTOP_LOOPBACK === '1' && process.env.VERCEL !== '1';
+  const desktop = desktopLoopback();
   const photoAlert = desktop && notifier.provider === 'messenger' && isCameraPhotoAlert(body.behavior) ? body.behavior : undefined;
   if (body.behavior === 'sitting_phone' && (!photoAlert || body.reminder === true)) {
     return NextResponse.json({ sent: false, reason: 'not-configured' }, { headers: noStoreHeaders });
@@ -78,6 +102,15 @@ export async function POST(request: NextRequest) {
   // a message that already went out must not go out again.
   const rawKey = request.headers.get('idempotency-key') ?? '';
   const key = /^[A-Za-z0-9_-]{1,100}$/.test(rawKey) ? `${notifier.provider}:${rawKey}` : null;
+  const recipient = desktop && key ? notifier.messengerRecipient : undefined;
+  if (recipient) {
+    const stored = await messengerOutboxStatus(recipient, rawKey).catch(() => null);
+    if (stored?.sent) return NextResponse.json({ sent: true, duplicate: true }, { headers: noStoreHeaders });
+    if (stored?.queued) {
+      return NextResponse.json({ sent: false, queued: true, detail: stored.error }, { status: 202, headers: noStoreHeaders });
+    }
+    if (stored) return NextResponse.json({ sent: false, detail: stored.error }, { status: 424, headers: noStoreHeaders });
+  }
   let claim: SharedDeliveryClaim | undefined;
   if (key) {
     claim = await claimSharedDelivery(key);
@@ -89,8 +122,18 @@ export async function POST(request: NextRequest) {
   const call = key && level === 'danger' && body.reminder === false && isUrgentCameraAlert(photoAlert)
     ? callForCameraAlert(photoAlert, rawKey)
     : undefined;
-  const [result, callStatus] = await Promise.all([notifier.send({ label, level, time, image, person, camera, photoAlert }), call]);
+  const payload = { label, level, time, image, person, camera, photoAlert } as const;
+  const [result, callStatus] = await Promise.all([notifier.send(payload), call]);
+  const reason = messengerRetryReason(result);
+  const deferred = recipient && reason
+    ? await enqueueMessengerAlert(recipient, rawKey, payload, reason).catch(() => null)
+    : null;
   if (key && claim) await settleSharedDelivery(key, claim, result.sent);
+  if (deferred) {
+    return NextResponse.json({ ...result, queued: true, detail: deferred, ...(callStatus ? { callStatus } : {}) }, {
+      status: 202, headers: noStoreHeaders,
+    });
+  }
   // A message that did not go out is not a 200: the caller's delivery report
   // used to count a Telegram timeout as delivered and never retried it.
   // Transient failures are 503 (retried), a rejection is 424 (not retried).

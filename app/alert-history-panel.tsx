@@ -112,7 +112,7 @@ export default function AlertHistoryPanel({
                     {item.feedback ? ` · ${VERDICT_LABELS[item.feedback.verdict] ?? 'Đã duyệt'}` : ''}
                   </small>
                   {item.notification && (
-                    <small className={item.notification.sent ? 'history-meta' : 'history-meta failed'}>
+                    <small className={item.notification.sent || item.notification.queued ? 'history-meta' : 'history-meta failed'}>
                       {item.notification.sent ? 'Đã gửi thông báo' : item.notification.error ?? 'Chưa gửi được thông báo'}
                     </small>
                   )}

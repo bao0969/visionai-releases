@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { buildTelegramCaption, sendTelegramAlert, telegramConfigured, type TelegramAlertPayload, type TelegramFailureReason } from './notify.ts';
 import { messengerCredentials, sendMessengerImage, sendMessengerText } from '../electron/messenger-transport.ts';
 import { isCameraPhotoAlert, type CameraPhotoAlert } from './camera-alert-policy.ts';
@@ -12,6 +13,7 @@ export type AlertNotifier = Readonly<{
   provider: AlertProvider;
   label: string;
   configured: boolean;
+  messengerRecipient?: string;
   send: (payload: TelegramAlertPayload & { photoAlert?: CameraPhotoAlert }) => Promise<AlertNotificationResult>;
 }>;
 
@@ -70,6 +72,7 @@ export function alertNotifier(): AlertNotifier {
     const credentials = messengerCredentials(process.env);
     return {
       provider, label: 'Messenger', configured: Boolean(credentials),
+      messengerRecipient: credentials ? createHash('sha256').update(`${credentials.pageId}:${credentials.recipientId}`).digest('hex') : undefined,
       send: async (payload) => {
         if (!credentials) return { sent: false, reason: 'not-configured', detail: 'Chưa cấu hình Page và người nhận Messenger.' };
         if (isCameraPhotoAlert(payload.photoAlert)) return sendMessengerImage(credentials, payload.image);

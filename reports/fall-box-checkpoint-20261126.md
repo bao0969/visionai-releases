@@ -1,0 +1,54 @@
+# Checkpoint — fall candidate v2 (skeleton + person box), for Codex / next session
+
+Branch `claude/optimistic-pascal-e6fk3v`. Research only: nothing here is in
+`main`, the runtime, the desktop app or production, and no real alert is sent.
+
+## State
+
+| Step | Commit | Status |
+|---|---|---|
+| Candidate code, model, locked threshold, protocol | `0532fe5` | done (pre-registered before any UB-SuitFall frame was processed) |
+| UB-SuitFall ingestion + per angle/activity/subject reporting | `1cb9278`, `93ea2f0` | done (measurement only) |
+| UB-SuitFall pose + box extraction | – | see `reports/fall-box-20261126.md` |
+| Clean test run (once) and report | – | see `reports/fall-box-20261126.md` |
+
+Locked: model sha256 `a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42`,
+threshold `0.8808565506525631`, event = first 3 s window of any tracked person
+with P(fall) above the threshold. Validation at the lock: 54/73 falls, 54/71
+within 3 s of onset, 0 early, 6/325 false clips.
+
+## Rerun from scratch
+
+```bash
+# public data (see training/ingest_fall_sources.py), then
+python -m training.fall_sealed_splits
+python -m training.extract_person_boxes --manifest behavior-dataset/manifests-sealed/<source>.jsonl --splits train,val
+python -m training.fall_box_candidate train --out work/fall-box      # must reproduce the sha above with sklearn 1.7.2 / numpy 1.26.4
+```
+
+UB-SuitFall (CC BY-NC-SA 4.0, evaluation only):
+
+```bash
+mkdir -p datasets/external/ubsuitfall && cd datasets/external/ubsuitfall
+# S01_CCTV-A, S01_CCTV-B, S02_CCTV-A, S02_CCTV-B _Video.zip from https://zenodo.org/records/23884437 (md5 in the protocol)
+for s in S01 S02; do for c in A B; do unzip -q ${s}_CCTV-${c}_Video.zip -d $s/CCTV-$c; done; done
+# S01/fall_labels.csv and S02/fall_labels.csv from https://github.com/BaboonBongo/UB-SuitFall (commit 32119ee)
+cd -
+python -m training.ingest_fall_sources ubsuitfall
+python -m training.fall_sealed_splits
+python -m training.extract_clip_poses --manifest behavior-dataset/manifests-sealed/ubsuitfall.jsonl \
+  --out datasets/prepared/pose-actions/poses-3hz-ubsuitfall --fps 3 --workers 4
+python -m training.extract_person_boxes --manifest behavior-dataset/manifests-sealed/ubsuitfall.jsonl --splits test \
+  --poses datasets/prepared/pose-actions/poses-3hz-ubsuitfall --out datasets/prepared/pose-actions/boxes-3hz-ubsuitfall
+python -m training.fall_box_candidate evaluate --out reports/fall-box-20261126 \
+  --manifest behavior-dataset/manifests-sealed/ubsuitfall.jsonl --split test --name ubsuitfall \
+  --poses datasets/prepared/pose-actions/poses-3hz-ubsuitfall --boxes datasets/prepared/pose-actions/boxes-3hz-ubsuitfall
+```
+
+## For integration (Codex), only if a candidate passes
+
+The runtime would need: person boxes kept per track every frame (the dashboard
+already has them), the 14 box features in TS, the HGB model exported to JSON
+(trees) with a parity fixture against `training/fall_box_candidate.py`, and a
+desktop measurement. None of that is started; the UB-SuitFall result decides
+whether it is worth doing.

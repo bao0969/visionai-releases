@@ -12,8 +12,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
-SOURCES = ("sphar", "gmdcsa24", "caucafall", "running-posture", "shreeya", "urfall", "falldb")
-SEALED = {"shreeya", "urfall", "falldb"}
+SOURCES = ("sphar", "gmdcsa24", "caucafall", "running-posture", "shreeya", "urfall", "falldb", "ubsuitfall")
+SEALED = {"shreeya", "urfall", "falldb", "ubsuitfall"}
 
 
 def main() -> int:

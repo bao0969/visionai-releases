@@ -157,7 +157,8 @@ def ubsuitfall(root: Path, src: Path) -> list[dict]:
         for row in csv.DictReader((src / subject / "fall_labels.csv").open(encoding="utf-8")):
             if int(row["n_frames"]) == 0:  # released as missing/corrupted
                 continue
-            f = src / subject / row["camera"] / row["original_filename"]
+            # Released name (MANIFEST.csv); original_filename is the camera's own name.
+            f = src / subject / row["camera"] / f"Activity{int(row['activity_id'])}Trial{int(row['trial_id'])}.mp4"
             fall = row["category"] == "FALL"
             # Labels are 1-based frames of an ffmpeg fps=10 extraction: frame k is at (k - 1) / 10 s.
             records.append({

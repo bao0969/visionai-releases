@@ -35,8 +35,10 @@ Nếu nhịp lấy mẫu chậm, bảng sẽ báo máy đang xử lý chậm. V�
 bỏ chọn chế độ **Webcam đặt trên bàn, người ngồi trước máy** để tránh áp dụng giả
 định đang ngồi cho người chạy/đứng. Giả định này thuộc phần tư thế, không phải kết quả chạy.
 
-Đây là **nhận diện thử nghiệm hiển thị trên màn hình**, chưa thêm vào lịch sử
-cảnh báo hay Telegram. Các cảnh báo dao/điện thoại/vùng giám sát vẫn do bộ quyết
+Đây là **nhận diện thử nghiệm**. Mặc định chỉ hiển thị trên màn hình; nếu tick
+**Gửi cảnh báo khi nghi té ngã (thử nghiệm)**, mỗi lần nghi té ngã được lưu vào lịch
+sử và gửi Telegram/Messenger với nhãn "thử nghiệm, cần kiểm tra" và tên người nếu đã
+nhận diện bằng khuôn mặt. Các cảnh báo dao/điện thoại/vùng giám sát vẫn do bộ quyết
 định hiện có xử lý. Các nhãn đấm/tát/cầm vũ khí nói chung vẫn chưa có model riêng.
 
 ## Cấu hình

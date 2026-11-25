@@ -73,6 +73,8 @@ import { ACTION_SHADOW_POSE_INTERVAL_MS, ActionShadowClient, type ActionTrialSna
 import ActionTrialPanel from './action-trial-panel';
 import KnownPeoplePanel, { type KnownPersonSummary } from './known-people-panel';
 import MessengerPanel from './messenger-panel';
+import { ACTION_SHADOW_MODEL } from './pose-assets';
+import { FALL_ALERT_STORAGE_KEY, fallTrialAlert, newFallEvents, type DeliverableEvent, type FallAlertCursor } from './fall-alert';
 import { FaceIdentityClient, identityOverlay, planFaceTargets } from './face-client';
 import { describeIdentity, type KnownPerson } from '../lib/ai/person-identity.ts';
 import { trackedIds } from '../lib/ai/person-tracker.ts';
@@ -85,7 +87,6 @@ import {
   sittingPhoneBanner,
   evaluateFrame,
   resetTemporal,
-  type BehaviorEvent,
   type FrameObservation,
 } from '../lib/ai/decision-engine.ts';
 import {
@@ -550,6 +551,8 @@ export default function Home() {
   const faceClientRef = useRef<FaceIdentityClient | null>(null);
   const enrollClientRef = useRef<FaceIdentityClient | null>(null);
   const knownPeopleRef = useRef<KnownPerson[]>([]);
+  const fallCursorRef = useRef<FallAlertCursor>({ count: 0 });
+  const fallAlertsRef = useRef(false);
   /** Whether the worker produced a result for the frame just scored. Drives the
    * difference between "no knife found" and "nobody looked". */
   const knifeAssessedRef = useRef(false);
@@ -600,6 +603,18 @@ export default function Home() {
   const [actionTrialEnabled, setActionTrialEnabled] = useState(RUNTIME_FEATURES.actionShadow);
   const [knownPeople, setKnownPeople] = useState<KnownPersonSummary[]>([]);
   const [faceState, setFaceState] = useState('Chưa đăng ký ai');
+  const [fallAlerts, setFallAlertsState] = useState(false);
+  useEffect(() => {
+    let stored = false;
+    try { stored = window.localStorage.getItem(FALL_ALERT_STORAGE_KEY) === 'on'; } catch { /* private mode: default off */ }
+    fallAlertsRef.current = stored;
+    if (stored) queueMicrotask(() => setFallAlertsState(true));
+  }, []);
+  function setFallAlerts(enabled: boolean) {
+    fallAlertsRef.current = enabled;
+    setFallAlertsState(enabled);
+    try { window.localStorage.setItem(FALL_ALERT_STORAGE_KEY, enabled ? 'on' : 'off'); } catch { /* not persisted */ }
+  }
   useEffect(() => {
     void refreshKnownPeople().then((error) => { if (error) setFaceState(error); });
     return () => { enrollClientRef.current?.stop(); enrollClientRef.current = null; };
@@ -1213,7 +1228,7 @@ export default function Home() {
 
   /** Persist one confirmed behaviour event together with the frame that caused
    * it, and report whether it actually reached the server. */
-  function deliverEvent(event: BehaviorEvent, result: FrameResult) {
+  function deliverEvent(event: DeliverableEvent, result: FrameResult) {
     const occurredAt = new Date().toISOString();
     // Who did it, as decided before this event (several face matches, or
     // clothing seen with a face earlier today). Stated with how it was decided.
@@ -2362,6 +2377,7 @@ export default function Home() {
       setActionShadowState(null);
       if (RUNTIME_FEATURES.actionShadow && actionTrialEnabled) {
         actionShadowRef.current = new ActionShadowClient();
+        fallCursorRef.current = { count: 0 };
         actionShadowRef.current.start();
       }
       if (RUNTIME_FEATURES.posePosture) {
@@ -3046,6 +3062,15 @@ export default function Home() {
       stageTimingRef.current.decide = monotonicNow() - decideStarted;
 
       for (const event of evaluated.decision.events) deliverEvent(event, frameResult);
+      // Trial falls become alerts only when the operator ticked it; the cursor
+      // always advances so ticking it later does not flush old events.
+      if (actionShadowRef.current) {
+        const step = newFallEvents(actionShadowRef.current.snapshot(monotonicNow()).summary, fallCursorRef.current);
+        fallCursorRef.current = step.cursor;
+        if (fallAlertsRef.current) {
+          for (const fall of step.events) deliverEvent(fallTrialAlert(fall, sample, ACTION_SHADOW_MODEL.sha256), frameResult);
+        }
+      }
       applyDecision(evaluated.decision, sample);
       setPostureState(describePostureState(people));
       // Everything above has already happened: the alert is delivered and the
@@ -3066,10 +3091,10 @@ export default function Home() {
       const drawStarted = monotonicNow();
       context.clearRect(0, 0, frameWidth, frameHeight);
       const trialNow = monotonicNow();
-      const named = faceClientRef.current
-        ? identityOverlay(overlay, (trackId) => faceClientRef.current?.identity.identityOf(trackId) ?? null)
-        : overlay;
-      drawDetections(context, actionTrialOverlay(named, actionShadowRef.current?.snapshot(trialNow) ?? null, trialNow));
+      const withActions = actionTrialOverlay(overlay, actionShadowRef.current?.snapshot(trialNow) ?? null, trialNow);
+      drawDetections(context, faceClientRef.current
+        ? identityOverlay(withActions, (trackId) => faceClientRef.current?.identity.identityOf(trackId) ?? null)
+        : withActions);
       overlayDrawnAtRef.current = monotonicNow();
       if (zoneConfigRef.current.enabled) {
         drawIntrusionZone(context, zoneConfigRef.current.polygon, frameWidth, frameHeight, intrusionTrackIds.length > 0);
@@ -3419,7 +3444,14 @@ export default function Home() {
           {error && <div className="error-banner" role="alert">{error}</div>}
           {RUNTIME_FEATURES.actionShadow && (
             <ActionTrialPanel enabled={actionTrialEnabled} running={running} loading={loading}
-              stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled} />
+              stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled}
+              fallAlerts={fallAlerts} onFallAlertsChange={setFallAlerts}
+              nameOf={(trackId) => {
+                const identity = faceClientRef.current?.identity.identityOf(trackId) ?? null;
+                if (!identity) return null;
+                return identity.kind === 'stranger' ? `người lạ #${trackId}`
+                  : identity.source === 'appearance' ? `có thể là ${identity.name}` : identity.name;
+              }} />
           )}
           <KnownPeoplePanel
             people={knownPeople}

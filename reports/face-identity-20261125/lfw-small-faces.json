@@ -1,0 +1,42 @@
+{
+ "24": {
+  "pairs": 3000,
+  "no_face": 0,
+  "false_accept_at_0.40": 0.0,
+  "false_reject_at_0.40": 0.27466666666666667,
+  "false_accept_at_0.45": 0.0,
+  "false_reject_at_0.45": 0.43266666666666664
+ },
+ "32": {
+  "pairs": 3000,
+  "no_face": 0,
+  "false_accept_at_0.40": 0.0,
+  "false_reject_at_0.40": 0.084,
+  "false_accept_at_0.45": 0.0,
+  "false_reject_at_0.45": 0.168
+ },
+ "40": {
+  "pairs": 3000,
+  "no_face": 0,
+  "false_accept_at_0.40": 0.0,
+  "false_reject_at_0.40": 0.034666666666666665,
+  "false_accept_at_0.45": 0.0,
+  "false_reject_at_0.45": 0.08466666666666667
+ },
+ "56": {
+  "pairs": 3000,
+  "no_face": 0,
+  "false_accept_at_0.40": 0.0,
+  "false_reject_at_0.40": 0.024666666666666667,
+  "false_accept_at_0.45": 0.0,
+  "false_reject_at_0.45": 0.050666666666666665
+ },
+ "80": {
+  "pairs": 3000,
+  "no_face": 0,
+  "false_accept_at_0.40": 0.0,
+  "false_reject_at_0.40": 0.022,
+  "false_accept_at_0.45": 0.0,
+  "false_reject_at_0.45": 0.042666666666666665
+ }
+}

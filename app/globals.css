@@ -449,3 +449,4 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .kp-primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
 .known-people-message { margin: 0; font-size: 13px; }
 .messenger-code { font-family: ui-monospace, monospace; font-size: 15px; letter-spacing: 0.04em; user-select: all; }
+.action-trial-alerts { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font-size: 13px; line-height: 1.45; }

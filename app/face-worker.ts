@@ -31,9 +31,12 @@ const bodyContext = body.getContext('2d', { willReadFrequently: true })!;
 let detectorInput: Float32Array | undefined;
 let embedInput: Float32Array | undefined;
 
-/** Smallest face, in source pixels, worth an embedding. Upscaling a smaller
- * one only enlarges blur, and blurred faces match the wrong people. */
-const MIN_FACE_SOURCE_PX = 28;
+/** Smallest face, in source pixels, worth an embedding. Measured on LFW faces
+ * shrunk to 24/32/40 px and JPEG-compressed (reports/face-identity-20261125.md):
+ * no different-person pair reached 0.40 at any size, while same-person
+ * matches missed 27%/8%/3.5% of the time. Small faces therefore delay a name
+ * rather than give a wrong one; below 24 px the detector rarely finds them. */
+const MIN_FACE_SOURCE_PX = 24;
 const MAX_UPSCALE = 4;
 
 function post(message: FaceWorkerResponse, transfer: Transferable[] = []) {

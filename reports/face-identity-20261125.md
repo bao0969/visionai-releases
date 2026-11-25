@@ -38,6 +38,15 @@ cloud session, so this was built from `main`.
    and method appended to its label and history; danger alerts always notify, and
    warnings notify when they name someone (known or stranger). Telegram and the new
    **Messenger** channel receive `Người: …`, `Camera: …`, `Thời gian: dd/mm/yyyy hh:mm:ss`.
+6. **Falls by a recognised person**: the fall/running trial panel and video
+   labels now show the person's name. An opt-in box "Gửi cảnh báo khi nghi té
+   ngã (thử nghiệm)" (off by default, remembered per browser) turns each trial
+   fall event into a danger alert labelled "thử nghiệm, cần kiểm tra", with the
+   name when known, through the same history/Telegram/Messenger path. The trial
+   is still not a BehaviorKind; its replay numbers (13/23 test falls caught,
+   2/81 false clips) are in `reports/fall-transition-20261125.md`. Browser: the
+   CAUCAFall backwards-fall clip produced one alert per loop; a sit-down clip
+   produced none.
 
 ## Measurements
 
@@ -50,6 +59,21 @@ and well lit: CCTV faces are smaller, blurrier and turned, and **no measurement
 on the owner's camera exists yet**. Alignment and input layout match OpenCV's
 `FaceRecognizerSF` to cosine > 0.995 (`tests/fixtures/face-parity.json`,
 synthetic images, no real faces committed).
+
+**Small faces (LFW, CCTV-like).** One side of each pair shrunk so the face is
+24-80 px wide, JPEG q60, then upscaled into the detector as the worker does;
+the other side is the full-size enrolment photo. 3,000 pairs per size:
+
+| face width | different people accepted at 0.40 | same person missed at 0.40 |
+|---:|---:|---:|
+| 24 px | 0 | 27.5% |
+| 32 px | 0 | 8.4% |
+| 40 px | 0 | 3.5% |
+| 56 px | 0 | 2.5% |
+| 80 px | 0 | 2.2% |
+
+Small faces delay a name; they did not produce a wrong one. The worker's
+minimum face is therefore 24 source pixels (`lfw-small-faces.json`).
 
 **Clothing (GMDCSA-24, 153 clips, 4 people).** Gallery = one clip per person
 seen with a face; probe = every other clip without a face; 20 draws. With colour

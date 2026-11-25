@@ -1,5 +1,15 @@
 # VisionAI Project Status
 
+## Names on actions, opt-in fall alerts, small-face check (2026-11-25, later)
+
+The fall/running trial panel and video labels show a recognised person's name.
+An opt-in "Gửi cảnh báo khi nghi té ngã (thử nghiệm)" (off by default) sends each
+trial fall as a danger alert marked "thử nghiệm, cần kiểm tra", with the name,
+through history, Telegram and Messenger; the trial still is not a BehaviorKind.
+Small-face LFW check (faces shrunk to 24-80 px, JPEG): 0 false accepts at every
+size, misses 27.5% at 24 px and 3.5% at 40 px, so the face minimum is now 24 px.
+Details in `reports/face-identity-20261125.md`.
+
 ## Messenger pairing for the Page "Vision" (2026-11-25, later)
 
 Owner confirmed the Messenger target is the Facebook Page "Vision". Getting the

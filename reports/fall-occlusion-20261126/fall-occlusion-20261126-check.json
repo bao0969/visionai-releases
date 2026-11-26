@@ -1,0 +1,330 @@
+{
+ "wait 3s": {
+  "occ45 fall:fall": {
+   "prompted": "7/56",
+   "median_delay_s": 2.9
+  },
+  "occ45 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ45 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  },
+  "occ60 fall:fall": {
+   "prompted": "14/56",
+   "median_delay_s": 2.9
+  },
+  "occ60 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ60 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  }
+ },
+ "wait 3s + reloc": {
+  "occ45 fall:fall": {
+   "prompted": "4/56",
+   "median_delay_s": 2.6
+  },
+  "occ45 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ45 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  },
+  "occ60 fall:fall": {
+   "prompted": "8/56",
+   "median_delay_s": 2.9749999999999996
+  },
+  "occ60 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ60 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  }
+ },
+ "wait 5s": {
+  "occ45 fall:fall": {
+   "prompted": "5/56",
+   "median_delay_s": 4.2
+  },
+  "occ45 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ45 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  },
+  "occ60 fall:fall": {
+   "prompted": "7/56",
+   "median_delay_s": 4.35
+  },
+  "occ60 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ60 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  }
+ },
+ "wait 5s + reloc": {
+  "occ45 fall:fall": {
+   "prompted": "3/56",
+   "median_delay_s": 4.2
+  },
+  "occ45 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ45 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ45 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ45 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  },
+  "occ60 fall:fall": {
+   "prompted": "4/56",
+   "median_delay_s": 5.074999999999999
+  },
+  "occ60 not fall:Hop": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Kneel": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Pick up object": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Sit down": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:Walk": {
+   "prompted": "0/4",
+   "median_delay_s": null
+  },
+  "occ60 not fall:floor exercise": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:lie down/up (bed or mat)": {
+   "prompted": "0/7",
+   "median_delay_s": null
+  },
+  "occ60 not fall:other ADL": {
+   "prompted": "0/6",
+   "median_delay_s": null
+  },
+  "occ60 not fall:sit (chair)": {
+   "prompted": "0/22",
+   "median_delay_s": null
+  }
+ }
+}

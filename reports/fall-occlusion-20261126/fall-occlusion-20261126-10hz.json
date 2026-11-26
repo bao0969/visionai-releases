@@ -1,0 +1,659 @@
+{
+ "clips": 516,
+ "drop-then-loss / trk": {
+  "params": [
+   0.5,
+   0.5,
+   1.5,
+   0.45,
+   0.2
+  ],
+  "dev_timely": "31/142",
+  "dev_alarms_or_early": "20/138",
+  "within_5pct": false,
+  "dev_frontier_alarms_vs_best_timely": [
+   [
+    20,
+    31
+   ],
+   [
+    21,
+    34
+   ],
+   [
+    22,
+    49
+   ],
+   [
+    24,
+    52
+   ],
+   [
+    28,
+    70
+   ],
+   [
+    30,
+    70
+   ],
+   [
+    31,
+    70
+   ],
+   [
+    32,
+    74
+   ],
+   [
+    33,
+    74
+   ],
+   [
+    34,
+    74
+   ],
+   [
+    35,
+    74
+   ],
+   [
+    36,
+    79
+   ],
+   [
+    37,
+    88
+   ],
+   [
+    38,
+    88
+   ],
+   [
+    39,
+    88
+   ]
+  ],
+  "occ45": {
+   "fall:fall": {
+    "n": 56,
+    "none": 47,
+    "timely": 9
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 47,
+    "timely": 9
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 55,
+    "alarm": 7
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 3,
+    "alarm": 4
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 19,
+    "alarm": 3
+   }
+  },
+  "occ60": {
+   "fall:fall": {
+    "n": 56,
+    "none": 49,
+    "timely": 7
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 49,
+    "timely": 7
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 55,
+    "alarm": 7
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 3,
+    "alarm": 1
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 3,
+    "alarm": 1
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 5,
+    "alarm": 2
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 6,
+    "alarm": 1
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 20,
+    "alarm": 2
+   }
+  }
+ },
+ "drop-then-loss / trk_reloc": {
+  "params": [
+   0.5,
+   0.5,
+   1.5,
+   0.45,
+   0.2
+  ],
+  "dev_timely": "39/142",
+  "dev_alarms_or_early": "22/138",
+  "within_5pct": false,
+  "dev_frontier_alarms_vs_best_timely": [
+   [
+    22,
+    39
+   ],
+   [
+    23,
+    42
+   ],
+   [
+    24,
+    61
+   ],
+   [
+    25,
+    64
+   ],
+   [
+    32,
+    82
+   ],
+   [
+    33,
+    82
+   ],
+   [
+    34,
+    86
+   ],
+   [
+    35,
+    86
+   ],
+   [
+    36,
+    86
+   ],
+   [
+    37,
+    86
+   ],
+   [
+    39,
+    86
+   ],
+   [
+    40,
+    91
+   ],
+   [
+    41,
+    98
+   ],
+   [
+    42,
+    98
+   ],
+   [
+    43,
+    100
+   ]
+  ],
+  "occ45": {
+   "fall:fall": {
+    "n": 56,
+    "none": 41,
+    "timely": 15
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 41,
+    "timely": 15
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 55,
+    "alarm": 7
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 3,
+    "alarm": 4
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 19,
+    "alarm": 3
+   }
+  },
+  "occ60": {
+   "fall:fall": {
+    "n": 56,
+    "none": 44,
+    "timely": 12
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 44,
+    "timely": 12
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 51,
+    "alarm": 11
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 3,
+    "alarm": 1
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 3,
+    "alarm": 1
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 3,
+    "alarm": 4
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 6,
+    "alarm": 1
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 18,
+    "alarm": 4
+   }
+  }
+ },
+ "vanish / trk": {
+  "params": [
+   1.0,
+   0.15,
+   0.3
+  ],
+  "dev_timely": "16/142",
+  "dev_alarms_or_early": "5/138",
+  "within_5pct": true,
+  "dev_frontier_alarms_vs_best_timely": [
+   [
+    0,
+    8
+   ],
+   [
+    1,
+    11
+   ],
+   [
+    3,
+    15
+   ],
+   [
+    5,
+    16
+   ],
+   [
+    6,
+    16
+   ],
+   [
+    7,
+    18
+   ],
+   [
+    8,
+    18
+   ]
+  ],
+  "occ45": {
+   "fall:fall": {
+    "n": 56,
+    "none": 50,
+    "timely": 6
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 50,
+    "timely": 6
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 61,
+    "alarm": 1
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 6,
+    "alarm": 1
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 22
+   }
+  },
+  "occ60": {
+   "fall:fall": {
+    "n": 56,
+    "none": 51,
+    "timely": 5
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 51,
+    "timely": 5
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 62
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 22
+   }
+  }
+ },
+ "vanish / trk_reloc": {
+  "params": [
+   1.0,
+   0.1,
+   0.3
+  ],
+  "dev_timely": "8/142",
+  "dev_alarms_or_early": "3/138",
+  "within_5pct": true,
+  "dev_frontier_alarms_vs_best_timely": [
+   [
+    0,
+    4
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    2,
+    7
+   ],
+   [
+    3,
+    8
+   ]
+  ],
+  "occ45": {
+   "fall:fall": {
+    "n": 56,
+    "none": 49,
+    "timely": 7
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 49,
+    "timely": 7
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 61,
+    "alarm": 1
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 21,
+    "alarm": 1
+   }
+  },
+  "occ60": {
+   "fall:fall": {
+    "n": 56,
+    "none": 50,
+    "timely": 6
+   },
+   "falls (all)": {
+    "n": 56,
+    "none": 50,
+    "timely": 6
+   },
+   "non-falls (all)": {
+    "n": 62,
+    "none": 61,
+    "alarm": 1
+   },
+   "not fall:Hop": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Kneel": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Pick up object": {
+    "n": 4,
+    "none": 3,
+    "alarm": 1
+   },
+   "not fall:Sit down": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:Walk": {
+    "n": 4,
+    "none": 4
+   },
+   "not fall:floor exercise": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:lie down/up (bed or mat)": {
+    "n": 7,
+    "none": 7
+   },
+   "not fall:other ADL": {
+    "n": 6,
+    "none": 6
+   },
+   "not fall:sit (chair)": {
+    "n": 22,
+    "none": 22
+   }
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "base_model_sha256": "a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42",
+ "base_lock": "reports/fall-box-20261126/lock.json",
+ "threshold": 0.8291603766718431,
+ "veto_floor_gap_min": 0.48,
+ "veto_bottom_rise_min": 0.29,
+ "carry_s": 3.0,
+ "rule": "first window (any person) with P(fall) > threshold and not (box present or carried <= carry_s, floor_gap >= A and bottom_rise >= B)",
+ "code": "training/experiments/fall_lying_20261126/raised_veto.py (descent_features in lying_exp.py)",
+ "validation": {
+  "falls": "55/73",
+  "timely_3s": 55,
+  "early": 0,
+  "false": "6/325",
+  "lie_down_flagged": "1/4"
+ }
+}

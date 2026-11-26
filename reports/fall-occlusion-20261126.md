@@ -119,6 +119,33 @@ hidden falls.
      alongside it as a lower-priority "check", not an alarm.
 - Kept unchanged: v2 lock, the opened test sets, `main`.
 
+## Follow-up: gating v2 and a TypeScript port of the check (2026-11-26)
+
+**Gating v2 on lower-body visibility** (`gate_exp.py`, locked model, held out).
+MediaPipe keeps **hip** visibility near 1.0 behind an occluder (median 1.0 at occ45),
+so only knees and ankles tell (ankles: 0.89 unoccluded, 0.12 at occ45). Rule: the
+lower body counts as seen when, in at least half of a window's samples, a knee or
+ankle has visibility >= 0.5.
+
+| Held out | v2: falls within 3 s / non-fall alarms | Box features masked when lower body unseen (G1) | Event dropped when lower body unseen (G2) |
+|---|---:|---:|---:|
+| Unoccluded | 45/56 / 6/62 | 44/56 / 5/62 | 44/56 / 5/62 |
+| occ45 | 12/56 / 19/62 | 9/56 / 12/62 | 9/56 / 11/62 |
+| occ60 | 8/56 / 14/62 | 4/56 / 9/62 | 4/56 / 9/62 |
+
+This halves the occlusion false alarms (gone: kneel, walk, most chair sitting) at
+the cost of a few hidden falls and one visible fall. It does not bring false
+alarms back to the unoccluded level (still sitting 2–4, lie-down 1–4, exercise 2).
+It is worth having, but it is not enough alone.
+
+**`lib/ai/out-of-sight-check.ts`**: an online port of the "fully out of sight"
+prompt, one monitor per tracked person. Input per sample: the app tracker's box
+for that person (or null) and all detector boxes. Its parity test
+(`lib/ai/out-of-sight-check.test.ts`, fixture `tests/fixtures/out-of-sight-parity.json`,
+45 held-out clips with 21 prompts) gives the same prompts at the same times as
+Python. Edge exits and a reappearance nearby give no prompt. A test fails if app
+code imports it. Web tests 1366/1366, `tsc` clean.
+
 ## Rerun
 
 ```bash
@@ -132,6 +159,8 @@ python training/experiments/fall_occlusion_20261126/occlusion_exp.py reports/fal
 python training/experiments/fall_occlusion_20261126/vanish_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-vanish.json
 python training/experiments/fall_occlusion_20261126/rules10_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-10hz.json
 python training/experiments/fall_occlusion_20261126/check_prompt_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-check.json
+python training/experiments/fall_occlusion_20261126/gate_exp.py reports/fall-occlusion-20261126/gate.json
+python training/experiments/fall_occlusion_20261126/export_check_fixture.py
 # main runtime: prepare_action_replay on occluded.jsonl (val), then scripts/replay-fall-runtime.mjs with main's lib/ai
 ```
 

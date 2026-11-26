@@ -1,0 +1,3712 @@
+{
+ "10 Hz": {
+  "OOS wait 1.5s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 3,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 3,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 3,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 17,
+    "within_3s": 16,
+    "median_latency_s": 0.62
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 6,
+    "within_3s": 4,
+    "median_latency_s": 0.09999999999999999
+   }
+  },
+  "OOS wait 1.5s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 17,
+    "within_3s": 16,
+    "median_latency_s": 0.62
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 6,
+    "within_3s": 4,
+    "median_latency_s": 0.09999999999999999
+   }
+  },
+  "OOS wait 2s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 17,
+    "within_3s": 16,
+    "median_latency_s": 0.62
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 6,
+    "within_3s": 4,
+    "median_latency_s": 0.09999999999999999
+   }
+  },
+  "OOS wait 3s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 17,
+    "within_3s": 16,
+    "median_latency_s": 0.62
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 6,
+    "within_3s": 4,
+    "median_latency_s": 0.09999999999999999
+   }
+  }
+ },
+ "6.7 Hz": {
+  "OOS wait 1.5s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.02
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.02
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.52
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.52
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": 2.52
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": 2.52
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 11,
+    "within_3s": 11,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 5,
+    "within_3s": 3,
+    "median_latency_s": 0.3
+   }
+  },
+  "OOS wait 1.5s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 11,
+    "within_3s": 11,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 5,
+    "within_3s": 3,
+    "median_latency_s": 0.3
+   }
+  },
+  "OOS wait 2s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 11,
+    "within_3s": 11,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 5,
+    "within_3s": 3,
+    "median_latency_s": 0.3
+   }
+  },
+  "OOS wait 3s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 11,
+    "within_3s": 11,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 5,
+    "within_3s": 3,
+    "median_latency_s": 0.3
+   }
+  }
+ },
+ "5 Hz": {
+  "OOS wait 1.5s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.27
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 3,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.27
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.77
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.77
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": 2.77
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": 2.77
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.27
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.77
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": 2.77
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  }
+ },
+ "3.3 Hz": {
+  "OOS wait 1.5s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.17
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.17
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.67
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.67
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": 2.67
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": 2.67
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.17
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 1,
+    "median_latency_s": 1.67
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": 2.67
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  }
+ },
+ "1 Hz": {
+  "OOS wait 1.5s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 0.06999999999999998
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 0.06999999999999998
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.5699999999999998
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s (no standing check)": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 1,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.5699999999999998
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 1.5s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 0.06999999999999998
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 2s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 0.57
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  },
+  "OOS wait 3s | DTL": {
+   "ADL FV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL FV: two or more people": {
+    "n": 1,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV (all)": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Sit\u2013Lay": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Stand\u2013Sit": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: Walk": {
+    "n": 15,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "ADL OV: two or more people": {
+    "n": 38,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   },
+   "falls FV": {
+    "n": 45,
+    "prompted": 2,
+    "within_3s": 2,
+    "median_latency_s": 1.5699999999999998
+   },
+   "falls OV": {
+    "n": 45,
+    "prompted": 0,
+    "within_3s": 0,
+    "median_latency_s": null
+   }
+  }
+ }
+}

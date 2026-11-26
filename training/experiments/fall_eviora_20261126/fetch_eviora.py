@@ -77,8 +77,14 @@ def choose(meta_untrimmed):
 
 
 def main():
-    meta = Path("/tmp/claude-0/eviora/8_Metadata-EVIORA-HAR_Untrimmed.csv")
-    meta_t = Path("/tmp/claude-0/eviora/8_Metadata-EVIORA-HAR_Trimmed.csv")
+    # From Machine-metadata.zip of the same record (fetched and unzipped there first).
+    meta = ROOT / "8_Metadata-EVIORA-HAR_Untrimmed.csv"
+    meta_t = ROOT / "8_Metadata-EVIORA-HAR_Trimmed.csv"
+    if not meta.exists():
+        ROOT.mkdir(parents=True, exist_ok=True)
+        z = open_zip("Machine-metadata.zip")
+        for name in ("8_Metadata-EVIORA-HAR_Untrimmed.csv", "8_Metadata-EVIORA-HAR_Trimmed.csv"):
+            (ROOT / name).write_bytes(z.read(name))
     picked = choose(meta)
     trimmed = [r for r in csv.DictReader(open(meta_t, encoding="utf-8-sig")) if r["activity"].lower().startswith("fall")]
     want = defaultdict(list)  # zip part -> members

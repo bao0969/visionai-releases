@@ -172,3 +172,7 @@ datasets/prepared/pose-actions/boxes-10hz-val/
 datasets/external/eviora/
 datasets/prepared/pose-actions/boxes-20hz-eviora/
 datasets/prepared/pose-actions/boxes-10hz-train/
+datasets/prepared/pose-actions/boxes-10hz-ubsuitfall/
+datasets/prepared/pose-actions/boxes-10hz-urfall/
+datasets/prepared/pose-actions/boxes-10hz-le2i/
+datasets/prepared/pose-actions/boxes-10hz-hqfds/

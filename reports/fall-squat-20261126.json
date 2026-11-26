@@ -1,0 +1,263 @@
+{
+ "10 Hz": {
+  "dev all": {
+   "n": 176,
+   "prompted": 0
+  },
+  "dev cross toe touch": {
+   "n": 34,
+   "prompted": 0
+  },
+  "dev cross toe touch camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev cross toe touch camera2": {
+   "n": 14,
+   "prompted": 0
+  },
+  "dev sit down": {
+   "n": 37,
+   "prompted": 0
+  },
+  "dev sit down camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev sit down camera2": {
+   "n": 17,
+   "prompted": 0
+  },
+  "dev squat down": {
+   "n": 37,
+   "prompted": 0
+  },
+  "dev squat down camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev squat down camera2": {
+   "n": 17,
+   "prompted": 0
+  },
+  "dev staggering": {
+   "n": 31,
+   "prompted": 0
+  },
+  "dev staggering camera1": {
+   "n": 28,
+   "prompted": 0
+  },
+  "dev staggering camera2": {
+   "n": 3,
+   "prompted": 0
+  },
+  "dev stand up": {
+   "n": 37,
+   "prompted": 0
+  },
+  "dev stand up camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev stand up camera2": {
+   "n": 17,
+   "prompted": 0
+  },
+  "test all": {
+   "n": 143,
+   "prompted": 0
+  },
+  "test cross toe touch": {
+   "n": 23,
+   "prompted": 0
+  },
+  "test cross toe touch camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test cross toe touch camera2": {
+   "n": 11,
+   "prompted": 0
+  },
+  "test sit down": {
+   "n": 28,
+   "prompted": 0
+  },
+  "test sit down camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test sit down camera2": {
+   "n": 16,
+   "prompted": 0
+  },
+  "test squat down": {
+   "n": 28,
+   "prompted": 0
+  },
+  "test squat down camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test squat down camera2": {
+   "n": 16,
+   "prompted": 0
+  },
+  "test staggering": {
+   "n": 36,
+   "prompted": 0
+  },
+  "test staggering camera1": {
+   "n": 29,
+   "prompted": 0
+  },
+  "test staggering camera2": {
+   "n": 7,
+   "prompted": 0
+  },
+  "test stand up": {
+   "n": 28,
+   "prompted": 0
+  },
+  "test stand up camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test stand up camera2": {
+   "n": 16,
+   "prompted": 0
+  }
+ },
+ "5 Hz": {
+  "dev all": {
+   "n": 176,
+   "prompted": 0
+  },
+  "dev cross toe touch": {
+   "n": 34,
+   "prompted": 0
+  },
+  "dev cross toe touch camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev cross toe touch camera2": {
+   "n": 14,
+   "prompted": 0
+  },
+  "dev sit down": {
+   "n": 37,
+   "prompted": 0
+  },
+  "dev sit down camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev sit down camera2": {
+   "n": 17,
+   "prompted": 0
+  },
+  "dev squat down": {
+   "n": 37,
+   "prompted": 0
+  },
+  "dev squat down camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev squat down camera2": {
+   "n": 17,
+   "prompted": 0
+  },
+  "dev staggering": {
+   "n": 31,
+   "prompted": 0
+  },
+  "dev staggering camera1": {
+   "n": 28,
+   "prompted": 0
+  },
+  "dev staggering camera2": {
+   "n": 3,
+   "prompted": 0
+  },
+  "dev stand up": {
+   "n": 37,
+   "prompted": 0
+  },
+  "dev stand up camera1": {
+   "n": 20,
+   "prompted": 0
+  },
+  "dev stand up camera2": {
+   "n": 17,
+   "prompted": 0
+  },
+  "test all": {
+   "n": 143,
+   "prompted": 0
+  },
+  "test cross toe touch": {
+   "n": 23,
+   "prompted": 0
+  },
+  "test cross toe touch camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test cross toe touch camera2": {
+   "n": 11,
+   "prompted": 0
+  },
+  "test sit down": {
+   "n": 28,
+   "prompted": 0
+  },
+  "test sit down camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test sit down camera2": {
+   "n": 16,
+   "prompted": 0
+  },
+  "test squat down": {
+   "n": 28,
+   "prompted": 0
+  },
+  "test squat down camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test squat down camera2": {
+   "n": 16,
+   "prompted": 0
+  },
+  "test staggering": {
+   "n": 36,
+   "prompted": 0
+  },
+  "test staggering camera1": {
+   "n": 29,
+   "prompted": 0
+  },
+  "test staggering camera2": {
+   "n": 7,
+   "prompted": 0
+  },
+  "test stand up": {
+   "n": 28,
+   "prompted": 0
+  },
+  "test stand up camera1": {
+   "n": 12,
+   "prompted": 0
+  },
+  "test stand up camera2": {
+   "n": 16,
+   "prompted": 0
+  }
+ },
+ "hints": []
+}

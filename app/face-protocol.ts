@@ -23,11 +23,35 @@ export type FaceTrackResult = Readonly<{
   trackId: number;
   /** L2-normalised SFace embedding of a usable face, or null when no usable face was seen. */
   embedding: Float32Array | null;
+  /** More than one face is plausible in the crop. No face or outfit is attributed. */
+  ambiguous?: boolean;
+  /** Where the usable face was found in the original frame. */
+  faceRect?: Rect;
   faceScore: number | null;
   /** Clothing histograms (lib/ai/appearance.ts), or null when the body was too small. */
   upper: Float32Array | null;
   lower: Float32Array | null;
 }>;
+
+/** One physical face can be returned by more than one overlapping person crop. */
+export function overlappingFaceTracks(tracks: readonly FaceTrackResult[]): Set<number> {
+  const ambiguous = new Set<number>();
+  for (const [index, first] of tracks.entries()) {
+    const a = first.faceRect;
+    if (!a) continue;
+    for (const second of tracks.slice(index + 1)) {
+      const b = second.faceRect;
+      if (!b) continue;
+      const width = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+      const height = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+      if (width * height > 0.6 * Math.min(a.width * a.height, b.width * b.height)) {
+        ambiguous.add(first.trackId);
+        ambiguous.add(second.trackId);
+      }
+    }
+  }
+  return ambiguous;
+}
 
 /** A frame can reuse the torso histogram as its lower-body histogram. */
 export function faceTrackTransfers(tracks: readonly FaceTrackResult[]): Transferable[] {

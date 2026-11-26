@@ -226,11 +226,12 @@ test('two named people passing close are both hedged until each face is seen aga
   const a = tracker.identityOf(1), b = tracker.identityOf(2);
   assert.equal(contestedOf(a), true);
   assert.equal(contestedOf(b), true);
-  assert.match(describeIdentity(a)!, /^có thể là Ana \(vừa đứng sát/);
+  assert.equal(describeIdentity(a), null, 'uncertain names are omitted from event text');
   // Apart again; Ana's face confirms her track, Bình's is still hedged.
   tracker.observePosition(1, { x1: 0, y1: 0, x2: 100, y2: 300 }, 2_000);
   tracker.observePosition(2, { x1: 400, y1: 0, x2: 500, y2: 300 }, 2_000);
   tracker.observeFace(1, vec(0), 2_100);
+  assert.equal(contestedOf(tracker.identityOf(1)), true, 'one fresh face is not enough');
   tracker.observeFace(1, vec(0), 2_400);
   tracker.observePosition(1, { x1: 0, y1: 0, x2: 100, y2: 300 }, 2_500);
   assert.equal(contestedOf(tracker.identityOf(1)), false);
@@ -241,6 +242,76 @@ test('two named people passing close are both hedged until each face is seen aga
   tracker.retain(new Set([1]), 8_100);
   tracker.observePosition(3, { x1: 400, y1: 0, x2: 500, y2: 300 }, 8_200);
   assert.equal(tracker.identityOf(3), null, 'a contested name is never passed to a new track');
+});
+
+test('duplicate profile claims in one scan clear names and require two new exclusive votes', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana, binh]);
+  tracker.observeFace(3, vec(0), 100);
+  tracker.observeFace(3, vec(0), 200);
+  assert.equal(tracker.identityOf(3)?.kind, 'known');
+  const duplicates = [{ trackId: 2, embedding: vec(0) }, { trackId: 1, embedding: vec(0) }];
+  for (const at of [300, 600]) {
+    assert.deepEqual([...tracker.observeFaces(duplicates, at)].sort(), at === 300 ? [1, 2, 3] : [1, 2]);
+    assert.deepEqual(tracker.identities(), []);
+  }
+  const clean = [{ trackId: 2, embedding: vec(1) }, { trackId: 1, embedding: vec(0) }];
+  tracker.observeFaces(clean, 900);
+  tracker.observeFaces(clean, 900);
+  assert.deepEqual(tracker.identities(), [], 'identical capture time is one observation');
+  tracker.observeFaces(clean, 850);
+  assert.deepEqual(tracker.identities(), [], 'late results cannot confirm a name');
+  tracker.observeFaces(clean, 1200);
+  assert.deepEqual(tracker.identities().map(([id, entry]) => [id, entry.kind === 'known' ? entry.name : null]).sort(),
+    [[1, 'Ana'], [2, 'Bình']]);
+});
+
+test('a marginal face cannot renew a prior name and an unknown passer-by can contest a known track', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana, binh]);
+  tracker.observePosition(1, box, 0);
+  tracker.observeFace(1, vec(0), 0);
+  tracker.observeFace(1, vec(0), 300);
+  tracker.observePosition(2, { ...box, x1: 15, x2: 75 }, 350);
+  tracker.observePosition(1, box, 350);
+  assert.equal(contestedOf(tracker.identityOf(1)), true);
+  tracker.observeFace(1, vec(0, 1, 1), 700);
+  assert.equal(describeIdentity(tracker.identityOf(1)), null);
+  assert.equal(tracker.identityOf(1)?.lastEvidenceAt, 300);
+  tracker.observeFace(1, vec(0), 1000);
+  assert.equal(describeIdentity(tracker.identityOf(1)), null);
+  tracker.observeFace(1, vec(0), 1300);
+  assert.match(describeIdentity(tracker.identityOf(1))!, /Ana/);
+  tracker.observeAmbiguousFace(1, 1500);
+  assert.equal(describeIdentity(tracker.identityOf(1)), null);
+});
+
+test('a clear claim cannot coexist with the same name on a track skipped by the scanner', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana]);
+  for (const time of [100, 200]) tracker.observeFace(1, vec(0), time);
+  for (const time of [300, 400]) tracker.observeFace(2, vec(0), time);
+  assert.deepEqual(tracker.identities(), []);
+  for (const time of [500, 600]) tracker.observeFace(2, vec(0), time);
+  assert.equal(tracker.identityOf(1), null);
+  assert.match(describeIdentity(tracker.identityOf(2))!, /Ana/);
+});
+
+test('clothing cannot restore a name after conflicting face claims', () => {
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana]);
+  tracker.observeAppearance(3, redShirt, 0, new Set([3]));
+  tracker.observeFace(3, vec(0), 100);
+  tracker.observeFace(3, vec(0), 200);
+  tracker.retain(new Set<number>(), 300);
+  const samples = [{ trackId: 1, embedding: vec(0) }, { trackId: 2, embedding: vec(0) }];
+  tracker.observeFaces(samples, 400);
+  for (const time of [500, 850, 1200, 1600, 1950]) {
+    tracker.observeAppearance(1, redShirt, time, new Set([1, 2]));
+  }
+  assert.equal(tracker.identityOf(1), null);
+  for (const time of [2000, 2200]) tracker.observeFace(1, vec(0), time);
+  assert.match(describeIdentity(tracker.identityOf(1))!, /Ana/);
 });
 
 test('a face-named track whose clothes suddenly change is hedged (the tracker may now follow someone else)', () => {

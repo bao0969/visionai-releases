@@ -93,6 +93,7 @@ type FaceVote = { at: number; personId: string | null; score: number; stranger: 
 type Box = Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
 type TrackState = {
   votes: FaceVote[];
+  lastFaceAt: number;
   appearance: { at: number; signature: AppearanceSignature }[];
   identity: TrackIdentity | null;
   box: Box | null;
@@ -103,6 +104,24 @@ type TrackState = {
 type Departed = { personId: string; name: string; box: Box; at: number; signature: AppearanceSignature | null };
 
 export type FaceMatch = Readonly<{ personId: string | null; name: string | null; score: number; secondScore: number }>;
+type FaceEvidence = Readonly<{ trackId: number; embedding: ArrayLike<number> }>;
+
+function contestIdentity(state: TrackState): void {
+  if (!state.contested) {
+    state.votes = [];
+    state.appearance = [];
+    state.namedSignature = null;
+  }
+  state.contested = true;
+}
+
+function withdrawIdentity(state: TrackState): void {
+  state.identity = null;
+  state.votes = [];
+  state.appearance = [];
+  state.namedSignature = null;
+  state.contested = true;
+}
 
 /** Best enrolled person for one embedding: each person's best enrolled sample. */
 export function matchFace(embedding: ArrayLike<number>, people: readonly KnownPerson[]): FaceMatch {
@@ -170,7 +189,7 @@ export class PersonIdentityTracker {
   private state(trackId: number): TrackState {
     let state = this.tracks.get(trackId);
     if (!state) {
-      state = { votes: [], appearance: [], identity: null, box: null, boxAt: 0, contested: false, namedSignature: null };
+      state = { votes: [], lastFaceAt: -Infinity, appearance: [], identity: null, box: null, boxAt: 0, contested: false, namedSignature: null };
       this.tracks.set(trackId, state);
     }
     return state;
@@ -179,60 +198,110 @@ export class PersonIdentityTracker {
   /** One usable face of a track. Returns the per-frame match for diagnostics. */
   observeFace(trackId: number, embedding: ArrayLike<number>, at: number): FaceMatch {
     const match = matchFace(embedding, this.people);
-    const state = this.state(trackId);
-    const { faceThreshold, faceMargin, strangerBelow } = this.options;
-    const confident = match.personId !== null && match.score >= faceThreshold && match.score - match.secondScore >= faceMargin;
-    state.votes.push({ at, personId: confident ? match.personId : null, score: match.score,
-      stranger: !confident && match.score < strangerBelow });
-    state.votes = state.votes.filter((v) => at - v.at <= FACE_WINDOW_MS);
+    this.observeMatch(trackId, match, this.confidentPerson(match), at);
+    return match;
+  }
 
-    const named = state.votes.filter((v) => v.personId !== null);
-    if (named.length) {
-      const last = named[named.length - 1].personId!;
-      const agreeing = named.filter((v) => v.personId === last);
-      // A different confident person inside the window means the track may have
-      // switched people (or the faces are ambiguous): name nobody until it settles.
-      if (agreeing.length === named.length && agreeing.length >= FACE_CONFIRMATIONS) {
-        const person = this.people.find((p) => p.id === last)!;
-        const score = agreeing.reduce((s, v) => s + v.score, 0) / agreeing.length;
-        const keep = state.identity?.kind === 'known' && state.identity.personId === last && state.identity.source === 'face';
-        state.identity = { kind: 'known', personId: last, name: person.name, source: 'face', score,
-          since: keep ? state.identity!.since : at, lastEvidenceAt: at };
-        state.contested = false;
-        const recent = state.appearance.filter((a) => at - a.at <= 2_000);
-        if (recent.length) state.namedSignature = meanSignature(recent.map((a) => a.signature));
-        this.rememberAppearance(state, last, at);
-        return match;
-      }
-      if (agreeing.length !== named.length) {
-        // A clear face of someone else: the track now follows another person
-        // (or the tracker swapped two people). Withdraw the name at once and
-        // let only this newest evidence count, so the right name needs one
-        // more agreeing face instead of waiting for the old votes to expire.
-        if (state.identity?.kind === 'known') state.identity = null;
-        state.votes = state.votes.filter((v) => v.at >= at);
-        state.namedSignature = null;
+  /** All usable faces from one scan. A profile claimed by two people gives neither a vote. */
+  observeFaces(samples: readonly FaceEvidence[], at: number): ReadonlySet<number> {
+    const seenTracks = new Set<number>();
+    const matches = samples.flatMap(({ trackId, embedding }) => {
+      if (!Number.isFinite(at) || at <= (this.tracks.get(trackId)?.lastFaceAt ?? -Infinity) || seenTracks.has(trackId)) return [];
+      seenTracks.add(trackId);
+      const match = matchFace(embedding, this.people);
+      return [{ trackId, match, personId: this.confidentPerson(match) }];
+    });
+    const counts = new Map<string, number>();
+    for (const { personId } of matches) {
+      if (personId) counts.set(personId, (counts.get(personId) ?? 0) + 1);
+    }
+    const blocked = new Set<number>();
+    for (const [trackId, state] of this.tracks) {
+      if (state.identity?.kind !== 'known' || (counts.get(state.identity.personId) ?? 0) < 2) continue;
+      withdrawIdentity(state);
+      state.lastFaceAt = Math.max(state.lastFaceAt, at);
+      blocked.add(trackId);
+    }
+    for (const { trackId, match, personId } of matches) {
+      if (personId && (counts.get(personId) ?? 0) > 1) {
+        const state = this.state(trackId);
+        withdrawIdentity(state);
+        state.lastFaceAt = at;
+        blocked.add(trackId);
+      } else {
+        this.observeMatch(trackId, match, personId, at);
       }
     }
-    const strangers = state.votes.filter((v) => v.stranger);
-    if (!named.length && strangers.length >= STRANGER_CONFIRMATIONS && this.people.length) {
+    return blocked;
+  }
+
+  observeAmbiguousFace(trackId: number, at: number): void {
+    const state = this.state(trackId);
+    if (!Number.isFinite(at) || at <= state.lastFaceAt) return;
+    state.lastFaceAt = at;
+    state.appearance = [];
+    state.votes = [];
+    contestIdentity(state);
+  }
+
+  private confidentPerson(match: FaceMatch): string | null {
+    const { faceThreshold, faceMargin } = this.options;
+    return match.score >= faceThreshold && match.score - match.secondScore >= faceMargin ? match.personId : null;
+  }
+
+  private observeMatch(trackId: number, match: FaceMatch, personId: string | null, at: number): void {
+    const state = this.state(trackId);
+    if (!Number.isFinite(at) || at <= state.lastFaceAt) return;
+    state.lastFaceAt = at;
+    const stranger = personId === null && match.score < this.options.strangerBelow;
+    if (state.identity?.kind === 'known' && (stranger || (personId !== null && state.identity.personId !== personId))) {
+      withdrawIdentity(state);
+    } else if (personId === null && state.identity?.kind !== 'stranger') {
+      contestIdentity(state);
+    }
+    const previous = state.votes.at(-1);
+    state.votes = previous?.personId === personId && previous.stranger === stranger
+      ? state.votes.filter((v) => at - v.at <= FACE_WINDOW_MS) : [];
+    state.votes.push({ at, personId, score: match.score, stranger });
+    if (stranger && state.votes.length >= STRANGER_CONFIRMATIONS && this.people.length) {
       state.identity = { kind: 'stranger', since: state.identity?.kind === 'stranger' ? state.identity.since : at, lastEvidenceAt: at };
     }
-    return match;
+    if (!personId || state.votes.length < FACE_CONFIRMATIONS) return;
+
+    // Another current track may still hold this name if it was skipped in this scan.
+    for (const [otherId, other] of this.tracks) {
+      if (otherId === trackId || other.identity?.kind !== 'known' || other.identity.personId !== personId) continue;
+      const conflictingFace = other.identity.source === 'face' && !other.contested
+        && at - other.identity.lastEvidenceAt <= FACE_WINDOW_MS;
+      withdrawIdentity(other);
+      if (conflictingFace) {
+        withdrawIdentity(state);
+        return;
+      }
+    }
+    const score = state.votes.reduce((sum, vote) => sum + vote.score, 0) / state.votes.length;
+    const keep = state.identity?.kind === 'known' && state.identity.personId === personId && state.identity.source === 'face';
+    state.identity = { kind: 'known', personId, name: match.name!, source: 'face', score,
+      since: keep ? state.identity!.since : at, lastEvidenceAt: at };
+    state.contested = false;
+    const recent = state.appearance.filter((sample) => at - sample.at <= 2_000);
+    if (recent.length) state.namedSignature = meanSignature(recent.map((sample) => sample.signature));
+    this.rememberAppearance(state, personId, at);
   }
 
   /** One clothing sample of a track (taken whenever the person is visible). */
   observeAppearance(trackId: number, signature: AppearanceSignature, at: number, activeTrackIds: ReadonlySet<number>): void {
     const state = this.state(trackId);
+    if (state.contested) return;
     state.appearance.push({ at, signature });
     if (state.appearance.length > APPEARANCE_TRACK_SAMPLES) state.appearance.shift();
     const identity = state.identity;
     if (identity?.kind === 'known' && identity.source === 'face') {
       if (state.namedSignature && appearanceSimilarity(signature, state.namedSignature) < SWAP_SIMILARITY) {
-        state.contested = true;
+        contestIdentity(state);
         return; // do not teach the gallery someone else's clothes
       }
-      if (!state.contested) this.rememberAppearance(state, identity.personId, at);
+      this.rememberAppearance(state, identity.personId, at);
       return;
     }
     if (identity?.kind === 'stranger' || (identity?.kind === 'known' && identity.source === 'continuity')) return;
@@ -245,17 +314,13 @@ export class PersonIdentityTracker {
     const state = this.state(trackId);
     state.box = { x1: box.x1, y1: box.y1, x2: box.x2, y2: box.y2 };
     state.boxAt = at;
-    if (state.identity?.kind === 'known' && state.identity.source !== 'appearance') {
-      // Two named people close enough for the box tracker to swap them: both
-      // names are hedged until each face is seen again.
-      for (const other of this.tracks.values()) {
-        if (other === state || !other.box || at - other.boxAt > 500 || other.identity?.kind !== 'known') continue;
-        if (close(state.box, other.box)) {
-          state.contested = true;
-          other.contested = true;
-        }
-      }
+    for (const other of this.tracks.values()) {
+      if (other === state || !other.box || at - other.boxAt > 500 || !close(state.box, other.box)) continue;
+      // The tracker can swap a known and an unknown person too.
+      if (state.identity?.kind === 'known') contestIdentity(state);
+      if (other.identity?.kind === 'known') contestIdentity(other);
     }
+    if (state.contested) return;
     if (state.identity) return;
     this.departed = this.departed.filter((d) => at - d.at <= this.options.handoffMs);
     if (!this.departed.length) return;
@@ -391,7 +456,7 @@ function close(a: Box, b: Box): boolean {
 export function describeIdentity(identity: TrackIdentity | null): string | null {
   if (!identity) return null;
   if (identity.kind === 'stranger') return 'Người lạ (khuôn mặt chưa đăng ký)';
-  if (identity.contested) return `có thể là ${identity.name} (vừa đứng sát hoặc đổi chỗ với người khác, đang xác nhận lại bằng khuôn mặt)`;
+  if (identity.contested) return null;
   if (identity.source === 'face') return `${identity.name} (nhận qua khuôn mặt)`;
   if (identity.source === 'continuity') return `${identity.name} (theo dõi liên tục từ lúc nhận ra khuôn mặt)`;
   return `có thể là ${identity.name} (giống trang phục ${Math.round(identity.score * 100)}%, chưa thấy mặt)`;

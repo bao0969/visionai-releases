@@ -7,7 +7,7 @@
  */
 
 import { FACE_DETECTOR_MODEL, FACE_EMBEDDING_MODEL } from './face-assets.ts';
-import type { FaceTarget, FaceWorkerRequest, FaceWorkerResponse, Rect } from './face-protocol.ts';
+import { overlappingFaceTracks, type FaceTarget, type FaceWorkerRequest, type FaceWorkerResponse, type Rect } from './face-protocol.ts';
 import { PersonIdentityTracker, type KnownPerson } from '../lib/ai/person-identity.ts';
 
 export type FaceClientStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -194,11 +194,16 @@ export class FaceIdentityClient {
     this.runs += 1;
     this.latencyMs = message.latencyMs;
     const active = new Set(message.tracks.map((t) => t.trackId));
+    const sharedFace = overlappingFaceTracks(message.tracks);
+    const evidence = message.tracks.flatMap(({ trackId, embedding, ambiguous }) =>
+      embedding && !ambiguous && !sharedFace.has(trackId) ? [{ trackId, embedding }] : []);
+    this.facesSeen += evidence.length;
+    const blocked = this.identity.observeFaces(evidence, message.captureTime);
     for (const track of message.tracks) {
-      if (track.upper && track.lower) this.identity.observeAppearance(track.trackId, { upper: track.upper, lower: track.lower }, message.captureTime, active);
-      if (track.embedding) {
-        this.facesSeen += 1;
-        this.identity.observeFace(track.trackId, track.embedding, message.captureTime);
+      if (track.ambiguous || sharedFace.has(track.trackId)) {
+        this.identity.observeAmbiguousFace(track.trackId, message.captureTime);
+      } else if (!blocked.has(track.trackId) && track.upper && track.lower) {
+        this.identity.observeAppearance(track.trackId, { upper: track.upper, lower: track.lower }, message.captureTime, active);
       }
     }
   };
@@ -213,8 +218,11 @@ export class FaceIdentityClient {
   describe(): string {
     if (this.status === 'failed') return `lỗi: ${this.lastError ?? 'không rõ'}`;
     if (this.status !== 'ready') return this.status === 'loading' ? 'đang tải model khuôn mặt' : 'chưa chạy';
-    const seen = this.identity.identities().map(([trackId, identity]) => (identity.kind === 'stranger'
-      ? `người lạ #${trackId}` : `${identity.source === 'appearance' || identity.contested ? 'có thể ' : ''}${identity.name} #${trackId} (${identity.contested ? 'đang xác nhận lại, ' : ''}${identity.source === 'face' ? 'khuôn mặt' : identity.source === 'continuity' ? 'nối tiếp' : 'trang phục'})`));
+    const seen = this.identity.identities().map(([trackId, identity]) => {
+      if (identity.kind === 'stranger') return `người lạ #${trackId}`;
+      if (identity.contested) return `đang xác nhận #${trackId}`;
+      return `${identity.source === 'appearance' ? 'có thể ' : ''}${identity.name} #${trackId} (${identity.source === 'face' ? 'khuôn mặt' : identity.source === 'continuity' ? 'nối tiếp' : 'trang phục'})`;
+    });
     return (seen.length ? `Đang thấy: ${seen.join(', ')} · ` : '')
       + `${this.identity.enrolledCount} người đã đăng ký · ${this.runs} lần quét · ${this.facesSeen} khuôn mặt rõ`
       + (this.latencyMs === null ? '' : ` · ${Math.round(this.latencyMs)} ms/lần`);
@@ -238,7 +246,7 @@ export function identityOverlay<T extends { trackId?: number; label: string }>(
     const identity = identityOf(detection.trackId);
     if (!identity) return detection;
     const tag = identity.kind === 'stranger' ? 'Người lạ'
-      : identity.contested ? `${identity.name}? (đang xác nhận)`
+      : identity.contested ? 'Đang xác nhận khuôn mặt'
         : identity.source === 'appearance' ? `${identity.name}? (trang phục)` : identity.name;
     return { ...detection, label: `${detection.label} · ${tag}` };
   });

@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { faceTrackTransfers } from './face-protocol.ts';
+import { faceTrackTransfers, overlappingFaceTracks } from './face-protocol.ts';
+
+test('one physical face in two overlapping crops cannot vote for either person', () => {
+  const at = (trackId: number, x: number) => ({ trackId, embedding: new Float32Array([trackId]),
+    faceScore: .9, upper: null, lower: null, faceRect: { x, y: 100, width: 44, height: 55 } });
+  assert.deepEqual([...overlappingFaceTracks([at(1, 100), at(2, 104), at(3, 163)])], [1, 2]);
+  assert.equal(overlappingFaceTracks([at(1, 100), at(2, 125)]).size, 0);
+});
 
 test('a shared torso histogram is transferred once without dropping either person from the frame', () => {
   const torso = new Float32Array([0.5, 0.5]);

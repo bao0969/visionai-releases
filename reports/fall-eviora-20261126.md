@@ -274,3 +274,69 @@ depend on viewpoint:
 
 Both must be locked on development data and tested on a real set not used here,
 for example Pat2Echo, which Codex has.
+
+## Fourth signal: hips held up off the floor, from sampled pose (2026-11-26) — rejected
+
+This adds a check on top of the rule and "stays low" (T = 2 s, locked). The shipped
+MediaPipe pose model (`pose_landmarker_full.task`, IMAGE mode, one pose) runs on a
+crop around the person's own box:
+- on three standing frames, to get the camera's "up" direction from the 3D world
+  landmarks (hip → shoulder);
+- on four rest frames (tc + 0.5 … 2 s), to get the hip height above the lowest
+  knee or ankle along that up direction, in metres.
+
+The prompt is dropped when ≥ 2 rest frames have a pose and the median hip height
+is ≥ H. When there is no pose, the prompt is kept. H was chosen on development data
+by the same J rule (ties go to the larger H), declared in the script before
+scoring. Code: `training/experiments/fall_eviora_20261126/fastbox_pose_exp.py`.
+Results and per-candidate features:
+`reports/fall-eviora-20261126/fastbox-pose.json`.
+
+| H (m) | Development falls within 3 s | Development non-fall prompts | J |
+|---|---:|---:|---:|
+| off (stays low only) | 46/213 | 25/207 | 0.095 |
+| 0.2 | 37 | 16 | 0.096 |
+| **0.25 (locked)** | 40 | 17 | **0.106** |
+| 0.3 | 41 | 19 | 0.101 |
+| 0.35 / 0.4 / 0.5 | 42 / 43 / 45 | 21 / 22 / 23 | ≤ 0.100 |
+
+The development gain is small: J goes from 0.095 to 0.106. Held out, stays low
+only → with H = 0.25 m:
+
+| Set | Falls within 3 s | Non-fall prompts |
+|---|---:|---:|
+| Unoccluded validation 10 Hz | **22 → 13/56** | kneel 3 → 2/4 and pick-up 2 → 2/4 (all remaining ones had no pose), other ADL 2 → 0, SPHAR 4 → 4 (no pose) |
+| Unoccluded validation 5 Hz | 17 → 11/56 | kneel 2 → 1, pick-up 2 → 1, other ADL 2 → 1, SPHAR 3 → 3 |
+| Synthetic occlusion 10 / 5 Hz | unchanged (2 / 2 and 2 / 0) | sitting 3 → 1 (occ45 10 Hz), 1 → 0 (5 Hz); others unchanged (mostly no pose) |
+| EVIORA OV 10 / 6.7 / 5 Hz | **31 / 28 / 30 → 19 / 16 / 15** | stand–sit 2 → 1/15 |
+| EVIORA FV 10 / 6.7 / 5 Hz | 10 / 10 / 8 → 9 / 7 / 6 | 0 |
+
+Why it fails: MediaPipe's metric depth is unreliable on a person lying on the
+floor, and it guesses at hidden legs. The hip heights measured for real falls
+spread widely (median hip height, 25th–75th percentile):
+
+| Group | Hip height |
+|---|---|
+| Development falls | 0.07–0.25 m |
+| Validation falls | 0.02–0.30 m |
+| EVIORA FV falls | 0.08–0.33 m |
+| EVIORA OV falls (legs behind the chair) | 0.21–0.50 m, median 0.41 |
+| Kneeling | 0.31–0.40 m |
+| Picking up | 0.22–0.40 m |
+
+The two ranges overlap. Where the pose would matter most, it is often missing: the
+kneel and pick-up prompts that remain had no pose at all, and 11–13 of 33 EVIORA
+OV fall prompts had none either.
+
+Verdict: rejected; it stays on the research branch. Across the four signals tried
+on top of Codex's fast-box rule, only "stays low" (T = 2 s) improves the held-out
+sets without hurting real falls. It halves the false prompts, and EVIORA OV reaches
+30–31/45 within 3 s. Kneeling and picking up remain the open gap (unoccluded
+validation 3/4 and 2/4). Neither box shape nor single-image pose closes that gap
+across viewpoints. Candidates for later, each to be locked on development data and
+tested on a real set not used here (e.g. Pat2Echo):
+- an "up again" check over a longer window, which would be a later second prompt,
+  not a faster one;
+- a per-camera floor calibration;
+- a learned sequence model trained on box and pose tracks with kneeling and
+  picking up as explicit negatives.

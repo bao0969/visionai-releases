@@ -1,0 +1,5732 @@
+{
+ "T": 2.0,
+ "dev": {
+  "dev: synthetic occlusion (train) H=None": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 6,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: synthetic occlusion (train) H=0.2": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: synthetic occlusion (train) H=0.25": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: synthetic occlusion (train) H=0.3": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: synthetic occlusion (train) H=0.35": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 5,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: synthetic occlusion (train) H=0.4": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 5,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: synthetic occlusion (train) H=0.5": {
+   "occ45 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ45 falls": {
+    "n": 71,
+    "prompted": 13,
+    "within_3s": 12,
+    "prompted_without_pose": 11,
+    "median_latency_s": 2.4
+   },
+   "occ45 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ45 other ADL": {
+    "n": 11,
+    "prompted": 3,
+    "within_3s": 0,
+    "prompted_without_pose": 3,
+    "median_latency_s": null
+   },
+   "occ45 sitting low": {
+    "n": 27,
+    "prompted": 5,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 1,
+    "median_latency_s": null
+   },
+   "occ60 falls": {
+    "n": 71,
+    "prompted": 3,
+    "within_3s": 2,
+    "prompted_without_pose": 2,
+    "median_latency_s": 1.95
+   },
+   "occ60 lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "occ60 other ADL": {
+    "n": 11,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 2,
+    "median_latency_s": null
+   },
+   "occ60 sitting low": {
+    "n": 27,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=None": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 38,
+    "within_3s": 32,
+    "prompted_without_pose": 2,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=0.2": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 28,
+    "within_3s": 23,
+    "prompted_without_pose": 3,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=0.25": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 30,
+    "within_3s": 26,
+    "prompted_without_pose": 3,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=0.3": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 32,
+    "within_3s": 27,
+    "prompted_without_pose": 3,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=0.35": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 33,
+    "within_3s": 28,
+    "prompted_without_pose": 3,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=0.4": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 34,
+    "within_3s": 29,
+    "prompted_without_pose": 3,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train) H=0.5": {
+   "CAUCAFall Hop": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Kneel": {
+    "n": 6,
+    "prompted": 1,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Pick up object": {
+    "n": 6,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "CAUCAFall Walk": {
+    "n": 6,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "falls": {
+    "n": 71,
+    "prompted": 37,
+    "within_3s": 31,
+    "prompted_without_pose": 2,
+    "median_latency_s": 2.8
+   },
+   "lying down on purpose": {
+    "n": 7,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "other ADL": {
+    "n": 11,
+    "prompted": 0,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   },
+   "sitting low": {
+    "n": 27,
+    "prompted": 2,
+    "within_3s": 0,
+    "prompted_without_pose": 0,
+    "median_latency_s": null
+   }
+  }
+ },
+ "features": {
+  "dev: synthetic occlusion (train)": {
+   "occ45 falls": [
+    {
+     "standing_pose": 1,
+     "rest_pose": 1,
+     "hip_h": 0.566,
+     "torso_deg": 40.202
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 2,
+     "hip_h": -0.263,
+     "torso_deg": 110.667
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.741,
+     "torso_deg": 39.541
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.23,
+     "torso_deg": 70.829
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.318,
+     "torso_deg": 65.704
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.189,
+     "torso_deg": 71.031
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 2,
+     "hip_h": 0.107,
+     "torso_deg": 69.093
+    }
+   ],
+   "occ60 CAUCAFall Pick up object": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Walk": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": -0.095,
+     "torso_deg": 68.269
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.209,
+     "torso_deg": 66.412
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 1,
+     "hip_h": -0.006,
+     "torso_deg": 28.422
+    }
+   ],
+   "occ60 CAUCAFall Walk": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.399,
+     "torso_deg": 59.505
+    }
+   ],
+   "occ60 falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.183,
+     "torso_deg": 86.807
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 1,
+     "hip_h": 0.273,
+     "torso_deg": 97.652
+    }
+   ],
+   "occ45 sitting low": [
+    {
+     "standing_pose": 2,
+     "rest_pose": 2,
+     "hip_h": 0.269,
+     "torso_deg": 45.921
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 3,
+     "hip_h": 0.203,
+     "torso_deg": 83.706
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.263,
+     "torso_deg": 66.681
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.194,
+     "torso_deg": 73.585
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.549,
+     "torso_deg": 11.436
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.308,
+     "torso_deg": 32.624
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.304,
+     "torso_deg": 97.894
+    }
+   ],
+   "occ45 CAUCAFall Kneel": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Hop": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.004,
+     "torso_deg": 99.11
+    }
+   ],
+   "occ60 CAUCAFall Hop": [
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 lying down on purpose": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.556,
+     "torso_deg": 40.668
+    }
+   ],
+   "occ45 other ADL": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.136,
+     "torso_deg": 68.002
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.07,
+     "torso_deg": 69.338
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.238,
+     "torso_deg": 84.498
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ60 other ADL": [
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ]
+  },
+  "dev: unoccluded CAUCAFall + GMDCSA (train)": {
+   "falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.164,
+     "torso_deg": 89.321
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.14,
+     "torso_deg": 89.595
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.17,
+     "torso_deg": 90.045
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.188,
+     "torso_deg": 84.257
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.059,
+     "torso_deg": 87.744
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.101,
+     "torso_deg": 87.342
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.112,
+     "torso_deg": 86.414
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.14,
+     "torso_deg": 78.093
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.384,
+     "torso_deg": 77.414
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.248,
+     "torso_deg": 89.842
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.153,
+     "torso_deg": 98.881
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.205,
+     "torso_deg": 98.13
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.229,
+     "torso_deg": 96.771
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": -0.176,
+     "torso_deg": 103.937
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.129,
+     "torso_deg": 77.736
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.156,
+     "torso_deg": 78.66
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.135,
+     "torso_deg": 84.254
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.023,
+     "torso_deg": 88.551
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.039,
+     "torso_deg": 91.69
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.339,
+     "torso_deg": 81.549
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.011,
+     "torso_deg": 103.409
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.009,
+     "torso_deg": 101.601
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.015,
+     "torso_deg": 99.03
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.079,
+     "torso_deg": 108.553
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.074,
+     "torso_deg": 103.145
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.053,
+     "torso_deg": 81.241
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.068,
+     "torso_deg": 102.852
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.092,
+     "torso_deg": 92.33
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.55,
+     "torso_deg": 56.833
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.635,
+     "torso_deg": 54.173
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.162,
+     "torso_deg": 95.9
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.191,
+     "torso_deg": 90.158
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.201,
+     "torso_deg": 93.026
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.237,
+     "torso_deg": 86.385
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.208,
+     "torso_deg": 89.851
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.2,
+     "torso_deg": 86.49
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.243,
+     "torso_deg": 80.468
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.302,
+     "torso_deg": 75.222
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.149,
+     "torso_deg": 97.064
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.26,
+     "torso_deg": 83.064
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.356,
+     "torso_deg": 77.418
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.367,
+     "torso_deg": 74.632
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.384,
+     "torso_deg": 72.759
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.204,
+     "torso_deg": 79.133
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.154,
+     "torso_deg": 84.264
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.133,
+     "torso_deg": 34.302
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.188,
+     "torso_deg": 39.498
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.421,
+     "torso_deg": 34.501
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.44,
+     "torso_deg": 23.246
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.651,
+     "torso_deg": 33.694
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.503,
+     "torso_deg": 29.683
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.459,
+     "torso_deg": 58.323
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.409,
+     "torso_deg": 60.596
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.488,
+     "torso_deg": 64.91
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.264,
+     "torso_deg": 79.611
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.366,
+     "torso_deg": 67.724
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.212,
+     "torso_deg": 81.51
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.213,
+     "torso_deg": 72.292
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.241,
+     "torso_deg": 72.04
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.043,
+     "torso_deg": 75.465
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.068,
+     "torso_deg": 84.783
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.474,
+     "torso_deg": 69.62
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.52,
+     "torso_deg": 63.901
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.569,
+     "torso_deg": 55.858
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.1,
+     "torso_deg": 86.023
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.202,
+     "torso_deg": 78.731
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.223,
+     "torso_deg": 80.361
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.193,
+     "torso_deg": 79.811
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.201,
+     "torso_deg": 61.469
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.071,
+     "torso_deg": 75.263
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.189,
+     "torso_deg": 81.288
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.034,
+     "torso_deg": 93.063
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.268,
+     "torso_deg": 77.861
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.16,
+     "torso_deg": 102.342
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.171,
+     "torso_deg": 101.721
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.047,
+     "torso_deg": 93.001
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.02,
+     "torso_deg": 99.014
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.072,
+     "torso_deg": 85.136
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.034,
+     "torso_deg": 88.185
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.083,
+     "torso_deg": 95.676
+    }
+   ],
+   "CAUCAFall Kneel": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.348,
+     "torso_deg": 76.986
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.295,
+     "torso_deg": 79.828
+    }
+   ],
+   "CAUCAFall Pick up object": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.53,
+     "torso_deg": 41.186
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.458,
+     "torso_deg": 36.717
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.223,
+     "torso_deg": 40.442
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.234,
+     "torso_deg": 33.587
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.223,
+     "torso_deg": 32.947
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.185,
+     "torso_deg": 31.74
+    }
+   ],
+   "sitting low": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.192,
+     "torso_deg": 15.334
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.189,
+     "torso_deg": 15.393
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 4,
+     "hip_h": 0.035,
+     "torso_deg": 5.691
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 4,
+     "hip_h": 0.051,
+     "torso_deg": 7.988
+    }
+   ]
+  },
+  "held out: synthetic occlusion (val) 10 Hz": {
+   "occ60 falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.069,
+     "torso_deg": 70.972
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Walk": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Kneel": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 falls": [
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ60 CAUCAFall Kneel": [
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Pick up object": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 sitting low": [
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.568,
+     "torso_deg": 19.754
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.495,
+     "torso_deg": 10.406
+    }
+   ],
+   "occ45 other ADL": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 lying down on purpose": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.153,
+     "torso_deg": 29.02
+    }
+   ]
+  },
+  "held out: synthetic occlusion (val) 5 Hz": {
+   "occ45 CAUCAFall Walk": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Kneel": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.388,
+     "torso_deg": 78.148
+    }
+   ],
+   "occ45 falls": [
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ60 CAUCAFall Hop": [
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 CAUCAFall Pick up object": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "occ45 lying down on purpose": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.088,
+     "torso_deg": 43.234
+    }
+   ],
+   "occ45 sitting low": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.486,
+     "torso_deg": 13.56
+    }
+   ]
+  },
+  "held out: unoccluded validation 10 Hz": {
+   "falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.17,
+     "torso_deg": 80.481
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.165,
+     "torso_deg": 81.089
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.142,
+     "torso_deg": 81.9
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.164,
+     "torso_deg": 82.948
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.164,
+     "torso_deg": 83.03
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.177,
+     "torso_deg": 81.739
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.186,
+     "torso_deg": 81.048
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.461,
+     "torso_deg": 63.44
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.417,
+     "torso_deg": 66.093
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.17,
+     "torso_deg": 97.469
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 3,
+     "hip_h": 0.23,
+     "torso_deg": 96.912
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": -0.246,
+     "torso_deg": 103.807
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": -0.282,
+     "torso_deg": 110.944
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": -0.29,
+     "torso_deg": 109.542
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 2,
+     "hip_h": -0.229,
+     "torso_deg": 102.72
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.316,
+     "torso_deg": 74.176
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.297,
+     "torso_deg": 49.979
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 4,
+     "hip_h": 0.349,
+     "torso_deg": 68.806
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.384,
+     "torso_deg": 81.953
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.24,
+     "torso_deg": 84.506
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.234,
+     "torso_deg": 84.566
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.21,
+     "torso_deg": 84.784
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.239,
+     "torso_deg": 85.777
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.091,
+     "torso_deg": 93.503
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.027,
+     "torso_deg": 106.818
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.118,
+     "torso_deg": 117.275
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.139,
+     "torso_deg": 119.211
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.035,
+     "torso_deg": 109.465
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.07,
+     "torso_deg": 121.679
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.068,
+     "torso_deg": 101.931
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.04,
+     "torso_deg": 108.376
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.024,
+     "torso_deg": 112.381
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.006,
+     "torso_deg": 117.975
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.011,
+     "torso_deg": 120.616
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.141,
+     "torso_deg": 89.112
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.16,
+     "torso_deg": 86.819
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.212,
+     "torso_deg": 83.247
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.43,
+     "torso_deg": 66.898
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.264,
+     "torso_deg": 77.932
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.263,
+     "torso_deg": 77.17
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.151,
+     "torso_deg": 119.232
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.105,
+     "torso_deg": 119.037
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.02,
+     "torso_deg": 104.907
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.287,
+     "torso_deg": 70.859
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.027,
+     "torso_deg": 112.177
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.04,
+     "torso_deg": 113.698
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.321,
+     "torso_deg": 66.829
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 3,
+     "hip_h": 0.434,
+     "torso_deg": 58.095
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.581,
+     "torso_deg": 60.992
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.631,
+     "torso_deg": 54.233
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.54,
+     "torso_deg": 111.482
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.17,
+     "torso_deg": 58.448
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 4,
+     "hip_h": 0.504,
+     "torso_deg": 31.494
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.41,
+     "torso_deg": 36.168
+    }
+   ],
+   "CAUCAFall Kneel": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.322,
+     "torso_deg": 26.898
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.336,
+     "torso_deg": 12.178
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.421,
+     "torso_deg": 34.716
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.415,
+     "torso_deg": 23.624
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 1,
+     "hip_h": 0.345,
+     "torso_deg": 19.748
+    }
+   ],
+   "CAUCAFall Pick up object": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.386,
+     "torso_deg": 85.748
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.355,
+     "torso_deg": 86.2
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.464,
+     "torso_deg": 83.463
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.401,
+     "torso_deg": 78.475
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 1,
+     "hip_h": 0.465,
+     "torso_deg": 78.903
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.531,
+     "torso_deg": 137.634
+    }
+   ],
+   "other ADL": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.351,
+     "torso_deg": 84.974
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.456,
+     "torso_deg": 75.217
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.551,
+     "torso_deg": 64.164
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.597,
+     "torso_deg": 59.181
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.463,
+     "torso_deg": 75.659
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.485,
+     "torso_deg": 63.559
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.556,
+     "torso_deg": 55.322
+    }
+   ],
+   "SPHAR outdoor (many people)": [
+    {
+     "standing_pose": 0,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 1,
+     "hip_h": -0.259,
+     "torso_deg": 54.875
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 2,
+     "hip_h": 0.164,
+     "torso_deg": 89.398
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 2,
+     "hip_h": -0.129,
+     "torso_deg": 48.837
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 1,
+     "hip_h": 0.105,
+     "torso_deg": 86.708
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 2,
+     "hip_h": 0.238,
+     "torso_deg": 66.249
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ]
+  },
+  "held out: unoccluded validation 5 Hz": {
+   "falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.159,
+     "torso_deg": 80.289
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.147,
+     "torso_deg": 83.385
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.177,
+     "torso_deg": 81.574
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.189,
+     "torso_deg": 80.619
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.415,
+     "torso_deg": 66.44
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": -0.246,
+     "torso_deg": 103.807
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": -0.275,
+     "torso_deg": 111.012
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 2,
+     "hip_h": -0.238,
+     "torso_deg": 102.412
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 4,
+     "hip_h": 0.307,
+     "torso_deg": 69.514
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.384,
+     "torso_deg": 81.953
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.238,
+     "torso_deg": 84.192
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.21,
+     "torso_deg": 84.948
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.15,
+     "torso_deg": 89.825
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.147,
+     "torso_deg": 120.223
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.062,
+     "torso_deg": 102.036
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.021,
+     "torso_deg": 112.167
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.15,
+     "torso_deg": 88.535
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.222,
+     "torso_deg": 84.546
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.256,
+     "torso_deg": 78.332
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.053,
+     "torso_deg": 117.021
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.121,
+     "torso_deg": 121.039
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.291,
+     "torso_deg": 70.859
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.04,
+     "torso_deg": 113.428
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.318,
+     "torso_deg": 67.192
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.462,
+     "torso_deg": 76.239
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.625,
+     "torso_deg": 54.354
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.095,
+     "torso_deg": 67.428
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.486,
+     "torso_deg": 31.6
+    }
+   ],
+   "CAUCAFall Kneel": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.334,
+     "torso_deg": 29.829
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.448,
+     "torso_deg": 32.548
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 2,
+     "hip_h": 0.362,
+     "torso_deg": 28.229
+    }
+   ],
+   "CAUCAFall Pick up object": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.349,
+     "torso_deg": 88.335
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.342,
+     "torso_deg": 77.559
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.464,
+     "torso_deg": 78.888
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.546,
+     "torso_deg": 129.372
+    }
+   ],
+   "other ADL": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.374,
+     "torso_deg": 100.067
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.52,
+     "torso_deg": 69.027
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.382,
+     "torso_deg": 74.416
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.469,
+     "torso_deg": 64.382
+    }
+   ],
+   "SPHAR outdoor (many people)": [
+    {
+     "standing_pose": 0,
+     "rest_pose": 1,
+     "hip_h": 0.113,
+     "torso_deg": 90.581
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ]
+  },
+  "held out: EVIORA 10 Hz": {
+   "OV falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.518,
+     "torso_deg": 26.616
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.564,
+     "torso_deg": 15.604
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.593,
+     "torso_deg": 18.717
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.46,
+     "torso_deg": 68.549
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.287,
+     "torso_deg": 68.053
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.444,
+     "torso_deg": 62.191
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.079,
+     "torso_deg": 43.673
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.091,
+     "torso_deg": 39.442
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 3,
+     "hip_h": 0.036,
+     "torso_deg": 42.189
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.566,
+     "torso_deg": 21.779
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.53,
+     "torso_deg": 16.512
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.497,
+     "torso_deg": 66.476
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.5,
+     "torso_deg": 66.527
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.617,
+     "torso_deg": 15.167
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.465,
+     "torso_deg": 52.684
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.536,
+     "torso_deg": 32.938
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.49,
+     "torso_deg": 24.204
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.564,
+     "torso_deg": 45.564
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.632,
+     "torso_deg": 45.666
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.632,
+     "torso_deg": 37.183
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.614,
+     "torso_deg": 39.441
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.337,
+     "torso_deg": 51.861
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.386,
+     "torso_deg": 62.859
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.38,
+     "torso_deg": 50.75
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.464,
+     "torso_deg": 49.971
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.492,
+     "torso_deg": 54.013
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.538,
+     "torso_deg": 13.331
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.617,
+     "torso_deg": 32.625
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.656,
+     "torso_deg": 34.282
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.654,
+     "torso_deg": 32.83
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.162,
+     "torso_deg": 47.758
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.198,
+     "torso_deg": 45.072
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.196,
+     "torso_deg": 43.842
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.267,
+     "torso_deg": 34.935
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.479,
+     "torso_deg": 36.912
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.437,
+     "torso_deg": 27.823
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.495,
+     "torso_deg": 37.507
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.275,
+     "torso_deg": 62.146
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.25,
+     "torso_deg": 55.897
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.273,
+     "torso_deg": 58.73
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.317,
+     "torso_deg": 56.869
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.387,
+     "torso_deg": 60.879
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.476,
+     "torso_deg": 45.823
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.449,
+     "torso_deg": 52.009
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.56,
+     "torso_deg": 24.579
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.253,
+     "torso_deg": 41.385
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.295,
+     "torso_deg": 46.877
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.017,
+     "torso_deg": 48.512
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.125,
+     "torso_deg": 49.79
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.216,
+     "torso_deg": 49.364
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.451,
+     "torso_deg": 58.78
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.417,
+     "torso_deg": 57.641
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.395,
+     "torso_deg": 61.638
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.398,
+     "torso_deg": 59.345
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.387,
+     "torso_deg": 59.713
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.365,
+     "torso_deg": 66.054
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.198,
+     "torso_deg": 69.24
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.119,
+     "torso_deg": 64.703
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.218,
+     "torso_deg": 69.186
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.412,
+     "torso_deg": 67.561
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.05,
+     "torso_deg": 41.588
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 4,
+     "hip_h": 0.17,
+     "torso_deg": 32.257
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 4,
+     "hip_h": 0.092,
+     "torso_deg": 37.41
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.126,
+     "torso_deg": 114.259
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    }
+   ],
+   "FV falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.033,
+     "torso_deg": 117.165
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.044,
+     "torso_deg": 113.308
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.067,
+     "torso_deg": 120.124
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.214,
+     "torso_deg": 90.966
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.182,
+     "torso_deg": 90.871
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.06,
+     "torso_deg": 105.866
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.193,
+     "torso_deg": 56.169
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.405,
+     "torso_deg": 70.628
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.423,
+     "torso_deg": 70.354
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.126,
+     "torso_deg": 91.273
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.087,
+     "torso_deg": 83.662
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.037,
+     "torso_deg": 86.585
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.013,
+     "torso_deg": 88.188
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.291,
+     "torso_deg": 84.695
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.163,
+     "torso_deg": 88.064
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.239,
+     "torso_deg": 70.757
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.36,
+     "torso_deg": 69.515
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.434,
+     "torso_deg": 48.688
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.44,
+     "torso_deg": 34.407
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.318,
+     "torso_deg": 84.484
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.32,
+     "torso_deg": 85.188
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.353,
+     "torso_deg": 75.351
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.289,
+     "torso_deg": 85.697
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.25,
+     "torso_deg": 76.088
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.168,
+     "torso_deg": 85.683
+    }
+   ],
+   "OV ADL Stand\u2013Sit": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.08,
+     "torso_deg": 14.32
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.675,
+     "torso_deg": 19.28
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.657,
+     "torso_deg": 19.887
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.625,
+     "torso_deg": 18.635
+    }
+   ]
+  },
+  "held out: EVIORA 6.7 Hz": {
+   "OV falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.509,
+     "torso_deg": 34.404
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.571,
+     "torso_deg": 6.238
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.56,
+     "torso_deg": 18.054
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.568,
+     "torso_deg": 61.903
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.619,
+     "torso_deg": 49.43
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.472,
+     "torso_deg": 62.86
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.018,
+     "torso_deg": 43.692
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 3,
+     "hip_h": 0.042,
+     "torso_deg": 48.728
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.059,
+     "torso_deg": 48.406
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.545,
+     "torso_deg": 12.474
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.469,
+     "torso_deg": 66.916
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.506,
+     "torso_deg": 63.732
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.448,
+     "torso_deg": 49.217
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.461,
+     "torso_deg": 36.305
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.618,
+     "torso_deg": 40.667
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.599,
+     "torso_deg": 46.015
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.351,
+     "torso_deg": 62.794
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.519,
+     "torso_deg": 41.922
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.506,
+     "torso_deg": 28.865
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.543,
+     "torso_deg": 32.54
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.644,
+     "torso_deg": 33.872
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.64,
+     "torso_deg": 36.243
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.138,
+     "torso_deg": 49.294
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.101,
+     "torso_deg": 46.957
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.267,
+     "torso_deg": 32.365
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.46,
+     "torso_deg": 38.372
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.362,
+     "torso_deg": 36.615
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.468,
+     "torso_deg": 38.059
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.301,
+     "torso_deg": 49.123
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.247,
+     "torso_deg": 53.102
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.404,
+     "torso_deg": 37.89
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 1,
+     "hip_h": 0.459,
+     "torso_deg": 51.487
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 1,
+     "hip_h": 0.268,
+     "torso_deg": 56.432
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.483,
+     "torso_deg": 47.78
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.486,
+     "torso_deg": 51.749
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.592,
+     "torso_deg": 20.064
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.299,
+     "torso_deg": 44.563
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.196,
+     "torso_deg": 48.922
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.129,
+     "torso_deg": 41.208
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.187,
+     "torso_deg": 54.367
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.414,
+     "torso_deg": 58.244
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.407,
+     "torso_deg": 58.402
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.382,
+     "torso_deg": 59.485
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.188,
+     "torso_deg": 60.906
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.261,
+     "torso_deg": 72.325
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.221,
+     "torso_deg": 64.942
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.372,
+     "torso_deg": 65.958
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.399,
+     "torso_deg": 68.328
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 4,
+     "hip_h": 0.16,
+     "torso_deg": 58.596
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 4,
+     "hip_h": 0.007,
+     "torso_deg": 33.109
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.119,
+     "torso_deg": 113.433
+    }
+   ],
+   "FV falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.053,
+     "torso_deg": 119.111
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.063,
+     "torso_deg": 121.166
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.187,
+     "torso_deg": 91.094
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.152,
+     "torso_deg": 61.436
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.428,
+     "torso_deg": 71.47
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.114,
+     "torso_deg": 70.932
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.068,
+     "torso_deg": 84.752
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.022,
+     "torso_deg": 87.86
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.316,
+     "torso_deg": 83.676
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.177,
+     "torso_deg": 85.654
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.258,
+     "torso_deg": 72.48
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.403,
+     "torso_deg": 57.988
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.385,
+     "torso_deg": 65.388
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.294,
+     "torso_deg": 87.683
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.339,
+     "torso_deg": 76.743
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.347,
+     "torso_deg": 76.398
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.258,
+     "torso_deg": 77.803
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.167,
+     "torso_deg": 86.039
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.185,
+     "torso_deg": 82.351
+    }
+   ],
+   "OV ADL Stand\u2013Sit": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.066,
+     "torso_deg": 13.012
+    },
+    {
+     "standing_pose": 1,
+     "rest_pose": 4,
+     "hip_h": 0.658,
+     "torso_deg": 14.959
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.657,
+     "torso_deg": 14.259
+    }
+   ]
+  },
+  "held out: EVIORA 5 Hz": {
+   "FV falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.062,
+     "torso_deg": 115.419
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.175,
+     "torso_deg": 90.08
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.427,
+     "torso_deg": 70.483
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.152,
+     "torso_deg": 89.146
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.124,
+     "torso_deg": 81.43
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.022,
+     "torso_deg": 88.46
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.329,
+     "torso_deg": 76.5
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.189,
+     "torso_deg": 88.992
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.44,
+     "torso_deg": 31.751
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.321,
+     "torso_deg": 83.96
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.299,
+     "torso_deg": 74.183
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.172,
+     "torso_deg": 85.744
+    }
+   ],
+   "OV falls": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.518,
+     "torso_deg": 29.939
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.598,
+     "torso_deg": 18.839
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.468,
+     "torso_deg": 60.278
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.526,
+     "torso_deg": 59.979
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.523,
+     "torso_deg": 64.682
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 3,
+     "hip_h": -0.004,
+     "torso_deg": 41.49
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 3,
+     "hip_h": 0.096,
+     "torso_deg": 33.206
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.521,
+     "torso_deg": 18.357
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.503,
+     "torso_deg": 67.536
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.512,
+     "torso_deg": 63.539
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.575,
+     "torso_deg": 6.312
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.41,
+     "torso_deg": 14.06
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.376,
+     "torso_deg": 58.958
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.439,
+     "torso_deg": 50.929
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.371,
+     "torso_deg": 57.021
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.29,
+     "torso_deg": 67.255
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.444,
+     "torso_deg": 52.41
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.54,
+     "torso_deg": 47.635
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.626,
+     "torso_deg": 33.119
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.573,
+     "torso_deg": 33.921
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.172,
+     "torso_deg": 50.639
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.138,
+     "torso_deg": 43.488
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 2,
+     "hip_h": 0.266,
+     "torso_deg": 33.854
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.334,
+     "torso_deg": 32.936
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.314,
+     "torso_deg": 57.97
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.483,
+     "torso_deg": 55.05
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.504,
+     "torso_deg": 46.117
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.445,
+     "torso_deg": 47.812
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.177,
+     "torso_deg": 43.165
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.08,
+     "torso_deg": 46.654
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 1,
+     "hip_h": 0.203,
+     "torso_deg": 30.686
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.125,
+     "torso_deg": 38.319
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.438,
+     "torso_deg": 58.37
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.396,
+     "torso_deg": 59.686
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.368,
+     "torso_deg": 61.006
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.402,
+     "torso_deg": 65.63
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": 0.407,
+     "torso_deg": 67.804
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 0,
+     "hip_h": null,
+     "torso_deg": null
+    },
+    {
+     "standing_pose": 0,
+     "rest_pose": 2,
+     "hip_h": -0.15,
+     "torso_deg": 21.809
+    },
+    {
+     "standing_pose": 3,
+     "rest_pose": 4,
+     "hip_h": -0.143,
+     "torso_deg": 114.071
+    }
+   ],
+   "OV ADL Stand\u2013Sit": [
+    {
+     "standing_pose": 3,
+     "rest_pose": 3,
+     "hip_h": 0.048,
+     "torso_deg": 24.876
+    },
+    {
+     "standing_pose": 2,
+     "rest_pose": 4,
+     "hip_h": 0.644,
+     "torso_deg": 20.898
+    }
+   ]
+  }
+ },
+ "locked_H": 0.25,
+ "held out: synthetic occlusion (val) 10 Hz (stays low only)": {
+  "occ45 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 2,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "prompted_without_pose": 2,
+   "median_latency_s": 1.675
+  },
+  "occ45 lying down on purpose": {
+   "n": 7,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 other ADL": {
+   "n": 12,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 sitting low": {
+   "n": 27,
+   "prompted": 3,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "prompted_without_pose": 1,
+   "median_latency_s": 2.075
+  },
+  "occ60 lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: synthetic occlusion (val) 10 Hz": {
+  "occ45 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 2,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "prompted_without_pose": 2,
+   "median_latency_s": 1.675
+  },
+  "occ45 lying down on purpose": {
+   "n": 7,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 other ADL": {
+   "n": 12,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 sitting low": {
+   "n": 27,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "prompted_without_pose": 1,
+   "median_latency_s": 2.075
+  },
+  "occ60 lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: synthetic occlusion (val) 5 Hz (stays low only)": {
+  "occ45 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "prompted_without_pose": 2,
+   "median_latency_s": 1.8250000000000002
+  },
+  "occ45 lying down on purpose": {
+   "n": 7,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 sitting low": {
+   "n": 27,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: synthetic occlusion (val) 5 Hz": {
+  "occ45 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "prompted_without_pose": 2,
+   "median_latency_s": 1.8250000000000002
+  },
+  "occ45 lying down on purpose": {
+   "n": 7,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ45 sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "occ60 sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: unoccluded validation 10 Hz (stays low only)": {
+  "CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 3,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "SPHAR outdoor (many people)": {
+   "n": 250,
+   "prompted": 4,
+   "within_3s": 0,
+   "prompted_without_pose": 4,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 56,
+   "prompted": 25,
+   "within_3s": 22,
+   "prompted_without_pose": 1,
+   "median_latency_s": 2.6
+  },
+  "lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "other ADL": {
+   "n": 12,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: unoccluded validation 10 Hz": {
+  "CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 2,
+   "median_latency_s": null
+  },
+  "CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 2,
+   "median_latency_s": null
+  },
+  "CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "SPHAR outdoor (many people)": {
+   "n": 250,
+   "prompted": 4,
+   "within_3s": 0,
+   "prompted_without_pose": 4,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 56,
+   "prompted": 13,
+   "within_3s": 13,
+   "prompted_without_pose": 1,
+   "median_latency_s": 2.6
+  },
+  "lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: unoccluded validation 5 Hz (stays low only)": {
+  "CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "SPHAR outdoor (many people)": {
+   "n": 250,
+   "prompted": 3,
+   "within_3s": 0,
+   "prompted_without_pose": 3,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 56,
+   "prompted": 19,
+   "within_3s": 17,
+   "prompted_without_pose": 1,
+   "median_latency_s": 2.7
+  },
+  "lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "other ADL": {
+   "n": 12,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: unoccluded validation 5 Hz": {
+  "CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "SPHAR outdoor (many people)": {
+   "n": 250,
+   "prompted": 3,
+   "within_3s": 0,
+   "prompted_without_pose": 3,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 56,
+   "prompted": 11,
+   "within_3s": 11,
+   "prompted_without_pose": 1,
+   "median_latency_s": 2.7
+  },
+  "lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "other ADL": {
+   "n": 12,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 1,
+   "median_latency_s": null
+  },
+  "sitting low": {
+   "n": 27,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  }
+ },
+ "held out: EVIORA 10 Hz (stays low only)": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 16,
+   "within_3s": 10,
+   "prompted_without_pose": 0,
+   "median_latency_s": 1.15
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 33,
+   "within_3s": 31,
+   "prompted_without_pose": 11,
+   "median_latency_s": 1.2349999999999999
+  }
+ },
+ "held out: EVIORA 10 Hz": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 11,
+   "within_3s": 9,
+   "prompted_without_pose": 1,
+   "median_latency_s": 1.15
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 21,
+   "within_3s": 19,
+   "prompted_without_pose": 13,
+   "median_latency_s": 1.62
+  }
+ },
+ "held out: EVIORA 6.7 Hz (stays low only)": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 15,
+   "within_3s": 10,
+   "prompted_without_pose": 0,
+   "median_latency_s": 1.0899999999999999
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 30,
+   "within_3s": 28,
+   "prompted_without_pose": 9,
+   "median_latency_s": 1.5
+  }
+ },
+ "held out: EVIORA 6.7 Hz": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 9,
+   "within_3s": 7,
+   "prompted_without_pose": 0,
+   "median_latency_s": 0.9
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 18,
+   "within_3s": 16,
+   "prompted_without_pose": 10,
+   "median_latency_s": 1.52
+  }
+ },
+ "held out: EVIORA 5 Hz (stays low only)": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 11,
+   "within_3s": 8,
+   "prompted_without_pose": 0,
+   "median_latency_s": 1.02
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 2,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 31,
+   "within_3s": 30,
+   "prompted_without_pose": 11,
+   "median_latency_s": 1.37
+  }
+ },
+ "held out: EVIORA 5 Hz": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 6,
+   "within_3s": 6,
+   "prompted_without_pose": 0,
+   "median_latency_s": 0.87
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 1,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "prompted_without_pose": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 17,
+   "within_3s": 15,
+   "prompted_without_pose": 12,
+   "median_latency_s": 1.7
+  }
+ }
+}

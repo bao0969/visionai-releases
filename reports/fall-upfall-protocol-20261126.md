@@ -66,3 +66,37 @@ veto is tested here mainly for what it costs on real falls.
    final downloaded set.
 2. Any later idea is developed on validation, and any UP-Fall number for it is
    marked "not clean".
+
+## Amendment 1 (2026-11-26, before any frame of these sets was processed)
+
+Google Drive answers every UP-Fall camera zip with "quota exceeded" (only the
+small sensor CSVs download). `training/fetch_upfall.py` keeps retrying in
+passes, and UP-Fall will be scored under this protocol if and when it downloads.
+Meanwhile the same frozen candidates are scored once, under the same rules, on
+two other public sets never used in this project. Both come from Zenodo record
+23956069 ("Fall actions datasets based omnifall classes", listed CC BY 4.0;
+the underlying datasets carry their own research terms, so **evaluation only**):
+
+- **Le2i** (6 rooms: Home_01, Home_02, Coffee_room_01/02, Office,
+  Lecture_room; 320x240, 25 fps). The record ships each original video as
+  consecutive temporally labelled segments (`le2i.csv`, OmniFall classes). Each
+  video is rebuilt by concatenating its segments in time order, unchanged
+  (190 videos: 130 with a fall segment, 60 without). Fall start = start of the
+  first `fall` segment, measured from the start of the first segment.
+  Recordings with a fall are fall recordings; the rest are ADL. ADL groups are
+  reported by the classes they contain (sit down, sitting, stand up, other…).
+- **HQFDS** (`HQFDS_P`, 500 clips of 10 s, 5 cameras): file name `Fall…` =
+  fall recording, `ADL…` = ADL recording. There is no onset label, so only
+  recall and false alarms are reported (no 3 s timing). Clips of one fall seen
+  by several cameras are not independent, so results are also given per camera.
+
+Not used, after looking only at file lists and labels: the record's MCFD and
+OCCU parts are pre-cut 1–6 s, 224x224 fragments (no context before the fall),
+CAUCAFall is in our training data, and EDF/OCCU (Zenodo 15494102) are Kinect
+depth only.
+
+Same metrics and goals as above, per source, room/camera and ADL class, with
+the shipped runtime `ba9fcdb` replayed as the baseline. Expectation stated in
+advance: these sets contain almost no deliberate lying down (one Le2i
+segment), so they measure recall, timing and sit-down false alarms. They do
+not show whether the lie-down problem is fixed.

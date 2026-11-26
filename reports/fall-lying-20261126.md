@@ -98,3 +98,47 @@ dropped the estimated Shreeya onsets. This would have shrunk validation timing
 to 45/56. It is fixed in `e3bca2d`, and the locked v2 validation numbers
 reproduce exactly. The locked model and the UB-SuitFall result were not
 affected: the model was trained before the rewrite, and UB uses its own labels.
+
+## Before any Desktop recommendation: per view, lying false alarms, misses (added 2026-11-26)
+
+Candidate v2 (`reports/fall-box-20261126/lock.json`), clean tests unless marked.
+The bed veto is **not** recommended. On Le2i it added 3 early alarms and
+1 false alarm, and it did nothing for floor lying (`reports/fall-clean2-20261126.md`).
+
+**By camera angle / room**
+
+| Set | View | Falls caught | Within 3 s | Non-fall alarms |
+|---|---|---:|---:|---:|
+| UB-SuitFall | CCTV-A frontal | 30/30 | 26/30 | 3/24 (all 3 lying down) |
+| UB-SuitFall | CCTV-B lateral | 29/30 | 29/30 | 3/24 (all 3 lying down) |
+| Le2i | Coffee_room_01 | 43/48 | 42 | – (no ADL) |
+| Le2i | Coffee_room_02 | 11/14 | 10 | 0/8 |
+| Le2i | Home_01 | 21/30 | 19 | – (no ADL), 2 early alarms |
+| Le2i | Home_02 | 4/7 | 4 | 0/23 |
+| Le2i | Lecture_room | 13/14 | 13 | 0/13 |
+| Le2i | Office | 15/17 | 15 | 0/16 |
+| HQFDS (ADL only) | Cam1–Cam5 | – | – | 1/34, 0/50, 1/42, 1/60, 1/51 |
+| Validation | GMDCSA-24 / CAUCAFall / Shreeya / SPHAR+Running | 32/36, 13/20, 9/17, – | – | 5/42, 1/20, –, 0/263 |
+
+**Deliberate lying down** (the open failure): UB-SuitFall 6/6 recordings
+alarmed (3 frontal + 3 lateral, one person on a floor mat). On the 4 validation
+bed lie-downs, 2 were alarmed (1 with the veto). Le2i and HQFDS have almost no
+lying down, so their low false-alarm rates do **not** cover it.
+
+**Misses and late alarms**
+- UB-SuitFall: 1 missed (`S02_A04_T2`, sideward, lateral, best P 0.66); 4 late
+  (all S01 frontal: knees falls `A02_T1`/`A02_T3`, backward falls `A03_T1`/`A03_T2`,
+  3.4–7.9 s after the labelled start).
+- Le2i: 23 missed (Coffee_room_01 ×5, Coffee_room_02 ×3, Home_01 ×9, Home_02 ×3,
+  Lecture_room ×1, Office ×2; ids in `reports/fall-clean2-20261126/candidates.json`),
+  2 late (`Coffee_room_01/video_6`, `Coffee_room_02/video_50`), 2 early (Home_01
+  `video_19`, `video_29`, people getting up from a sofa before the fall).
+- Validation: 19/73 missed (CAUCAFall 7, GMDCSA 4, Shreeya 8).
+
+**Recommendation for Desktop:** not as a sending alert. v2 is better than the
+shipped runtime on every clean set (UB 49 → 59/60, Le2i 87 → 107/130). But it
+misses about 1 in 6 falls in home rooms like Le2i Home_01/Home_02, and it alarms
+on every deliberate lie-down on the floor that was tested. At most, ship it
+behind Codex's display-only/sensitive mode with an on-screen confirmation
+("still on the floor after N s"), plus owner-drawn rest zones, and measure it
+in the desktop build before any alert is sent from it.

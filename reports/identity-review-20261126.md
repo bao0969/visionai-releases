@@ -64,3 +64,37 @@ patch. `tsc --noEmit` passes. Changes:
 - `observeAmbiguousFace` and `observeFaces` can recreate state for a track
   that `retain` has just dropped (a late result). It is harmless today, because
   the next `retain` removes it.
+
+## Second pass: main `12f3805` "Keep face attribution stable through close crossings"
+
+`12f3805` takes the reference fix with these changes: it processes ambiguous
+tracks before `observeFaces`, drops results for tracks with no position, holds
+the remaining track when a touching partner is dropped by the tracker, and
+counts any face large enough to be recognised alone as competing. Full web
+suite **1386 / 1386**, `tsc` clean. **All seven first-pass findings are fixed.**
+
+One deliberate difference has a cost. `holdFaces` now marks **unnamed** tracks
+`contested` too, and only a face clears that. A contested track takes no
+clothing samples and no continuity hand-off. So it loses a name; it never gets
+a wrong one. Both tests below pass on `6c61bd7` and on the reference fix, and
+fail on `12f3805`:
+
+| # | Case | 12f3805 |
+|---|---|---|
+| C1 | Ana (remembered in a red shirt) returns with her back to the camera, brushes past Bình once, then stays apart in red for 3 s. | never named by clothing; it needs a face first |
+| C2 | Ana's track drops behind a cupboard, and her new track reappears at the same spot while Bình stands next to it for a moment. | no continuity name; it needs a face first |
+
+In a home where people pass each other all the time, C1 effectively turns off
+"recognise by clothing when the face is not visible" for most tracks. That was
+part of the original request. Suggested middle ground: for an unnamed track,
+`holdFaces` clears votes and sets `holdSince` but does not set `contested`.
+`observeAppearance` already ignores samples at or before `holdSince` in
+`12f3805`, so clothing seen while touching still does not count.
+
+Also noted, not a defect: `competingFaces(faces, minUsableWidth)` treats a
+background face of at least the usable width (60 px at enrolment) as a second
+person even next to a 300 px face, so a large photo on the wall still blocks
+enrolment. That errs on the private side, so it is a reasonable choice.
+
+Reproduce: apply `second-pass-tests-on-12f3805.patch` on `12f3805`, then
+`node --experimental-strip-types --test lib/ai/person-identity.review2.test.ts`.

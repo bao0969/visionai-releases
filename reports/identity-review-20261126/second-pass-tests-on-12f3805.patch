@@ -1,0 +1,88 @@
+diff --git a/lib/ai/person-identity.review2.test.ts b/lib/ai/person-identity.review2.test.ts
+new file mode 100644
+index 0000000..0168614
+--- /dev/null
++++ b/lib/ai/person-identity.review2.test.ts
+@@ -0,0 +1,82 @@
++/**
++ * Second review, main 12f3805: behaviour that changed when holds started to
++ * contest unnamed tracks too. Synthetic embeddings and colours only.
++ */
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { appearanceSignature } from './appearance.ts';
++import { PersonIdentityTracker, describeIdentity, type KnownPerson } from './person-identity.ts';
++
++function vec(axis: number, towards = -1, amount = 0): Float32Array {
++  const v = new Float32Array(128);
++  v[axis] = 1;
++  if (towards >= 0) v[towards] = amount;
++  const n = Math.hypot(...v);
++  return v.map((x) => x / n);
++}
++const ana: KnownPerson = { id: 'p-ana', name: 'Ana', embeddings: [vec(0)] };
++const binh: KnownPerson = { id: 'p-binh', name: 'Bình', embeddings: [vec(1)] };
++const ANA = vec(0, 9, 0.2), BINH = vec(1, 9, 0.2);
++function solid(top: [number, number, number]) {
++  const width = 60, height = 160, data = new Uint8ClampedArray(width * height * 4);
++  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data.set([...(y < height / 2 ? top : [30, 30, 40]), 255], 4 * (y * width + x));
++  return appearanceSignature({ data, width, height }, { x1: 0, y1: 0, x2: width, y2: height })!;
++}
++const red = solid([200, 30, 30]), blue = solid([30, 40, 200]);
++const at = (x: number) => ({ x1: x, y1: 0, x2: x + 100, y2: 300 });
++
++/** Ana named by face in red, then gone; the clothing gallery remembers red = Ana. */
++function rememberAnaInRed(t: PersonIdentityTracker) {
++  for (const ms of [0, 400, 800, 1_200]) {
++    t.observePosition(1, at(0), ms);
++    t.observeAppearance(1, red, ms, new Set([1]));
++    if (ms <= 400) t.observeFaces([{ trackId: 1, embedding: ANA }], ms);
++  }
++  t.retain(new Set(), 1_300);
++}
++
++test('C1 a track that once brushed past someone can still be recognised by clothing later', () => {
++  const t = new PersonIdentityTracker();
++  t.setPeople([ana, binh]);
++  rememberAnaInRed(t);
++  // Ana comes back with her back to the camera (track 5) and brushes past Bình (track 6, named).
++  for (const ms of [20_000, 20_400]) {
++    t.observePosition(6, at(900), ms);
++    t.observeFaces([{ trackId: 6, embedding: BINH }], ms);
++  }
++  t.observePosition(5, at(850), 20_500); // touching Bình
++  t.observePosition(6, at(900), 20_500);
++  t.observePosition(5, at(300), 21_000); // apart again, far from Bình
++  t.observePosition(6, at(900), 21_000);
++  // Ten seconds later, still no face; red shirt in every scan.
++  for (let ms = 30_000; ms <= 33_000; ms += 500) {
++    t.observePosition(5, at(300), ms);
++    t.observePosition(6, at(900), ms);
++    t.observeAppearance(5, red, ms, new Set([5]));
++  }
++  const five = t.identityOf(5);
++  assert.equal(five?.kind === 'known' && five.name, 'Ana',
++    `track 5: ${describeIdentity(five) ?? 'no name'} (12f3805 marks any unnamed track contested after one touch, and only a face clears it)`);
++});
++
++test('C2 a person occluded next to someone keeps their carried name when they reappear', () => {
++  const t = new PersonIdentityTracker();
++  t.setPeople([ana, binh]);
++  for (const ms of [0, 400]) {
++    t.observePosition(1, at(0), ms);
++    t.observePosition(2, at(400), ms);
++    t.observeFaces([{ trackId: 1, embedding: ANA }, { trackId: 2, embedding: BINH }], ms);
++  }
++  // Ana walks behind a cupboard; her track is dropped at x=0.
++  t.observePosition(2, at(400), 1_000);
++  t.retain(new Set([2]), 1_000);
++  // She reappears at the same spot while Bình has come over to stand next to it.
++  t.observePosition(2, at(60), 2_000);
++  t.observePosition(3, at(0), 2_000);
++  t.observePosition(2, at(400), 3_000); // Bình walks back
++  t.observePosition(3, at(0), 3_000);
++  const three = t.identityOf(3);
++  assert.ok(three?.kind === 'known' && three.name === 'Ana' || three === null,
++    `unexpected: ${describeIdentity(three)}`);
++  assert.equal(three?.kind === 'known' && three.name, 'Ana', 'the carried name was blocked because the new track touched Bình once');
++});

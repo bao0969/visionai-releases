@@ -76,6 +76,7 @@ import MessengerPanel from './messenger-panel';
 import { FaceIdentityClient, identityOverlay, planFaceTargets } from './face-client';
 import { describeIdentity, type KnownPerson } from '../lib/ai/person-identity.ts';
 import { trackedIds } from '../lib/ai/person-tracker.ts';
+import { FAST_DROP_IDLE, FastDropCheck, nextFastDropView, type FastDropView } from '../lib/ai/fast-drop-check.ts';
 import { actionTrialOverlay } from './action-trial-overlay';
 import { confirmedFallAlert, type FallAlert } from './fall-alert';
 import { ACTION_SHADOW_MODEL } from './pose-assets';
@@ -527,6 +528,8 @@ export default function Home() {
   const runGenerationRef = useRef(0);
   const cycleRef = useRef(0);
   const cachedPostureRef = useRef<Detection[]>([]);
+  // Display-only "may have fallen, check" hint from box motion (lib/ai/fast-drop-check.ts).
+  const fastDropRef = useRef(new FastDropCheck());
   const postureStabilizerRef = useRef(createPostureStabilizerState());
   const frameClockRef = useRef(createFrameClock());
   const decisionRef = useRef(createDecisionState());
@@ -611,6 +614,7 @@ export default function Home() {
   const [fps, setFps] = useState(0);
   const [phoneState, setPhoneState] = useState('Chưa quét');
   const [postureState, setPostureState] = useState('Chưa quét');
+  const [fastDropView, setFastDropView] = useState<FastDropView>(FAST_DROP_IDLE);
   // The unavailable-behaviour summary, not 'An toàn': before a camera has run
   // nothing has looked, and the idle dashboard must not read as an all-clear.
   const [dangerState, setDangerState] = useState(unavailableBehaviorSummary);
@@ -1666,6 +1670,8 @@ export default function Home() {
     trackerResetsRef.current = { count: 0, byReason: {}, lastReason: null, lastAt: 0 };
     hlsStallBurstRef.current = createHlsStallBurstState(0);
     cachedPostureRef.current = [];
+    fastDropRef.current.reset();
+    setFastDropView(FAST_DROP_IDLE);
     postureStabilizerRef.current = createPostureStabilizerState();
     frameClockRef.current = createFrameClock();
     decisionRef.current = createDecisionState();
@@ -1722,6 +1728,7 @@ export default function Home() {
     if (trackersClearedRef.current) return false;
     trackersClearedRef.current = true;
     clearFaceBody();
+    fastDropRef.current.reset();
     poseClientRef.current?.resetObservations();
     faceClientRef.current?.resetTracks();
     const resets = trackerResetsRef.current;
@@ -3020,6 +3027,16 @@ export default function Home() {
       if (freshFallback.length !== cachedFallbackRef.current.length) cachedFallbackRef.current = freshFallback;
       const phones = phoneDetections.length ? phoneDetections : freshFallback;
       const people = cachedPostureRef.current;
+      // Box motion at the detector's own cadence: a standing person whose box drops
+      // fast and stays low for 2 s. Shown as "cần kiểm tra" only; never an event.
+      const fastDropHints = fastDropRef.current.push(
+        sample.captureTime / 1000,
+        people.flatMap((person) => person.trackId === undefined ? []
+          : [{ trackId: person.trackId, box: [person.x1, person.y1, person.x2, person.y2] as const }]),
+        postureRaw.map((box) => [box.x1, box.y1, box.x2, box.y2, box.score] as const),
+      );
+      const fastDropStatus = fastDropRef.current.status();
+      setFastDropView((previous) => nextFastDropView(previous, fastDropStatus, fastDropHints, Date.now()));
 
       // --- Pose ---------------------------------------------------------------
       // Offered with what the box heuristic alone said about each person, so the
@@ -3583,7 +3600,7 @@ export default function Home() {
               stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled}
               nameForTrack={actionPersonName} fallPreview={fallPreview} onFallPreviewChange={setFallPreview}
               fallNotifications={fallNotifications}
-              onFallNotificationsChange={changeFallNotifications} />
+              onFallNotificationsChange={changeFallNotifications} fastDrop={fastDropView} />
           )}
           <div ref={knownPeoplePanelRef}>
           <KnownPeoplePanel

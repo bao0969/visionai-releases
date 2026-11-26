@@ -1,5 +1,34 @@
 # VisionAI Project Status
 
+## Fast box-drop fall hint, display only (2026-11-26)
+
+The owner reported real falls labelled "Ngồi" with no skeleton. In response, the
+camera now runs a box-motion check on the tracked people
+(`lib/ai/fast-drop-check.ts`). It flags a standing person whose box top drops
+fast while the box widens and the feet stay put, confirmed on a second low box,
+who then stays low for 2 s. That person gets one line in the action trial panel:
+"Nghi ngã nhanh theo khung người, cần kiểm tra". The hint is never an event,
+alert, Messenger message, call or BehaviorKind. Box cues need 5-10 samples a
+second, so the check pauses and says so below about 4.5 samples a second. A
+camera gap clears it.
+
+The rule is Codex's fast-box rule with its thresholds unchanged. Claude added the
+2 s "stays low" check, locked on development clips. It was measured on public
+data only (Claude research branch `claude/optimistic-pascal-e6fk3v`, report
+`reports/fall-eviora-20261126.md`):
+- **EVIORA-HAR, real falls, camera partly hidden by a chair:** 30-31/45 within
+  3 s at 5-10 Hz.
+- **EVIORA-HAR, real falls, full view:** 8-10/45.
+- **EVIORA-HAR, older adults' daily activities:** 0/60 walking and lying down on
+  purpose, 2/30 stand-to-sit.
+- **Public validation non-falls:** 11/312 at 10 Hz. Kneeling (3/4) and bending to
+  pick something up (2/4) remain the open gap.
+
+Wide-box and MediaPipe hip-height checks were tried as a third signal and
+rejected: both lost real falls across camera views. Neither is measured on the
+owner's UGREEN/Imou cameras. The TypeScript port matches the Python reference on
+31 public clips (`tests/fixtures/fast-drop-parity.json`).
+
 ## VisionAI Desktop 0.2.13
 
 The dashboard can opt in to a higher-sensitivity fall preview before the camera

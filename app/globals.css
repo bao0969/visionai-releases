@@ -440,6 +440,7 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .action-trial-recent { margin: 10px 0; padding-left: 18px; font-size: 12px; }
 .action-trial-note { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 10px 0 0; }
 .action-trial-detected { border-color: var(--warning); background: var(--warning-bg); }
+.action-trial-fast-drop { color: var(--warning); font-weight: 600; }
 
 .face-panel .fold-body, .face-enroll { display: grid; gap: 10px; }
 .face-panel h3 { margin: 0; font-size: 13px; }

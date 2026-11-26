@@ -2,6 +2,7 @@
 
 import type { ActionTrialSnapshot } from './action-shadow-client';
 import { ACTION_MIN_SAMPLES, ACTION_WINDOW_S } from '../lib/ai/action-features';
+import type { FastDropView } from '../lib/ai/fast-drop-check';
 
 type Props = Readonly<{
   enabled: boolean;
@@ -15,12 +16,14 @@ type Props = Readonly<{
   onFallPreviewChange: (enabled: boolean) => void;
   fallNotifications?: boolean;
   onFallNotificationsChange?: (enabled: boolean) => void;
+  /** Box-motion hint, display only (lib/ai/fast-drop-check.ts). */
+  fastDrop?: FastDropView;
 }>;
 
 const LABELS = { fighting: 'Đánh nhau', falling: 'Té ngã', running: 'Chạy' } as const;
 
 export default function ActionTrialPanel({ enabled, running, loading, stalled, snapshot, onEnabledChange,
-  nameForTrack, fallPreview, onFallPreviewChange, fallNotifications, onFallNotificationsChange }: Props) {
+  nameForTrack, fallPreview, onFallPreviewChange, fallNotifications, onFallNotificationsChange, fastDrop }: Props) {
   const live = enabled && running && !stalled && snapshot?.status === 'ready';
   const scores = live ? snapshot.scores : [];
   const falls = live ? snapshot.fallConfirmations : [];
@@ -46,6 +49,13 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
                   ? 'Đang xác minh chuyển động qua nhiều lần chấm'
                   : 'Đã chấm chuyển động · chưa đủ bằng chứng té ngã/chạy';
 
+  const fastDropText = !running || stalled || !fastDrop ? null
+    : fastDrop.recent.length ? `Nghi ngã nhanh theo khung người, cần kiểm tra · ${fastDrop.recent.slice().reverse()
+      .map((hint) => `${trackLabel(hint.trackId)} lúc ${new Date(hint.at).toLocaleTimeString('vi-VN')}`).join(' · ')}`
+      : fastDrop.status === 'too_slow' ? 'Kiểm tra ngã nhanh theo khung người đang tạm dừng: khung hình cập nhật chậm hơn khoảng 5 lần mỗi giây.'
+        : fastDrop.status === 'checking' ? 'Đang kiểm tra ngã nhanh theo khung người. Chỉ hiển thị, không gửi cảnh báo.'
+          : null;
+
   return (
     <section className={`action-trial${detections.length ? ' action-trial-detected' : ''}`} aria-labelledby="action-trial-heading">
       <div className="action-trial-heading">
@@ -57,6 +67,7 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
         </label>
       </div>
       <p className="action-trial-status" role="status">{status}</p>
+      {fastDropText && <p className={`action-trial-note${fastDrop?.recent.length ? ' action-trial-fast-drop' : ''}`} role="status">{fastDropText}</p>}
       {live && snapshot.summary && <p className="action-trial-note">Đã lấy {snapshot.summary.posesSeen} khung xương · {snapshot.summary.windowsScored} lần chấm hành động. Khi phát hiện, nhãn hiện ngay trên khung người.</p>}
       {live && medianGap > 0.9 && <p className="action-trial-note">Khoảng cách điển hình giữa hai lần lấy khung xương là {medianGap.toFixed(2)} giây. Để chấm hành động, cần ít nhất {ACTION_MIN_SAMPLES} mẫu của cùng một người trong {ACTION_WINDOW_S} giây.</p>}
       <dl className="action-trial-scores">

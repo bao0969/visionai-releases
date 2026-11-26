@@ -1,0 +1,118 @@
+{
+ "v2 locked, no veto": {
+  "threshold": 0.8808565506525631,
+  "falls": "59/60",
+  "timely_3s": 55,
+  "false": "6/48",
+  "by_activity": {
+   "fall:forward_fall_hands": {
+    "n": 12,
+    "events": 12,
+    "timely": 12
+   },
+   "fall:forward_fall_knees": {
+    "n": 12,
+    "events": 12,
+    "timely": 10
+   },
+   "fall:falling_backward": {
+    "n": 12,
+    "events": 12,
+    "timely": 10
+   },
+   "fall:falling_sideward": {
+    "n": 12,
+    "events": 11,
+    "timely": 11
+   },
+   "fall:fall_missed_chair": {
+    "n": 12,
+    "events": 12,
+    "timely": 12
+   },
+   "adl:walking": {
+    "n": 12,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:standing": {
+    "n": 10,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:sitting": {
+    "n": 12,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:picking_up_object": {
+    "n": 8,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:lying_down": {
+    "n": 6,
+    "events": 6,
+    "timely": 0
+   }
+  }
+ },
+ "v2 + veto, re-locked threshold": {
+  "threshold": 0.8291603766718431,
+  "falls": "59/60",
+  "timely_3s": 54,
+  "false": "6/48",
+  "by_activity": {
+   "fall:forward_fall_hands": {
+    "n": 12,
+    "events": 12,
+    "timely": 12
+   },
+   "fall:forward_fall_knees": {
+    "n": 12,
+    "events": 12,
+    "timely": 9
+   },
+   "fall:falling_backward": {
+    "n": 12,
+    "events": 12,
+    "timely": 10
+   },
+   "fall:falling_sideward": {
+    "n": 12,
+    "events": 11,
+    "timely": 11
+   },
+   "fall:fall_missed_chair": {
+    "n": 12,
+    "events": 12,
+    "timely": 12
+   },
+   "adl:walking": {
+    "n": 12,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:standing": {
+    "n": 10,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:sitting": {
+    "n": 12,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:picking_up_object": {
+    "n": 8,
+    "events": 0,
+    "timely": 0
+   },
+   "adl:lying_down": {
+    "n": 6,
+    "events": 6,
+    "timely": 0
+   }
+  }
+ }
+}

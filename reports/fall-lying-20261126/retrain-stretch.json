@@ -1,0 +1,44 @@
+{
+ "variant": "stretch",
+ "stretch": 3.0,
+ "train_windows": 35100,
+ "auroc": 0.9336,
+ "threshold": 0.9002,
+ "falls_caught": "48/73",
+ "false_clips": "6/325",
+ "lie_down_clips_flagged": "1/4",
+ "exercise_clips_flagged": "3/7",
+ "false": [
+  [
+   "sphar.virat_VIRAT_S_010200_03_000470_000567_carrying_68",
+   0.947
+  ],
+  [
+   "gmdcsa24.s3.adl.07",
+   0.922
+  ],
+  [
+   "gmdcsa24.s4.adl.05",
+   0.999
+  ],
+  [
+   "gmdcsa24.s4.adl.06",
+   0.995
+  ],
+  [
+   "gmdcsa24.s4.adl.10",
+   0.997
+  ],
+  [
+   "caucafall.S08.Kneel",
+   0.997
+  ]
+ ],
+ "by_source": {
+  "caucafall": "falls 11/20 false 1/20",
+  "gmdcsa24": "falls 28/36 false 4/42",
+  "running-posture": "falls 0/0 false 0/13",
+  "shreeya": "falls 9/17 false 0/0",
+  "sphar": "falls 0/0 false 1/250"
+ }
+}

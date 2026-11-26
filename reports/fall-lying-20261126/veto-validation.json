@@ -1,0 +1,58 @@
+{
+ "veto": {
+  "A_floor_gap": 0.48,
+  "B_bottom_rise": 0.29,
+  "train_lie_windows": 40,
+  "train_lie_windows_covered": 0.775,
+  "train_fall_windows": 302,
+  "train_fall_windows_covered": 0.0166
+ },
+ "carry_s": 3.0,
+ "v2 locked, no veto": {
+  "threshold": 0.8808565506525631,
+  "falls": "54/73",
+  "timely_3s": 54,
+  "early": 0,
+  "false": "6/325",
+  "lie_down_flagged": "2/4",
+  "false_ids": [
+   "gmdcsa24.s3.adl.06",
+   "gmdcsa24.s3.adl.08",
+   "gmdcsa24.s4.adl.05",
+   "gmdcsa24.s4.adl.06",
+   "gmdcsa24.s4.adl.10",
+   "caucafall.S08.Kneel"
+  ]
+ },
+ "v2 + veto, v2 threshold": {
+  "threshold": 0.8808565506525631,
+  "falls": "53/73",
+  "timely_3s": 53,
+  "early": 0,
+  "false": "5/325",
+  "lie_down_flagged": "1/4",
+  "false_ids": [
+   "gmdcsa24.s3.adl.06",
+   "gmdcsa24.s3.adl.08",
+   "gmdcsa24.s4.adl.05",
+   "gmdcsa24.s4.adl.06",
+   "caucafall.S08.Kneel"
+  ]
+ },
+ "v2 + veto, re-locked threshold": {
+  "threshold": 0.8291603766718431,
+  "falls": "55/73",
+  "timely_3s": 55,
+  "early": 0,
+  "false": "6/325",
+  "lie_down_flagged": "1/4",
+  "false_ids": [
+   "sphar.virat_VIRAT_S_010200_03_000470_000567_carrying_68",
+   "gmdcsa24.s3.adl.06",
+   "gmdcsa24.s3.adl.08",
+   "gmdcsa24.s4.adl.05",
+   "gmdcsa24.s4.adl.06",
+   "caucafall.S08.Kneel"
+  ]
+ }
+}

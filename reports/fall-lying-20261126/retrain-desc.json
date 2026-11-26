@@ -1,0 +1,44 @@
+{
+ "variant": "desc",
+ "stretch": null,
+ "train_windows": 28074,
+ "auroc": 0.9407,
+ "threshold": 0.9339,
+ "falls_caught": "50/73",
+ "false_clips": "6/325",
+ "lie_down_clips_flagged": "2/4",
+ "exercise_clips_flagged": "3/7",
+ "false": [
+  [
+   "gmdcsa24.s3.adl.06",
+   0.957
+  ],
+  [
+   "gmdcsa24.s3.adl.08",
+   0.998
+  ],
+  [
+   "gmdcsa24.s4.adl.05",
+   1.0
+  ],
+  [
+   "gmdcsa24.s4.adl.06",
+   0.999
+  ],
+  [
+   "gmdcsa24.s4.adl.10",
+   1.0
+  ],
+  [
+   "caucafall.S08.Kneel",
+   1.0
+  ]
+ ],
+ "by_source": {
+  "caucafall": "falls 12/20 false 1/20",
+  "gmdcsa24": "falls 28/36 false 5/42",
+  "running-posture": "falls 0/0 false 0/13",
+  "shreeya": "falls 10/17 false 0/0",
+  "sphar": "falls 0/0 false 0/250"
+ }
+}

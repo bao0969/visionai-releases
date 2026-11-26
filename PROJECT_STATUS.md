@@ -36,6 +36,12 @@ Clean test after shipping (rule unchanged, scored once, `reports/fall-fastdrop-c
 
 Overall 12/385 non-falls (3.1%) at 10 Hz, so it stays a display-only hint.
 
+On HAR Politehnica (CC BY 4.0), the hint fired on none of 319 clips of quick
+squatting, toe touching, sitting down, standing up and staggering. That
+includes 143 held-out clips (`reports/fall-squat-20261126.md`). People who come
+back up within 2 s do not trigger it. Staying down on purpose (kneeling, all
+fours) still does.
+
 Wide-box and MediaPipe hip-height checks were tried as a third signal and
 rejected: both lost real falls across camera views. Neither is measured on the
 owner's UGREEN/Imou cameras. The TypeScript port matches the Python reference on

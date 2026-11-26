@@ -1,0 +1,185 @@
+{
+ "variant": "v2+desc+fig",
+ "train_rows": 30148,
+ "train_rows_base": 28074,
+ "threshold": 0.9736133654258554,
+ "falls": "46/73",
+ "false": "6/325",
+ "by_class": {
+  "fall caucafall:Fall backwards": {
+   "n": 4,
+   "flagged": 2,
+   "timely": 2
+  },
+  "fall caucafall:Fall forward": {
+   "n": 4,
+   "flagged": 2,
+   "timely": 1
+  },
+  "fall caucafall:Fall left": {
+   "n": 4,
+   "flagged": 1,
+   "timely": 1
+  },
+  "fall caucafall:Fall right": {
+   "n": 4,
+   "flagged": 3,
+   "timely": 3
+  },
+  "fall caucafall:Fall sitting": {
+   "n": 4,
+   "flagged": 3,
+   "timely": 3
+  },
+  "fall gmdcsa24:fall": {
+   "n": 36,
+   "flagged": 27,
+   "timely": 27
+  },
+  "fall shreeya-fall:fall from sitting": {
+   "n": 2,
+   "flagged": 1,
+   "timely": 1
+  },
+  "fall shreeya-fall:fall from standing": {
+   "n": 15,
+   "flagged": 7,
+   "timely": 6
+  },
+  "not fall caucafall:Hop": {
+   "n": 4,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall caucafall:Kneel": {
+   "n": 4,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall caucafall:Pick up object": {
+   "n": 4,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall caucafall:Sit down": {
+   "n": 4,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall caucafall:Walk": {
+   "n": 4,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall gmdcsa24:exercise": {
+   "n": 7,
+   "flagged": 3,
+   "timely": 0
+  },
+  "not fall gmdcsa24:lie-down/up (bed)": {
+   "n": 7,
+   "flagged": 2,
+   "timely": 0
+  },
+  "not fall gmdcsa24:other ADL": {
+   "n": 28,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall running-posture:running 8-13 km/h": {
+   "n": 13,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-meva:sitting": {
+   "n": 7,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-utint:handshake": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-utint:hug": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-utint:kick": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-utint:point": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-utint:punch": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-utint:push": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:carrying": {
+   "n": 87,
+   "flagged": 1,
+   "timely": 0
+  },
+  "not fall sphar-virat:close_car": {
+   "n": 12,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:entering_facility": {
+   "n": 7,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:entering_vehicle": {
+   "n": 28,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:exiting_facility": {
+   "n": 6,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:exiting_vehicle": {
+   "n": 16,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:gesturing": {
+   "n": 12,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:load_car": {
+   "n": 5,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:open_car": {
+   "n": 11,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:running": {
+   "n": 8,
+   "flagged": 0,
+   "timely": 0
+  },
+  "not fall sphar-virat:unload_car": {
+   "n": 15,
+   "flagged": 0,
+   "timely": 0
+  }
+ }
+}

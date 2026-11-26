@@ -1,0 +1,248 @@
+{
+ "10hz": {
+  "speed only": {
+   "auroc": 0.8712,
+   "threshold_at_2pct_controlled": 0.9928,
+   "falls_caught": "269/997",
+   "controlled_flagged": "6/301",
+   "by_class": {
+    "controlled:crouch to floor": "2/75",
+    "controlled:lower to floor (reversed get-up, synthetic)": "4/70",
+    "controlled:pick up object": "0/80",
+    "controlled:sit down on stool": "0/76",
+    "fall:ACT1": "29/83",
+    "fall:ACT10": "27/143",
+    "fall:ACT11": "17/147",
+    "fall:ACT12": "1/1",
+    "fall:ACT2": "27/95",
+    "fall:ACT3": "19/77",
+    "fall:ACT4": "32/84",
+    "fall:ACT5": "30/73",
+    "fall:ACT6": "15/76",
+    "fall:ACT7": "18/78",
+    "fall:ACT8": "27/75",
+    "fall:ACT9": "27/65",
+    "view:B:controlled": "0/76",
+    "view:B:fall": "83/239",
+    "view:F:controlled": "1/73",
+    "view:F:fall": "58/238",
+    "view:L:controlled": "2/76",
+    "view:L:fall": "61/279",
+    "view:R:controlled": "3/76",
+    "view:R:fall": "67/241"
+   },
+   "external": {
+    "caucafall": {
+     "fall:Fall backwards": "1/10 flagged as fall",
+     "fall:Fall forward": "2/10 flagged as fall",
+     "fall:Fall left": "3/10 flagged as fall",
+     "fall:Fall right": "1/10 flagged as fall",
+     "fall:Fall sitting": "1/10 flagged as fall",
+     "not fall:Hop": "1/10 flagged as fall",
+     "not fall:Kneel": "2/10 flagged as fall",
+     "not fall:Pick up object": "0/10 flagged as fall",
+     "not fall:Sit down": "1/10 flagged as fall",
+     "not fall:Walk": "1/10 flagged as fall"
+    },
+    "gmdcsa24": {
+     "fall:fall": "10/77 flagged as fall",
+     "not fall:bed lie-down": "0/10 flagged as fall"
+    }
+   }
+  },
+  "trajectory": {
+   "auroc": 0.982,
+   "threshold_at_2pct_controlled": 0.9945,
+   "falls_caught": "852/997",
+   "controlled_flagged": "6/301",
+   "by_class": {
+    "controlled:crouch to floor": "4/75",
+    "controlled:lower to floor (reversed get-up, synthetic)": "1/70",
+    "controlled:pick up object": "1/80",
+    "controlled:sit down on stool": "0/76",
+    "fall:ACT1": "71/83",
+    "fall:ACT10": "126/143",
+    "fall:ACT11": "94/147",
+    "fall:ACT12": "1/1",
+    "fall:ACT2": "85/95",
+    "fall:ACT3": "68/77",
+    "fall:ACT4": "75/84",
+    "fall:ACT5": "67/73",
+    "fall:ACT6": "62/76",
+    "fall:ACT7": "75/78",
+    "fall:ACT8": "70/75",
+    "fall:ACT9": "58/65",
+    "view:B:controlled": "3/76",
+    "view:B:fall": "210/239",
+    "view:F:controlled": "0/73",
+    "view:F:fall": "180/238",
+    "view:L:controlled": "0/76",
+    "view:L:fall": "248/279",
+    "view:R:controlled": "3/76",
+    "view:R:fall": "214/241"
+   },
+   "external": {
+    "caucafall": {
+     "fall:Fall backwards": "3/10 flagged as fall",
+     "fall:Fall forward": "0/10 flagged as fall",
+     "fall:Fall left": "2/10 flagged as fall",
+     "fall:Fall right": "2/10 flagged as fall",
+     "fall:Fall sitting": "1/10 flagged as fall",
+     "not fall:Hop": "0/10 flagged as fall",
+     "not fall:Kneel": "1/10 flagged as fall",
+     "not fall:Pick up object": "1/10 flagged as fall",
+     "not fall:Sit down": "0/10 flagged as fall",
+     "not fall:Walk": "1/10 flagged as fall"
+    },
+    "gmdcsa24": {
+     "fall:fall": "50/77 flagged as fall",
+     "not fall:bed lie-down": "1/10 flagged as fall"
+    }
+   }
+  },
+  "feature_importance_auroc_drop": {
+   "head_vmax": 0.0073,
+   "wrist_first": 0.0013,
+   "head_below_hip": 0.0012,
+   "com_out_max": 0.0009,
+   "hip_vmax": 0.0004,
+   "torso_final": 0.0002,
+   "descent_s": 0.0001,
+   "torso_wmax": 0.0001,
+   "drop": 0.0,
+   "lateral_ratio": 0.0,
+   "peakiness": 0.0,
+   "hip_amax": 0.0,
+   "knee_min": 0.0,
+   "knee_early": 0.0
+  },
+  "clips": {
+   "falls": 997,
+   "controlled": 301,
+   "subjects": 29
+  }
+ },
+ "3hz": {
+  "speed only": {
+   "auroc": 0.7314,
+   "threshold_at_2pct_controlled": 0.9916,
+   "falls_caught": "62/780",
+   "controlled_flagged": "5/267",
+   "by_class": {
+    "controlled:crouch to floor": "2/66",
+    "controlled:lower to floor (reversed get-up, synthetic)": "3/62",
+    "controlled:pick up object": "0/66",
+    "controlled:sit down on stool": "0/73",
+    "fall:ACT1": "6/65",
+    "fall:ACT10": "5/100",
+    "fall:ACT11": "5/114",
+    "fall:ACT12": "0/1",
+    "fall:ACT2": "11/73",
+    "fall:ACT3": "2/57",
+    "fall:ACT4": "9/75",
+    "fall:ACT5": "7/60",
+    "fall:ACT6": "0/62",
+    "fall:ACT7": "2/61",
+    "fall:ACT8": "6/58",
+    "fall:ACT9": "9/54",
+    "view:B:controlled": "2/66",
+    "view:B:fall": "22/182",
+    "view:F:controlled": "2/61",
+    "view:F:fall": "17/181",
+    "view:L:controlled": "0/74",
+    "view:L:fall": "9/231",
+    "view:R:controlled": "1/66",
+    "view:R:fall": "14/186"
+   },
+   "external": {
+    "caucafall": {
+     "fall:Fall backwards": "0/10 flagged as fall",
+     "fall:Fall forward": "0/10 flagged as fall",
+     "fall:Fall left": "0/10 flagged as fall",
+     "fall:Fall right": "0/10 flagged as fall",
+     "fall:Fall sitting": "0/10 flagged as fall",
+     "not fall:Hop": "0/10 flagged as fall",
+     "not fall:Kneel": "0/10 flagged as fall",
+     "not fall:Pick up object": "0/10 flagged as fall",
+     "not fall:Sit down": "0/10 flagged as fall",
+     "not fall:Walk": "0/10 flagged as fall"
+    },
+    "gmdcsa24": {
+     "fall:fall": "2/77 flagged as fall",
+     "not fall:bed lie-down": "0/10 flagged as fall"
+    }
+   }
+  },
+  "trajectory": {
+   "auroc": 0.9701,
+   "threshold_at_2pct_controlled": 0.9923,
+   "falls_caught": "592/780",
+   "controlled_flagged": "5/267",
+   "by_class": {
+    "controlled:crouch to floor": "3/66",
+    "controlled:lower to floor (reversed get-up, synthetic)": "0/62",
+    "controlled:pick up object": "1/66",
+    "controlled:sit down on stool": "1/73",
+    "fall:ACT1": "56/65",
+    "fall:ACT10": "81/100",
+    "fall:ACT11": "63/114",
+    "fall:ACT12": "1/1",
+    "fall:ACT2": "61/73",
+    "fall:ACT3": "48/57",
+    "fall:ACT4": "51/75",
+    "fall:ACT5": "45/60",
+    "fall:ACT6": "46/62",
+    "fall:ACT7": "55/61",
+    "fall:ACT8": "50/58",
+    "fall:ACT9": "35/54",
+    "view:B:controlled": "3/66",
+    "view:B:fall": "126/182",
+    "view:F:controlled": "0/61",
+    "view:F:fall": "119/181",
+    "view:L:controlled": "1/74",
+    "view:L:fall": "197/231",
+    "view:R:controlled": "1/66",
+    "view:R:fall": "150/186"
+   },
+   "external": {
+    "caucafall": {
+     "fall:Fall backwards": "2/10 flagged as fall",
+     "fall:Fall forward": "2/10 flagged as fall",
+     "fall:Fall left": "3/10 flagged as fall",
+     "fall:Fall right": "3/10 flagged as fall",
+     "fall:Fall sitting": "2/10 flagged as fall",
+     "not fall:Hop": "0/10 flagged as fall",
+     "not fall:Kneel": "1/10 flagged as fall",
+     "not fall:Pick up object": "1/10 flagged as fall",
+     "not fall:Sit down": "1/10 flagged as fall",
+     "not fall:Walk": "0/10 flagged as fall"
+    },
+    "gmdcsa24": {
+     "fall:fall": "46/77 flagged as fall",
+     "not fall:bed lie-down": "1/10 flagged as fall"
+    }
+   }
+  },
+  "feature_importance_auroc_drop": {
+   "torso_final": 0.0198,
+   "wrist_first": 0.0082,
+   "com_out_max": 0.006,
+   "hip_vmax": 0.0047,
+   "head_below_hip": 0.0014,
+   "drop": 0.001,
+   "head_vmax": 0.0009,
+   "knee_min": 0.0004,
+   "torso_wmax": 0.0003,
+   "lateral_ratio": 0.0003,
+   "peakiness": 0.0003,
+   "hip_amax": 0.0001,
+   "knee_early": 0.0,
+   "descent_s": 0.0
+  },
+  "clips": {
+   "falls": 780,
+   "controlled": 267,
+   "subjects": 29
+  }
+ }
+}

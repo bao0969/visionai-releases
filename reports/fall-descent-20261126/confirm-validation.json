@@ -1,0 +1,409 @@
+{
+ "no_confirm": null,
+ "sweep": {
+  "none": {
+   "falls": "54/73",
+   "false": "6/325",
+   "by_class": {
+    "fall caucafall:Fall backwards": "3/4",
+    "fall caucafall:Fall forward": "2/4",
+    "fall caucafall:Fall left": "2/4",
+    "fall caucafall:Fall right": "3/4",
+    "fall caucafall:Fall sitting": "3/4",
+    "fall gmdcsa24:fall": "32/36",
+    "fall shreeya-fall:fall from sitting": "1/2",
+    "fall shreeya-fall:fall from standing": "8/15",
+    "not fall caucafall:Kneel": "1/4",
+    "not fall gmdcsa24:exercise": "3/7",
+    "not fall gmdcsa24:lie-down/up (bed)": "2/7"
+   }
+  },
+  "0.05": {
+   "falls": "52/73",
+   "false": "6/325",
+   "by_class": {
+    "fall caucafall:Fall backwards": "3/4",
+    "fall caucafall:Fall forward": "2/4",
+    "fall caucafall:Fall left": "1/4",
+    "fall caucafall:Fall right": "2/4",
+    "fall caucafall:Fall sitting": "3/4",
+    "fall gmdcsa24:fall": "32/36",
+    "fall shreeya-fall:fall from sitting": "1/2",
+    "fall shreeya-fall:fall from standing": "8/15",
+    "not fall caucafall:Kneel": "1/4",
+    "not fall gmdcsa24:exercise": "3/7",
+    "not fall gmdcsa24:lie-down/up (bed)": "2/7"
+   }
+  },
+  "0.1": {
+   "falls": "50/73",
+   "false": "6/325",
+   "by_class": {
+    "fall caucafall:Fall backwards": "3/4",
+    "fall caucafall:Fall forward": "2/4",
+    "fall caucafall:Fall left": "1/4",
+    "fall caucafall:Fall right": "1/4",
+    "fall caucafall:Fall sitting": "3/4",
+    "fall gmdcsa24:fall": "32/36",
+    "fall shreeya-fall:fall from sitting": "1/2",
+    "fall shreeya-fall:fall from standing": "7/15",
+    "not fall caucafall:Kneel": "1/4",
+    "not fall gmdcsa24:exercise": "3/7",
+    "not fall gmdcsa24:lie-down/up (bed)": "2/7"
+   }
+  },
+  "0.2": {
+   "falls": "50/73",
+   "false": "5/325",
+   "by_class": {
+    "fall caucafall:Fall backwards": "3/4",
+    "fall caucafall:Fall forward": "2/4",
+    "fall caucafall:Fall left": "1/4",
+    "fall caucafall:Fall right": "1/4",
+    "fall caucafall:Fall sitting": "3/4",
+    "fall gmdcsa24:fall": "32/36",
+    "fall shreeya-fall:fall from sitting": "1/2",
+    "fall shreeya-fall:fall from standing": "7/15",
+    "not fall caucafall:Kneel": "1/4",
+    "not fall gmdcsa24:exercise": "2/7",
+    "not fall gmdcsa24:lie-down/up (bed)": "2/7"
+   }
+  },
+  "0.3": {
+   "falls": "49/73",
+   "false": "5/325",
+   "by_class": {
+    "fall caucafall:Fall backwards": "3/4",
+    "fall caucafall:Fall forward": "2/4",
+    "fall caucafall:Fall left": "1/4",
+    "fall caucafall:Fall right": "1/4",
+    "fall caucafall:Fall sitting": "3/4",
+    "fall gmdcsa24:fall": "31/36",
+    "fall shreeya-fall:fall from sitting": "1/2",
+    "fall shreeya-fall:fall from standing": "7/15",
+    "not fall caucafall:Kneel": "1/4",
+    "not fall gmdcsa24:exercise": "2/7",
+    "not fall gmdcsa24:lie-down/up (bed)": "2/7"
+   }
+  },
+  "0.5": {
+   "falls": "49/73",
+   "false": "3/325",
+   "by_class": {
+    "fall caucafall:Fall backwards": "3/4",
+    "fall caucafall:Fall forward": "2/4",
+    "fall caucafall:Fall left": "1/4",
+    "fall caucafall:Fall right": "1/4",
+    "fall caucafall:Fall sitting": "3/4",
+    "fall gmdcsa24:fall": "31/36",
+    "fall shreeya-fall:fall from sitting": "1/2",
+    "fall shreeya-fall:fall from standing": "7/15",
+    "not fall caucafall:Kneel": "1/4",
+    "not fall gmdcsa24:exercise": "2/7",
+    "not fall gmdcsa24:lie-down/up (bed)": "0/7"
+   }
+  }
+ },
+ "events": [
+  {
+   "id": "gmdcsa24.s3.fall.01",
+   "event": 2.3362667560577393,
+   "confirm_p": 0.9670822889787652
+  },
+  {
+   "id": "gmdcsa24.s3.fall.02",
+   "event": 3.3600332736968994,
+   "confirm_p": 0.6865155079141255
+  },
+  {
+   "id": "gmdcsa24.s3.fall.03",
+   "event": 2.6882998943328857,
+   "confirm_p": 0.9988920282814475
+  },
+  {
+   "id": "gmdcsa24.s3.fall.04",
+   "event": 3.00819993019104,
+   "confirm_p": 0.9996377086928159
+  },
+  {
+   "id": "gmdcsa24.s3.fall.05",
+   "event": 4.3523335456848145,
+   "confirm_p": 0.9978521955233073
+  },
+  {
+   "id": "gmdcsa24.s3.fall.06",
+   "event": 2.672433376312256,
+   "confirm_p": 0.6217365708959779
+  },
+  {
+   "id": "gmdcsa24.s3.fall.07",
+   "event": 2.3522000312805176,
+   "confirm_p": 0.9998627284591695
+  },
+  {
+   "id": "gmdcsa24.s3.fall.08",
+   "event": 2.672166585922241,
+   "confirm_p": 0.9987111418711645
+  },
+  {
+   "id": "gmdcsa24.s3.fall.09",
+   "event": 4.016266822814941,
+   "confirm_p": 0.999458957908425
+  },
+  {
+   "id": "gmdcsa24.s3.fall.11",
+   "event": 5.696166515350342,
+   "confirm_p": 0.2705793518463411
+  },
+  {
+   "id": "gmdcsa24.s3.fall.12",
+   "event": 2.336233377456665,
+   "confirm_p": 0.760660393084243
+  },
+  {
+   "id": "gmdcsa24.s3.fall.13",
+   "event": 2.6723666191101074,
+   "confirm_p": 0.9546717466819318
+  },
+  {
+   "id": "gmdcsa24.s3.fall.14",
+   "event": 9.360166549682617,
+   "confirm_p": 0.9944685034572738
+  },
+  {
+   "id": "gmdcsa24.s3.fall.15",
+   "event": 3.3441667556762695,
+   "confirm_p": 0.9981064056365787
+  },
+  {
+   "id": "gmdcsa24.s3.fall.16",
+   "event": 2.336033344268799,
+   "confirm_p": 0.9999095513072397
+  },
+  {
+   "id": "gmdcsa24.s3.fall.17",
+   "event": 2.6723666191101074,
+   "confirm_p": 0.9719241441658247
+  },
+  {
+   "id": "gmdcsa24.s3.fall.18",
+   "event": 6.688133239746094,
+   "confirm_p": 0.9988169046386974
+  },
+  {
+   "id": "gmdcsa24.s3.fall.20",
+   "event": 3.0080666542053223,
+   "confirm_p": 0.7431453057921614
+  },
+  {
+   "id": "gmdcsa24.s3.fall.21",
+   "event": 6.672033309936523,
+   "confirm_p": 0.9957224766337301
+  },
+  {
+   "id": "gmdcsa24.s3.adl.06",
+   "event": 6.688266754150391,
+   "confirm_p": 0.10143713237314995
+  },
+  {
+   "id": "gmdcsa24.s3.adl.08",
+   "event": 3.0083999633789062,
+   "confirm_p": 0.40787899558462465
+  },
+  {
+   "id": "gmdcsa24.s4.fall.01",
+   "event": 2.687999963760376,
+   "confirm_p": 0.9993140536320858
+  },
+  {
+   "id": "gmdcsa24.s4.fall.02",
+   "event": 2.6721999645233154,
+   "confirm_p": 0.9985194645810058
+  },
+  {
+   "id": "gmdcsa24.s4.fall.04",
+   "event": 2.672300100326538,
+   "confirm_p": 0.9999256456134544
+  },
+  {
+   "id": "gmdcsa24.s4.fall.05",
+   "event": 4.0,
+   "confirm_p": 0.592944692686931
+  },
+  {
+   "id": "gmdcsa24.s4.fall.06",
+   "event": 3.680299997329712,
+   "confirm_p": 0.9983194953371923
+  },
+  {
+   "id": "gmdcsa24.s4.fall.07",
+   "event": 3.0080666542053223,
+   "confirm_p": 0.9890484457263721
+  },
+  {
+   "id": "gmdcsa24.s4.fall.08",
+   "event": 3.680166721343994,
+   "confirm_p": 0.9837835180791649
+  },
+  {
+   "id": "gmdcsa24.s4.fall.10",
+   "event": 3.359933376312256,
+   "confirm_p": 0.9751889862711638
+  },
+  {
+   "id": "gmdcsa24.s4.fall.11",
+   "event": 3.024233341217041,
+   "confirm_p": 0.999871357991765
+  },
+  {
+   "id": "gmdcsa24.s4.fall.12",
+   "event": 2.68803334236145,
+   "confirm_p": 0.9984380998490282
+  },
+  {
+   "id": "gmdcsa24.s4.fall.13",
+   "event": 3.0239334106445312,
+   "confirm_p": 0.9758434699103367
+  },
+  {
+   "id": "gmdcsa24.s4.fall.14",
+   "event": 3.0081334114074707,
+   "confirm_p": 0.9999417927812907
+  },
+  {
+   "id": "gmdcsa24.s4.fall.16",
+   "event": 3.6960999965667725,
+   "confirm_p": 0.9855999371148784
+  },
+  {
+   "id": "gmdcsa24.s4.adl.05",
+   "event": 4.352166652679443,
+   "confirm_p": 0.9284686330329087
+  },
+  {
+   "id": "gmdcsa24.s4.adl.06",
+   "event": 2.6881000995635986,
+   "confirm_p": 0.7691630125167781
+  },
+  {
+   "id": "gmdcsa24.s4.adl.10",
+   "event": 3.6802000999450684,
+   "confirm_p": 0.41269009786090577
+  },
+  {
+   "id": "caucafall.S01.FallBackwards",
+   "event": 3.700000047683716,
+   "confirm_p": 0.8699864041852591
+  },
+  {
+   "id": "caucafall.S01.FallLeft",
+   "event": 3.3499999046325684,
+   "confirm_p": 0.0162644225616593
+  },
+  {
+   "id": "caucafall.S01.FallRight",
+   "event": 3.0,
+   "confirm_p": 0.09377803758802225
+  },
+  {
+   "id": "caucafall.S01.FallSitting",
+   "event": 5.349999904632568,
+   "confirm_p": 0.9949484180578626
+  },
+  {
+   "id": "caucafall.S04.FallBackwards",
+   "event": 4.349999904632568,
+   "confirm_p": 0.583685809403318
+  },
+  {
+   "id": "caucafall.S04.FallForward",
+   "event": 3.0,
+   "confirm_p": 0.9907099304335164
+  },
+  {
+   "id": "caucafall.S04.FallLeft",
+   "event": 3.700000047683716,
+   "confirm_p": 0.7920567443241139
+  },
+  {
+   "id": "caucafall.S04.FallRight",
+   "event": 4.0,
+   "confirm_p": 0.028996354316775524
+  },
+  {
+   "id": "caucafall.S06.FallForward",
+   "event": 6.0,
+   "confirm_p": 0.9932186207236544
+  },
+  {
+   "id": "caucafall.S06.FallRight",
+   "event": 4.349999904632568,
+   "confirm_p": 0.9993041327789501
+  },
+  {
+   "id": "caucafall.S06.FallSitting",
+   "event": 5.349999904632568,
+   "confirm_p": 0.9810323583380233
+  },
+  {
+   "id": "caucafall.S08.FallBackwards",
+   "event": 3.3499999046325684,
+   "confirm_p": 0.8971239578487085
+  },
+  {
+   "id": "caucafall.S08.FallSitting",
+   "event": 4.349999904632568,
+   "confirm_p": 0.9588014850710076
+  },
+  {
+   "id": "caucafall.S08.Kneel",
+   "event": 4.349999904632568,
+   "confirm_p": 0.751039975333004
+  },
+  {
+   "id": "shreeya.sitting.video_20260216_154403",
+   "event": 2.6827445030212402,
+   "confirm_p": 0.9986201593131692
+  },
+  {
+   "id": "shreeya.standing.video_20260216_152309",
+   "event": 2.0160443782806396,
+   "confirm_p": 0.999922228112163
+  },
+  {
+   "id": "shreeya.standing.video_20260216_152357",
+   "event": 8.34766674041748,
+   "confirm_p": 0.9983637324447858
+  },
+  {
+   "id": "shreeya.standing.video_20260216_152530",
+   "event": 3.6822667121887207,
+   "confirm_p": 0.9422163540995786
+  },
+  {
+   "id": "shreeya.standing.video_20260216_152555",
+   "event": 5.348477840423584,
+   "confirm_p": 0.9999597655418146
+  },
+  {
+   "id": "shreeya.standing.video_20260216_152643",
+   "event": 2.3397998809814453,
+   "confirm_p": 0.9998080308273748
+  },
+  {
+   "id": "shreeya.standing.video_20260216_152945",
+   "event": 3.0197999477386475,
+   "confirm_p": 0.9995077785696782
+  },
+  {
+   "id": "shreeya.standing.video_20260216_154044",
+   "event": 4.682066440582275,
+   "confirm_p": 0.999434196754487
+  },
+  {
+   "id": "shreeya.standing.video_20260216_154134",
+   "event": 3.682300090789795,
+   "confirm_p": 0.05262885855080213
+  }
+ ]
+}

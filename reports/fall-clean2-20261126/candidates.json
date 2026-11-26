@@ -1,0 +1,10222 @@
+{
+ "locks": {
+  "v2": {
+   "threshold": 0.8808565506525631,
+   "rule": "first window with P(fall) > threshold",
+   "train_windows": 28074,
+   "train_falls": 2430,
+   "model_sha256": "a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42",
+   "features": 245,
+   "false_clip_cap": 0.02
+  },
+  "v2+bed-veto": {
+   "base_model_sha256": "a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42",
+   "base_lock": "reports/fall-box-20261126/lock.json",
+   "threshold": 0.8291603766718431,
+   "veto_floor_gap_min": 0.48,
+   "veto_bottom_rise_min": 0.29,
+   "carry_s": 3.0,
+   "rule": "first window (any person) with P(fall) > threshold and not (box present or carried <= carry_s, floor_gap >= A and bottom_rise >= B)",
+   "code": "training/experiments/fall_lying_20261126/raised_veto.py (descent_features in lying_exp.py)",
+   "validation": {
+    "falls": "55/73",
+    "timely_3s": 55,
+    "early": 0,
+    "false": "6/325",
+    "lie_down_flagged": "1/4"
+   }
+  }
+ },
+ "clips": 690,
+ "v2": {
+  "overall": {
+   "fall_clips": 393,
+   "caught": 162,
+   "recall": 0.4122,
+   "falls_with_onset": 130,
+   "timely_3s": 103,
+   "early": 2,
+   "negative_clips": 297,
+   "false_clips": 4,
+   "false_rate": 0.0135,
+   "false_ids": [
+    "hqfds.ADL2_Cam1_clip_105",
+    "hqfds.ADL2_Cam5_clip_55",
+    "hqfds.ADL5_Cam4_clip_16",
+    "hqfds.ADL8_Cam3_clip_24"
+   ]
+  },
+  "by": {
+   "adl-contains:other": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 38,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:sit_down": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 35,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:sitting": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 38,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:stand_up": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 35,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:standing": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 16,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:walk": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 56,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "source:hqfds": {
+    "fall_clips": 263,
+    "caught": 55,
+    "recall": 0.2091,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 237,
+    "false_clips": 4,
+    "false_rate": 0.0169,
+    "false_ids": [
+     "hqfds.ADL2_Cam1_clip_105",
+     "hqfds.ADL2_Cam5_clip_55",
+     "hqfds.ADL5_Cam4_clip_16",
+     "hqfds.ADL8_Cam3_clip_24"
+    ]
+   },
+   "source:le2i": {
+    "fall_clips": 130,
+    "caught": 107,
+    "recall": 0.8231,
+    "falls_with_onset": 130,
+    "timely_3s": 103,
+    "early": 2,
+    "negative_clips": 60,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:hqfds:Cam1": {
+    "fall_clips": 51,
+    "caught": 11,
+    "recall": 0.2157,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 34,
+    "false_clips": 1,
+    "false_rate": 0.0294,
+    "false_ids": [
+     "hqfds.ADL2_Cam1_clip_105"
+    ]
+   },
+   "view:hqfds:Cam2": {
+    "fall_clips": 53,
+    "caught": 15,
+    "recall": 0.283,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 50,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:hqfds:Cam3": {
+    "fall_clips": 53,
+    "caught": 11,
+    "recall": 0.2075,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 42,
+    "false_clips": 1,
+    "false_rate": 0.0238,
+    "false_ids": [
+     "hqfds.ADL8_Cam3_clip_24"
+    ]
+   },
+   "view:hqfds:Cam4": {
+    "fall_clips": 52,
+    "caught": 9,
+    "recall": 0.1731,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 60,
+    "false_clips": 1,
+    "false_rate": 0.0167,
+    "false_ids": [
+     "hqfds.ADL5_Cam4_clip_16"
+    ]
+   },
+   "view:hqfds:Cam5": {
+    "fall_clips": 52,
+    "caught": 9,
+    "recall": 0.1731,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 51,
+    "false_clips": 1,
+    "false_rate": 0.0196,
+    "false_ids": [
+     "hqfds.ADL2_Cam5_clip_55"
+    ]
+   },
+   "view:le2i:Coffee_room_01": {
+    "fall_clips": 48,
+    "caught": 43,
+    "recall": 0.8958,
+    "falls_with_onset": 48,
+    "timely_3s": 42,
+    "early": 0,
+    "negative_clips": 0,
+    "false_clips": 0,
+    "false_rate": null,
+    "false_ids": []
+   },
+   "view:le2i:Coffee_room_02": {
+    "fall_clips": 14,
+    "caught": 11,
+    "recall": 0.7857,
+    "falls_with_onset": 14,
+    "timely_3s": 10,
+    "early": 0,
+    "negative_clips": 8,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:le2i:Home_01": {
+    "fall_clips": 30,
+    "caught": 21,
+    "recall": 0.7,
+    "falls_with_onset": 30,
+    "timely_3s": 19,
+    "early": 2,
+    "negative_clips": 0,
+    "false_clips": 0,
+    "false_rate": null,
+    "false_ids": []
+   },
+   "view:le2i:Home_02": {
+    "fall_clips": 7,
+    "caught": 4,
+    "recall": 0.5714,
+    "falls_with_onset": 7,
+    "timely_3s": 4,
+    "early": 0,
+    "negative_clips": 23,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:le2i:Lecture_room": {
+    "fall_clips": 14,
+    "caught": 13,
+    "recall": 0.9286,
+    "falls_with_onset": 14,
+    "timely_3s": 13,
+    "early": 0,
+    "negative_clips": 13,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:le2i:Office": {
+    "fall_clips": 17,
+    "caught": 15,
+    "recall": 0.8824,
+    "falls_with_onset": 17,
+    "timely_3s": 15,
+    "early": 0,
+    "negative_clips": 16,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   }
+  },
+  "clips": [
+   {
+    "id": "le2i.Coffee_room_01.video_1",
+    "fall": true,
+    "onset": 1.187,
+    "event": 3.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_10",
+    "fall": true,
+    "onset": 7.821,
+    "event": 9.0,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_11",
+    "fall": true,
+    "onset": 14.717,
+    "event": 15.359999656677246,
+    "windows": 63
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_12",
+    "fall": true,
+    "onset": 1.903,
+    "event": 2.680000066757202,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_13",
+    "fall": true,
+    "onset": 3.278,
+    "event": 5.0,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_14",
+    "fall": true,
+    "onset": 1.779,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_15",
+    "fall": true,
+    "onset": 1.696,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_16",
+    "fall": true,
+    "onset": 1.425,
+    "event": 3.0,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_17",
+    "fall": true,
+    "onset": 0.508,
+    "event": 3.359999895095825,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_18",
+    "fall": true,
+    "onset": 5.717,
+    "event": 6.679999828338623,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_19",
+    "fall": true,
+    "onset": 3.029,
+    "event": 4.679999828338623,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_2",
+    "fall": true,
+    "onset": 7.216,
+    "event": 9.0,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_20",
+    "fall": true,
+    "onset": 12.529,
+    "event": 13.680000305175781,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_21",
+    "fall": true,
+    "onset": 2.967,
+    "event": 4.0,
+    "windows": 10
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_22",
+    "fall": true,
+    "onset": 4.112,
+    "event": 5.360000133514404,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_23",
+    "fall": true,
+    "onset": 7.529,
+    "event": 8.680000305175781,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_24",
+    "fall": true,
+    "onset": 7.571,
+    "event": 8.680000305175781,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_25",
+    "fall": true,
+    "onset": 5.196,
+    "event": 5.679999828338623,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_26",
+    "fall": true,
+    "onset": 7.342,
+    "event": 9.359999656677246,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_27",
+    "fall": true,
+    "onset": 6.236,
+    "event": 6.679999828338623,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_28",
+    "fall": true,
+    "onset": 2.154,
+    "event": 4.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_29",
+    "fall": true,
+    "onset": 11.404,
+    "event": null,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_3",
+    "fall": true,
+    "onset": 8.072,
+    "event": 9.359999656677246,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_30",
+    "fall": true,
+    "onset": 2.717,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_31",
+    "fall": true,
+    "onset": 5.508,
+    "event": 6.679999828338623,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_32",
+    "fall": true,
+    "onset": 7.737,
+    "event": 8.680000305175781,
+    "windows": 35
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_33",
+    "fall": true,
+    "onset": 2.988,
+    "event": 4.0,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_34",
+    "fall": true,
+    "onset": 12.917,
+    "event": 14.0,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_35",
+    "fall": true,
+    "onset": 2.488,
+    "event": 3.359999895095825,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_36",
+    "fall": true,
+    "onset": 43.174,
+    "event": 44.36000061035156,
+    "windows": 176
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_37",
+    "fall": true,
+    "onset": 1.821,
+    "event": 3.0,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_38",
+    "fall": true,
+    "onset": 9.154,
+    "event": 10.359999656677246,
+    "windows": 44
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_39",
+    "fall": true,
+    "onset": 1.321,
+    "event": 3.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_4",
+    "fall": true,
+    "onset": 4.427,
+    "event": 5.679999828338623,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_40",
+    "fall": true,
+    "onset": 9.925,
+    "event": 10.680000305175781,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_41",
+    "fall": true,
+    "onset": 10.278,
+    "event": 11.359999656677246,
+    "windows": 50
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_42",
+    "fall": true,
+    "onset": 3.904,
+    "event": 5.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_43",
+    "fall": true,
+    "onset": 24.445,
+    "event": 25.68000030517578,
+    "windows": 100
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_44",
+    "fall": true,
+    "onset": 1.425,
+    "event": 3.680000066757202,
+    "windows": 10
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_45",
+    "fall": true,
+    "onset": 3.467,
+    "event": 4.679999828338623,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_46",
+    "fall": true,
+    "onset": 6.133,
+    "event": 7.0,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_47",
+    "fall": true,
+    "onset": 24.195,
+    "event": 26.0,
+    "windows": 97
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_48",
+    "fall": true,
+    "onset": 25.778,
+    "event": 27.0,
+    "windows": 110
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_5",
+    "fall": true,
+    "onset": 4.883,
+    "event": 6.0,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_6",
+    "fall": true,
+    "onset": 5.32,
+    "event": 9.0,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_7",
+    "fall": true,
+    "onset": 3.84,
+    "event": 5.0,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_8",
+    "fall": true,
+    "onset": 6.07,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_9",
+    "fall": true,
+    "onset": 3.133,
+    "event": 5.0,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_49",
+    "fall": true,
+    "onset": 16.508,
+    "event": 17.360000610351562,
+    "windows": 68
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_50",
+    "fall": true,
+    "onset": 70.34,
+    "event": 74.0,
+    "windows": 294
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_51",
+    "fall": true,
+    "onset": 2.04,
+    "event": 3.359999895095825,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_52",
+    "fall": true,
+    "onset": 2.94,
+    "event": 4.0,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_53",
+    "fall": true,
+    "onset": 9.14,
+    "event": 10.359999656677246,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_54",
+    "fall": true,
+    "onset": 5.66,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_55",
+    "fall": true,
+    "onset": 8.265,
+    "event": 10.0,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_56",
+    "fall": true,
+    "onset": 11.508,
+    "event": 12.680000305175781,
+    "windows": 60
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_57",
+    "fall": true,
+    "onset": 17.216,
+    "event": null,
+    "windows": 78
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_58",
+    "fall": true,
+    "onset": 6.612,
+    "event": 7.679999828338623,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_59",
+    "fall": true,
+    "onset": 4.883,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_60",
+    "fall": true,
+    "onset": 4.841,
+    "event": 7.0,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_61",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 198
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_62",
+    "fall": true,
+    "onset": 6.758,
+    "event": 7.360000133514404,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 84
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_64",
+    "fall": true,
+    "onset": 5.153,
+    "event": 6.360000133514404,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_65",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 96
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_67",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 42
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_68",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 229
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_69",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 184
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_70",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 102
+   },
+   {
+    "id": "le2i.Home_01.video_1",
+    "fall": true,
+    "onset": 5.758,
+    "event": 7.374882221221924,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Home_01.video_10",
+    "fall": true,
+    "onset": 5.112,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Home_01.video_11",
+    "fall": true,
+    "onset": 5.278,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Home_01.video_12",
+    "fall": true,
+    "onset": 4.646,
+    "event": 5.374914169311523,
+    "windows": 11
+   },
+   {
+    "id": "le2i.Home_01.video_13",
+    "fall": true,
+    "onset": 6.195,
+    "event": null,
+    "windows": 10
+   },
+   {
+    "id": "le2i.Home_01.video_14",
+    "fall": true,
+    "onset": 7.299,
+    "event": 8.7081937789917,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_01.video_15",
+    "fall": true,
+    "onset": 6.528,
+    "event": 7.708209991455078,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_16",
+    "fall": true,
+    "onset": 6.799,
+    "event": null,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_01.video_17",
+    "fall": true,
+    "onset": 5.841,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_01.video_18",
+    "fall": true,
+    "onset": 4.799,
+    "event": 6.04157018661499,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_01.video_19",
+    "fall": true,
+    "onset": 4.82,
+    "event": 2.7082901000976562,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_01.video_2",
+    "fall": true,
+    "onset": 4.633,
+    "event": 5.374914169311523,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_01.video_20",
+    "fall": true,
+    "onset": 5.487,
+    "event": 7.041553974151611,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_01.video_21",
+    "fall": true,
+    "onset": 5.758,
+    "event": 6.708226203918457,
+    "windows": 21
+   },
+   {
+    "id": "le2i.Home_01.video_22",
+    "fall": true,
+    "onset": 5.737,
+    "event": 8.374865531921387,
+    "windows": 31
+   },
+   {
+    "id": "le2i.Home_01.video_23",
+    "fall": true,
+    "onset": 6.341,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_01.video_24",
+    "fall": true,
+    "onset": 5.049,
+    "event": 5.708241939544678,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_25",
+    "fall": true,
+    "onset": 6.528,
+    "event": 7.374882221221924,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_01.video_26",
+    "fall": true,
+    "onset": 5.049,
+    "event": 5.708241939544678,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Home_01.video_27",
+    "fall": true,
+    "onset": 6.133,
+    "event": 7.708209991455078,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_01.video_28",
+    "fall": true,
+    "onset": 6.549,
+    "event": 7.708209991455078,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Home_01.video_29",
+    "fall": true,
+    "onset": 6.278,
+    "event": 5.041585922241211,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_01.video_3",
+    "fall": true,
+    "onset": 4.841,
+    "event": 5.708241939544678,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_30",
+    "fall": true,
+    "onset": 4.383,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_4",
+    "fall": true,
+    "onset": 5.883,
+    "event": 7.374882221221924,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Home_01.video_5",
+    "fall": true,
+    "onset": 4.216,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_01.video_6",
+    "fall": true,
+    "onset": 4.112,
+    "event": 6.04157018661499,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Home_01.video_7",
+    "fall": true,
+    "onset": 5.487,
+    "event": 7.374882221221924,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_01.video_8",
+    "fall": true,
+    "onset": 4.674,
+    "event": 6.3748979568481445,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Home_01.video_9",
+    "fall": true,
+    "onset": 5.778,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_02.video_31",
+    "fall": true,
+    "onset": 7.674,
+    "event": 8.7081937789917,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_02.video_32",
+    "fall": true,
+    "onset": 2.883,
+    "event": 4.708258152008057,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Home_02.video_33",
+    "fall": true,
+    "onset": 4.528,
+    "event": 7.374882221221924,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Home_02.video_34",
+    "fall": true,
+    "onset": 5.903,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_02.video_35",
+    "fall": true,
+    "onset": 4.716,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_02.video_36",
+    "fall": true,
+    "onset": 1.999,
+    "event": null,
+    "windows": 5
+   },
+   {
+    "id": "le2i.Home_02.video_37",
+    "fall": true,
+    "onset": 4.716,
+    "event": 5.708241939544678,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Home_02.video_38",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_02.video_39",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_02.video_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_02.video_41",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "le2i.Home_02.video_42",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Home_02.video_43",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Home_02.video_44",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Home_02.video_45",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_02.video_46",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_02.video_47",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_02.video_48",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Home_02.video_49",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 15
+   },
+   {
+    "id": "le2i.Home_02.video_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 15
+   },
+   {
+    "id": "le2i.Home_02.video_51",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 29
+   },
+   {
+    "id": "le2i.Home_02.video_52",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_02.video_53",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Home_02.video_54",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_02.video_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 25
+   },
+   {
+    "id": "le2i.Home_02.video_56",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 39
+   },
+   {
+    "id": "le2i.Home_02.video_57",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_02.video_58",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 42
+   },
+   {
+    "id": "le2i.Home_02.video_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 13
+   },
+   {
+    "id": "le2i.Home_02.video_60",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Lecture_room.video_1",
+    "fall": true,
+    "onset": 4.623,
+    "event": 7.0,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Lecture_room.video_10",
+    "fall": true,
+    "onset": 11.494,
+    "event": 14.359999656677246,
+    "windows": 44
+   },
+   {
+    "id": "le2i.Lecture_room.video_11",
+    "fall": true,
+    "onset": 4.542,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Lecture_room.video_12",
+    "fall": true,
+    "onset": 17.375,
+    "event": 19.360000610351562,
+    "windows": 73
+   },
+   {
+    "id": "le2i.Lecture_room.video_13",
+    "fall": true,
+    "onset": 5.218,
+    "event": 7.0,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Lecture_room.video_14",
+    "fall": true,
+    "onset": 9.303,
+    "event": 12.0,
+    "windows": 46
+   },
+   {
+    "id": "le2i.Lecture_room.video_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 62
+   },
+   {
+    "id": "le2i.Lecture_room.video_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 106
+   },
+   {
+    "id": "le2i.Lecture_room.video_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Lecture_room.video_18",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 128
+   },
+   {
+    "id": "le2i.Lecture_room.video_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 102
+   },
+   {
+    "id": "le2i.Lecture_room.video_2",
+    "fall": true,
+    "onset": 12.109,
+    "event": 13.359999656677246,
+    "windows": 55
+   },
+   {
+    "id": "le2i.Lecture_room.video_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Lecture_room.video_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 120
+   },
+   {
+    "id": "le2i.Lecture_room.video_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 123
+   },
+   {
+    "id": "le2i.Lecture_room.video_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Lecture_room.video_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 172
+   },
+   {
+    "id": "le2i.Lecture_room.video_25",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Lecture_room.video_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 150
+   },
+   {
+    "id": "le2i.Lecture_room.video_27",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Lecture_room.video_3",
+    "fall": true,
+    "onset": 15.105,
+    "event": 17.0,
+    "windows": 73
+   },
+   {
+    "id": "le2i.Lecture_room.video_4",
+    "fall": true,
+    "onset": 6.208,
+    "event": 9.0,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Lecture_room.video_5",
+    "fall": true,
+    "onset": 6.922,
+    "event": 8.0,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Lecture_room.video_6",
+    "fall": true,
+    "onset": 4.806,
+    "event": 5.679999828338623,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Lecture_room.video_7",
+    "fall": true,
+    "onset": 7.13,
+    "event": 9.359999656677246,
+    "windows": 35
+   },
+   {
+    "id": "le2i.Lecture_room.video_8",
+    "fall": true,
+    "onset": 20.553,
+    "event": 22.0,
+    "windows": 88
+   },
+   {
+    "id": "le2i.Lecture_room.video_9",
+    "fall": true,
+    "onset": 26.646,
+    "event": 28.360000610351562,
+    "windows": 103
+   },
+   {
+    "id": "le2i.Office.video_1",
+    "fall": true,
+    "onset": 7.997,
+    "event": 10.680000305175781,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Office.video_10",
+    "fall": true,
+    "onset": 6.07,
+    "event": 7.0,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Office.video_11",
+    "fall": true,
+    "onset": 1.438,
+    "event": null,
+    "windows": 8
+   },
+   {
+    "id": "le2i.Office.video_12",
+    "fall": true,
+    "onset": 7.424,
+    "event": 9.359999656677246,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Office.video_13",
+    "fall": true,
+    "onset": 21.687,
+    "event": 23.0,
+    "windows": 100
+   },
+   {
+    "id": "le2i.Office.video_14",
+    "fall": true,
+    "onset": 1.937,
+    "event": 3.359999895095825,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Office.video_15",
+    "fall": true,
+    "onset": 8.528,
+    "event": 11.0,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Office.video_16",
+    "fall": true,
+    "onset": 9.049,
+    "event": 10.680000305175781,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Office.video_17",
+    "fall": true,
+    "onset": 2.25,
+    "event": 4.0,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Office.video_18",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 88
+   },
+   {
+    "id": "le2i.Office.video_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Office.video_2",
+    "fall": true,
+    "onset": 2.239,
+    "event": 4.0,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Office.video_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 70
+   },
+   {
+    "id": "le2i.Office.video_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Office.video_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Office.video_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 150
+   },
+   {
+    "id": "le2i.Office.video_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 110
+   },
+   {
+    "id": "le2i.Office.video_25",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 126
+   },
+   {
+    "id": "le2i.Office.video_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 64
+   },
+   {
+    "id": "le2i.Office.video_27",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 108
+   },
+   {
+    "id": "le2i.Office.video_28",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 62
+   },
+   {
+    "id": "le2i.Office.video_29",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 174
+   },
+   {
+    "id": "le2i.Office.video_3",
+    "fall": true,
+    "onset": 13.278,
+    "event": 15.359999656677246,
+    "windows": 64
+   },
+   {
+    "id": "le2i.Office.video_30",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 147
+   },
+   {
+    "id": "le2i.Office.video_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Office.video_32",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 60
+   },
+   {
+    "id": "le2i.Office.video_33",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 78
+   },
+   {
+    "id": "le2i.Office.video_4",
+    "fall": true,
+    "onset": 6.841,
+    "event": 8.680000305175781,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Office.video_5",
+    "fall": true,
+    "onset": 1.895,
+    "event": 3.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Office.video_6",
+    "fall": true,
+    "onset": 10.021,
+    "event": 12.0,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Office.video_7",
+    "fall": true,
+    "onset": 4.112,
+    "event": 5.0,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Office.video_8",
+    "fall": true,
+    "onset": 8.23,
+    "event": 9.359999656677246,
+    "windows": 42
+   },
+   {
+    "id": "le2i.Office.video_9",
+    "fall": true,
+    "onset": 1.208,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_43",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_78",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_72",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_85",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_3",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_64",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL10_Cam4_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_47",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_60",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_65",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_124",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_151",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_166",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_174",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_147",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_153",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_43",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_92",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL11_Cam3_clip_101",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam3_clip_108",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_153",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_69",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_99",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_139",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_167",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_88",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_98",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 19
+   },
+   {
+    "id": "hqfds.ADL12_Cam1_clip_73",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL12_Cam2_clip_113",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam2_clip_114",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam2_clip_90",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL12_Cam3_clip_85",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 20
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_101",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_119",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_38",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_5",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL12_Cam5_clip_64",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL13_Cam1_clip_1",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 4
+   },
+   {
+    "id": "hqfds.ADL13_Cam1_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL13_Cam2_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL13_Cam2_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.ADL13_Cam3_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL13_Cam3_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL13_Cam5_clip_28",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL13_Cam5_clip_73",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 9
+   },
+   {
+    "id": "hqfds.ADL14_Cam1_clip_125",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL14_Cam1_clip_58",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL14_Cam2_clip_126",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL14_Cam2_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL14_Cam3_clip_126",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL14_Cam3_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL14_Cam3_clip_53",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_121",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_122",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL14_Cam5_clip_118",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL14_Cam5_clip_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "hqfds.ADL14_Cam5_clip_76",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL15_Cam1_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL15_Cam1_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_33",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_61",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_77",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_78",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_85",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 17
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_90",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL15_Cam4_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam4_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam4_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL15_Cam5_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL16_Cam2_clip_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL16_Cam3_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam3_clip_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam4_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam4_clip_45",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam4_clip_80",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL16_Cam5_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam5_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL16_Cam5_clip_57",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam1_clip_165",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 6
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_130",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_160",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_104",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_154",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_159",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 15
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_67",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_86",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_91",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam5_clip_148",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam5_clip_94",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL1_Cam1_clip_190",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam1_clip_32",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_189",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_77",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL1_Cam3_clip_115",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam3_clip_136",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam3_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 7
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_170",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_204",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_205",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_78",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam5_clip_123",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL1_Cam5_clip_124",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL2_Cam1_clip_105",
+    "fall": false,
+    "onset": null,
+    "event": 6.0,
+    "windows": 20
+   },
+   {
+    "id": "hqfds.ADL2_Cam1_clip_2",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL2_Cam2_clip_2",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL2_Cam2_clip_84",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_104",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_111",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_42",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_92",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL2_Cam4_clip_36",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL2_Cam4_clip_98",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 25
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": 6.0,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_8",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL3_Cam1_clip_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL3_Cam2_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL3_Cam3_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam3_clip_36",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam4_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL3_Cam4_clip_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL3_Cam4_clip_7",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL3_Cam5_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam5_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam5_clip_35",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_3",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_64",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL4_Cam3_clip_30",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 10
+   },
+   {
+    "id": "hqfds.ADL4_Cam5_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL4_Cam5_clip_5",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 6
+   },
+   {
+    "id": "hqfds.ADL5_Cam1_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL5_Cam2_clip_7",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL5_Cam2_clip_8",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL5_Cam4_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": 5.666666507720947,
+    "windows": 15
+   },
+   {
+    "id": "hqfds.ADL5_Cam4_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL5_Cam5_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL5_Cam5_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL5_Cam5_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_29",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 17
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL6_Cam2_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL6_Cam2_clip_82",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam4_clip_128",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 11
+   },
+   {
+    "id": "hqfds.ADL6_Cam4_clip_133",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 20
+   },
+   {
+    "id": "hqfds.ADL6_Cam4_clip_35",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_118",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_129",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_60",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_71",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_117",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_14",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_96",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_102",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_106",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 10
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_89",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam3_clip_100",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL7_Cam3_clip_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam3_clip_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_104",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_117",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_131",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_82",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_97",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_121",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_128",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam1_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam2_clip_47",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL8_Cam2_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_13",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": 3.3333332538604736,
+    "windows": 4
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_46",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_68",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_72",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam4_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL8_Cam4_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL8_Cam4_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_5",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_65",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_67",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_71",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_75",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL9_Cam1_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam1_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam1_clip_71",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam2_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL9_Cam3_clip_100",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam3_clip_57",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam3_clip_89",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_34",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_75",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_8",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_86",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_88",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_90",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "hqfds.ADL9_Cam5_clip_27",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall10_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall10_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall10_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall10_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall10_cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall11_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall11_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall11_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall11_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall11_cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall12_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall13_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall13_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall13_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall13_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall13_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall14_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall14_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall14_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall14_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall14_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall15_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall16_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall17_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall17_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall17_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall17_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall17_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall18_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall19_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall19_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall19_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall19_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall19_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall20_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall20_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall20_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall20_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall20_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall21_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall21_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall21_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall21_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall21_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall22_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall22_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall22_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall22_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall22_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall23_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall23_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall23_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall23_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall23_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall24_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall24_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall24_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall24_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall24_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall25_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall25_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall25_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall25_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall25_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall26_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall26_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall26_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall26_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall26_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall27_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall27_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall27_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall27_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall27_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall28_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall28_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall28_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall28_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall28_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall29_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall29_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall29_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall29_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall2_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall30_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall30_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall30_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall30_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall30_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall32_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall32_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall32_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall32_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall32_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall33_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall33_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall33_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall33_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall33_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall34_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall34_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall34_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall34_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall35_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall35_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall35_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall35_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall35_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall36_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall36_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall36_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall36_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall37_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall37_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall37_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall37_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall37_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall38_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall38_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall38_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall38_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall38_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall39_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall39_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall39_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall39_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall39_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall3_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall40_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall40_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall40_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall40_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall42_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall43_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall43_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall43_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall43_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall43_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall44_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall44_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall44_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall44_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall44_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall45_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall45_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall45_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall45_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall45_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall46_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall46_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall46_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall46_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall47_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall49_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall49_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall49_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall49_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall49_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall4_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall50_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall51_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall51_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall51_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall51_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall51_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall52_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall52_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall52_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall52_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall52_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall53_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall5_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall5_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall5_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall5_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall5_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall6_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall6_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall6_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall6_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall7_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall8_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall9_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall9_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall9_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   }
+  ]
+ },
+ "v2+bed-veto": {
+  "overall": {
+   "fall_clips": 393,
+   "caught": 166,
+   "recall": 0.4224,
+   "falls_with_onset": 130,
+   "timely_3s": 102,
+   "early": 5,
+   "negative_clips": 297,
+   "false_clips": 5,
+   "false_rate": 0.0168,
+   "false_ids": [
+    "hqfds.ADL14_Cam4_clip_50",
+    "hqfds.ADL2_Cam1_clip_105",
+    "hqfds.ADL2_Cam5_clip_55",
+    "hqfds.ADL5_Cam4_clip_16",
+    "hqfds.ADL8_Cam3_clip_24"
+   ]
+  },
+  "by": {
+   "adl-contains:other": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 38,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:sit_down": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 35,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:sitting": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 38,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:stand_up": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 35,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:standing": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 16,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "adl-contains:walk": {
+    "fall_clips": 0,
+    "caught": 0,
+    "recall": null,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 56,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "source:hqfds": {
+    "fall_clips": 263,
+    "caught": 57,
+    "recall": 0.2167,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 237,
+    "false_clips": 5,
+    "false_rate": 0.0211,
+    "false_ids": [
+     "hqfds.ADL14_Cam4_clip_50",
+     "hqfds.ADL2_Cam1_clip_105",
+     "hqfds.ADL2_Cam5_clip_55",
+     "hqfds.ADL5_Cam4_clip_16",
+     "hqfds.ADL8_Cam3_clip_24"
+    ]
+   },
+   "source:le2i": {
+    "fall_clips": 130,
+    "caught": 109,
+    "recall": 0.8385,
+    "falls_with_onset": 130,
+    "timely_3s": 102,
+    "early": 5,
+    "negative_clips": 60,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:hqfds:Cam1": {
+    "fall_clips": 51,
+    "caught": 11,
+    "recall": 0.2157,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 34,
+    "false_clips": 1,
+    "false_rate": 0.0294,
+    "false_ids": [
+     "hqfds.ADL2_Cam1_clip_105"
+    ]
+   },
+   "view:hqfds:Cam2": {
+    "fall_clips": 53,
+    "caught": 17,
+    "recall": 0.3208,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 50,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:hqfds:Cam3": {
+    "fall_clips": 53,
+    "caught": 12,
+    "recall": 0.2264,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 42,
+    "false_clips": 1,
+    "false_rate": 0.0238,
+    "false_ids": [
+     "hqfds.ADL8_Cam3_clip_24"
+    ]
+   },
+   "view:hqfds:Cam4": {
+    "fall_clips": 52,
+    "caught": 8,
+    "recall": 0.1538,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 60,
+    "false_clips": 2,
+    "false_rate": 0.0333,
+    "false_ids": [
+     "hqfds.ADL14_Cam4_clip_50",
+     "hqfds.ADL5_Cam4_clip_16"
+    ]
+   },
+   "view:hqfds:Cam5": {
+    "fall_clips": 52,
+    "caught": 9,
+    "recall": 0.1731,
+    "falls_with_onset": 0,
+    "timely_3s": 0,
+    "early": 0,
+    "negative_clips": 51,
+    "false_clips": 1,
+    "false_rate": 0.0196,
+    "false_ids": [
+     "hqfds.ADL2_Cam5_clip_55"
+    ]
+   },
+   "view:le2i:Coffee_room_01": {
+    "fall_clips": 48,
+    "caught": 43,
+    "recall": 0.8958,
+    "falls_with_onset": 48,
+    "timely_3s": 42,
+    "early": 0,
+    "negative_clips": 0,
+    "false_clips": 0,
+    "false_rate": null,
+    "false_ids": []
+   },
+   "view:le2i:Coffee_room_02": {
+    "fall_clips": 14,
+    "caught": 11,
+    "recall": 0.7857,
+    "falls_with_onset": 14,
+    "timely_3s": 10,
+    "early": 0,
+    "negative_clips": 8,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:le2i:Home_01": {
+    "fall_clips": 30,
+    "caught": 23,
+    "recall": 0.7667,
+    "falls_with_onset": 30,
+    "timely_3s": 18,
+    "early": 5,
+    "negative_clips": 0,
+    "false_clips": 0,
+    "false_rate": null,
+    "false_ids": []
+   },
+   "view:le2i:Home_02": {
+    "fall_clips": 7,
+    "caught": 4,
+    "recall": 0.5714,
+    "falls_with_onset": 7,
+    "timely_3s": 4,
+    "early": 0,
+    "negative_clips": 23,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:le2i:Lecture_room": {
+    "fall_clips": 14,
+    "caught": 13,
+    "recall": 0.9286,
+    "falls_with_onset": 14,
+    "timely_3s": 13,
+    "early": 0,
+    "negative_clips": 13,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   },
+   "view:le2i:Office": {
+    "fall_clips": 17,
+    "caught": 15,
+    "recall": 0.8824,
+    "falls_with_onset": 17,
+    "timely_3s": 15,
+    "early": 0,
+    "negative_clips": 16,
+    "false_clips": 0,
+    "false_rate": 0.0,
+    "false_ids": []
+   }
+  },
+  "clips": [
+   {
+    "id": "le2i.Coffee_room_01.video_1",
+    "fall": true,
+    "onset": 1.187,
+    "event": 3.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_10",
+    "fall": true,
+    "onset": 7.821,
+    "event": 9.0,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_11",
+    "fall": true,
+    "onset": 14.717,
+    "event": 15.359999656677246,
+    "windows": 63
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_12",
+    "fall": true,
+    "onset": 1.903,
+    "event": 2.680000066757202,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_13",
+    "fall": true,
+    "onset": 3.278,
+    "event": 4.360000133514404,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_14",
+    "fall": true,
+    "onset": 1.779,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_15",
+    "fall": true,
+    "onset": 1.696,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_16",
+    "fall": true,
+    "onset": 1.425,
+    "event": 3.0,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_17",
+    "fall": true,
+    "onset": 0.508,
+    "event": 3.359999895095825,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_18",
+    "fall": true,
+    "onset": 5.717,
+    "event": 6.679999828338623,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_19",
+    "fall": true,
+    "onset": 3.029,
+    "event": 4.679999828338623,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_2",
+    "fall": true,
+    "onset": 7.216,
+    "event": 9.0,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_20",
+    "fall": true,
+    "onset": 12.529,
+    "event": 13.680000305175781,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_21",
+    "fall": true,
+    "onset": 2.967,
+    "event": 4.0,
+    "windows": 10
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_22",
+    "fall": true,
+    "onset": 4.112,
+    "event": 5.360000133514404,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_23",
+    "fall": true,
+    "onset": 7.529,
+    "event": 8.680000305175781,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_24",
+    "fall": true,
+    "onset": 7.571,
+    "event": 8.680000305175781,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_25",
+    "fall": true,
+    "onset": 5.196,
+    "event": 5.679999828338623,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_26",
+    "fall": true,
+    "onset": 7.342,
+    "event": 9.359999656677246,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_27",
+    "fall": true,
+    "onset": 6.236,
+    "event": 6.679999828338623,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_28",
+    "fall": true,
+    "onset": 2.154,
+    "event": 4.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_29",
+    "fall": true,
+    "onset": 11.404,
+    "event": null,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_3",
+    "fall": true,
+    "onset": 8.072,
+    "event": 9.359999656677246,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_30",
+    "fall": true,
+    "onset": 2.717,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_31",
+    "fall": true,
+    "onset": 5.508,
+    "event": 6.679999828338623,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_32",
+    "fall": true,
+    "onset": 7.737,
+    "event": 8.680000305175781,
+    "windows": 35
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_33",
+    "fall": true,
+    "onset": 2.988,
+    "event": 4.0,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_34",
+    "fall": true,
+    "onset": 12.917,
+    "event": 14.0,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_35",
+    "fall": true,
+    "onset": 2.488,
+    "event": 3.359999895095825,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_36",
+    "fall": true,
+    "onset": 43.174,
+    "event": 44.36000061035156,
+    "windows": 176
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_37",
+    "fall": true,
+    "onset": 1.821,
+    "event": 3.0,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_38",
+    "fall": true,
+    "onset": 9.154,
+    "event": 10.359999656677246,
+    "windows": 44
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_39",
+    "fall": true,
+    "onset": 1.321,
+    "event": 3.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_4",
+    "fall": true,
+    "onset": 4.427,
+    "event": 5.679999828338623,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_40",
+    "fall": true,
+    "onset": 9.925,
+    "event": 10.680000305175781,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_41",
+    "fall": true,
+    "onset": 10.278,
+    "event": 11.359999656677246,
+    "windows": 50
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_42",
+    "fall": true,
+    "onset": 3.904,
+    "event": 5.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_43",
+    "fall": true,
+    "onset": 24.445,
+    "event": 25.68000030517578,
+    "windows": 100
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_44",
+    "fall": true,
+    "onset": 1.425,
+    "event": 3.359999895095825,
+    "windows": 10
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_45",
+    "fall": true,
+    "onset": 3.467,
+    "event": 4.679999828338623,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_46",
+    "fall": true,
+    "onset": 6.133,
+    "event": 7.0,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_47",
+    "fall": true,
+    "onset": 24.195,
+    "event": 26.0,
+    "windows": 97
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_48",
+    "fall": true,
+    "onset": 25.778,
+    "event": 27.0,
+    "windows": 110
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_5",
+    "fall": true,
+    "onset": 4.883,
+    "event": 7.0,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_6",
+    "fall": true,
+    "onset": 5.32,
+    "event": 9.0,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_7",
+    "fall": true,
+    "onset": 3.84,
+    "event": 5.0,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_8",
+    "fall": true,
+    "onset": 6.07,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_01.video_9",
+    "fall": true,
+    "onset": 3.133,
+    "event": 5.0,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_49",
+    "fall": true,
+    "onset": 16.508,
+    "event": 17.360000610351562,
+    "windows": 68
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_50",
+    "fall": true,
+    "onset": 70.34,
+    "event": 74.0,
+    "windows": 294
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_51",
+    "fall": true,
+    "onset": 2.04,
+    "event": 3.359999895095825,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_52",
+    "fall": true,
+    "onset": 2.94,
+    "event": 4.0,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_53",
+    "fall": true,
+    "onset": 9.14,
+    "event": 10.359999656677246,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_54",
+    "fall": true,
+    "onset": 5.66,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_55",
+    "fall": true,
+    "onset": 8.265,
+    "event": 10.0,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_56",
+    "fall": true,
+    "onset": 11.508,
+    "event": 12.680000305175781,
+    "windows": 60
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_57",
+    "fall": true,
+    "onset": 17.216,
+    "event": null,
+    "windows": 78
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_58",
+    "fall": true,
+    "onset": 6.612,
+    "event": 7.679999828338623,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_59",
+    "fall": true,
+    "onset": 4.883,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_60",
+    "fall": true,
+    "onset": 4.841,
+    "event": 6.0,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_61",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 198
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_62",
+    "fall": true,
+    "onset": 6.758,
+    "event": 7.360000133514404,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 84
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_64",
+    "fall": true,
+    "onset": 5.153,
+    "event": 6.360000133514404,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_65",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 96
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_67",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 42
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_68",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 229
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_69",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 184
+   },
+   {
+    "id": "le2i.Coffee_room_02.video_70",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 102
+   },
+   {
+    "id": "le2i.Home_01.video_1",
+    "fall": true,
+    "onset": 5.758,
+    "event": 7.374882221221924,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Home_01.video_10",
+    "fall": true,
+    "onset": 5.112,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Home_01.video_11",
+    "fall": true,
+    "onset": 5.278,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Home_01.video_12",
+    "fall": true,
+    "onset": 4.646,
+    "event": 5.374914169311523,
+    "windows": 11
+   },
+   {
+    "id": "le2i.Home_01.video_13",
+    "fall": true,
+    "onset": 6.195,
+    "event": null,
+    "windows": 10
+   },
+   {
+    "id": "le2i.Home_01.video_14",
+    "fall": true,
+    "onset": 7.299,
+    "event": 8.7081937789917,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_01.video_15",
+    "fall": true,
+    "onset": 6.528,
+    "event": 7.708209991455078,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_16",
+    "fall": true,
+    "onset": 6.799,
+    "event": null,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_01.video_17",
+    "fall": true,
+    "onset": 5.841,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_01.video_18",
+    "fall": true,
+    "onset": 4.799,
+    "event": 6.04157018661499,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_01.video_19",
+    "fall": true,
+    "onset": 4.82,
+    "event": 2.7082901000976562,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_01.video_2",
+    "fall": true,
+    "onset": 4.633,
+    "event": 5.374914169311523,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_01.video_20",
+    "fall": true,
+    "onset": 5.487,
+    "event": 7.041553974151611,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_01.video_21",
+    "fall": true,
+    "onset": 5.758,
+    "event": 6.708226203918457,
+    "windows": 21
+   },
+   {
+    "id": "le2i.Home_01.video_22",
+    "fall": true,
+    "onset": 5.737,
+    "event": 8.374865531921387,
+    "windows": 31
+   },
+   {
+    "id": "le2i.Home_01.video_23",
+    "fall": true,
+    "onset": 6.341,
+    "event": 4.374929904937744,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_01.video_24",
+    "fall": true,
+    "onset": 5.049,
+    "event": 5.708241939544678,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_25",
+    "fall": true,
+    "onset": 6.528,
+    "event": 7.374882221221924,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_01.video_26",
+    "fall": true,
+    "onset": 5.049,
+    "event": 5.708241939544678,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Home_01.video_27",
+    "fall": true,
+    "onset": 6.133,
+    "event": 7.708209991455078,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_01.video_28",
+    "fall": true,
+    "onset": 6.549,
+    "event": 3.7082738876342773,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Home_01.video_29",
+    "fall": true,
+    "onset": 6.278,
+    "event": 5.041585922241211,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_01.video_3",
+    "fall": true,
+    "onset": 4.841,
+    "event": 5.708241939544678,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_30",
+    "fall": true,
+    "onset": 4.383,
+    "event": 3.0416181087493896,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_01.video_4",
+    "fall": true,
+    "onset": 5.883,
+    "event": 7.374882221221924,
+    "windows": 32
+   },
+   {
+    "id": "le2i.Home_01.video_5",
+    "fall": true,
+    "onset": 4.216,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_01.video_6",
+    "fall": true,
+    "onset": 4.112,
+    "event": 6.04157018661499,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Home_01.video_7",
+    "fall": true,
+    "onset": 5.487,
+    "event": 7.374882221221924,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_01.video_8",
+    "fall": true,
+    "onset": 4.674,
+    "event": 6.3748979568481445,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Home_01.video_9",
+    "fall": true,
+    "onset": 5.778,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_02.video_31",
+    "fall": true,
+    "onset": 7.674,
+    "event": 8.7081937789917,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_02.video_32",
+    "fall": true,
+    "onset": 2.883,
+    "event": 4.708258152008057,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Home_02.video_33",
+    "fall": true,
+    "onset": 4.528,
+    "event": 7.374882221221924,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Home_02.video_34",
+    "fall": true,
+    "onset": 5.903,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_02.video_35",
+    "fall": true,
+    "onset": 4.716,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_02.video_36",
+    "fall": true,
+    "onset": 1.999,
+    "event": null,
+    "windows": 5
+   },
+   {
+    "id": "le2i.Home_02.video_37",
+    "fall": true,
+    "onset": 4.716,
+    "event": 5.708241939544678,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Home_02.video_38",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_02.video_39",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Home_02.video_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "le2i.Home_02.video_41",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "le2i.Home_02.video_42",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Home_02.video_43",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Home_02.video_44",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Home_02.video_45",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_02.video_46",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Home_02.video_47",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_02.video_48",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Home_02.video_49",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 15
+   },
+   {
+    "id": "le2i.Home_02.video_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 15
+   },
+   {
+    "id": "le2i.Home_02.video_51",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 29
+   },
+   {
+    "id": "le2i.Home_02.video_52",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Home_02.video_53",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Home_02.video_54",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Home_02.video_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 25
+   },
+   {
+    "id": "le2i.Home_02.video_56",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 39
+   },
+   {
+    "id": "le2i.Home_02.video_57",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Home_02.video_58",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 42
+   },
+   {
+    "id": "le2i.Home_02.video_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 13
+   },
+   {
+    "id": "le2i.Home_02.video_60",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "le2i.Lecture_room.video_1",
+    "fall": true,
+    "onset": 4.623,
+    "event": 7.0,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Lecture_room.video_10",
+    "fall": true,
+    "onset": 11.494,
+    "event": 14.359999656677246,
+    "windows": 44
+   },
+   {
+    "id": "le2i.Lecture_room.video_11",
+    "fall": true,
+    "onset": 4.542,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Lecture_room.video_12",
+    "fall": true,
+    "onset": 17.375,
+    "event": 19.0,
+    "windows": 73
+   },
+   {
+    "id": "le2i.Lecture_room.video_13",
+    "fall": true,
+    "onset": 5.218,
+    "event": 7.0,
+    "windows": 24
+   },
+   {
+    "id": "le2i.Lecture_room.video_14",
+    "fall": true,
+    "onset": 9.303,
+    "event": 12.0,
+    "windows": 46
+   },
+   {
+    "id": "le2i.Lecture_room.video_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 62
+   },
+   {
+    "id": "le2i.Lecture_room.video_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 106
+   },
+   {
+    "id": "le2i.Lecture_room.video_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Lecture_room.video_18",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 128
+   },
+   {
+    "id": "le2i.Lecture_room.video_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 102
+   },
+   {
+    "id": "le2i.Lecture_room.video_2",
+    "fall": true,
+    "onset": 12.109,
+    "event": 13.359999656677246,
+    "windows": 55
+   },
+   {
+    "id": "le2i.Lecture_room.video_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "le2i.Lecture_room.video_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 120
+   },
+   {
+    "id": "le2i.Lecture_room.video_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 123
+   },
+   {
+    "id": "le2i.Lecture_room.video_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Lecture_room.video_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 172
+   },
+   {
+    "id": "le2i.Lecture_room.video_25",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Lecture_room.video_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 150
+   },
+   {
+    "id": "le2i.Lecture_room.video_27",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 20
+   },
+   {
+    "id": "le2i.Lecture_room.video_3",
+    "fall": true,
+    "onset": 15.105,
+    "event": 17.0,
+    "windows": 73
+   },
+   {
+    "id": "le2i.Lecture_room.video_4",
+    "fall": true,
+    "onset": 6.208,
+    "event": 9.0,
+    "windows": 36
+   },
+   {
+    "id": "le2i.Lecture_room.video_5",
+    "fall": true,
+    "onset": 6.922,
+    "event": 8.0,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Lecture_room.video_6",
+    "fall": true,
+    "onset": 4.806,
+    "event": 5.679999828338623,
+    "windows": 28
+   },
+   {
+    "id": "le2i.Lecture_room.video_7",
+    "fall": true,
+    "onset": 7.13,
+    "event": 9.359999656677246,
+    "windows": 35
+   },
+   {
+    "id": "le2i.Lecture_room.video_8",
+    "fall": true,
+    "onset": 20.553,
+    "event": 22.0,
+    "windows": 88
+   },
+   {
+    "id": "le2i.Lecture_room.video_9",
+    "fall": true,
+    "onset": 26.646,
+    "event": 28.360000610351562,
+    "windows": 103
+   },
+   {
+    "id": "le2i.Office.video_1",
+    "fall": true,
+    "onset": 7.997,
+    "event": 10.680000305175781,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Office.video_10",
+    "fall": true,
+    "onset": 6.07,
+    "event": 7.0,
+    "windows": 30
+   },
+   {
+    "id": "le2i.Office.video_11",
+    "fall": true,
+    "onset": 1.438,
+    "event": null,
+    "windows": 8
+   },
+   {
+    "id": "le2i.Office.video_12",
+    "fall": true,
+    "onset": 7.424,
+    "event": 9.359999656677246,
+    "windows": 38
+   },
+   {
+    "id": "le2i.Office.video_13",
+    "fall": true,
+    "onset": 21.687,
+    "event": 23.0,
+    "windows": 100
+   },
+   {
+    "id": "le2i.Office.video_14",
+    "fall": true,
+    "onset": 1.937,
+    "event": 3.359999895095825,
+    "windows": 12
+   },
+   {
+    "id": "le2i.Office.video_15",
+    "fall": true,
+    "onset": 8.528,
+    "event": 11.0,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Office.video_16",
+    "fall": true,
+    "onset": 9.049,
+    "event": 10.680000305175781,
+    "windows": 56
+   },
+   {
+    "id": "le2i.Office.video_17",
+    "fall": true,
+    "onset": 2.25,
+    "event": 4.0,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Office.video_18",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 88
+   },
+   {
+    "id": "le2i.Office.video_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 34
+   },
+   {
+    "id": "le2i.Office.video_2",
+    "fall": true,
+    "onset": 2.239,
+    "event": 4.0,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Office.video_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 70
+   },
+   {
+    "id": "le2i.Office.video_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Office.video_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Office.video_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 150
+   },
+   {
+    "id": "le2i.Office.video_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 110
+   },
+   {
+    "id": "le2i.Office.video_25",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 126
+   },
+   {
+    "id": "le2i.Office.video_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 64
+   },
+   {
+    "id": "le2i.Office.video_27",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 108
+   },
+   {
+    "id": "le2i.Office.video_28",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 62
+   },
+   {
+    "id": "le2i.Office.video_29",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 174
+   },
+   {
+    "id": "le2i.Office.video_3",
+    "fall": true,
+    "onset": 13.278,
+    "event": 15.359999656677246,
+    "windows": 64
+   },
+   {
+    "id": "le2i.Office.video_30",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 147
+   },
+   {
+    "id": "le2i.Office.video_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "le2i.Office.video_32",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 60
+   },
+   {
+    "id": "le2i.Office.video_33",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 78
+   },
+   {
+    "id": "le2i.Office.video_4",
+    "fall": true,
+    "onset": 6.841,
+    "event": 8.680000305175781,
+    "windows": 40
+   },
+   {
+    "id": "le2i.Office.video_5",
+    "fall": true,
+    "onset": 1.895,
+    "event": 3.0,
+    "windows": 14
+   },
+   {
+    "id": "le2i.Office.video_6",
+    "fall": true,
+    "onset": 10.021,
+    "event": 12.0,
+    "windows": 48
+   },
+   {
+    "id": "le2i.Office.video_7",
+    "fall": true,
+    "onset": 4.112,
+    "event": 5.0,
+    "windows": 22
+   },
+   {
+    "id": "le2i.Office.video_8",
+    "fall": true,
+    "onset": 8.23,
+    "event": 9.359999656677246,
+    "windows": 42
+   },
+   {
+    "id": "le2i.Office.video_9",
+    "fall": true,
+    "onset": 1.208,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_43",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL10_Cam1_clip_78",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_72",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL10_Cam2_clip_85",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_3",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL10_Cam3_clip_64",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL10_Cam4_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_47",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_60",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL10_Cam5_clip_65",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_124",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_151",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_166",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam1_clip_174",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_147",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_153",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_43",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL11_Cam2_clip_92",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL11_Cam3_clip_101",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam3_clip_108",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_153",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_69",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam4_clip_99",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_139",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_167",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_88",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL11_Cam5_clip_98",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 19
+   },
+   {
+    "id": "hqfds.ADL12_Cam1_clip_73",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL12_Cam2_clip_113",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam2_clip_114",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam2_clip_90",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL12_Cam3_clip_85",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 20
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_101",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_119",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_38",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_5",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL12_Cam4_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL12_Cam5_clip_64",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL13_Cam1_clip_1",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 4
+   },
+   {
+    "id": "hqfds.ADL13_Cam1_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL13_Cam2_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL13_Cam2_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.ADL13_Cam3_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL13_Cam3_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL13_Cam5_clip_28",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL13_Cam5_clip_73",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 9
+   },
+   {
+    "id": "hqfds.ADL14_Cam1_clip_125",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL14_Cam1_clip_58",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL14_Cam2_clip_126",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL14_Cam2_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL14_Cam3_clip_126",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL14_Cam3_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL14_Cam3_clip_53",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_121",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_122",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL14_Cam4_clip_50",
+    "fall": false,
+    "onset": null,
+    "event": 8.333333015441895,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL14_Cam5_clip_118",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL14_Cam5_clip_50",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "hqfds.ADL14_Cam5_clip_76",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL15_Cam1_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL15_Cam1_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 12
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_33",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_61",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_77",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_78",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam2_clip_85",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 17
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL15_Cam3_clip_90",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL15_Cam4_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam4_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL15_Cam4_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 21
+   },
+   {
+    "id": "hqfds.ADL15_Cam5_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL16_Cam2_clip_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL16_Cam3_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam3_clip_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam4_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam4_clip_45",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam4_clip_80",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL16_Cam5_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL16_Cam5_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL16_Cam5_clip_57",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam1_clip_165",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 6
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_130",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_160",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_26",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_40",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL17_Cam2_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_104",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_154",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_159",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 15
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_67",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_86",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL17_Cam4_clip_91",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam5_clip_148",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL17_Cam5_clip_94",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL1_Cam1_clip_190",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam1_clip_32",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_189",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL1_Cam2_clip_77",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL1_Cam3_clip_115",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam3_clip_136",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam3_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 7
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_170",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_204",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_205",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_66",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL1_Cam4_clip_78",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL1_Cam5_clip_123",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL1_Cam5_clip_124",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL2_Cam1_clip_105",
+    "fall": false,
+    "onset": null,
+    "event": 6.0,
+    "windows": 20
+   },
+   {
+    "id": "hqfds.ADL2_Cam1_clip_2",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL2_Cam2_clip_2",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL2_Cam2_clip_84",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_104",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_111",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_42",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL2_Cam3_clip_92",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL2_Cam4_clip_36",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL2_Cam4_clip_98",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 25
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": 6.0,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL2_Cam5_clip_8",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL3_Cam1_clip_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL3_Cam2_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL3_Cam3_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam3_clip_36",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam4_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL3_Cam4_clip_31",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL3_Cam4_clip_7",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL3_Cam5_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam5_clip_17",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL3_Cam5_clip_35",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_12",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_3",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL4_Cam2_clip_64",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL4_Cam3_clip_30",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 10
+   },
+   {
+    "id": "hqfds.ADL4_Cam5_clip_20",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL4_Cam5_clip_5",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 6
+   },
+   {
+    "id": "hqfds.ADL5_Cam1_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL5_Cam2_clip_7",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL5_Cam2_clip_8",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL5_Cam4_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": 5.666666507720947,
+    "windows": 15
+   },
+   {
+    "id": "hqfds.ADL5_Cam4_clip_62",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL5_Cam5_clip_21",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL5_Cam5_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL5_Cam5_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 14
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_29",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 17
+   },
+   {
+    "id": "hqfds.ADL6_Cam1_clip_9",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL6_Cam2_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL6_Cam2_clip_82",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam4_clip_128",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 11
+   },
+   {
+    "id": "hqfds.ADL6_Cam4_clip_133",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 20
+   },
+   {
+    "id": "hqfds.ADL6_Cam4_clip_35",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 30
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_118",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_129",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_60",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL6_Cam5_clip_71",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_117",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_14",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_4",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam1_clip_96",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_102",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_106",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_63",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 10
+   },
+   {
+    "id": "hqfds.ADL7_Cam2_clip_89",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam3_clip_100",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL7_Cam3_clip_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam3_clip_23",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_104",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_117",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_131",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 18
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_82",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL7_Cam4_clip_97",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 16
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_121",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_128",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_16",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL7_Cam5_clip_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam1_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam2_clip_47",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL8_Cam2_clip_59",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_13",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 22
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_22",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": 3.0,
+    "windows": 4
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_46",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_68",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam3_clip_72",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam4_clip_37",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL8_Cam4_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL8_Cam4_clip_74",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_5",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_55",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_65",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_67",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_71",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL8_Cam5_clip_75",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL9_Cam1_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam1_clip_24",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam1_clip_71",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam2_clip_10",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 26
+   },
+   {
+    "id": "hqfds.ADL9_Cam3_clip_100",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam3_clip_57",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam3_clip_89",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_15",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_19",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_34",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 27
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_75",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_8",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_86",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 24
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_88",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 28
+   },
+   {
+    "id": "hqfds.ADL9_Cam4_clip_90",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 23
+   },
+   {
+    "id": "hqfds.ADL9_Cam5_clip_27",
+    "fall": false,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall10_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall10_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall10_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall10_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall10_cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall11_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall11_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall11_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall11_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall11_cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall12_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall12_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall13_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall13_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall13_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall13_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall13_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall14_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall14_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall14_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall14_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall14_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall15_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall15_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall16_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall16_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall17_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall17_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall17_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall17_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall17_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall18_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall18_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall19_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall19_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall19_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall19_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall19_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall1_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall20_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall20_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall20_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall20_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall20_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall21_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall21_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall21_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall21_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall21_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall22_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall22_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall22_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall22_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall22_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall23_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall23_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall23_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall23_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall23_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall24_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall24_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall24_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall24_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall24_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall25_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall25_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall25_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall25_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall25_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall26_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall26_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall26_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall26_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall26_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall27_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall27_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall27_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall27_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall27_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall28_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall28_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall28_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall28_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall28_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall29_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall29_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall29_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall29_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall2_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall2_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall30_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall30_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall30_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall30_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall30_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall31_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall32_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall32_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall32_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall32_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall32_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall33_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall33_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall33_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall33_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall33_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall34_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall34_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall34_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall34_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall35_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall35_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall35_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall35_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall35_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall36_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall36_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall36_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall36_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall37_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall37_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall37_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall37_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall37_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall38_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall38_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall38_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall38_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall38_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall39_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall39_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall39_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall39_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall39_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall3_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall3_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall40_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall40_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall40_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall40_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall41_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall42_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall42_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall43_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall43_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall43_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall43_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall43_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall44_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall44_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall44_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall44_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall44_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall45_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall45_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall45_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall45_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall45_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall46_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall46_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.0,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall46_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall46_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.6666666269302368,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall47_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall47_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall48_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall49_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall49_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall49_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall49_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall49_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall4_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall50_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall50_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall51_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall51_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall51_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall51_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall51_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.0,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall52_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall52_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall52_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall52_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall52_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 1.3333333730697632,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall53_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall53_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall54_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.3333332538604736,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall55_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall5_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall5_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall5_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall5_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall5_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 1
+   },
+   {
+    "id": "hqfds.Fall6_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall6_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall6_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall6_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall7_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall7_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam1_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall8_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall8_Cam5_cam1",
+    "fall": true,
+    "onset": null,
+    "event": 2.6666667461395264,
+    "windows": 2
+   },
+   {
+    "id": "hqfds.Fall9_Cam2_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall9_Cam3_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   },
+   {
+    "id": "hqfds.Fall9_Cam4_cam1",
+    "fall": true,
+    "onset": null,
+    "event": null,
+    "windows": 0
+   }
+  ]
+ }
+}

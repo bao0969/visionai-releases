@@ -12,8 +12,12 @@ Branch `claude/optimistic-pascal-e6fk3v`. Research only: nothing here is in
 | UB-SuitFall pose + box extraction | – | done, 108/108 recordings |
 | Clean test run (once) and report | this commit | **59/60 falls, 55/60 within 3 s, 0 early, 6/48 false (all lying down)** — `reports/fall-box-20261126.md` |
 
-Next (not started): separate deliberate lying down from falls on validation
-only, then a new unopened public test with lying-down ADLs.
+| Lying down vs falls (validation only) | `9a0148b` | bed/sofa veto helps on validation (1/4 bed lie-downs instead of 2/4); floor lying not separable — `reports/fall-lying-20261126.md` |
+| Clean test 2: Le2i + HQFDS (UP-Fall blocked by Drive) | this commit | v2: Le2i 107/130 falls, 103 within 3 s, 2 early, 0/60 false; HQFDS ADL 4/237 false; veto not better — `reports/fall-clean2-20261126.md` |
+| TypeScript port of v2 + veto, parity 1e-9 | `bc34f93` | `lib/ai/fall-box-candidate.ts`, not imported by the app |
+
+Still open: deliberate lying on the floor (UB 6/6 false), recall in rooms like
+Le2i Home_01, UP-Fall (`python -m training.fetch_upfall video` retries Drive).
 
 Locked: model sha256 `a139af3932791f13eb05f2b72041453ed6e6420ee6d17fd069c7b60ad05f0a42`,
 threshold `0.8808565506525631`, event = first 3 s window of any tracked person

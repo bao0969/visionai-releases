@@ -1,0 +1,14 @@
+{
+ "split": "test",
+ "by_source": {
+  "le2i": {
+   "falls_with_onset": 130,
+   "timely": 75,
+   "early": 1,
+   "late": 11,
+   "missed": 43,
+   "timely_rate": 0.5769,
+   "median_delay_s": 1.76
+  }
+ }
+}

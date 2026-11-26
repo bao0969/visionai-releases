@@ -193,16 +193,19 @@ export class FaceIdentityClient {
     if (message.generation !== this.currentGeneration() || message.trackingEpoch !== this.epoch) return;
     this.runs += 1;
     this.latencyMs = message.latencyMs;
-    const active = new Set(message.tracks.map((t) => t.trackId));
+    const tracks = message.tracks.filter(({ trackId }) => this.identity.hasPosition(trackId));
+    const active = new Set(tracks.map(({ trackId }) => trackId));
     const sharedFace = overlappingFaceTracks(message.tracks);
-    const evidence = message.tracks.flatMap(({ trackId, embedding, ambiguous }) =>
-      embedding && !ambiguous && !sharedFace.has(trackId) ? [{ trackId, embedding }] : []);
+    const usableTracks = tracks.filter(({ trackId, ambiguous }) => {
+      if (!ambiguous && !sharedFace.has(trackId)) return true;
+      this.identity.observeAmbiguousFace(trackId, message.captureTime);
+      return false;
+    });
+    const evidence = usableTracks.flatMap(({ trackId, embedding }) => embedding ? [{ trackId, embedding }] : []);
     this.facesSeen += evidence.length;
     const blocked = this.identity.observeFaces(evidence, message.captureTime);
-    for (const track of message.tracks) {
-      if (track.ambiguous || sharedFace.has(track.trackId)) {
-        this.identity.observeAmbiguousFace(track.trackId, message.captureTime);
-      } else if (!blocked.has(track.trackId) && track.upper && track.lower) {
+    for (const track of usableTracks) {
+      if (!blocked.has(track.trackId) && track.upper && track.lower) {
         this.identity.observeAppearance(track.trackId, { upper: track.upper, lower: track.lower }, message.captureTime, active);
       }
     }

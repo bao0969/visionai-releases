@@ -38,9 +38,8 @@ export type TrackIdentity = Readonly<{
   score: number;
   since: number;
   lastEvidenceAt: number;
-  /** Set while the name may belong to someone else: two named people were
-   * just close enough for the tracker to swap them, or this track's clothes
-   * changed abruptly. Cleared by the next matching face. */
+  /** Set while the person may have changed during a crossing, an ambiguous
+   * scan or a sudden change in appearance. Requires fresh face matches. */
   contested?: boolean;
 }> | Readonly<{ kind: 'stranger'; since: number; lastEvidenceAt: number }>;
 
@@ -100,6 +99,10 @@ type TrackState = {
   boxAt: number;
   contested: boolean;
   namedSignature: AppearanceSignature | null;
+  /** Faces captured at or before this time do not count (the tracker may have swapped ids then). */
+  holdSince: number;
+  /** Tracks whose boxes touched this one at the last position update. */
+  closeTo: Set<number>;
 };
 type Departed = { personId: string; name: string; box: Box; at: number; signature: AppearanceSignature | null };
 
@@ -113,6 +116,18 @@ function contestIdentity(state: TrackState): void {
     state.namedSignature = null;
   }
   state.contested = true;
+}
+
+/** Two boxes started or stopped touching: the box tracker can swap ids at either
+ * moment, so earlier faces stop counting and a known name is held until two
+ * faces captured after `at` agree again. */
+function holdFaces(state: TrackState, at: number): void {
+  if (at < state.holdSince) return;
+  state.holdSince = Math.max(state.holdSince, at);
+  state.votes = [];
+  state.contested = true;
+  state.appearance = [];
+  state.namedSignature = null;
 }
 
 function withdrawIdentity(state: TrackState): void {
@@ -189,7 +204,8 @@ export class PersonIdentityTracker {
   private state(trackId: number): TrackState {
     let state = this.tracks.get(trackId);
     if (!state) {
-      state = { votes: [], lastFaceAt: -Infinity, appearance: [], identity: null, box: null, boxAt: 0, contested: false, namedSignature: null };
+      state = { votes: [], lastFaceAt: -Infinity, appearance: [], identity: null, box: null, boxAt: 0, contested: false, namedSignature: null,
+        holdSince: -Infinity, closeTo: new Set() };
       this.tracks.set(trackId, state);
     }
     return state;
@@ -206,7 +222,8 @@ export class PersonIdentityTracker {
   observeFaces(samples: readonly FaceEvidence[], at: number): ReadonlySet<number> {
     const seenTracks = new Set<number>();
     const matches = samples.flatMap(({ trackId, embedding }) => {
-      if (!Number.isFinite(at) || at <= (this.tracks.get(trackId)?.lastFaceAt ?? -Infinity) || seenTracks.has(trackId)) return [];
+      const known = this.tracks.get(trackId);
+      if (!Number.isFinite(at) || at <= Math.max(known?.lastFaceAt ?? -Infinity, known?.holdSince ?? -Infinity) || seenTracks.has(trackId)) return [];
       seenTracks.add(trackId);
       const match = matchFace(embedding, this.people);
       return [{ trackId, match, personId: this.confidentPerson(match) }];
@@ -237,11 +254,17 @@ export class PersonIdentityTracker {
 
   observeAmbiguousFace(trackId: number, at: number): void {
     const state = this.state(trackId);
-    if (!Number.isFinite(at) || at <= state.lastFaceAt) return;
+    if (!Number.isFinite(at) || at <= state.lastFaceAt || at < state.holdSince) return;
     state.lastFaceAt = at;
     state.appearance = [];
     state.votes = [];
     contestIdentity(state);
+    // Two faces in one crop while touching someone: either face may be in the
+    // neighbour's crop too, so the neighbour's faces from this scan on do not count.
+    for (const otherId of state.closeTo) {
+      const other = this.tracks.get(otherId);
+      if (other && at > other.lastFaceAt) holdFaces(other, at);
+    }
   }
 
   private confidentPerson(match: FaceMatch): string | null {
@@ -251,7 +274,7 @@ export class PersonIdentityTracker {
 
   private observeMatch(trackId: number, match: FaceMatch, personId: string | null, at: number): void {
     const state = this.state(trackId);
-    if (!Number.isFinite(at) || at <= state.lastFaceAt) return;
+    if (!Number.isFinite(at) || at <= Math.max(state.lastFaceAt, state.holdSince)) return;
     state.lastFaceAt = at;
     const stranger = personId === null && match.score < this.options.strangerBelow;
     if (state.identity?.kind === 'known' && (stranger || (personId !== null && state.identity.personId !== personId))) {
@@ -292,7 +315,7 @@ export class PersonIdentityTracker {
   /** One clothing sample of a track (taken whenever the person is visible). */
   observeAppearance(trackId: number, signature: AppearanceSignature, at: number, activeTrackIds: ReadonlySet<number>): void {
     const state = this.state(trackId);
-    if (state.contested) return;
+    if (state.contested || at <= state.holdSince) return;
     state.appearance.push({ at, signature });
     if (state.appearance.length > APPEARANCE_TRACK_SAMPLES) state.appearance.shift();
     const identity = state.identity;
@@ -314,11 +337,15 @@ export class PersonIdentityTracker {
     const state = this.state(trackId);
     state.box = { x1: box.x1, y1: box.y1, x2: box.x2, y2: box.y2 };
     state.boxAt = at;
-    for (const other of this.tracks.values()) {
-      if (other === state || !other.box || at - other.boxAt > 500 || !close(state.box, other.box)) continue;
-      // The tracker can swap a known and an unknown person too.
-      if (state.identity?.kind === 'known') contestIdentity(state);
-      if (other.identity?.kind === 'known') contestIdentity(other);
+    for (const [otherId, other] of this.tracks) {
+      if (other === state) continue;
+      const touching = !!other.box && at - other.boxAt <= 500 && close(state.box, other.box);
+      if (touching === state.closeTo.has(otherId)) continue;
+      // Starting or stopping to touch (known or unknown person alike): ids can swap now.
+      if (touching) { state.closeTo.add(otherId); other.closeTo.add(trackId); }
+      else { state.closeTo.delete(otherId); other.closeTo.delete(trackId); }
+      holdFaces(state, at);
+      holdFaces(other, at);
     }
     if (state.contested) return;
     if (state.identity) return;
@@ -342,6 +369,11 @@ export class PersonIdentityTracker {
     if (second && (best.similarity === null || second.similarity === null || best.similarity - second.similarity < 0.1)) return;
     state.identity = { kind: 'known', personId: best.d.personId, name: best.d.name, source: 'continuity',
       score: best.similarity ?? 1, since: at, lastEvidenceAt: at };
+    // A clothing guess elsewhere for the same person gives way to the carried name.
+    for (const [otherId, other] of this.tracks) {
+      if (otherId !== trackId && other.identity?.kind === 'known' && other.identity.personId === best.d.personId
+        && other.identity.source === 'appearance') other.identity = null;
+    }
     this.departed = this.departed.filter((d) => d !== best.d);
   }
 
@@ -378,7 +410,10 @@ export class PersonIdentityTracker {
     // People already on screen under another track cannot also be this one.
     const taken = new Set<string>();
     for (const [otherId, other] of this.tracks) {
-      if (otherId !== trackId && activeTrackIds.has(otherId) && other.identity?.kind === 'known') taken.add(other.identity.personId);
+      // On screen now: in this face scan, or placed by the box tracker in the last half second
+      // (the scan covers at most FACE_MAX_TARGETS people).
+      const live = activeTrackIds.has(otherId) || (other.box !== null && at - other.boxAt <= 500);
+      if (otherId !== trackId && live && other.identity?.kind === 'known') taken.add(other.identity.personId);
     }
     const scores: { personId: string; score: number }[] = [];
     for (const [personId, list] of this.gallery) {
@@ -416,10 +451,20 @@ export class PersonIdentityTracker {
     return identity;
   }
 
+  hasPosition(trackId: number): boolean {
+    return !!this.tracks.get(trackId)?.box;
+  }
+
   /** Drop tracks the person tracker no longer holds and clothing memory past its TTL. */
   retain(liveTrackIds: ReadonlySet<number>, at: number): void {
     for (const [id, state] of [...this.tracks]) {
       if (liveTrackIds.has(id)) continue;
+      for (const otherId of state.closeTo) {
+        const other = this.tracks.get(otherId);
+        if (!other || !liveTrackIds.has(otherId)) continue;
+        other.closeTo.delete(id);
+        holdFaces(other, at);
+      }
       this.depart(state);
       this.tracks.delete(id);
     }

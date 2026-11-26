@@ -27,30 +27,55 @@ export type FaceTrackResult = Readonly<{
   ambiguous?: boolean;
   /** Where the usable face was found in the original frame. */
   faceRect?: Rect;
+  /** Every face of a crop that held more than one (frame pixels), so a face that
+   * another crop also returned can be recognised as shared. */
+  seenFaces?: readonly Rect[];
   faceScore: number | null;
   /** Clothing histograms (lib/ai/appearance.ts), or null when the body was too small. */
   upper: Float32Array | null;
   lower: Float32Array | null;
 }>;
 
-/** One physical face can be returned by more than one overlapping person crop. */
+function sameFace(a: Rect, b: Rect): boolean {
+  const width = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+  const height = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  return width * height > 0.6 * Math.min(a.width * a.height, b.width * b.height);
+}
+
+/** One physical face can be returned by more than one overlapping person crop,
+ * including a crop that held several faces and so named nobody. */
 export function overlappingFaceTracks(tracks: readonly FaceTrackResult[]): Set<number> {
   const ambiguous = new Set<number>();
   for (const [index, first] of tracks.entries()) {
     const a = first.faceRect;
     if (!a) continue;
-    for (const second of tracks.slice(index + 1)) {
+    for (const [other, second] of tracks.entries()) {
+      if (other === index) continue;
       const b = second.faceRect;
-      if (!b) continue;
-      const width = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
-      const height = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-      if (width * height > 0.6 * Math.min(a.width * a.height, b.width * b.height)) {
+      if ((other > index && b && sameFace(a, b)) || second.seenFaces?.some((face) => sameFace(a, face))) {
         ambiguous.add(first.trackId);
         ambiguous.add(second.trackId);
       }
     }
   }
   return ambiguous;
+}
+
+/** Whether a face found in a person's head crop is too far from that person's
+ * body to be theirs. Upright: the centre must lie in the top 65% of the body box.
+ * Lying (box wider than tall, e.g. after a fall): anywhere in the box. */
+export function faceOutsideBody(face: Rect, body: Rect): boolean {
+  const cx = face.x + face.width / 2, cy = face.y + face.height / 2;
+  const reach = body.width > body.height ? 1 : 0.65;
+  return cx < body.x || cx > body.x + body.width || cy < body.y || cy > body.y + body.height * reach;
+}
+
+/** Count both comparable detections and faces large enough to be recognised
+ * on their own, even if the main person is much closer to the camera. */
+export function competingFaces<T extends { width: number }>(faces: readonly T[], minUsableWidth: number): T[] {
+  const largest = Math.max(0, ...faces.map((face) => face.width));
+  const minimum = Math.min(largest * 0.5, minUsableWidth);
+  return faces.filter((face) => face.width >= minimum);
 }
 
 /** A frame can reuse the torso histogram as its lower-body histogram. */

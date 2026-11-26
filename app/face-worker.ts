@@ -15,7 +15,7 @@ import {
   SFACE_INPUT, YUNET_INPUT, alignedFaceTensor, decodeYunet, normalizeEmbedding, usableFace, yunetScale, yunetTensor,
   type FaceBox, type Pixels,
 } from '../lib/ai/face-pipeline.ts';
-import { faceTrackTransfers, type FaceTrackResult, type FaceWorkerRequest, type FaceWorkerResponse, type Rect } from './face-protocol.ts';
+import { competingFaces, faceOutsideBody, faceTrackTransfers, type FaceTrackResult, type FaceWorkerRequest, type FaceWorkerResponse, type Rect } from './face-protocol.ts';
 
 type OrtWasm = typeof import('onnxruntime-web/wasm');
 type Session = Awaited<ReturnType<OrtWasm['InferenceSession']['create']>>;
@@ -67,9 +67,9 @@ async function init(request: Extract<FaceWorkerRequest, { type: 'init' }>) {
 /** Draw `region` of the bitmap into the 640 square (top-left), detect, and
  * embed its one usable face. Landmarks stay in square pixels, which is also
  * where the face is aligned from. */
-async function bestFace(bitmap: ImageBitmap, region: Rect, minSourcePx: number): Promise<{
+async function findFace(bitmap: ImageBitmap, region: Rect, minSourcePx: number): Promise<{
   embedding: Float32Array; face: FaceBox; faceRect: Rect;
-} | null | 'none' | 'multiple'> {
+} | null | 'none' | { multiple: Rect[] }> {
   if (!ort || !detector || !embedder) throw new Error('Worker khuôn mặt chưa sẵn sàng.');
   const scale = Math.min(yunetScale(region.width, region.height), MAX_UPSCALE);
   squareContext.fillStyle = '#000';
@@ -80,14 +80,15 @@ async function bestFace(bitmap: ImageBitmap, region: Rect, minSourcePx: number):
   const outputs = await detector.run({ [detector.inputNames[0]]: new ort.Tensor('float32', detectorInput, [1, 3, YUNET_INPUT, YUNET_INPUT]) });
   const faces = decodeYunet(outputs as never, 1);
   if (!faces.length) return 'none';
-  if (faces.length > 1) return 'multiple';
-  const [face] = faces;
+  const toFrame = (f: FaceBox): Rect => ({ x: region.x + f.x / scale, y: region.y + f.y / scale, width: f.width / scale, height: f.height / scale });
+  const competing = competingFaces(faces, minSourcePx * scale);
+  if (competing.length > 1) return { multiple: faces.map(toFrame) };
+  const [face] = competing;
   if (face.width / scale < minSourcePx || !usableFace(face, minSourcePx * scale)) return null;
   embedInput = alignedFaceTensor(pixels, face.landmarks, embedInput);
   const out = await embedder.run({ [embedder.inputNames[0]]: new ort.Tensor('float32', embedInput, [1, 3, SFACE_INPUT, SFACE_INPUT]) });
   return { embedding: normalizeEmbedding(out[embedder.outputNames[0]].data as Float32Array), face,
-    faceRect: { x: region.x + face.x / scale, y: region.y + face.y / scale,
-      width: face.width / scale, height: face.height / scale } };
+    faceRect: toFrame(face) };
 }
 
 function clothing(bitmap: ImageBitmap, rect: Rect, skeleton: readonly (readonly [number, number, number])[] | null) {
@@ -106,13 +107,13 @@ async function runFrame(request: Extract<FaceWorkerRequest, { type: 'frame' }>) 
     const started = performance.now();
     const tracks: FaceTrackResult[] = [];
     for (const target of request.targets) {
-      const found = await bestFace(bitmap, target.head, MIN_FACE_SOURCE_PX);
-      const face = found && typeof found !== 'string' ? found : null;
+      const found = await findFace(bitmap, target.head, MIN_FACE_SOURCE_PX);
+      const multiple = found && typeof found === 'object' && 'multiple' in found ? found.multiple : null;
+      const face = found && typeof found === 'object' && 'embedding' in found ? found : null;
       const bounds = face?.faceRect;
       const body = target.body;
-      const outside = bounds && (bounds.x + bounds.width / 2 < body.x || bounds.x + bounds.width / 2 > body.x + body.width
-        || bounds.y + bounds.height / 2 < body.y || bounds.y + bounds.height / 2 > body.y + body.height * 0.65);
-      const ambiguous = found === 'multiple' || !!outside;
+      const outside = !!bounds && faceOutsideBody(bounds, body);
+      const ambiguous = !!multiple || outside;
       const signature = ambiguous ? null : clothing(bitmap, body, target.skeleton);
       tracks.push({
         trackId: target.trackId,
@@ -120,6 +121,7 @@ async function runFrame(request: Extract<FaceWorkerRequest, { type: 'frame' }>) 
         faceScore: ambiguous ? null : face?.face.score ?? null,
         faceRect: ambiguous ? undefined : bounds,
         ambiguous,
+        seenFaces: multiple ?? undefined,
         upper: signature?.upper ?? null,
         lower: signature?.lower ?? null,
       });
@@ -135,9 +137,9 @@ async function runFrame(request: Extract<FaceWorkerRequest, { type: 'frame' }>) 
 async function enroll(request: Extract<FaceWorkerRequest, { type: 'enroll' }>) {
   const { bitmap } = request;
   try {
-    const found = await bestFace(bitmap, { x: 0, y: 0, width: bitmap.width, height: bitmap.height }, 60);
+    const found = await findFace(bitmap, { x: 0, y: 0, width: bitmap.width, height: bitmap.height }, 60);
     if (found === 'none') post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 0, reason: 'Không thấy khuôn mặt nào.' });
-    else if (found === 'multiple') post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 2,
+    else if (found && 'multiple' in found) post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 2,
       reason: 'Chỉ để một người trong khung hình khi đăng ký khuôn mặt.' });
     else if (!found) {
       post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 1,

@@ -100,3 +100,14 @@ the shipped runtime `ba9fcdb` replayed as the baseline. Expectation stated in
 advance: these sets contain almost no deliberate lying down (one Le2i
 segment), so they measure recall, timing and sit-down false alarms. They do
 not show whether the lie-down problem is fixed.
+
+## Amendment 2 (before the candidates were scored; after the shipped-runtime replay)
+
+Checking clip durations showed that HQFDS's 263 `Fall…` clips are 1–3 s
+fragments cut tightly around the fall (median 2 s). The 237 `ADL…` clips are
+10 s. No live camera ever sees a fall without the seconds before it, and the
+candidates need about 1–3 s of samples just to form a window. So HQFDS **fall
+recall is reported but does not count toward the recall goal** (for the shipped
+runtime as well, which catches 13/263 there). HQFDS counts for **false alarms
+on its 237 ADL clips**. The recall and timing goals are judged on Le2i (130
+full-length fall videos with onsets). Nothing else changes.

@@ -144,3 +144,79 @@ something that separates "stays low" from "goes down and comes back up": for
 example, require the low box to persist for ≥1 s, or confirm with sampled pose
 as Codex did. Each must be measured per group on these same sets, with the
 thresholds locked first.
+
+## Second signal: "stays low" after the fast-box confirmation (2026-11-26)
+
+Codex's rule is unchanged. After it confirms at time tc, the check also requires
+that the person stays low for T seconds: every sample in (tc, tc + T] must keep
+the box top ≥30% of the standing height below the standing top, or have no box at
+all. No upright box (h > 1.55 × w) may come back within 50% of the standing top.
+The clip must also last until tc + T. The prompt moves to tc + T.
+
+**T was locked on development data only.** That data was the synthetic-occlusion
+train clips plus the unoccluded CAUCAFall + GMDCSA-24 train clips at 10 Hz: 213
+falls and 207 non-falls. The rule was the fewest non-fall prompts first, then the
+most falls within 3 s, over T ∈ {0, 0.5, 1, 1.5, 2} s:
+
+| T | Development falls within 3 s | Development non-fall prompts |
+|---|---:|---:|
+| 0 (rule alone) | 50/213 | 47/207 |
+| 0.5 s | 53 | 35 |
+| 1 s | 53 | 34 |
+| 1.5 s | 52 | 30 |
+| **2 s (locked)** | 46 | 25 |
+
+T = 2 s is the end of the grid. A longer T was not tried, because the prompt
+would then come too late (the rule alone already fires around landing).
+
+Held-out sets, each reported on its own, rule alone → with T = 2 s. Code:
+`training/experiments/fall_eviora_20261126/fastbox_persist_exp.py`. Results:
+`reports/fall-eviora-20261126/fastbox-persist.json`.
+
+**EVIORA-HAR (real)**, timing from landing ([L − 1.5 s, L + 2 s]):
+
+| Rate | Falls FV: prompted / within 3 s / median vs landing | Falls OV | ADL FV stand–sit | ADL OV stand–sit | Walk, sit–lay (FV and OV) |
+|---|---:|---:|---:|---:|---:|
+| 10 Hz | 17/11/−0.8 → 16/10/+1.2 s | 33/28/−0.8 → **33/31/+1.2 s** | 1 → 0 | 2 → 2 | 0 → 0 |
+| 6.7 Hz | 16/10 → 15/10/+1.1 s | 30/27 → 30/28/+1.5 s | 1 → 0 | 2 → 2 | 0 → 0 |
+| 5 Hz | 12/8 → 11/8/+1.0 s | 31/28 → 31/30/+1.4 s | 1 → 0 | 2 → 2 | 0 → 0 |
+
+**Unoccluded validation** (CAUCAFall + GMDCSA-24 validation, SPHAR outdoor), timing
+from the labelled fall start ([−0.5 s, +3 s]):
+
+| Rate | Falls (56) within 3 s (median) | Kneel (4) | Pick up (4) | Hop (4) | Walk (4) | Sitting low (27) | Lying down on purpose (7) | Other ADL (12) | SPHAR (250) | All non-falls (312) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 Hz | 28 (0.6 s) → 22 (2.6 s) | 4 → **3** | 3 → **2** | 0 → 0 | 1 → 0 | 2 → 0 | 0 → 0 | 4 → 2 | 8 → 4 | 22 → 11 |
+| 5 Hz | 22 (0.8 s) → 17 (2.7 s) | 3 → 2 | 3 → 2 | 0 → 0 | 0 → 0 | 1 → 0 | 0 → 0 | 4 → 2 | 4 → 3 | 15 → 9 |
+
+**Synthetic occlusion, held out** (56 falls and 62 non-falls per level):
+
+| Rate | Falls within 3 s, occ45 / occ60 | Non-fall prompts, occ45 / occ60 |
+|---|---:|---:|
+| 10 Hz | 2 / 2 → 2 / 2 | 14 / 6 → 8 / 2 (hop 2 → 0 and 4 → 0) |
+| 5 Hz | 2 / 0 → 2 / 0 | 8 / 3 → 4 / 1 |
+
+Reading:
+- **Persistence about halves the false prompts and does not cost real EVIORA
+  falls.** On EVIORA OV, timely falls go 28 → 31/45 at 10 Hz and 28 → 30/45 at 5 Hz.
+  Prompts that came too early now land inside the window. The cost is that the
+  median moves from about 0.8 s before landing to 1.2–1.5 s after it.
+- Sitting low (0/27), hopping (0/4), walking and lying down on purpose (0/7; 0/30
+  on EVIORA) now give **no** prompts at either rate. SPHAR outdoor falls to
+  4/250 at 10 Hz and 3/250 at 5 Hz.
+- **Kneeling and picking up still fail:** 3/4 and 2/4 at 10 Hz, 2/4 and 2/4 at 5 Hz.
+  These people stay down for more than 2 s, so "stays low" cannot separate them
+  from a fall. EVIORA OV stand–sit stays at 2/15.
+- **Falls labelled from their start lose timeliness:** on the unoccluded set,
+  28 → 22/56 at 10 Hz and 22 → 17/56 at 5 Hz. The +2 s wait pushes some prompts
+  past the 3 s window.
+- **Under synthetic occlusion it still catches almost no falls** (≤2/56). The
+  furniture band pins the bottom edge, so the descent condition rarely holds.
+
+Verdict: not enough to promote. With T = 2 s the rule plus persistence is a
+reasonable "needs a check" cue when the person stays in view (EVIORA OV 30–31/45
+within 3 s, 0/90 walk/sit–lay, 2/45 stand–sit). It still prompts on most kneels and
+pick-ups. Telling those apart needs something other than box height over time,
+for example a sampled pose check (knees on the floor vs torso horizontal) or box
+width. That is the next thing to measure, per group, with thresholds locked on
+development data first. Nothing here goes into the app or main.

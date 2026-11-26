@@ -104,3 +104,45 @@ python training/experiments/fall_descent_20261126/descent_exp.py reports/fall-de
 VARIANT=v2|v2+desc|v2+desc+fig python training/experiments/fall_descent_20261126/v3_exp.py OUT.json
 python training/experiments/fall_descent_20261126/confirm_exp.py OUT.json
 ```
+
+## Follow-up: licensed data search and owner-drawn rest zones (2026-11-26)
+
+**More licensed data with deliberate lying down: none found** on hosts this
+session can reach. Searched on Zenodo, figshare and Mendeley:
+- HAR Politehnica (Zenodo 23544633, CC BY 4.0, 192 people, NTU-style actions):
+  sit down, squat down, staggering, but no falls and no lying down.
+- HWU-USP (Zenodo 4484556, CC0): kitchen breakfast activities only.
+- VIDIMU (Zenodo 15075076, CC BY 4.0): 13 rehabilitation-style daily
+  activities, no lying down.
+- PIFR (figshare 29344154): an algorithm file, no data.
+
+UP-Fall stays blocked by Google Drive quotas. Its fetcher now writes its status
+file atomically: a worker restart had left it half-written.
+
+**What the GMDCSA-24 validation rooms show.** In room s3 the "sleeping" clips
+are lying down on a **floor mat**, not a bed. The staged falls in s3 land on
+that same mat, and in room s4 some falls end on the bed. Location therefore
+cannot separate falls from lying down in these recordings, any more than end
+posture can.
+
+**Rest zones, measured** (`rest_zone_exp.py`). Zones were drawn once from a still
+frame per room before looking at scores: the s3 mat and the s4 bed. A v2 event
+(locked) is suppressed when the person's hips or box are in the zone at the
+event or up to 1 s later.
+
+| GMDCSA-24 validation | v2 events | Suppressed by the zone |
+|---|---:|---:|
+| s3 falls (21) | 19 | **11** |
+| s4 falls (15) | 13 | **6** |
+| s3 + s4 lie-down/up (7) | 2 | 2 |
+| s3 + s4 floor exercise (7) | 3 | 3 |
+| other ADL (28) | 0 | – |
+
+Zones remove every false alarm here, but also 17 of the 32 falls caught,
+because the staged falls land where people rest. In a home this trade-off
+depends on the room: a zone on a bed or sofa removes little real risk, while a
+zone on an exercise mat or a floor area does. A public data set cannot measure
+it. It needs the owner's own camera. A safe way for the product (Codex):
+events inside a rest zone are **downgraded to "check" and kept in history**,
+never silently dropped, and the share of such events is reported per camera
+before anyone decides to silence them.

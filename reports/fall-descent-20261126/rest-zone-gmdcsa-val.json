@@ -1,0 +1,282 @@
+{
+ "zones": {
+  "s3": [
+   100,
+   560,
+   1000,
+   720
+  ],
+  "s4": [
+   128,
+   300,
+   680,
+   500
+  ]
+ },
+ "by_room_class": {
+  "s3:exercise": {
+   "n": 4,
+   "event": 1,
+   "suppressed": 1
+  },
+  "s3:fall": {
+   "n": 21,
+   "event": 19,
+   "suppressed": 11
+  },
+  "s3:lie-down/up": {
+   "n": 3,
+   "event": 1,
+   "suppressed": 1
+  },
+  "s3:other ADL": {
+   "n": 15,
+   "event": 0,
+   "suppressed": 0
+  },
+  "s4:exercise": {
+   "n": 3,
+   "event": 2,
+   "suppressed": 2
+  },
+  "s4:fall": {
+   "n": 15,
+   "event": 13,
+   "suppressed": 6
+  },
+  "s4:lie-down/up": {
+   "n": 4,
+   "event": 1,
+   "suppressed": 1
+  },
+  "s4:other ADL": {
+   "n": 13,
+   "event": 0,
+   "suppressed": 0
+  }
+ },
+ "events": [
+  {
+   "id": "gmdcsa24.s3.fall.01",
+   "class": "fall",
+   "event_s": 2.3362667560577393,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.02",
+   "class": "fall",
+   "event_s": 3.3600332736968994,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.03",
+   "class": "fall",
+   "event_s": 2.6882998943328857,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.04",
+   "class": "fall",
+   "event_s": 3.00819993019104,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.05",
+   "class": "fall",
+   "event_s": 4.3523335456848145,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.06",
+   "class": "fall",
+   "event_s": 2.672433376312256,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.07",
+   "class": "fall",
+   "event_s": 2.3522000312805176,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.08",
+   "class": "fall",
+   "event_s": 2.672166585922241,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.09",
+   "class": "fall",
+   "event_s": 4.016266822814941,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.11",
+   "class": "fall",
+   "event_s": 5.696166515350342,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.12",
+   "class": "fall",
+   "event_s": 2.336233377456665,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.13",
+   "class": "fall",
+   "event_s": 2.6723666191101074,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.14",
+   "class": "fall",
+   "event_s": 9.360166549682617,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.15",
+   "class": "fall",
+   "event_s": 3.3441667556762695,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.16",
+   "class": "fall",
+   "event_s": 2.336033344268799,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.fall.17",
+   "class": "fall",
+   "event_s": 2.6723666191101074,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.18",
+   "class": "fall",
+   "event_s": 6.688133239746094,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.20",
+   "class": "fall",
+   "event_s": 3.0080666542053223,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.fall.21",
+   "class": "fall",
+   "event_s": 6.672033309936523,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s3.adl.06",
+   "class": "exercise",
+   "event_s": 6.688266754150391,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s3.adl.08",
+   "class": "lie-down/up",
+   "event_s": 3.0083999633789062,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.fall.01",
+   "class": "fall",
+   "event_s": 2.687999963760376,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.02",
+   "class": "fall",
+   "event_s": 2.6721999645233154,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.fall.04",
+   "class": "fall",
+   "event_s": 2.672300100326538,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.05",
+   "class": "fall",
+   "event_s": 4.0,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.fall.06",
+   "class": "fall",
+   "event_s": 3.680299997329712,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.07",
+   "class": "fall",
+   "event_s": 3.0080666542053223,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.fall.08",
+   "class": "fall",
+   "event_s": 3.680166721343994,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.fall.10",
+   "class": "fall",
+   "event_s": 3.359933376312256,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.11",
+   "class": "fall",
+   "event_s": 3.024233341217041,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.12",
+   "class": "fall",
+   "event_s": 2.68803334236145,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.13",
+   "class": "fall",
+   "event_s": 3.0239334106445312,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.fall.14",
+   "class": "fall",
+   "event_s": 3.0081334114074707,
+   "in_zone": false
+  },
+  {
+   "id": "gmdcsa24.s4.fall.16",
+   "class": "fall",
+   "event_s": 3.6960999965667725,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.adl.05",
+   "class": "exercise",
+   "event_s": 4.352166652679443,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.adl.06",
+   "class": "exercise",
+   "event_s": 2.6881000995635986,
+   "in_zone": true
+  },
+  {
+   "id": "gmdcsa24.s4.adl.10",
+   "class": "lie-down/up",
+   "event_s": 3.6802000999450684,
+   "in_zone": true
+  }
+ ]
+}

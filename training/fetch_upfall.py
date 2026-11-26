@@ -111,7 +111,10 @@ def encode(frames: list[Path], out: Path) -> dict:
 def videos(hours: float) -> int:
     table = json.loads((ROOT / "links.json").read_text())
     status_path = ROOT / "status.json"
-    status = json.loads(status_path.read_text()) if status_path.exists() else {}
+    try:
+        status = json.loads(status_path.read_text()) if status_path.exists() else {}
+    except json.JSONDecodeError:
+        status = {}  # a status file cut short by an older version: the videos on disk still count
     (ROOT / "video").mkdir(parents=True, exist_ok=True)
     (ROOT / "meta").mkdir(parents=True, exist_ok=True)
     deadline = time.time() + hours * 3600
@@ -148,7 +151,10 @@ def videos(hours: float) -> int:
                 (ROOT / "video" / f"{rec}.mp4").unlink(missing_ok=True)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
-                status_path.write_text(json.dumps(status, indent=0))
+                # Atomic: a killed worker must not leave a half-written status file.
+                tmp = status_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(status, indent=0))
+                tmp.replace(status_path)
         done = sum((ROOT / "video" / f"{t}{c}.mp4").exists() for t, c in todo)
         print(json.dumps({"pass_done": done, "of": len(todo), "throttled_this_pass": throttled}), flush=True)
         if throttled:

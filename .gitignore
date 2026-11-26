@@ -176,3 +176,5 @@ datasets/prepared/pose-actions/boxes-10hz-ubsuitfall/
 datasets/prepared/pose-actions/boxes-10hz-urfall/
 datasets/prepared/pose-actions/boxes-10hz-le2i/
 datasets/prepared/pose-actions/boxes-10hz-hqfds/
+datasets/external/har-politehnica/
+datasets/prepared/pose-actions/boxes-10hz-harpoli/

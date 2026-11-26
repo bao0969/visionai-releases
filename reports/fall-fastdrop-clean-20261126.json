@@ -1,0 +1,256 @@
+{
+ "ubsuitfall 10 Hz": {
+  "ADL: lying_down": {
+   "n": 6,
+   "prompted": 2,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: picking_up_object": {
+   "n": 8,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: sitting": {
+   "n": 12,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: standing": {
+   "n": 10,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: walking": {
+   "n": 12,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls: fall_missed_chair": {
+   "n": 12,
+   "prompted": 9,
+   "with_onset": 12,
+   "within_3s": 7,
+   "median_latency_s": 2.8
+  },
+  "falls: falling_backward": {
+   "n": 12,
+   "prompted": 10,
+   "with_onset": 12,
+   "within_3s": 7,
+   "median_latency_s": 2.9
+  },
+  "falls: falling_sideward": {
+   "n": 12,
+   "prompted": 10,
+   "with_onset": 12,
+   "within_3s": 10,
+   "median_latency_s": 2.7
+  },
+  "falls: forward_fall_hands": {
+   "n": 12,
+   "prompted": 6,
+   "with_onset": 12,
+   "within_3s": 5,
+   "median_latency_s": 2.7
+  },
+  "falls: forward_fall_knees": {
+   "n": 12,
+   "prompted": 7,
+   "with_onset": 12,
+   "within_3s": 2,
+   "median_latency_s": 3.4
+  }
+ },
+ "ubsuitfall 5 Hz": {
+  "ADL: lying_down": {
+   "n": 6,
+   "prompted": 2,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: picking_up_object": {
+   "n": 8,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: sitting": {
+   "n": 12,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: standing": {
+   "n": 10,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL: walking": {
+   "n": 12,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls: fall_missed_chair": {
+   "n": 12,
+   "prompted": 9,
+   "with_onset": 12,
+   "within_3s": 6,
+   "median_latency_s": 2.9
+  },
+  "falls: falling_backward": {
+   "n": 12,
+   "prompted": 9,
+   "with_onset": 12,
+   "within_3s": 4,
+   "median_latency_s": 3.0
+  },
+  "falls: falling_sideward": {
+   "n": 12,
+   "prompted": 8,
+   "with_onset": 12,
+   "within_3s": 7,
+   "median_latency_s": 2.8
+  },
+  "falls: forward_fall_hands": {
+   "n": 12,
+   "prompted": 6,
+   "with_onset": 12,
+   "within_3s": 4,
+   "median_latency_s": 2.8
+  },
+  "falls: forward_fall_knees": {
+   "n": 12,
+   "prompted": 6,
+   "with_onset": 12,
+   "within_3s": 2,
+   "median_latency_s": 3.55
+  }
+ },
+ "urfall 10 Hz": {
+  "ADL: ADL": {
+   "n": 40,
+   "prompted": 7,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls: fall": {
+   "n": 30,
+   "prompted": 1,
+   "with_onset": 30,
+   "within_3s": 1,
+   "median_latency_s": 2.9
+  }
+ },
+ "urfall 5 Hz": {
+  "ADL: ADL": {
+   "n": 40,
+   "prompted": 3,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls: fall": {
+   "n": 30,
+   "prompted": 1,
+   "with_onset": 30,
+   "within_3s": 1,
+   "median_latency_s": 2.9
+  }
+ },
+ "le2i 10 Hz": {
+  "ADL other": {
+   "n": 22,
+   "prompted": 3,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL with sitting": {
+   "n": 38,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 130,
+   "prompted": 69,
+   "with_onset": 130,
+   "within_3s": 26,
+   "median_latency_s": 3.09
+  }
+ },
+ "le2i 5 Hz": {
+  "ADL other": {
+   "n": 22,
+   "prompted": 3,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "ADL with sitting": {
+   "n": 38,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 130,
+   "prompted": 68,
+   "with_onset": 130,
+   "within_3s": 20,
+   "median_latency_s": 3.185
+  }
+ },
+ "hqfds 10 Hz": {
+  "ADL: ADL": {
+   "n": 237,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls: fall": {
+   "n": 263,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  }
+ },
+ "hqfds 5 Hz": {
+  "ADL: ADL": {
+   "n": 237,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls: fall": {
+   "n": 263,
+   "prompted": 0,
+   "with_onset": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  }
+ }
+}

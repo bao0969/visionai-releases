@@ -156,3 +156,4 @@ weights/
 .claude/
 datasets/prepared/pose-actions/poses-3hz-ubsuitfall/
 datasets/prepared/pose-actions/boxes-3hz-ubsuitfall/
+datasets/external/figshare-fall29/

@@ -32,6 +32,11 @@ def main() -> int:
                 row["split_note"] = "earlier test split, validation under the sealed protocol"
         (out / path.name).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
         summary[name] = dict(Counter(f"{r['split']}:{r['visionai_label']}" for r in rows))
+    # The Shreeya train/val onsets live only in the sealed manifest: re-estimate them
+    # every time it is rewritten, or windows of those falls lose their labels.
+    if (out / "shreeya.jsonl").exists():
+        from training.estimate_fall_onset import main as estimate_onsets
+        estimate_onsets(["--manifest", str(out / "shreeya.jsonl")])
     print(json.dumps(summary, indent=1))
     return 0
 

@@ -1,0 +1,496 @@
+{
+ "EVIORA 10 Hz": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 17,
+   "within_3s": 11,
+   "median_latency_s": -0.84
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 33,
+   "within_3s": 28,
+   "median_latency_s": -0.7649999999999999
+  }
+ },
+ "EVIORA 6.7 Hz": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 16,
+   "within_3s": 10,
+   "median_latency_s": -0.85
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 30,
+   "within_3s": 27,
+   "median_latency_s": -0.5
+  }
+ },
+ "EVIORA 5 Hz": {
+  "FV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "FV falls": {
+   "n": 45,
+   "prompted": 12,
+   "within_3s": 8,
+   "median_latency_s": -0.905
+  },
+  "OV ADL Sit\u2013Lay": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Stand\u2013Sit": {
+   "n": 15,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV ADL Walk": {
+   "n": 15,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "OV falls": {
+   "n": 45,
+   "prompted": 31,
+   "within_3s": 28,
+   "median_latency_s": -0.63
+  }
+ },
+ "synthetic occlusion 10 Hz": {
+  "occ45 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "median_latency_s": -0.325
+  },
+  "occ45 lying down on purpose": {
+   "n": 7,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 non-falls with two or more people": {
+   "n": 1,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 other ADL": {
+   "n": 12,
+   "prompted": 3,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 sitting low": {
+   "n": 27,
+   "prompted": 4,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 4,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "median_latency_s": 0.075
+  },
+  "occ60 lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 non-falls with two or more people": {
+   "n": 2,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 sitting low": {
+   "n": 27,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  }
+ },
+ "unoccluded validation 10 Hz": {
+  "CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 4,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 3,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "SPHAR outdoor (many people)": {
+   "n": 250,
+   "prompted": 8,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 56,
+   "prompted": 28,
+   "within_3s": 28,
+   "median_latency_s": 0.7
+  },
+  "lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "non-falls with two or more people": {
+   "n": 73,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "other ADL": {
+   "n": 12,
+   "prompted": 4,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "sitting low": {
+   "n": 27,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  }
+ },
+ "synthetic occlusion 5 Hz": {
+  "occ45 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 2,
+   "within_3s": 2,
+   "median_latency_s": -0.175
+  },
+  "occ45 lying down on purpose": {
+   "n": 7,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 non-falls with two or more people": {
+   "n": 1,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 other ADL": {
+   "n": 12,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ45 sitting low": {
+   "n": 27,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 non-falls with two or more people": {
+   "n": 1,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 other ADL": {
+   "n": 12,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "occ60 sitting low": {
+   "n": 27,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  }
+ },
+ "unoccluded validation 5 Hz": {
+  "CAUCAFall Hop": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Kneel": {
+   "n": 4,
+   "prompted": 3,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Pick up object": {
+   "n": 4,
+   "prompted": 3,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "CAUCAFall Walk": {
+   "n": 4,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "SPHAR outdoor (many people)": {
+   "n": 250,
+   "prompted": 4,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "falls": {
+   "n": 56,
+   "prompted": 22,
+   "within_3s": 22,
+   "median_latency_s": 0.8
+  },
+  "lying down on purpose": {
+   "n": 7,
+   "prompted": 0,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "non-falls with two or more people": {
+   "n": 75,
+   "prompted": 2,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "other ADL": {
+   "n": 12,
+   "prompted": 4,
+   "within_3s": 0,
+   "median_latency_s": null
+  },
+  "sitting low": {
+   "n": 27,
+   "prompted": 1,
+   "within_3s": 0,
+   "median_latency_s": null
+  }
+ }
+}

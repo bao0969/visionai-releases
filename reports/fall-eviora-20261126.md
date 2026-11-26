@@ -85,3 +85,62 @@ python training/experiments/fall_occlusion_20261126/extract_boxes_low.py --manif
   --poses /nonexistent --out datasets/prepared/pose-actions/boxes-20hz-eviora --fps 20
 python training/experiments/fall_eviora_20261126/cadence_exp.py reports/fall-eviora-20261126/cadence.json
 ```
+
+## Codex's "fast box" rule (person still in view), checked on our data (2026-11-26)
+
+The rule as Codex locked it, unchanged:
+- **Standing:** ≥3 samples within 0.7 s with box height > 1.55 × width.
+- **Descent:** top down ≥40% of the standing height, bottom within ±20%,
+  width/height up ≥19%.
+- **Confirmation:** a second low box ≥0.2 s later.
+- **Fragments:** merge exactly one horizontally overlapping box; skip the sample
+  when two or more overlap.
+
+Two details were not specified, and these are our readings: the first low box
+must come within 1.5 s of the last standing sample, and the confirming box within
+1 s of the first low box. Same tracker as above
+(`training/experiments/fall_eviora_20261126/fastbox_exp.py`).
+
+**EVIORA-HAR (real)**, timing from landing as above:
+
+| Rate | Falls FV: prompted / within 3 s / median vs landing | Falls OV | ADL FV: walk, stand–sit, sit–lay | ADL OV: walk, stand–sit, sit–lay |
+|---|---:|---:|---:|---:|
+| 10 Hz | 17 / 11 / −0.8 s | **33 / 28 / −0.8 s** | 0, 1, 0 (of 15 each) | 0, 2, 0 |
+| 6.7 Hz | 16 / 10 / −0.9 s | 30 / 27 / −0.5 s | 0, 1, 0 | 0, 2, 0 |
+| 5 Hz | 12 / 8 / −0.9 s | 31 / 28 / −0.6 s | 0, 1, 0 | 0, 2, 0 |
+
+**Unoccluded validation** (CAUCAFall + GMDCSA-24, SPHAR outdoor), timing from the
+labelled fall start:
+
+| Rate | Falls (56): prompted / within 3 s | Kneel (4) | Pick up (4) | Hop (4) | Walk (4) | Sitting low (27) | Lying down on purpose (7) | Other ADL (12) | SPHAR outdoor (250) | Non-falls with 2+ people |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 Hz | 28 / 28 | **4** | **3** | 0 | 1 | 2 | 0 | 4 | 8 | 2/73 |
+| 5 Hz | 22 / 22 | 3 | 3 | 0 | 0 | 1 | 0 | 4 | 4 | 2/75 |
+
+**Synthetic occlusion, held out** (furniture band; 56 falls and 62 non-falls per level):
+
+| Rate, level | Falls within 3 s | Non-fall prompts |
+|---|---:|---:|
+| 10 Hz occ45 | 2/56 | 14/62 (hop 2/4, kneel 2/4, pick up 1/4, walk 1/4, lying 1/7, other 3/12, sitting 4/27) |
+| 10 Hz occ60 | 2/56 | 6/62 (hop 4/4, kneel 1/4, sitting 1/27) |
+| 5 Hz occ45 / occ60 | 2/56 / 0/56 | 8/62 / 3/62 |
+
+Reading:
+- **When the person stays in view, the rule sees the descent well, even at 5 Hz.**
+  It catches 27–28 of 45 OV falls on EVIORA, more than any cue we measured there
+  (box "drop then loss": 4/45). It fires before landing (median 0.5–0.9 s).
+- **It does not transfer to bending and kneeling.** On CAUCAFall it prompts on
+  every kneel and 3 of 4 pick-ups. It also prompts on 4/12 other GMDCSA ADL, 2/27
+  sitting and 8/250 SPHAR outdoor clips. EVIORA's ADL set has no kneeling or
+  picking up, which is why it looks clean there.
+- **Under synthetic furniture occlusion it fails both ways:** the bottom edge is
+  pinned by the band, and short hops and kneels look like the descent.
+- **Lying down on purpose:** 0/7 unoccluded and 0/30 on EVIORA. The deliberate
+  lie-downs in these sets are slow enough to miss the fast-drop condition.
+
+No new formula is chosen here. Before one is, the groups that need a second
+signal are kneeling, picking up and hopping, not lying down. That signal is
+something that separates "stays low" from "goes down and comes back up": for
+example, require the low box to persist for ≥1 s, or confirm with sampled pose
+as Codex did. Each must be measured per group on these same sets, with the
+thresholds locked first.

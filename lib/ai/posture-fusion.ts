@@ -21,6 +21,11 @@ export type PostureClaim = 'sitting' | 'standing' | 'unknown';
 
 type Box = Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
 
+/** Near the bottom of the view, a short box can show only part of a person. */
+export function isLowPartialPersonBox(box: Box, frame: Readonly<{ height: number }>): boolean {
+  return frame.height > 0 && box.y2 >= frame.height * 0.9 && box.y2 - box.y1 <= frame.height / 3;
+}
+
 /** A pose verdict about one tracked person, stamped with the capture time of
  * the frame it was measured on and the person box it was measured in. */
 export type TrackPoseVerdict = Readonly<{ verdict: PosePostureVerdict; observedAt: number; box?: Box }>;

@@ -1,4 +1,5 @@
 import { isAppleMobileWebKit } from './apple-mobile.ts';
+import { isLowPartialPersonBox } from '../lib/ai/posture-fusion.ts';
 
 export type ModelKey = 'phone' | 'posture' | 'phoneFallback' | 'weapon' | 'knife' | 'phoneVerifier';
 
@@ -526,6 +527,8 @@ const DESK_CLOSE_UP_MIN_HEIGHT_RATIO = 0.4;
  */
 export type PostureOptions = Readonly<{
   deskCamera?: boolean;
+  /** Fall monitoring needs more than a horizontal or low partial body box to claim sitting. */
+  fallMonitoring?: boolean;
   /** Phones and tablets: a box cut only at the bottom that is already tall
    * enough to read as standing is standing. Cutting can only shorten a box, so
    * the whole body is taller still; a seated body never gets that narrow. An
@@ -575,6 +578,13 @@ export function inferCoarsePosture(
   return detections.map((item) => {
     const width = Math.max(1, item.x2 - item.x1);
     const height = Math.max(1, item.y2 - item.y1);
+    const standing = height / width >= standingRatio;
+    // A short box at the lower edge can cover only the visible upper body.
+    // Let a fresh pose verdict decide when it has enough landmarks.
+    const lowPartialBody = frame && !standing && isLowPartialPersonBox(item, frame);
+    if (options.fallMonitoring && (width >= 1.6 * height || lowPartialBody)) {
+      return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const, deskAssumedSitting: false };
+    }
     const likelyOccludedSliver = frame ? width / frame.width < POSTURE_MIN_WIDTH_RATIO : false;
     // Decoder coordinates can land a few pixels inside the visible edge even
     // when the body continues beyond it. Treat that boundary band as cropped.
@@ -601,7 +611,6 @@ export function inferCoarsePosture(
     if (likelyOccludedSliver || clippedByFrame) {
       return { ...item, classId: 0, label: 'Chưa rõ tư thế', posture: 'unknown' as const };
     }
-    const standing = height / width >= standingRatio;
     return {
       ...item,
       classId: standing ? 1 : 0,

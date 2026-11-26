@@ -667,6 +667,47 @@ test('webcam trên bàn: người sát camera bị cắt mép dưới được G
   }
 });
 
+test('fall monitoring leaves clearly horizontal boxes unclassified even in desk mode', () => {
+  const frame = { width: 960, height: 540 };
+  const down = detection([300, 385, 880, 540], 0, 'posture', 0.87, 'person');
+  const seated = detection([300, 120, 640, 500], 0, 'posture', 0.92, 'person');
+  const [wide, upright] = inferCoarsePosture([down, seated], 2.3, frame, { deskCamera: true, fallMonitoring: true });
+  assert.equal(wide.posture, 'unknown');
+  assert.equal(wide.deskAssumedSitting, false);
+  assert.equal(upright.posture, 'sitting');
+});
+
+test('fall monitoring does not infer sitting from a short box near the bottom of the frame', () => {
+  const frame = { width: 960, height: 540 };
+  const lowPartial = detection([410, 355, 535, 514], 0, 'posture', 0.9, 'person');
+  const lowStanding = detection([680, 355, 745, 514], 0, 'posture', 0.9, 'person');
+  const centered = detection([410, 220, 535, 379], 0, 'posture', 0.9, 'person');
+  const desk = detection([350, 160, 750, 540], 0, 'posture', 0.9, 'person');
+  const base = { deskCamera: true };
+  const [unguarded] = inferCoarsePosture([lowPartial], 2.3, frame, base);
+  const guarded = inferCoarsePosture([lowPartial, lowStanding, centered, desk], 2.3, frame, { ...base, fallMonitoring: true });
+
+  assert.equal(unguarded.posture, 'sitting');
+  assert.deepEqual(guarded.map(person => person.posture), ['unknown', 'standing', 'sitting', 'unknown']);
+  assert.equal(guarded[0].deskAssumedSitting, false);
+  assert.equal(guarded[3].deskAssumedSitting, true);
+});
+
+test('fall monitoring preserves the uncertain label for the three reported low camera boxes', () => {
+  const frame = { width: 480, height: 270 };
+  const lowBoxes = [
+    detection([211, 180, 272, 262], 0, 'posture', 0.88, 'person'),
+    detection([210, 177, 271, 254], 0, 'posture', 0.88, 'person'),
+    detection([208, 164, 274, 247], 0, 'posture', 0.88, 'person'),
+  ];
+  for (const deskCamera of [false, true]) {
+    const unguarded = inferCoarsePosture(lowBoxes, 2.3, frame, { deskCamera });
+    const guarded = inferCoarsePosture(lowBoxes, 2.3, frame, { deskCamera, fallMonitoring: true });
+    assert.deepEqual(unguarded.map(({ posture }) => posture), ['sitting', 'sitting', 'sitting']);
+    assert.ok(guarded.every(({ posture, deskAssumedSitting }) => posture === 'unknown' && deskAssumedSitting === false));
+  }
+});
+
 test('webcam trên bàn vẫn không đoán khi đầu ra ngoài mép trên, hộp nhỏ hoặc là mảnh hẹp', () => {
   const frame = { width: 960, height: 540 };
   const cases: Array<[number, number, number, number]> = [

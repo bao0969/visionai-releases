@@ -2967,6 +2967,7 @@ export default function Home() {
         inferCoarsePosture(postureRaw, 2.3, { width: frameWidth, height: frameHeight }, {
           deskCamera: deskMode,
           bottomCutStanding: isPhoneOrTablet(navigator),
+          fallMonitoring: process.env.NEXT_PUBLIC_VISIONAI_DESKTOP_LOCAL === '1' && actionShadowRef.current !== null,
         }),
       );
       // From here the frame contributes evidence, so a later reset has something

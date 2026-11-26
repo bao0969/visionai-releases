@@ -24,6 +24,18 @@ data only (Claude research branch `claude/optimistic-pascal-e6fk3v`, report
 - **Public validation non-falls:** 11/312 at 10 Hz. Kneeling (3/4) and bending to
   pick something up (2/4) remain the open gap.
 
+Clean test after shipping (rule unchanged, scored once, `reports/fall-fastdrop-clean-20261126.md`):
+- **UB-SuitFall:** 42/60 falls got the hint, 31 within 3 s; non-falls 2/48
+  (lying down 2/6; picking up 0/8).
+- **Le2i:** 69/130 falls got the hint, 26 within 3 s, median 3.1 s after the fall
+  starts, because the hint waits 2 s after confirmation; non-falls 3/60.
+- **URFall:** non-falls 7/40, all crouching or going on all fours; falls 1/30,
+  because the clips are too short.
+- **HQFDS:** clips of about 3 s are too short for the rule (0/263 falls, 0/237
+  non-falls).
+
+Overall 12/385 non-falls (3.1%) at 10 Hz, so it stays a display-only hint.
+
 Wide-box and MediaPipe hip-height checks were tried as a third signal and
 rejected: both lost real falls across camera views. Neither is measured on the
 owner's UGREEN/Imou cameras. The TypeScript port matches the Python reference on

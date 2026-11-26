@@ -128,10 +128,10 @@ python training/experiments/fall_occlusion_20261126/extract_boxes_low.py --manif
   --poses datasets/prepared/pose-actions/poses-3hz-occ --out datasets/prepared/pose-actions/boxes-3hz-occ
 python training/experiments/fall_occlusion_20261126/extract_boxes_low.py --manifest behavior-dataset/manifests-sealed/occluded.jsonl \
   --poses datasets/prepared/pose-actions/poses-3hz-occ --out datasets/prepared/pose-actions/boxes-10hz-occ --fps 10
-python training/experiments/fall_occlusion_20261126/occlusion_exp.py reports/fall-occlusion-20261126.json
-python training/experiments/fall_occlusion_20261126/vanish_exp.py reports/fall-occlusion-20261126-vanish.json
-python training/experiments/fall_occlusion_20261126/rules10_exp.py reports/fall-occlusion-20261126-10hz.json
-python training/experiments/fall_occlusion_20261126/check_prompt_exp.py reports/fall-occlusion-20261126-check.json
+python training/experiments/fall_occlusion_20261126/occlusion_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126.json
+python training/experiments/fall_occlusion_20261126/vanish_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-vanish.json
+python training/experiments/fall_occlusion_20261126/rules10_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-10hz.json
+python training/experiments/fall_occlusion_20261126/check_prompt_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-check.json
 # main runtime: prepare_action_replay on occluded.jsonl (val), then scripts/replay-fall-runtime.mjs with main's lib/ai
 ```
 

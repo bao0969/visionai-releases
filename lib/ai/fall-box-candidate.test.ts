@@ -70,21 +70,3 @@ test('fall events: the falls fire, and the bed veto silences the bed lie-down', 
   assert.notEqual(event('gmdcsa24.s4.adl.10', false), null);
   assert.equal(event('gmdcsa24.s4.adl.10', true), null);
 });
-
-test('nothing in the app imports the research candidate', async () => {
-  const { readdirSync, statSync } = await import('node:fs');
-  const { join } = await import('node:path');
-  const root = new URL('../../', import.meta.url).pathname;
-  const offenders: string[] = [];
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      if (name === 'node_modules' || name.startsWith('.')) continue;
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/\.(ts|tsx)$/.test(name) && !name.startsWith('fall-box-candidate')
-        && readFileSync(path, 'utf8').includes('fall-box-candidate')) offenders.push(path);
-    }
-  };
-  for (const dir of ['app', 'lib', 'electron', 'mobile/src']) { try { walk(join(root, dir)); } catch { /* missing dir */ } }
-  assert.deepEqual(offenders, []);
-});

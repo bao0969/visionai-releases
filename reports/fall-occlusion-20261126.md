@@ -169,6 +169,57 @@ now has it as an option (`minDropShare`, default 0.1). Its parity test covers bo
 settings against Python (45 held-out clips). It remains a "check now" cue for
 indoor cameras, not a detector.
 
+## Lost-track cross-check by group, and the fixes Codex asked for (2026-11-26)
+
+**Fixed in `lib/ai/out-of-sight-check.ts`** (cases reported by Codex on `b5f6996`;
+the reference is `lost_track.py` `OutOfSight`, with parity in
+`lib/ai/out-of-sight-check.test.ts`):
+- **Camera gap:** a gap between samples longer than `maxGapS` (1 s) clears all
+  pending checks and the history. Five standing samples, then nothing until 12 s,
+  no longer prompts.
+- **Standing evidence:** a candidate needs a tall box (height/width >= 2.4) or
+  sideways walking (centre moved >= half a width in 3 s). A person seated from the
+  start who disappears no longer prompts. Aspect alone is weak: on development
+  clips standing boxes have a median of 2.69 (5th percentile 1.82), seated boxes
+  1.7–2.0 (95th percentile 2.5).
+- **Back after the deadline:** the person's own track, or a detection near the
+  place, on the deciding sample cancels the prompt (sparse sampling: the first
+  sample after the deadline shows the person, so no prompt).
+- **Import guard:** `lib/ai/research-import-guard.ts` uses `fileURLToPath` (on
+  Windows, `.pathname` gave `/E:/...` and skipped everything). It catches
+  static and dynamic imports, and a self-test plants a wrong import in a fake app
+  to prove it scans. It replaces the old per-file checks.
+
+**Groups** (`lost_track.py`; held-out / validation clips only, 10 Hz boxes,
+multi-person tracker, prompts are "needs a check" displays):
+
+| Group (clips or events) | No standing evidence | **Standing: tall box or walking (default)** |
+|---|---:|---:|
+| Hidden falls occ45 (56): prompted / within 3 s / median latency | 8 / 4 / 3.0 s | 3 / 2 / 2.2 s |
+| Hidden falls occ60 (56) | 8 / 5 / 3.0 s | 4 / 3 / 2.5 s |
+| Visible falls, unoccluded (56) | 0 | 0 (as intended: the person stays in sight) |
+| Everyday clips incl. walking out at the frame edge (278) | 2 | 1 |
+| Walking behind another person (synthetic crossing, 62) | 0 | 0 |
+| Camera gap 2 / 5 / 12 s (368 clips each) | 1 / 0 / 0 | 0 / 0 / 0 |
+| Camera gap from the fall onset, hidden falls (112 each) | 0 | 0 |
+| Back 1 / 2 / 2.9 s after the loss (cases that prompted) | 0 / 0 / 0 | 0 / 0 / 0 |
+| Back 3.05 s after the loss (10 Hz: a sample at exactly 3.0 s still saw nobody) | prompts, as designed | prompts, as designed |
+| Sitting low occ45 / occ60 / unoccluded (27 each) | 1 / 3 / 0 | 0 / 0 / 0 |
+| Lying down on purpose occ45 / occ60 / unoccluded (7 each) | 0 / 0 / 0 | 0 / 0 / 0 |
+| Other non-falls occ45 / occ60 (28 each) | 1 / 0 | 0 / 0 |
+
+Standing evidence removes the remaining false prompts but halves the hidden falls
+prompted. Codex can choose: `standing: 'none'` for more checks, the default for
+fewer. A box-only "walking" cue misses people who walk towards the camera before
+falling.
+
+**Keeping the right person when another walks in front** (synthetic crossing on
+62 real tracks; same track id for the person before and after):
+plain IoU tracker **28/61**; IoU with constant-velocity prediction and 2 s
+coasting **58/61**. The fall cue itself did not prompt on any crossing, but name
+and history follow the wrong id half the time without prediction. That matters
+for the face-name holds (`12f3805`/`42b2b8c`) and for Codex's split-box re-join.
+
 ## Rerun
 
 ```bash
@@ -184,6 +235,7 @@ python training/experiments/fall_occlusion_20261126/rules10_exp.py reports/fall-
 python training/experiments/fall_occlusion_20261126/check_prompt_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-check.json
 python training/experiments/fall_occlusion_20261126/gate_exp.py reports/fall-occlusion-20261126/gate.json
 python training/experiments/fall_occlusion_20261126/export_check_fixture.py
+python training/experiments/fall_occlusion_20261126/lost_track.py reports/fall-occlusion-20261126/lost-track-groups.json
 python training/experiments/fall_occlusion_20261126/stress_check_exp.py reports/fall-occlusion-20261126/stress-check.json   # needs 10 Hz boxes for val (extract_boxes_low.py --fps 10 on a val manifest)
 # main runtime: prepare_action_replay on occluded.jsonl (val), then scripts/replay-fall-runtime.mjs with main's lib/ai
 ```

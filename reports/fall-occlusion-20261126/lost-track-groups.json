@@ -1,0 +1,1320 @@
+{
+ "standing=none predict=False": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 16,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 16,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 16,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 16,
+   "prompts": 16,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 2,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 8,
+   "timely": 4,
+   "latency": null,
+   "latency_median_s": 3.0
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 8,
+   "timely": 5,
+   "latency": null,
+   "latency_median_s": 2.975
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "same person kept after another walked in front": {
+   "n": 61,
+   "prompts": 28,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 3,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=none predict=True": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 16,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 16,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 16,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 16,
+   "prompts": 16,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 2,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 9,
+   "timely": 4,
+   "latency": null,
+   "latency_median_s": 3.0
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 7,
+   "timely": 4,
+   "latency": null,
+   "latency_median_s": 3.0
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "same person kept after another walked in front": {
+   "n": 61,
+   "prompts": 58,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 3,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=aspect predict=False": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 2,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 2,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 2,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 2,
+   "prompts": 2,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 1,
+   "timely": 1,
+   "latency": null,
+   "latency_median_s": 1.95
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": 3.2
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=aspect predict=True": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 2,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 2,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 2,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 2,
+   "prompts": 2,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 1,
+   "timely": 1,
+   "latency": null,
+   "latency_median_s": 1.95
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": 3.2
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=walk predict=False": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 6,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 6,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 6,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 6,
+   "prompts": 6,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 3,
+   "timely": 2,
+   "latency": null,
+   "latency_median_s": 2.2
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 3,
+   "timely": 3,
+   "latency": null,
+   "latency_median_s": 2.15
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=walk predict=True": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 6,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 6,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 6,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 6,
+   "prompts": 6,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 3,
+   "timely": 2,
+   "latency": null,
+   "latency_median_s": 2.2
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 3,
+   "timely": 3,
+   "latency": null,
+   "latency_median_s": 2.15
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=either predict=False": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 7,
+   "prompts": 7,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 3,
+   "timely": 2,
+   "latency": null,
+   "latency_median_s": 2.2
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 4,
+   "timely": 3,
+   "latency": null,
+   "latency_median_s": 2.525
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ },
+ "standing=either predict=True": {
+  "back before the deadline (1 s after the loss)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2 s after the loss)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (2.9 s after the loss)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "back before the deadline (3.05 s after the loss)": {
+   "n": 7,
+   "prompts": 7,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 12 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 2 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s (unoccluded clips)": {
+   "n": 368,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "camera gap 5 s from the fall onset (hidden falls)": {
+   "n": 112,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "everyday clips incl. walking out at the edge (unoccluded)": {
+   "n": 278,
+   "prompts": 1,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "hidden falls occ45": {
+   "n": 56,
+   "prompts": 3,
+   "timely": 2,
+   "latency": null,
+   "latency_median_s": 2.2
+  },
+  "hidden falls occ60": {
+   "n": 56,
+   "prompts": 4,
+   "timely": 3,
+   "latency": null,
+   "latency_median_s": 2.525
+  },
+  "lying down on purpose (occ45)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (occ60)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "lying down on purpose (unoccluded)": {
+   "n": 7,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ45)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "other non-falls (occ60)": {
+   "n": 28,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ45)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (occ60)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "sitting low (unoccluded)": {
+   "n": 27,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "visible falls (unoccluded)": {
+   "n": 56,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  },
+  "walking behind another person (synthetic crossing)": {
+   "n": 62,
+   "prompts": 0,
+   "timely": 0,
+   "latency": null,
+   "latency_median_s": null
+  }
+ }
+}

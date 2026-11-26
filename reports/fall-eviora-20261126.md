@@ -220,3 +220,57 @@ pick-ups. Telling those apart needs something other than box height over time,
 for example a sampled pose check (knees on the floor vs torso horizontal) or box
 width. That is the next thing to measure, per group, with thresholds locked on
 development data first. Nothing here goes into the app or main.
+
+## Third signal: a wide box at rest (2026-11-26) — rejected
+
+This adds one check on top of the rule and "stays low" (T = 2 s, locked). The median
+width/height of the person's own box over [tc, tc + 2 s] must be ≥ A. The idea came
+from development clips only: unoccluded kneel 1.07, pick-up 0.67–0.89, sitting
+0.84–0.85, and most falls ≥ 1.15. A was chosen on development data by the largest
+(falls within 3 s rate − non-fall prompt rate), with ties going to the smaller A.
+That rule was written into the script before any held-out set was scored.
+Code: `training/experiments/fall_eviora_20261126/fastbox_shape_exp.py`. Results:
+`reports/fall-eviora-20261126/fastbox-shape.json`.
+
+| A | Development falls within 3 s | Development non-fall prompts | J |
+|---|---:|---:|---:|
+| 0 (stays low only) | 46/213 | 25/207 | 0.095 |
+| 1.0 | 46 | 20 | 0.119 |
+| **1.1 (locked)** | 45 | 16 | **0.134** |
+| 1.2 | 39 | 14 | 0.115 |
+| 1.3 | 38 | 13 | 0.116 |
+| 1.5 | 36 | 11 | 0.116 |
+
+Held out, stays low only → with A = 1.1:
+
+| Set | Falls within 3 s | Non-fall prompts |
+|---|---:|---:|
+| Unoccluded validation 10 Hz | 22 → 21/56 | kneel 3 → **0**/4, pick-up 2 → **0**/4, SPHAR 4 → **0**/250, other ADL 2 → 2/12, sitting and lying 0 → 0 (all non-falls 11 → 2/312) |
+| Unoccluded validation 5 Hz | 17 → 17/56 | kneel 2 → 0, pick-up 2 → 0, SPHAR 3 → 0, other ADL 2 → 2 (9 → 2/312) |
+| Synthetic occlusion 10 Hz, occ45 / occ60 | 2 / 2 → 2 / 1 (of 56) | 8 / 2 → 6 / 1 (of 62) |
+| Synthetic occlusion 5 Hz | 2 / 0 → 2 / 0 | 4 / 1 → 3 / 1 |
+| **EVIORA OV 10 / 6.7 / 5 Hz** | **31 / 28 / 30 → 15 / 13 / 14** (of 45) | stand–sit 2 → 0/15; walk, sit–lay 0 |
+| **EVIORA FV 10 / 6.7 / 5 Hz** | **10 / 10 / 8 → 2 / 1 / 2** (of 45) | 0 |
+
+Why it fails on EVIORA: those falls happen mostly along the camera's line of
+sight. Among the EVIORA falls that pass "stays low" at 10 Hz, the resting box
+measures 0.63–1.1 for most of them. That is the same range as kneeling in
+CAUCAFall, where falls are mostly sideways across the image. Box width therefore
+depends on the camera's viewpoint, not on the posture. It separates kneeling from
+falling only when the fall crosses the image.
+
+This diagnostic was run on EVIORA after scoring and was not used to tune anything.
+EVIORA is now spent for further box-shape tuning: any new box-shape formula would
+need another independent real set.
+
+Verdict: rejected; it stays on the research branch. The useful finding: for
+"stays low but not a fall", box height and box width over time are not enough
+across viewpoints. The next candidates need posture information that does not
+depend on viewpoint:
+- a sampled pose check of the knees (on the floor vs extended) and of the head's
+  height above the feet;
+- a per-camera floor reference: where the feet are vs where the head is, from a
+  one-time calibration of a standing person.
+
+Both must be locked on development data and tested on a real set not used here,
+for example Pat2Echo, which Codex has.

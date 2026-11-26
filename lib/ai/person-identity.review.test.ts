@@ -129,3 +129,38 @@ test('R4b a clothing guess does not reuse a name carried on a track the face sca
   const three = t.identityOf(3);
   assert.ok(!(three?.kind === 'known' && three.personId === 'p-ana'), `track 3 also named: ${describeIdentity(three)}`);
 });
+
+test('a previously unnamed track can use fresh clothing evidence after it separates', () => {
+  const t = new PersonIdentityTracker();
+  t.setPeople([ana, binh]);
+  for (const at of [0, 400, 800, 1_200]) {
+    t.observeAppearance(1, red, at, new Set([1]));
+    if (at <= 400) t.observeFace(1, ANA, at);
+  }
+  t.retain(new Set(), 1_300);
+  for (const at of [20_000, 20_400, 21_000, 21_500]) {
+    t.observePosition(6, { x1: 900, y1: 0, x2: 1_000, y2: 300 }, at);
+    t.observePosition(5, { x1: 850, y1: 0, x2: 950, y2: 300 }, at);
+    t.observeAppearance(5, red, at, new Set([5, 6]));
+  }
+  assert.equal(shown(t, 5), null, 'overlapping body crops do not teach a clothing match');
+  for (const at of [22_000, 22_500, 23_000]) {
+    t.observePosition(5, { x1: 300, y1: 0, x2: 400, y2: 300 }, at);
+    t.observeAppearance(5, red, at, new Set([5]));
+  }
+  assert.equal(shown(t, 5), null, 'the separation frame did not count as clothing evidence');
+  t.observeAppearance(5, red, 23_500, new Set([5]));
+  assert.match(describeIdentity(t.identityOf(5)) ?? '', /^có thể là Ana/);
+});
+
+test('continuity waits until the returning track is clear of the nearby person', () => {
+  const t = namedPair();
+  const reappearance = { x1: 0, y1: 0, x2: 100, y2: 300 };
+  t.retain(new Set([2]), 1_000);
+  t.observePosition(2, { x1: 60, y1: 0, x2: 160, y2: 300 }, 2_000);
+  t.observePosition(3, reappearance, 2_000);
+  assert.equal(shown(t, 3), null);
+  t.observePosition(2, { x1: 600, y1: 0, x2: 700, y2: 300 }, 3_000);
+  t.observePosition(3, reappearance, 3_000);
+  assert.match(describeIdentity(t.identityOf(3)) ?? '', /^Ana \(theo dõi liên tục/);
+});

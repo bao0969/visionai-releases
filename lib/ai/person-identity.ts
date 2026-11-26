@@ -125,7 +125,7 @@ function holdFaces(state: TrackState, at: number): void {
   if (at < state.holdSince) return;
   state.holdSince = Math.max(state.holdSince, at);
   state.votes = [];
-  state.contested = true;
+  if (state.identity?.kind === 'known') state.contested = true;
   state.appearance = [];
   state.namedSignature = null;
 }
@@ -315,7 +315,7 @@ export class PersonIdentityTracker {
   /** One clothing sample of a track (taken whenever the person is visible). */
   observeAppearance(trackId: number, signature: AppearanceSignature, at: number, activeTrackIds: ReadonlySet<number>): void {
     const state = this.state(trackId);
-    if (state.contested || at <= state.holdSince) return;
+    if (state.contested || state.closeTo.size > 0 || at <= state.holdSince) return;
     state.appearance.push({ at, signature });
     if (state.appearance.length > APPEARANCE_TRACK_SAMPLES) state.appearance.shift();
     const identity = state.identity;
@@ -347,8 +347,7 @@ export class PersonIdentityTracker {
       holdFaces(state, at);
       holdFaces(other, at);
     }
-    if (state.contested) return;
-    if (state.identity) return;
+    if (state.contested || state.closeTo.size > 0 || state.identity) return;
     this.departed = this.departed.filter((d) => at - d.at <= this.options.handoffMs);
     if (!this.departed.length) return;
     const centre = (b: Box) => [(b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2];

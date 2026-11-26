@@ -23,7 +23,7 @@ from training.train_pose_action import FOLDER_TO_CLASS  # noqa: E402
 B10 = Path("datasets/prepared/pose-actions/boxes-10hz-occ")
 
 
-def prompt(t, bx, boxes, width, wait, reloc):
+def prompt(t, bx, boxes, width, wait, reloc, min_drop=0.0):
     h = bx[:, 3] - bx[:, 1]
     vis = ~np.isnan(bx[:, 0])
     for j in range(len(t) - 1):
@@ -34,6 +34,9 @@ def prompt(t, bx, boxes, width, wait, reloc):
         if h[j] < 0.75 * href or bx[j, 0] < 0.03 * width or bx[j, 2] > 0.97 * width:
             continue
         if t[-1] - t[j] < wait:
+            continue
+        # Optional "going down": the top edge moved down >= min_drop x standing height in the second before.
+        if min_drop > 0 and not any(0 < t[j] - t[k] <= 1.0 and (bx[j, 1] - bx[k, 1]) / href >= min_drop for k in look):
             continue
         cx, w = (bx[j, 0] + bx[j, 2]) / 2, bx[j, 2] - bx[j, 0]
         floor = 0.15 if reloc else 0.35

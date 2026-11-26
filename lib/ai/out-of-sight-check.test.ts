@@ -6,11 +6,11 @@ import { OutOfSightCheck, type Box, type DetectorBox } from './out-of-sight-chec
 /** Written by training/experiments/fall_occlusion_20261126/export_check_fixture.py:
  * held-out, synthetically occluded clips at 10 Hz with the single-person track,
  * every detector box >= 0.35, and the prompt time Python gives (wait 3 s). */
-type Clip = { id: string; fall: boolean; width: number; t: number[]; track: (number[] | null)[]; boxes: number[][][]; prompt: number | null };
+type Clip = { id: string; fall: boolean; width: number; t: number[]; track: (number[] | null)[]; boxes: number[][][]; prompt: number | null; prompt_going_down: number | null };
 const fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/out-of-sight-parity.json', import.meta.url), 'utf8')) as { wait_s: number; clips: Clip[] };
 
-function run(clip: Clip): number | null {
-  const check = new OutOfSightCheck(clip.width, { waitS: fixture.wait_s });
+function run(clip: Clip, minDropShare = 0): number | null {
+  const check = new OutOfSightCheck(clip.width, { waitS: fixture.wait_s, minDropShare });
   for (const [i, t] of clip.t.entries()) {
     const track = clip.track[i] ? (clip.track[i]!.slice(0, 4) as unknown as Box) : null;
     const due = check.push(t, track, clip.boxes[i].map((b) => b as unknown as DetectorBox));
@@ -34,11 +34,20 @@ test('TypeScript prompts exactly when Python prompts, at the same time', () => {
   }
 });
 
+test('with the going-down condition (the default) TypeScript still matches Python', () => {
+  for (const clip of fixture.clips) {
+    const got = run(clip, 0.1);
+    if (clip.prompt_going_down === null) assert.equal(got, null, clip.id);
+    else assert.ok(got !== null && Math.abs(got - clip.prompt_going_down) <= 1e-9, `${clip.id}: ${got} vs ${clip.prompt_going_down}`);
+  }
+  assert.ok(fixture.clips.some((c) => c.prompt_going_down !== null), 'the fixture has going-down prompts');
+});
+
 test('leaving through the frame edge or reappearing nearby does not prompt', () => {
   const tall: Box = [100, 50, 180, 350];
   const atEdge: Box = [2, 50, 80, 350];
   for (const [box, comeBack, expected] of [[tall, false, 3.4], [atEdge, false, null], [tall, true, null]] as const) {
-    const check = new OutOfSightCheck(640);
+    const check = new OutOfSightCheck(640, { minDropShare: 0 });
     let due: number | null = null;
     for (let i = 0; i <= 50; i += 1) {
       const t = i / 10;

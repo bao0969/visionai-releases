@@ -1,0 +1,790 @@
+{
+ "H0": {
+  "occ45 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 1
+  },
+  "occ45 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 14,
+   "within 3 s": 6
+  },
+  "occ45 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 2
+  },
+  "occ45 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ45 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "occ45 non-falls": {
+   "n": 62,
+   "prompted": 3
+  },
+  "occ60 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 2
+  },
+  "occ60 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 22,
+   "within 3 s": 14
+  },
+  "occ60 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 2
+  },
+  "occ60 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ60 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 2
+  },
+  "occ60 non-falls": {
+   "n": 62,
+   "prompted": 6
+  },
+  "unoccluded caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded falls": {
+   "n": 56,
+   "prompted": 1,
+   "within 3 s": 0
+  },
+  "unoccluded gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "unoccluded non-falls": {
+   "n": 312,
+   "prompted": 30
+  },
+  "unoccluded sphar-meva:sitting": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:handshake": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:hug": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:kick": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:point": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:punch": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:push": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:carrying": {
+   "n": 87,
+   "prompted": 19
+  },
+  "unoccluded sphar-virat:close_car": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:entering_facility": {
+   "n": 7,
+   "prompted": 1
+  },
+  "unoccluded sphar-virat:entering_vehicle": {
+   "n": 28,
+   "prompted": 9
+  },
+  "unoccluded sphar-virat:exiting_facility": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:exiting_vehicle": {
+   "n": 16,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:gesturing": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:load_car": {
+   "n": 5,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:open_car": {
+   "n": 11,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:running": {
+   "n": 8,
+   "prompted": 1
+  },
+  "unoccluded sphar-virat:unload_car": {
+   "n": 15,
+   "prompted": 0
+  }
+ },
+ "H1": {
+  "occ45 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 8,
+   "within 3 s": 4
+  },
+  "occ45 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 1
+  },
+  "occ45 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ45 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "occ45 non-falls": {
+   "n": 62,
+   "prompted": 1
+  },
+  "occ60 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 1
+  },
+  "occ60 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 7,
+   "within 3 s": 5
+  },
+  "occ60 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 1
+  },
+  "occ60 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ60 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 1
+  },
+  "occ60 non-falls": {
+   "n": 62,
+   "prompted": 3
+  },
+  "unoccluded caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded falls": {
+   "n": 56,
+   "prompted": 0,
+   "within 3 s": 0
+  },
+  "unoccluded gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "unoccluded non-falls": {
+   "n": 312,
+   "prompted": 2
+  },
+  "unoccluded sphar-meva:sitting": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:handshake": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:hug": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:kick": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:point": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:punch": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:push": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:carrying": {
+   "n": 87,
+   "prompted": 2
+  },
+  "unoccluded sphar-virat:close_car": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:entering_facility": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:entering_vehicle": {
+   "n": 28,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:exiting_facility": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:exiting_vehicle": {
+   "n": 16,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:gesturing": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:load_car": {
+   "n": 5,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:open_car": {
+   "n": 11,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:running": {
+   "n": 8,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:unload_car": {
+   "n": 15,
+   "prompted": 0
+  }
+ },
+ "H3": {
+  "occ45 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 1
+  },
+  "occ45 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 14,
+   "within 3 s": 6
+  },
+  "occ45 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 2
+  },
+  "occ45 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ45 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "occ45 non-falls": {
+   "n": 62,
+   "prompted": 3
+  },
+  "occ60 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 2
+  },
+  "occ60 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 22,
+   "within 3 s": 14
+  },
+  "occ60 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 2
+  },
+  "occ60 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ60 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 2
+  },
+  "occ60 non-falls": {
+   "n": 62,
+   "prompted": 6
+  },
+  "unoccluded caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded falls": {
+   "n": 56,
+   "prompted": 1,
+   "within 3 s": 0
+  },
+  "unoccluded gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "unoccluded non-falls": {
+   "n": 312,
+   "prompted": 29
+  },
+  "unoccluded sphar-meva:sitting": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:handshake": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:hug": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:kick": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:point": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:punch": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:push": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:carrying": {
+   "n": 87,
+   "prompted": 18
+  },
+  "unoccluded sphar-virat:close_car": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:entering_facility": {
+   "n": 7,
+   "prompted": 1
+  },
+  "unoccluded sphar-virat:entering_vehicle": {
+   "n": 28,
+   "prompted": 9
+  },
+  "unoccluded sphar-virat:exiting_facility": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:exiting_vehicle": {
+   "n": 16,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:gesturing": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:load_car": {
+   "n": 5,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:open_car": {
+   "n": 11,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:running": {
+   "n": 8,
+   "prompted": 1
+  },
+  "unoccluded sphar-virat:unload_car": {
+   "n": 15,
+   "prompted": 0
+  }
+ },
+ "H13": {
+  "occ45 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ45 falls": {
+   "n": 56,
+   "prompted": 8,
+   "within 3 s": 4
+  },
+  "occ45 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 1
+  },
+  "occ45 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ45 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "occ45 non-falls": {
+   "n": 62,
+   "prompted": 1
+  },
+  "occ60 caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 caucafall:Sit down": {
+   "n": 4,
+   "prompted": 1
+  },
+  "occ60 caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "occ60 falls": {
+   "n": 56,
+   "prompted": 7,
+   "within 3 s": 5
+  },
+  "occ60 gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 1
+  },
+  "occ60 gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "occ60 gmdcsa24:other": {
+   "n": 28,
+   "prompted": 1
+  },
+  "occ60 non-falls": {
+   "n": 62,
+   "prompted": 3
+  },
+  "unoccluded caucafall:Hop": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Kneel": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Pick up object": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Sit down": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded caucafall:Walk": {
+   "n": 4,
+   "prompted": 0
+  },
+  "unoccluded falls": {
+   "n": 56,
+   "prompted": 0,
+   "within 3 s": 0
+  },
+  "unoccluded gmdcsa24:exercise": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:lie down/up": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded gmdcsa24:other": {
+   "n": 28,
+   "prompted": 0
+  },
+  "unoccluded non-falls": {
+   "n": 312,
+   "prompted": 2
+  },
+  "unoccluded sphar-meva:sitting": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:handshake": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:hug": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:kick": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:point": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:punch": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-utint:push": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:carrying": {
+   "n": 87,
+   "prompted": 2
+  },
+  "unoccluded sphar-virat:close_car": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:entering_facility": {
+   "n": 7,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:entering_vehicle": {
+   "n": 28,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:exiting_facility": {
+   "n": 6,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:exiting_vehicle": {
+   "n": 16,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:gesturing": {
+   "n": 12,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:load_car": {
+   "n": 5,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:open_car": {
+   "n": 11,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:running": {
+   "n": 8,
+   "prompted": 0
+  },
+  "unoccluded sphar-virat:unload_car": {
+   "n": 15,
+   "prompted": 0
+  }
+ }
+}

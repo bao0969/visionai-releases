@@ -114,9 +114,10 @@ hidden falls.
   2. **Run the box tracker at the detector rate (5–10 Hz), separately from
      pose.** At 3 Hz the descent is invisible before the person vanishes; at
      about 1 s (the cadence Codex sees on real video) nothing box-based can work.
-  3. **Add the "fully out of sight" check prompt** (0 false prompts in 124
-     held-out non-falls, about 2.9 s after onset). Put the drop-then-loss cue
-     alongside it as a lower-priority "check", not an alarm.
+  3. **Add the "fully out of sight" check prompt, with the going-down condition**
+     (see the stress test below: 7–8/56 hidden falls, 1–3/62 occluded non-falls,
+     2/312 unoccluded clips). Put the drop-then-loss cue alongside it as a
+     lower-priority "check", not an alarm.
 - Kept unchanged: v2 lock, the opened test sets, `main`.
 
 ## Follow-up: gating v2 and a TypeScript port of the check (2026-11-26)
@@ -146,6 +147,28 @@ for that person (or null) and all detector boxes. Its parity test
 Python. Edge exits and a reappearance nearby give no prompt. A test fails if app
 code imports it. Web tests 1366/1366, `tsc` clean.
 
+## Stress test of the check prompt: multi-person tracker, unoccluded clips (2026-11-26)
+
+`stress_check_exp.py`: 10 Hz boxes for every validation clip of CAUCAFall,
+GMDCSA-24 and SPHAR (outdoor surveillance: people carrying things, entering
+buildings and cars). A greedy IoU tracker follows everyone, with one prompt
+monitor per track.
+
+| | Hidden falls prompted, occ45 / occ60 (within 3 s) | Occluded non-falls prompted, occ45 / occ60 (of 62) | Unoccluded clips prompted (of 312) |
+|---|---:|---:|---:|
+| Rule as before (H0) | 14 (6) / 22 (14) | 3 / 6 | **30** (SPHAR carrying 19/87, entering a vehicle 9/28, entering a building 1/7, running 1/8; indoor CAUCAFall + GMDCSA 0/105) |
+| **+ going down (H1)**: top fell >= 10% of standing height in the second before the loss | 8 (4) / 7 (5) | 1 / 3 | **2** (SPHAR carrying) |
+| + feet did not rise (H3) | no change | no change | 29 |
+
+**Correction:** the earlier "0 of 124 non-falls" came from a single-person track.
+With a multi-person tracker, fragments start short tracks that then vanish, which
+gives 3–6/62 occluded non-falls. Outdoors, people disappear behind or into cars
+all the time. The "going down" condition removes almost all of that (30 → 2 of
+312), at the cost of about half the hidden falls. `lib/ai/out-of-sight-check.ts`
+now has it as an option (`minDropShare`, default 0.1). Its parity test covers both
+settings against Python (45 held-out clips). It remains a "check now" cue for
+indoor cameras, not a detector.
+
 ## Rerun
 
 ```bash
@@ -161,6 +184,7 @@ python training/experiments/fall_occlusion_20261126/rules10_exp.py reports/fall-
 python training/experiments/fall_occlusion_20261126/check_prompt_exp.py reports/fall-occlusion-20261126/fall-occlusion-20261126-check.json
 python training/experiments/fall_occlusion_20261126/gate_exp.py reports/fall-occlusion-20261126/gate.json
 python training/experiments/fall_occlusion_20261126/export_check_fixture.py
+python training/experiments/fall_occlusion_20261126/stress_check_exp.py reports/fall-occlusion-20261126/stress-check.json   # needs 10 Hz boxes for val (extract_boxes_low.py --fps 10 on a val manifest)
 # main runtime: prepare_action_replay on occluded.jsonl (val), then scripts/replay-fall-runtime.mjs with main's lib/ai
 ```
 

@@ -31,6 +31,7 @@ for r in rows:
     width = float(np.load(o.POSES_OCC / f"{r['sample_id']}.npz")["width"])
     trk = o.track(boxes, t, False)
     ev = c.prompt(t, trk, boxes, width, WAIT, False)
+    ev_down = c.prompt(t, trk, boxes, width, WAIT, False, min_drop=0.10)
     fall = FOLDER_TO_CLASS[r["visionai_label"]] == "falling"
     # Every prompted clip, and an equal number of quiet ones (falls and non-falls).
     if ev is None and quiet >= 24:
@@ -40,6 +41,7 @@ for r in rows:
     clips.append({"id": r["sample_id"], "fall": fall, "width": width, "t": t.tolist(),
                   "track": [None if np.isnan(b[0]) else [float(x) for x in b] for b in trk],
                   "boxes": [[[float(x) for x in b] for b in frame if b[4] >= 0.35] for frame in boxes],
-                  "prompt": None if ev is None else float(ev)})
+                  "prompt": None if ev is None else float(ev),
+                  "prompt_going_down": None if ev_down is None else float(ev_down)})
 Path("tests/fixtures/out-of-sight-parity.json").write_text(json.dumps({"wait_s": WAIT, "clips": clips}, separators=(",", ":")))
 print(json.dumps({"clips": len(clips), "prompted": prompted, "quiet": quiet}))

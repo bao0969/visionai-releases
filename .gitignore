@@ -168,3 +168,4 @@ datasets/prepared/occluded/
 datasets/prepared/pose-actions/poses-3hz-occ/
 datasets/prepared/pose-actions/boxes-3hz-occ/
 datasets/prepared/pose-actions/boxes-10hz-occ/
+datasets/prepared/pose-actions/boxes-10hz-val/

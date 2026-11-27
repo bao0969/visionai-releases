@@ -38,3 +38,29 @@ the hint. What does trigger it is staying down after a fast descent: kneeling
 (CAUCAFall), going on all fours (URFall) and quick deliberate lie-downs
 (UB-SuitFall). That is the remaining gap. A signal for it needs examples of
 long kneeling and crawling, which this set does not have.
+
+## Search for prolonged kneeling and crawling data (2026-11-27)
+
+The remaining gap is staying down on purpose: kneeling, being on all fours, and
+quick lie-downs. No openly licensed video set reachable from here (Zenodo; Hugging
+Face is not reachable from this environment) has enough of it to design and test
+a signal:
+- **OmniFall-class release (Zenodo 23956069, CC BY 4.0):** the OCCU clips use
+  only walk, fall, fallen, sit down, sitting, stand up, standing and other. No
+  kneel, squat or crawl labels.
+- **HAR Politehnica (23544633):** quick squats only. The people rise within 2 s.
+  Measured above.
+- **VIDIMU (15075076, CC BY 4.0):** 13 activities, read from the archive listing
+  (A01–A13). They are walking, sit-to-stand and upper-limb tasks; no kneeling or
+  crawling is described.
+- **SARD (19926448, CC BY 4.0):** construction work (laying bricks, welding and
+  others). It is outdoors and multi-person, with no kneel labels and no falls;
+  not representative of home monitoring.
+- **UP-Fall:** has kneeling and picking up, but Google Drive answers every camera
+  archive with "quota exceeded".
+- **NTU RGB+D 120:** needs a signed request.
+
+So no new signal is designed. The hint on main stays as measured. Without new
+data, the practical mitigations are:
+- the display-only wording ("cần kiểm tra");
+- owner-drawn rest zones, from the follow-up in `reports/fall-descent-20261126.md`.

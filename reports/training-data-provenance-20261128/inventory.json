@@ -1,0 +1,327 @@
+{
+  "repository_head": "e4c2ae214dace345d38e88ca7ce3c834102fb34c",
+  "first_commit": [
+    "245eeee 2026-08-25T09:07:35+07:00 bao0969 Restore VisionAI project from Vercel deployment"
+  ],
+  "shallow_clone": false,
+  "shipped_models": [
+    {
+      "file": "public/models/knife/model.onnx",
+      "bytes": 37867856,
+      "sha256": "9ed7faf983838056b2d073a067f7e137496d5af0c6b345f4bb99d3e120462f03",
+      "declared_sha256": "9ed7faf983838056b2d073a067f7e137496d5af0c6b345f4bb99d3e120462f03",
+      "hash_matches_declaration": true,
+      "path_first_added": "14e2b22 2026-09-03T08:46:45+07:00",
+      "last_commit": "20646e4 2026-10-16T22:25:28+07:00 Ship knife model S3 (v4 + plan B weight average) as an owner-requested trial",
+      "embedded_metadata": {
+        "description": "Ultralytics YOLO11s model trained on E:\\du-an-work\\data\\datasets\\yolo-knife-reviewed-quarantine-v4-20261015\\data.yaml",
+        "date": "2026-10-16T21:59:54.801339",
+        "version": "8.4.92"
+      }
+    },
+    {
+      "file": "public/models/phone-verifier/model.onnx",
+      "bytes": 6176515,
+      "sha256": "b35f491463a67cfa4eeab0e763c4ee8631fbf4e9e0d05099abc5e6de9899bb97",
+      "declared_sha256": "b35f491463a67cfa4eeab0e763c4ee8631fbf4e9e0d05099abc5e6de9899bb97",
+      "hash_matches_declaration": true,
+      "path_first_added": "138e549 2026-10-16T05:26:48+07:00",
+      "last_commit": "138e549 2026-10-16T05:26:48+07:00 Re-check COCO phone boxes with a crop classifier to drop wallets and cards",
+      "embedded_metadata": {
+        "description": "Ultralytics YOLO11n-cls model trained on C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\https-github-com-bao0969-du-an\\work\\data\\phone-verifier-20261016b",
+        "date": "2026-10-16T03:00:52.799434",
+        "version": "8.4.92"
+      }
+    },
+    {
+      "file": "public/models/coco/model.onnx",
+      "bytes": 38279480,
+      "sha256": "4aa95db2bd9d72e5fc1740b4a93e18dfcf0d773b8e872d598a6651675f9d37a9",
+      "declared_sha256": "4aa95db2bd9d72e5fc1740b4a93e18dfcf0d773b8e872d598a6651675f9d37a9",
+      "hash_matches_declaration": true,
+      "path_first_added": "d8aff32 2026-08-25T15:39:40+07:00",
+      "last_commit": "4ca42b3 2026-10-12T14:11:53+07:00 Switch people and phones to YOLO26s, let hand joints decide held, stop dropping knives under phone boxes",
+      "embedded_metadata": {
+        "description": "Ultralytics YOLO26s model trained on /home/lq/codes/ultralytics/ultralytics/cfg/datasets/coco.yaml",
+        "date": "2026-10-12T13:09:17.196501+07:00",
+        "version": "8.4.131"
+      }
+    },
+    {
+      "file": "public/models/action-shadow/model.json",
+      "bytes": 23614,
+      "sha256": "e64e85fabab77b5280f05c9d9c6bd108bcdd0d73a0d902f79b58e3b75905e078",
+      "declared_sha256": "e64e85fabab77b5280f05c9d9c6bd108bcdd0d73a0d902f79b58e3b75905e078",
+      "hash_matches_declaration": true,
+      "path_first_added": "84a062f 2026-10-28T16:31:28+00:00",
+      "last_commit": "e3bf4a5 2026-11-25T07:19:45+00:00 Catch chair and camera-facing falls with a rapid-transition check"
+    },
+    {
+      "file": "public/models/face/yunet-2023mar.onnx",
+      "bytes": 232589,
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "declared_sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "hash_matches_declaration": true,
+      "path_first_added": "e71d569 2026-11-25T10:18:08+00:00",
+      "last_commit": "e71d569 2026-11-25T10:18:08+00:00 Recognise enrolled people by face, keep them through occlusion, name them in alerts"
+    },
+    {
+      "file": "public/models/face/sface-2021dec.onnx",
+      "bytes": 38696353,
+      "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+      "declared_sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+      "hash_matches_declaration": true,
+      "path_first_added": "e71d569 2026-11-25T10:18:08+00:00",
+      "last_commit": "e71d569 2026-11-25T10:18:08+00:00 Recognise enrolled people by face, keep them through occlusion, name them in alerts"
+    }
+  ],
+  "lfs_checkpoints": [
+    {
+      "file": "artifacts/weapon_v1/weapon_v1_best.onnx",
+      "oid": "982cd4d1108590f7b1c44ff88c0bfbb30cbe033dbeebd1a9c5d0e1de601778ca",
+      "size": 80431955,
+      "commit": "f6b0827 2026-09-15T15:43:35+07:00",
+      "local_object_sha256_ok": null
+    },
+    {
+      "file": "runs/detect/runs/visionai/phone_fpi_smoke/weights/best.pt",
+      "oid": "23d1ed7b5e2dccaad93d0cc928324c280993e51d11b3ef48517c26dbf9ac99e9",
+      "size": 40470572,
+      "commit": "0e6802d 2026-09-15T14:17:23+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/fpi-det/reorganized_phone_dataset_yolo_extracted/reorganized_dataset/data.yaml",
+        "epochs": "1",
+        "imgsz": "640",
+        "project": "runs/visionai",
+        "name": "phone_fpi_smoke",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/detect/runs/visionai/phone_fpi_smoke/weights/last.pt",
+      "oid": "b0c0e053aa2a1339f7c96563ee03195466f465f9639eee9a3072258fa9f69e3c",
+      "size": 40470572,
+      "commit": "0e6802d 2026-09-15T14:17:23+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/fpi-det/reorganized_phone_dataset_yolo_extracted/reorganized_dataset/data.yaml",
+        "epochs": "1",
+        "imgsz": "640",
+        "project": "runs/visionai",
+        "name": "phone_fpi_smoke",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/detect/runs/visionai/phone_fpi_v1/weights/best.pt",
+      "oid": "fbcb6a1da06157b25bc088a1a939b0020f501d7c6861c7aa3d8555f21aad36ec",
+      "size": 40480044,
+      "commit": "0e6802d 2026-09-15T14:17:23+07:00",
+      "local_object_sha256_ok": true,
+      "embedded": {
+        "data_yaml": [
+          "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/fpi-det/reorganized_phone_dataset_yolo_extracted/reorganized_dataset/data.yaml"
+        ],
+        "notes": [
+          "chore: add VPS training checkpoint helpe"
+        ]
+      },
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/fpi-det/reorganized_phone_dataset_yolo_extracted/reorganized_dataset/data.yaml",
+        "epochs": "80",
+        "imgsz": "640",
+        "project": "runs/visionai",
+        "name": "phone_fpi_v1",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/detect/runs/visionai/phone_fpi_v1/weights/last.pt",
+      "oid": "518edb7d3a81f8cf4e5840ab2e570e4194c60b93ed6f678d61e984c43a9c3ad4",
+      "size": 40480044,
+      "commit": "0e6802d 2026-09-15T14:17:23+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/fpi-det/reorganized_phone_dataset_yolo_extracted/reorganized_dataset/data.yaml",
+        "epochs": "80",
+        "imgsz": "640",
+        "project": "runs/visionai",
+        "name": "phone_fpi_v1",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/visionai/fall_r3d18_v1/weights/best.pt",
+      "oid": "6cdd235f891ba9e31088d0ad6cb4952b3ba966b931d82e6b0eb08372e506b1a1",
+      "size": 332034444,
+      "commit": "46fcb77 2026-09-15T15:54:19+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "r3d_18",
+        "pretrained": "Kinetics400",
+        "epochs": "25"
+      }
+    },
+    {
+      "file": "runs/visionai/fall_r3d18_v1/weights/last.pt",
+      "oid": "006f8dfb35897969e7208062580c1560f81b52d553596b061b93f8f4a964231b",
+      "size": 332034444,
+      "commit": "46fcb77 2026-09-15T15:54:19+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "r3d_18",
+        "pretrained": "Kinetics400",
+        "epochs": "25"
+      }
+    },
+    {
+      "file": "runs/visionai/fall_r3d18_v2/weights/best.pt",
+      "oid": "689ec33a17ab6a3ddf8d7a68aafca1e8738593976b4e409ad1c3c48702495e03",
+      "size": 332035020,
+      "commit": "461e2c2 2026-09-16T09:32:24+07:00",
+      "local_object_sha256_ok": true,
+      "embedded": {
+        "data_yaml": [],
+        "notes": []
+      },
+      "args": {
+        "model": "r3d_18",
+        "pretrained": "Kinetics400",
+        "epochs": "20"
+      }
+    },
+    {
+      "file": "runs/visionai/fall_r3d18_v2/weights/last.pt",
+      "oid": "27cd49cbb9e43e356b214b78654fad1dee0c922222c6deb8648cce96de988406",
+      "size": 332035020,
+      "commit": "461e2c2 2026-09-16T09:32:24+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "r3d_18",
+        "pretrained": "Kinetics400",
+        "epochs": "20"
+      }
+    },
+    {
+      "file": "runs/visionai/weapon_smoke/weights/best.pt",
+      "oid": "d6bdd6c78e99f4a953189e8aea4407871d8aa47a89f00732e462c8d70dcee551",
+      "size": 40491628,
+      "commit": "abe6558 2026-09-15T15:10:14+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "datasets/processed/weapon_yolo_v1/data.yaml",
+        "epochs": "1",
+        "imgsz": "640",
+        "project": "/home/ezycloudx-admin/visionai-work/du-an/runs/visionai",
+        "name": "weapon_smoke",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/visionai/weapon_smoke/weights/last.pt",
+      "oid": "e65246e66aa47b7abb7e0cdbb0897da43b1348cc90a3e8ce1885fa39e425be13",
+      "size": 40491628,
+      "commit": "abe6558 2026-09-15T15:10:14+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "datasets/processed/weapon_yolo_v1/data.yaml",
+        "epochs": "1",
+        "imgsz": "640",
+        "project": "/home/ezycloudx-admin/visionai-work/du-an/runs/visionai",
+        "name": "weapon_smoke",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/visionai/weapon_v1/weights/best.pt",
+      "oid": "259268c4dcb13549d580384a7485f7746382282338075e1e79c94cec218324dc",
+      "size": 40499180,
+      "commit": "abe6558 2026-09-15T15:10:14+07:00",
+      "local_object_sha256_ok": true,
+      "embedded": {
+        "data_yaml": [
+          "datasets/processed/weapon_yolo_v1/data.yaml"
+        ],
+        "notes": [
+          "checkpoint: VisionAI training 2026-09-15_14-17-23"
+        ]
+      },
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "datasets/processed/weapon_yolo_v1/data.yaml",
+        "epochs": "60",
+        "imgsz": "640",
+        "project": "/home/ezycloudx-admin/visionai-work/du-an/runs/visionai",
+        "name": "weapon_v1",
+        "pretrained": "true"
+      }
+    },
+    {
+      "file": "runs/visionai/weapon_v1/weights/last.pt",
+      "oid": "6798747921dbfaea1baecae21c33f1b7ac8e2487432eaa5573e56a80bd81e740",
+      "size": 40499180,
+      "commit": "abe6558 2026-09-15T15:10:14+07:00",
+      "local_object_sha256_ok": null,
+      "args": {
+        "model": "yolo11m.pt",
+        "data": "datasets/processed/weapon_yolo_v1/data.yaml",
+        "epochs": "60",
+        "imgsz": "640",
+        "project": "/home/ezycloudx-admin/visionai-work/du-an/runs/visionai",
+        "name": "weapon_v1",
+        "pretrained": "true"
+      }
+    }
+  ],
+  "vps_dataset_hash_list": {
+    "list": "reports/vps-2026-09-15/dataset-sha256.txt.gz",
+    "files": 109440,
+    "per_source": {
+      "od-weapon-detection": 63129,
+      "fpi-det": 45759,
+      "sphar-permissive": 236,
+      "gmdcsa24-fall": 171,
+      "cap-val": 145
+    },
+    "git_head_on_vps": "7796b158f28e14d1f5333bf9e5c1ec4b410eacf8"
+  },
+  "knife_v4_locked_test": {
+    "time": "2026-10-16T10:51:40+07:00",
+    "dataset": "E:\\du-an-work\\data\\datasets\\yolo-knife-reviewed-quarantine-v4-20261015",
+    "dataset_manifest_sha256": "aaf8d3c76b968edf1b54835a03993d6bcc9c65f93878b3f84c82fa730903cd1d",
+    "split_sizes": {
+      "train": {
+        "images": 5204,
+        "positive_images": 2996,
+        "negative_images": 2208
+      },
+      "val": {
+        "images": 1460,
+        "positive_images": 263,
+        "negative_images": 1197
+      },
+      "test": {
+        "images": 1431,
+        "positive_images": 461,
+        "negative_images": 970
+      }
+    },
+    "test_rows": 1431,
+    "test_kinds": {
+      "web": 1180,
+      "lab": 175,
+      "open_images": 76
+    },
+    "test_source_prefix": {
+      "sohas": 1355,
+      "oi": 76
+    }
+  }
+}

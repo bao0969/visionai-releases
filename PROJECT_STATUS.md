@@ -1,5 +1,26 @@
 # VisionAI Project Status
 
+## Training-data provenance audit (2026-11-28)
+
+The owner asked how to prove which image, label and video data trained the AI
+now that the DP-IT workstation has been wiped. Report:
+`reports/training-data-provenance-20261128.md`, with evidence and the
+`training/provenance_audit.py` tool (`inventory`, `rehash`).
+- All 6 served model files match their declared SHA-256. The knife and phone
+  verifier ONNX files embed their training paths, which are on the "Uncle Bao"
+  machine (`E:\du-an-work`), not on DP-IT. DP-IT only ran experiments that were
+  never shipped: knife-v3, public-knife 10/2026 and Wi-Fi HAR.
+- GMDCSA-24 was re-fetched at publisher commit `d3edb5d`: 170/170 files match
+  the VPS per-file hash list of 2026-09-15. All 160 videos are in the R3D
+  split, and the R3D v2 weights are still in GitHub LFS.
+- The Ultralytics initial checkpoints match the hashes in the training plans
+  (2/2).
+- Several sources were evaluation-only, rejected or unused. Do not claim that
+  "all data was used for training". The report's table 2 is the record.
+- Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
+  list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
+  machine, the VPS pack and the Kaggle knife-v2 output.
+
 ## Fast box-drop fall hint, display only (2026-11-26)
 
 The owner reported real falls labelled "Ngồi" with no skeleton. In response, the

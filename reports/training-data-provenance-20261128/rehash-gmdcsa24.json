@@ -1,0 +1,24 @@
+{
+  "prefix": "datasets/external/vps-pack/gmdcsa24-fall/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-v2.0_extracted/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/",
+  "expected_files": 170,
+  "matched": 170,
+  "mismatched": [],
+  "missing": [],
+  "extra_in_fresh_copy": [],
+  "verdict": "MATCH",
+  "list": "reports/vps-2026-09-15/dataset-sha256.txt.gz",
+  "fresh_copy": {
+    "source": "https://github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos",
+    "commit": "d3edb5d8d5c1d047270c11139396796469d08fbc",
+    "fetched": "2026-11-28 (Claude cloud session, git clone + checkout)",
+    "root": "<fresh checkout>"
+  },
+  "link_to_training": {
+    "split_files": [
+      "reports/vps-2026-09-15/fall-r3d18-v1-split.json",
+      "reports/vps-2026-09-15/fall-r3d18-v2-split.json"
+    ],
+    "videos_in_split": "160/160 (train 91, val 37, test 32)",
+    "weights": "runs/visionai/fall_r3d18_v2/weights/best.pt LFS oid 689ec33a17ab6a3ddf8d7a68aafca1e8738593976b4e409ad1c3c48702495e03, fetched from GitHub LFS 2026-11-28, sha256 verified"
+  }
+}

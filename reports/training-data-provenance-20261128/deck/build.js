@@ -257,7 +257,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Ảnh có nhãn khung: nguồn kiểm định (1/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("63.129 file có mã (46.241 ảnh + 16.882 file nhãn + 6 file tài liệu, nén). Trong đó 1.355 ảnh thuộc tập kiểm tra cuối của dao v4, có biên nhận từng ảnh", OK)],
+    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("Tải lại 28/11: khớp 63.129/63.129 file (46.241 ảnh + 16.882 file nhãn + 6 file tài liệu, nén). Trong đó 1.355 ảnh thuộc tập kiểm tra cuối của dao v4, có biên nhận từng ảnh", OK)],
     ["Open Images V7\nGoogle · nhãn CC BY 4.0, ảnh CC BY 2.0", "storage.googleapis.com/openimages/web", "Chọn ảnh dao và vật dễ nhầm; cách ly ảnh bị gán nhãn sai", "Máy Uncle Bao: E:\\du-an-work\\…\nDP-IT: du-an-data (đã xoá)", st("26 ảnh tải lại khớp mã (10/2026)", OK)],
     ["COCO 2017\nCOCO Consortium · nhãn CC BY 4.0", "cocodataset.org", "Chọn ảnh người cầm dao và ảnh âm; bỏ 153 ảnh có giấy phép cấm chỉnh sửa", "Máy Uncle Bao: …\\work\\data\\phone-verifier-20261016b\\ và E:\\du-an-work\\…", st("Cần lấy từ máy Uncle Bao", CHECK)],
   ])], W5);
@@ -266,7 +266,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Ảnh có nhãn khung: nguồn kiểm định (2/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["FPI-Det\nKvCgRv · MIT", "github.com/KvCgRv/FPI-Det", "Train mô hình phát hiện dùng điện thoại phone_fpi_v1", "VPS: vps-pack/fpi-det/\nGitHub: danh sách mã, trọng số mô hình", st("Có mã 45.759 file: 22.879 ảnh + 22.879 nhãn + 1 file nén", OK)],
+    ["FPI-Det\nKvCgRv · MIT", "github.com/KvCgRv/FPI-Det", "Train mô hình phát hiện dùng điện thoại phone_fpi_v1", "VPS: vps-pack/fpi-det/\nGitHub: danh sách mã, trọng số mô hình", st("Tải lại 28/11: khớp 45.759/45.759 file (22.879 ảnh + 22.879 nhãn + 1 file nén)", OK)],
     ["Simuletic CCTV knife\nSimuletic · CC BY 4.0", "github.com/Simuletic/cctv-knife-detection-dataset", "Thêm vào train mô hình dao v3 (không đưa vào sản phẩm)", "DP-IT: …\\du-an\\datasets\\external\\cctv-knife\\ (đã xoá)\nGitHub: tên 114 ảnh", st("Đã xoá; còn danh sách tên ảnh", GONE)],
     ["Tập dao v4 (gộp từ 3 nguồn trên)\nDo dự án gộp và duyệt lại", "Gồm OD-WeaponDetection, Open Images, COCO", "Gộp, duyệt, cách ly ảnh lỗi; 8.095 ảnh dùng train mô hình dao đang chạy", "Máy Uncle Bao: E:\\du-an-work\\data\\datasets\\yolo-knife-reviewed-quarantine-v4-20261015\\", st("Đường dẫn ghi trong file mô hình; mã danh sách aaf8d3c7…", OK)],
   ])], W5);
@@ -652,17 +652,18 @@ async function icon(Comp, color) {
   s.addText("Những gì đã kiểm chứng ngày 28/11/2026", { placeholder: "title" });
   const checks = [
     ["6/6", "mô hình đang chạy khớp mã đã ghi trong dự án"],
-    ["7/7", "bộ video tải lại khớp: GMDCSA-24, SPHAR, CAP, CAUCAFall, Running Posture (mã); KTH, AVA (kích thước)"],
+    ["109.438", "trên 109.440 file trong danh sách VPS tải lại khớp mã; 2 file còn lại do dự án tự tạo hoặc là file nén đã khớp nội dung"],
+    ["9/9", "bộ dữ liệu tải lại khớp: OD-WeaponDetection, FPI-Det, GMDCSA-24, SPHAR, CAP, CAUCAFall, Running Posture (mã); KTH, AVA (kích thước)"],
     ["3/3", "bộ trọng số tải lại từ GitHub khớp mã (R3D, vũ khí, điện thoại)"],
     ["2/2", "file mô hình đang chạy có ghi sẵn đường dẫn tập dữ liệu train"],
     ["2/2", "mô hình gốc của Ultralytics dùng để bắt đầu train khớp mã"],
     ["749", "lần chạy kiểm tra tự động trên GitHub, giờ do máy chủ ghi"],
   ];
   checks.forEach(([n, t], i) => {
-    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 1.7;
-    card(s, x, y, 5.95, 1.5, C.background2, "Kiểm chứng " + (i + 1));
-    tbox(s, n, { x: x + 0.3, y: y + 0.3, w: 1.9, h: 0.9, fontSize: 30, bold: true, color: C.accent6, fontFace: THEME.headFontFace, objectName: "Số kiểm " + (i + 1) });
-    tbox(s, t, { x: x + 2.2, y: y + 0.35, w: 3.5, h: 0.9, fontSize: 15, color: C.text1, valign: "middle", objectName: "Nội dung kiểm " + (i + 1) });
+    const x = 0.6 + (i % 2) * 6.15, y = 1.4 + Math.floor(i / 2) * 1.32;
+    card(s, x, y, 5.95, 1.17, C.background2, "Kiểm chứng " + (i + 1));
+    tbox(s, n, { x: x + 0.25, y: y + 0.22, w: 2.0, h: 0.75, fontSize: 26, bold: true, color: C.accent6, fontFace: THEME.headFontFace, valign: "middle", objectName: "Số kiểm " + (i + 1) });
+    tbox(s, t, { x: x + 2.3, y: y + 0.12, w: 3.45, h: 0.95, fontSize: 13, color: C.text1, valign: "middle", objectName: "Nội dung kiểm " + (i + 1) });
   });
 
   // ---------- 23. Scope

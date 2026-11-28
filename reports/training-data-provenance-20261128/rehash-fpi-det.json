@@ -1,0 +1,14 @@
+{
+  "prefix": "datasets/external/vps-pack/fpi-det/",
+  "expected_files": 45759,
+  "matched": 45759,
+  "mismatched": [],
+  "missing": [],
+  "extra_in_fresh_copy": [],
+  "verdict": "MATCH",
+  "list": "reports/vps-2026-09-15/dataset-sha256.txt.gz",
+  "fresh_copy": {
+    "source": "https://drive.google.com/file/d/1nObrvOSJfj2dzRcW9cGdV6yu6iurWcVo (registry fpi-det); zip sha256 5eea5d8c… matches VPS list",
+    "fetched": "2026-11-28"
+  }
+}

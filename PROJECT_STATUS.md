@@ -60,8 +60,13 @@ now that the DP-IT workstation has been wiped. Report:
   (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
   trained" line was wrong and is fixed in the report and the deck. Generator:
   `deck/build.js` (pptxgenjs).
-- Next: re-hash OD-WeaponDetection and FPI-Det against the VPS list (SPHAR
-  and CAP done 2026-11-28). Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
+- OD-WeaponDetection and FPI-Det were re-fetched from their Google Drive links:
+  63,129/63,129 and 45,759/45,759 files match. Three OD files with non-ASCII
+  names were renamed by unzip and matched by hash. In all, 109,438 of the
+  109,440 VPS-listed files match; the other two are the project's own SPHAR
+  manifest and the GMDCSA v2.0 zip, whose 170 extracted files match.
+- Next: retrieve the knife-v4 dataset (manifest aaf8d3c7…) from the Uncle Bao
+  machine, plus the VPS pack and the Kaggle knife-v2 output. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.
 
 ## Fast box-drop fall hint, display only (2026-11-26)

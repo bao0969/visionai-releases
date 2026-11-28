@@ -1,0 +1,24 @@
+{
+  "prefix": "datasets/external/vps-pack/od-weapon-detection/",
+  "expected_files": 63129,
+  "matched": 63126,
+  "mismatched": [],
+  "missing": [
+    "OD-WeaponDetection-master_extracted/OD-WeaponDetection-master/Knife classification/keys/Мастерская-по-изготовлению-ключей.jpg",
+    "OD-WeaponDetection-master_extracted/OD-WeaponDetection-master/Knife classification/pen/Skriv-för-hand.jpg",
+    "OD-WeaponDetection-master_extracted/OD-WeaponDetection-master/Knife classification/pen/erase-stress-and-bullying-with-pilot’s-frixion-clicker-5-HR.jpg"
+  ],
+  "extra_in_fresh_copy": [
+    "OD-WeaponDetection-master_extracted/OD-WeaponDetection-master/Knife classification/keys/#U041c#U0430#U0441#U0442#U0435#U0440#U0441#U043a#U0430#U044f-#U043f#U043e-#U0438#U0437#U0433#U043e#U0442#U043e#U0432#U043b#U0435#U043d#U0438#U044e-#U043a#U043b#U044e#U0447#U0435#U0439.jpg",
+    "OD-WeaponDetection-master_extracted/OD-WeaponDetection-master/Knife classification/pen/Skriv-f#U00f6r-hand.jpg",
+    "OD-WeaponDetection-master_extracted/OD-WeaponDetection-master/Knife classification/pen/erase-stress-and-bullying-with-pilot#U2019s-frixion-clicker-5-HR.jpg"
+  ],
+  "verdict": "MATCH",
+  "list": "reports/vps-2026-09-15/dataset-sha256.txt.gz",
+  "renamed_on_extract_matched_by_hash": 3,
+  "note": "3 files with non-ASCII names were written by Linux unzip with #Uxxxx escapes; their bytes match the expected hashes",
+  "fresh_copy": {
+    "source": "https://drive.google.com/file/d/1Szc920DAh5kU8Qk38Doq0znEVR1QmTZS (registry od-weapon-detection); zip sha256 4518628f… matches VPS list",
+    "fetched": "2026-11-28"
+  }
+}

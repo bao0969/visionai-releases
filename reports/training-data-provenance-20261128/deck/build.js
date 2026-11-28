@@ -249,7 +249,7 @@ async function icon(Comp, color) {
   s.addText("Video hành động: nguồn kiểm định (2/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
     ["KTH Actions\nViện Công nghệ Hoàng gia KTH · dùng cho nghiên cứu", "csc.kth.se/cvap/actions", "Tải 28/08 (6 gói, 1,15 GB); lập danh sách 599 clip; không dùng cho mô hình đang chạy", "DP-IT: …\\du-an\\datasets\\extracted\\kth\\\nGitHub: datasets/metadata/kth*.jsonl", st("Tải lại 28/11: 6/6 gói khớp từng byte; 599 video", OK)],
-    ["AVA v2.2 (chỉ nhãn)\nGoogle Research · dùng cho nghiên cứu", "research.google.com/ava", "Tải 28/08; thống kê 422.807 nhãn theo lớp hành động", "DP-IT (đã xoá)\nGitHub: datasets/\nDATASET_STATUS.json", st("Đã xoá; còn thống kê", GONE)],
+    ["AVA v2.2 (chỉ nhãn)\nGoogle Research · dùng cho nghiên cứu", "research.google.com/ava", "Tải 28/08; thống kê 422.807 nhãn theo lớp hành động", "DP-IT (đã xoá)\nGitHub: datasets/\nDATASET_STATUS.json", st("Tải lại 28/11: khớp từng byte; đếm lại đúng 422.807 nhãn", OK)],
     ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: mã của 145 file (94 video, 47 nhãn JSON, 4 file khác)", st("Có mã; chưa tải lại để so", CHECK)],
   ])], W5);
   src(s, "Bằng chứng trên GitHub: datasets/DATASET_STATUS.json, datasets/metadata/, reports/vps-2026-09-15/dataset-sha256.txt.gz");
@@ -284,7 +284,7 @@ async function icon(Comp, color) {
     ["SPHAR: UT-Interaction, VIRAT, MEVA", "235", "—", "1 file JSON danh sách clip", "Phần đã lọc giấy phép"],
     ["CAP bản kiểm tra (hoạt động)", "94", "—", "47 file JSON nhãn hoạt động", "0,9 GB"],
     ["KTH Actions (6 hành động)", "599", "289.716 khung trong video", "Nhãn theo thư mục; cắt thành 12.627 đoạn", "1,15 GB (6 gói); 160×120, 25 khung/giây"],
-    ["AVA v2.2 (chỉ nhãn)", "—", "—", "422.807 nhãn người – hành động", "7,7 MB"],
+    ["AVA v2.2 (chỉ nhãn)", "299 phim (không tải video)", "234.630 khung có nhãn sẵn", "1.105.692 dòng nhãn, 426.346 khung người; dự án chọn 422.807 nhãn", "7,7 MB; 1 khung/giây, 15 phút mỗi phim"],
     [{ text: "Tổng video", options: { bold: true } }, { text: "1.281", options: { bold: true } }, "", "", ""],
   ])], WINV);
   src(s, "Đếm từ danh sách file trên GitHub: reports/vps-2026-09-15/dataset-files.txt.gz, datasets/DATASET_STATUS.json, reports/fall-transition-20261125/verification.json, reports/temporal-lr-v2-production-audit.md");
@@ -360,9 +360,10 @@ async function icon(Comp, color) {
     ["KTH, 599 video (25 người)", "289.716 khung (11.589 giây); học / kiểm tra / kiểm tra cuối: 194.672 / 47.092 / 47.952", "Đoạn 32 khung (1,28 giây), bước 16 khung: tối đa 17.228 đoạn, giữ 12.627 đoạn thấy rõ người; 408 / 95 / 96 clip", "Tác giả: 6 hành động theo thư mục", "Mô hình hành động KTH"],
     ["Camera Imou văn phòng 12/10", "Luồng SD trực tiếp", "Cắt 155 + 396 khung; gắn nhãn tay 245 khung: 91 có dao, 64 không cầm (buổi a, b), 76 cầm dao, 14 không (buổi c)", { text: "Chủ dự án gắn nhãn tay", options: { bold: true } }, "Train thử dao knife-cam (91 khung), đo mô hình"],
     ["Camera Imou văn phòng 05/10", "Ảnh chụp màn hình camera", "Cắt 16 khung; ghi nhận 2 lần cầm dao", { text: "Chủ dự án chứng kiến", options: { bold: true } }, "Đo mô hình dao"],
+    ["AVA v2.2, 299 phim (chỉ nhãn)", "Không tải video; 234.630 khung đã có nhãn (1 khung/giây)", "Không cắt; chọn 422.807 nhãn người – hành động: học 330.650, kiểm tra 92.157", "Google gắn nhãn", "Thống kê lớp; không train mô hình đang chạy"],
     ["Video Sohas (OD-WeaponDetection)", "Video YouTube của tác giả", "Tác giả đã cắt sẵn thành ảnh; tập dao v4 dùng 1.355 ảnh Sohas để kiểm tra cuối", "Tác giả: khung dao", "Mô hình dao"],
   ])], [2.5, 2.0, 3.7, 1.9, 2.0], 1.35, 13);
-  src(s, "Khung KTH đếm lại 28/11 trên 6 gói tải từ csc.kth.se (kích thước khớp ghi chép 28/08). Nguồn: runs/visionai/fall_r3d18_v2/args.yaml (32 khung, 112 px), reports/temporal-lr-v2-production-audit.md, docs/diem-yeu-camera-giam-sat.md, PROJECT_STATUS.md (12/10), reports/knife-v4/test-receipt.json");
+  src(s, "KTH và AVA tải lại, đếm lại 28/11; kích thước file khớp ghi chép 28/08. Nguồn: runs/visionai/fall_r3d18_v2/args.yaml (32 khung, 112 px), reports/temporal-lr-v2-production-audit.md, docs/diem-yeu-camera-giam-sat.md, PROJECT_STATUS.md (12/10), reports/knife-v4/test-receipt.json");
 
   // ---------- 12. Own data
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });

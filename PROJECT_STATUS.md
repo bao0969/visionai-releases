@@ -47,7 +47,11 @@ now that the DP-IT workstation has been wiped. Report:
   For KTH, www.csc.kth.se was added to the du-an environment allowlist and
   the 6 zips were re-downloaded. Their byte sizes match DATASET_STATUS.json
   (6/6). The 599 videos have 289,716 frames, split train/val/test
-  194,672 / 47,092 / 47,952 (408/95/96 clips, 17/4/4 people). Correction: 91 hand-labelled Imou office frames
+  194,672 / 47,092 / 47,952 (408/95/96 clips, 17/4/4 people). AVA v2.2 was
+  re-downloaded from the S3 annotations zip; its byte size matches. It has
+  1,105,692 label rows on 299 films and 234,630 keyframes. The project's label
+  map selects 422,807 rows (train 330,650, val 92,157), and each per-label count
+  matches DATASET_STATUS.json. The AVA videos were never downloaded. Correction: 91 hand-labelled Imou office frames
   (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
   trained" line was wrong and is fixed in the report and the deck. Generator:
   `deck/build.js` (pptxgenjs).

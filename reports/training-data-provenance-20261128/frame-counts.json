@@ -203,5 +203,53 @@
     },
     "recorded_windows": 12627,
     "note": "max_windows = floor((frames-32)/16)+1 per clip; 12,627 kept after dropping windows with pose coverage below 0.3"
+  },
+  "ava": {
+    "downloaded": "2026-11-28 from https://s3.amazonaws.com/ava-dataset/annotations/ava_v2.2.zip",
+    "bytes": 7721406,
+    "matches_DATASET_STATUS_bytes": true,
+    "sha256": "dd958ae0d1b91529951333ff8cd407d7719bc554b7904f787bd9e6e72e5d0a5e",
+    "videos": "not downloaded (YouTube movies); annotations only",
+    "per_split": {
+      "train": {
+        "rows": 862663,
+        "videos": 235,
+        "keyframes": 184378,
+        "person_boxes": 332353,
+        "mapped_rows": 330650,
+        "by_visionai_label": {
+          "fighting": 5217,
+          "standing": 166357,
+          "walking": 40771,
+          "bending": 8349,
+          "sitting": 100323,
+          "hard-negatives": 2602,
+          "running": 3337,
+          "calling_phone": 3279,
+          "using_phone": 415
+        }
+      },
+      "val": {
+        "rows": 243029,
+        "videos": 64,
+        "keyframes": 50252,
+        "person_boxes": 93993,
+        "mapped_rows": 92157,
+        "by_visionai_label": {
+          "standing": 43722,
+          "sitting": 29507,
+          "walking": 12270,
+          "bending": 2461,
+          "running": 1003,
+          "hard-negatives": 906,
+          "fighting": 1048,
+          "calling_phone": 1113,
+          "using_phone": 127
+        }
+      }
+    },
+    "mapped_total": 422807,
+    "recorded_total_DATASET_STATUS": 422807,
+    "note": "mapping = training/ingest_ava.py LABEL_MAP; every per-label count equals datasets/DATASET_STATUS.json classes"
   }
 }

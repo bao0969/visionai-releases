@@ -20,8 +20,8 @@ now that the DP-IT workstation has been wiped. Report:
 - Evidence deck for the owner (23 slides, Vietnamese):
   `reports/training-data-provenance-20261128/VisionAI-bang-chung-du-lieu.pptx`.
   It covers the data sources, labelled samples, trained models, features and
-  the evidence chain. It states that the code was written with Codex and Claude
-  at the owner's direction. Generator: `deck/build.js` (pptxgenjs).
+  the evidence chain. The owner asked to drop the commit-by-author chart from
+  slide 4. Generator: `deck/build.js` (pptxgenjs).
 - Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
   list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.

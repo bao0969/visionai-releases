@@ -141,21 +141,11 @@ async function icon(Comp, color) {
     ["Dữ liệu tự thu", "Ảnh camera Imou 05/10 và 137.590 bản ghi Wi-Fi tại bàn làm việc 19/10."],
   ];
   own.forEach(([h, t], i) => {
-    const y = 1.45 + i * 1.3;
-    tbox(s, h, { x: 0.6, y, w: 1.9, h: 1.1, fontSize: 17, bold: true, color: C.accent1, objectName: "Mục " + (i + 1) });
-    tbox(s, t, { x: 2.5, y, w: 5.3, h: 1.1, fontSize: 14, color: C.text1, objectName: "Nội dung " + (i + 1) });
+    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 2.6;
+    card(s, x, y, 5.95, 2.35, C.background2, "Thẻ vai trò " + (i + 1));
+    tbox(s, h, { x: x + 0.3, y: y + 0.25, w: 5.35, h: 0.5, fontSize: 20, bold: true, color: C.accent1, objectName: "Mục " + (i + 1) });
+    tbox(s, t, { x: x + 0.3, y: y + 0.85, w: 5.35, h: 1.35, fontSize: 16, color: C.text1, objectName: "Nội dung " + (i + 1) });
   });
-  s.addChart(pres.charts.DOUGHNUT, [{ name: "Commit", labels: ["Codex (trợ lý AI)", "bao0969", "Claude (trợ lý AI)", "Khác"], values: [290, 78, 34, 4] }], {
-    x: 8.2, y: 1.3, w: 4.6, h: 3.9, holeSize: 55, showTitle: true, title: "405 commit theo tác giả",
-    titleFontFace: "+mj-lt", titleFontSize: 14, titleColor: HEX.dk1,
-    chartColors: [HEX.accent1, HEX.accent2, HEX.accent4, HEX.accent5],
-    showLegend: true, legendPos: "b", legendFontSize: 11, legendFontFace: "+mn-lt",
-    showValue: true, showPercent: false, dataLabelColor: "FFFFFF", dataLabelFontSize: 11, dataLabelFontFace: "+mn-lt",
-    objectName: "Biểu đồ commit",
-  });
-  card(s, 8.2, 5.35, 4.6, 1.35, C.background2, "Ghi chú trung thực");
-  tbox(s, "Mã nguồn được viết cùng trợ lý AI (Codex, Claude) theo yêu cầu và quyết định của chủ dự án. Ghi rõ để hồ sơ khớp với lịch sử Git.", { x: 8.4, y: 5.47, w: 4.2, h: 1.15, fontSize: 12, color: C.text1, objectName: "Nội dung ghi chú" });
-  s.addNotes("Không nên trình bày là tự tay viết toàn bộ mã: lịch sử Git ghi tác giả từng commit. Điều chứng minh được là quyền sở hữu, điều hành, hạ tầng và dữ liệu.");
 
   // ---------- 5. Section: data
   pres.addSection({ title: "Dữ liệu đã tìm kiếm" });

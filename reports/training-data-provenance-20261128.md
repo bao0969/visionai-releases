@@ -49,7 +49,7 @@ chạy lại bằng `python -m training.provenance_audit inventory` và `... reh
 | 160 video GMDCSA-24 trong file split R3D | **160/160** có trong danh sách hash (train 91, val 37, test 32) |
 | Trọng số R3D v2 `best.pt` (332 MB) tải lại từ GitHub LFS | còn trên máy chủ, SHA-256 `689ec33a…` khớp pointer |
 | Trọng số `weapon_v1`, `phone_fpi_v1` tải lại từ LFS | khớp. Checkpoint ghi đường dẫn data (`datasets/processed/weapon_yolo_v1/data.yaml`; `.../vps-pack/fpi-det/.../data.yaml`) và nhãn thời gian "VisionAI training 2026-09-15_14-17-23" |
-| OD-WeaponDetection, FPI-Det tải lại từ link Google Drive trong danh sách nguồn | file nén khớp mã VPS; **63.129/63.129** và **45.759/45.759 file khớp** (`rehash-od-weapon-detection.json`, `rehash-fpi-det.json`). Tổng cộng 109.438/109.440 file của danh sách VPS khớp mã; 2 file còn lại là `source-manifest.json` do dự án tạo và file nén GMDCSA v2.0 (nội dung đã khớp 170/170) |
+| OD-WeaponDetection, FPI-Det tải lại từ link Google Drive trong danh sách nguồn | file nén khớp mã VPS; **63.129/63.129** và **45.759/45.759 file khớp** (`rehash-od-weapon-detection.json`, `rehash-fpi-det.json`). Tổng cộng 109.439/109.440 file của danh sách VPS khớp mã; file còn lại là `source-manifest.json` do dự án tạo. File nén GMDCSA v2.0 tải lại từ Zenodo (DOI 10.5281/zenodo.12921216) khớp SHA-256 VPS và MD5 Zenodo |
 | SPHAR tải lại từ GitHub tác giả, so với danh sách VPS | **235/235 video khớp** (`rehash-sphar.json`); `source-manifest.json` là file do dự án tạo |
 | CAP validation tải lại từ link Dropbox chính thức | file nén khớp mã VPS và MD5 tác giả; **145/145 file khớp** (`rehash-cap.json`) |
 | CAUCAFall v4, Running Posture v1 tải lại từ Mendeley | **193/193 video khớp mã nhà phát hành**; đếm khung trong `frame-counts.json` |

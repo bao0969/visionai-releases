@@ -20,5 +20,15 @@
     ],
     "videos_in_split": "160/160 (train 91, val 37, test 32)",
     "weights": "runs/visionai/fall_r3d18_v2/weights/best.pt LFS oid 689ec33a17ab6a3ddf8d7a68aafca1e8738593976b4e409ad1c3c48702495e03, fetched from GitHub LFS 2026-11-28, sha256 verified"
+  },
+  "archive": {
+    "file": "GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-v2.0.zip",
+    "source": "https://zenodo.org/records/12921216 (DOI 10.5281/zenodo.12921216, v2.0, 2024-07-26)",
+    "fetched": "2026-11-28",
+    "bytes": 1107543412,
+    "sha256": "a19489feaed13501931cb46897e05e9ac5b8970a37c01672781d3b7870d08149",
+    "matches_VPS_list": true,
+    "md5": "49bf4eb15a84cc84cb0a4f9c6ddd59e6",
+    "matches_zenodo_md5": true
   }
 }

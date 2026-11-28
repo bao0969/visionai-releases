@@ -62,9 +62,10 @@ now that the DP-IT workstation has been wiped. Report:
   `deck/build.js` (pptxgenjs).
 - OD-WeaponDetection and FPI-Det were re-fetched from their Google Drive links:
   63,129/63,129 and 45,759/45,759 files match. Three OD files with non-ASCII
-  names were renamed by unzip and matched by hash. In all, 109,438 of the
-  109,440 VPS-listed files match; the other two are the project's own SPHAR
-  manifest and the GMDCSA v2.0 zip, whose 170 extracted files match.
+  names were renamed by unzip and matched by hash. The GMDCSA v2.0 zip was
+  re-fetched from Zenodo 12921216; it matches the VPS SHA-256 and the Zenodo
+  MD5. In all, 109,439 of the 109,440 VPS-listed files match; the remaining one
+  is the project's own SPHAR source-manifest.json.
 - Next: retrieve the knife-v4 dataset (manifest aaf8d3c7…) from the Uncle Bao
   machine, plus the VPS pack and the Kaggle knife-v2 output. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.

@@ -238,7 +238,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Video té ngã và chạy: nguồn kiểm định (1/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["GMDCSA-24\nEkram Alam và cộng sự, 2024 · MIT", "github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos (commit d3edb5d)", "Tải 15/09; chia 160 video theo 4 người; train mô hình ngã R3D và mô hình ngã/chạy", "VPS: vps-pack/gmdcsa24-fall/\nGitHub: danh sách mã và danh sách chia tập", st("Khớp 170/170 file: 160 video, 8 CSV nhãn, 2 file mô tả (28/11)", OK)],
+    ["GMDCSA-24\nEkram Alam và cộng sự, 2024 · MIT", "github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos (commit d3edb5d)", "Tải 15/09; chia 160 video theo 4 người; train mô hình ngã R3D và mô hình ngã/chạy", "VPS: vps-pack/gmdcsa24-fall/\nGitHub: danh sách mã và danh sách chia tập", st("Khớp 170/170 file: 160 video, 8 CSV nhãn, 2 file mô tả; file nén Zenodo khớp mã (28/11)", OK)],
     ["CAUCAFall v4\nĐH Cauca và ĐH Amazonia · CC BY 4.0", "doi.org/10.17632/7w7fccy7ky.4 (Mendeley Data)", "Chuyển video thành khung xương; train mô hình ngã/chạy đang chạy", "Tải lại trên máy cloud 25/11 (máy tạm, đã đóng)\nGitHub: kết quả kiểm", st("Khớp 20.199 file với mã của tác giả: 100 video + 20.099 file nhãn (25/11)", OK)],
     ["Running Posture Analysis v1\nIan Chester Tabumpama · CC BY 4.0", "doi.org/10.17632/9cr3fjhrzy.1 (Mendeley Data)", "Nhóm theo từng người chạy; train 33 clip, 60 clip chỉ để đối chiếu", "Như CAUCAFall\nGitHub: kết quả kiểm", st("Khớp 93/93 video (01/11 và 25/11)", OK)],
     ["SPHAR (UT-Interaction, VIRAT, MEVA)\nAlexander Melde · MIT, CC BY 4.0", "github.com/AlexanderMelde/SPHAR-Dataset", "Chỉ lấy phần có giấy phép cho phép; train mô hình ngã/chạy", "VPS: vps-pack/sphar-permissive/\nGitHub: mã của 236 file (235 video + 1 danh sách)", st("Tải lại 28/11: khớp 235/235 video", OK)],
@@ -652,7 +652,7 @@ async function icon(Comp, color) {
   s.addText("Những gì đã kiểm chứng ngày 28/11/2026", { placeholder: "title" });
   const checks = [
     ["6/6", "mô hình đang chạy khớp mã đã ghi trong dự án"],
-    ["109.438", "trên 109.440 file trong danh sách VPS tải lại khớp mã; 2 file còn lại do dự án tự tạo hoặc là file nén đã khớp nội dung"],
+    ["109.439", "trên 109.440 file trong danh sách VPS tải lại khớp mã; file còn lại là danh sách do chính dự án tạo"],
     ["9/9", "bộ dữ liệu tải lại khớp: OD-WeaponDetection, FPI-Det, GMDCSA-24, SPHAR, CAP, CAUCAFall, Running Posture (mã); KTH, AVA (kích thước)"],
     ["3/3", "bộ trọng số tải lại từ GitHub khớp mã (R3D, vũ khí, điện thoại)"],
     ["2/2", "file mô hình đang chạy có ghi sẵn đường dẫn tập dữ liệu train"],

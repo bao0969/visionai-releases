@@ -248,7 +248,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Video hành động: nguồn kiểm định (2/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["KTH Actions\nViện Công nghệ Hoàng gia KTH · dùng cho nghiên cứu", "csc.kth.se/cvap/actions", "Tải 28/08 (6 gói, 1,15 GB); lập danh sách 599 clip; không dùng cho mô hình đang chạy", "DP-IT: …\\du-an\\datasets\\extracted\\kth\\\nGitHub: datasets/metadata/kth*.jsonl", st("Đã xoá; còn danh sách clip", GONE)],
+    ["KTH Actions\nViện Công nghệ Hoàng gia KTH · dùng cho nghiên cứu", "csc.kth.se/cvap/actions", "Tải 28/08 (6 gói, 1,15 GB); lập danh sách 599 clip; không dùng cho mô hình đang chạy", "DP-IT: …\\du-an\\datasets\\extracted\\kth\\\nGitHub: datasets/metadata/kth*.jsonl", st("Tải lại 28/11: 6/6 gói khớp từng byte; 599 video", OK)],
     ["AVA v2.2 (chỉ nhãn)\nGoogle Research · dùng cho nghiên cứu", "research.google.com/ava", "Tải 28/08; thống kê 422.807 nhãn theo lớp hành động", "DP-IT (đã xoá)\nGitHub: datasets/\nDATASET_STATUS.json", st("Đã xoá; còn thống kê", GONE)],
     ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: mã của 145 file (94 video, 47 nhãn JSON, 4 file khác)", st("Có mã; chưa tải lại để so", CHECK)],
   ])], W5);
@@ -283,7 +283,7 @@ async function icon(Comp, color) {
     ["Running Posture Analysis v1 (chạy)", "93", "—", "Nhãn theo người chạy", "1,27 GB"],
     ["SPHAR: UT-Interaction, VIRAT, MEVA", "235", "—", "1 file JSON danh sách clip", "Phần đã lọc giấy phép"],
     ["CAP bản kiểm tra (hoạt động)", "94", "—", "47 file JSON nhãn hoạt động", "0,9 GB"],
-    ["KTH Actions (6 hành động)", "599", "—", "Nhãn theo thư mục; cắt thành 12.627 đoạn", "1,15 GB (6 gói)"],
+    ["KTH Actions (6 hành động)", "599", "289.716 khung trong video", "Nhãn theo thư mục; cắt thành 12.627 đoạn", "1,15 GB (6 gói); 160×120, 25 khung/giây"],
     ["AVA v2.2 (chỉ nhãn)", "—", "—", "422.807 nhãn người – hành động", "7,7 MB"],
     [{ text: "Tổng video", options: { bold: true } }, { text: "1.281", options: { bold: true } }, "", "", ""],
   ])], WINV);
@@ -357,12 +357,12 @@ async function icon(Comp, color) {
   s.addText("Cắt khung hình từ video: các mô hình khác", { placeholder: "title" });
   tbl(s, [hdr(["Video", "Khung hình gốc", "Cắt ra để train / gắn nhãn", "Nhãn do ai gắn", "Dùng cho"]), ...band([
     ["GMDCSA-24 bản 2.0, 160 video", "34.172 khung (1.289 giây)", "Mỗi clip lấy 32 khung, ảnh 112×112: 160 × 32 = 5.120 khung (91 / 37 / 32 clip)", "Tác giả: ngã / sinh hoạt theo thư mục", "Mô hình ngã R3D"],
-    ["KTH, 599 video", "Không đếm lại (bản gốc ở DP-IT)", "Đoạn 32 khung (1,28 giây), bước 16 khung: 12.627 đoạn khung xương", "Tác giả: 6 hành động theo thư mục", "Mô hình hành động KTH"],
+    ["KTH, 599 video (25 người)", "289.716 khung (11.589 giây); học / kiểm tra / kiểm tra cuối: 194.672 / 47.092 / 47.952", "Đoạn 32 khung (1,28 giây), bước 16 khung: tối đa 17.228 đoạn, giữ 12.627 đoạn thấy rõ người; 408 / 95 / 96 clip", "Tác giả: 6 hành động theo thư mục", "Mô hình hành động KTH"],
     ["Camera Imou văn phòng 12/10", "Luồng SD trực tiếp", "Cắt 155 + 396 khung; gắn nhãn tay 245 khung: 91 có dao, 64 không cầm (buổi a, b), 76 cầm dao, 14 không (buổi c)", { text: "Chủ dự án gắn nhãn tay", options: { bold: true } }, "Train thử dao knife-cam (91 khung), đo mô hình"],
     ["Camera Imou văn phòng 05/10", "Ảnh chụp màn hình camera", "Cắt 16 khung; ghi nhận 2 lần cầm dao", { text: "Chủ dự án chứng kiến", options: { bold: true } }, "Đo mô hình dao"],
     ["Video Sohas (OD-WeaponDetection)", "Video YouTube của tác giả", "Tác giả đã cắt sẵn thành ảnh; tập dao v4 dùng 1.355 ảnh Sohas để kiểm tra cuối", "Tác giả: khung dao", "Mô hình dao"],
   ])], [2.5, 2.0, 3.7, 1.9, 2.0], 1.35, 13);
-  src(s, "Nguồn: runs/visionai/fall_r3d18_v2/args.yaml (32 khung, 112 px), reports/temporal-lr-v2-production-audit.md, docs/diem-yeu-camera-giam-sat.md, PROJECT_STATUS.md (12/10), reports/knife-v4/test-receipt.json");
+  src(s, "Khung KTH đếm lại 28/11 trên 6 gói tải từ csc.kth.se (kích thước khớp ghi chép 28/08). Nguồn: runs/visionai/fall_r3d18_v2/args.yaml (32 khung, 112 px), reports/temporal-lr-v2-production-audit.md, docs/diem-yeu-camera-giam-sat.md, PROJECT_STATUS.md (12/10), reports/knife-v4/test-receipt.json");
 
   // ---------- 12. Own data
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
@@ -503,7 +503,7 @@ async function icon(Comp, color) {
     ["16. Té ngã R3D v2", "15/09, VPS", "160 video: 91 / 37 / 32", "14 (đặt 20)", "Tìm 77,1%, đúng 61,7%"],
   ], "Số vòng do quá trình train tự ghi trong runs/*/results.csv. Nguồn: runs/visionai/, runs/detect/, reports/vps-2026-09-15/, public/models/phone-verifier/ATTRIBUTION.md");
   runSlide("Toàn bộ 21 đợt huấn luyện (3/3): hành động, Wi-Fi", [
-    ["17. Hành động KTH v1, v2 (đấm, chạy, đi)", "09/2026", "599 video → 12.627 đoạn; 408 / 95 / 96 clip", "500 (bản v2)", "Không dùng: KTH không phải camera giám sát"],
+    ["17. Hành động KTH v1, v2 (đấm, chạy, đi)", "09/2026", "599 video, 289.716 khung → 12.627 đoạn; 408 / 95 / 96 clip", "500 (bản v2)", "Không dùng: KTH không phải camera giám sát"],
     ["18. Hành động khung xương (HGB)", "28/10", "390 / 102 / 108 clip; 3.658 đoạn học", "Cây quyết định, không theo vòng", "Chạy ngầm để đếm"],
     ["19. Đánh nhau/ngã, rồi ngã/chạy", "01/11 (2 lần)", "411 / 120 / 104 clip; 4.020 đoạn học", "Hồi quy logistic", "Test: ngã 9/23, chạy 6/7"],
     ["20. Ngã/chạy (đang chạy)", "25/11, máy cloud", "410 / 120 / 104 clip; 3.999 đoạn học", "Hồi quy logistic; đoạn nằm xuống ×5", "Test: ngã 13/23, chạy 6/7"],

@@ -101,5 +101,107 @@
       "unreadable": 0
     }
   },
-  "note": "skeleton_samples_3hz = duration x 3 (the 3 Hz pose extraction used for the shipped model); training used 410/120/104 clips with scorable windows -> 3999/1350/976 windows (pose-action-evaluation.json)"
+  "note": "skeleton_samples_3hz = duration x 3 (the 3 Hz pose extraction used for the shipped model); training used 410/120/104 clips with scorable windows -> 3999/1350/976 windows (pose-action-evaluation.json)",
+  "kth": {
+    "downloaded": "2026-11-28 from https://www.csc.kth.se/cvap/actions/ (6 zips)",
+    "zips": {
+      "walking.zip": {
+        "bytes": 242442411,
+        "matches_DATASET_STATUS_bytes": true,
+        "sha256": "4fc2f5b7c07776b7caeeffb8276886d82e9c43bb7e41f60fe2143621102cb771"
+      },
+      "jogging.zip": {
+        "bytes": 168961290,
+        "matches_DATASET_STATUS_bytes": true,
+        "sha256": "65c8d6e445e3e924b85d420b8c8677906d0267e345597274dc15d9938aa5fe1e"
+      },
+      "running.zip": {
+        "bytes": 149756643,
+        "matches_DATASET_STATUS_bytes": true,
+        "sha256": "80855a035fb7498b34bf8d6322d15f660378c9df85a6bf2e7473e5e697a2c7be"
+      },
+      "boxing.zip": {
+        "bytes": 194498294,
+        "matches_DATASET_STATUS_bytes": true,
+        "sha256": "09437744bd760b3ba628d0315d12e2b6a7f86f5fbd41a316583bb4e3d5f09f20"
+      },
+      "handclapping.zip": {
+        "bytes": 176901831,
+        "matches_DATASET_STATUS_bytes": true,
+        "sha256": "37412445343d530bcaa273a14b4507eb9cc67b30d5cd1ceea42d6c1d6a4e20e4"
+      },
+      "handwaving.zip": {
+        "bytes": 218981954,
+        "matches_DATASET_STATUS_bytes": true,
+        "sha256": "93f2274a27a576f353cf093f67bc4816f52b73950abc2e6b441fbf23d7e6fa14"
+      }
+    },
+    "video": "599 .avi, 160x120, 25 fps",
+    "per_action": {
+      "boxing": {
+        "videos": 100,
+        "frames": 45187,
+        "seconds": 1807.4,
+        "max_windows_32_stride16": 2679
+      },
+      "handclapping": {
+        "videos": 99,
+        "frames": 42667,
+        "seconds": 1706.7,
+        "max_windows_32_stride16": 2524
+      },
+      "handwaving": {
+        "videos": 100,
+        "frames": 53678,
+        "seconds": 2147.1,
+        "max_windows_32_stride16": 3203
+      },
+      "jogging": {
+        "videos": 100,
+        "frames": 43884,
+        "seconds": 1755.4,
+        "max_windows_32_stride16": 2596
+      },
+      "running": {
+        "videos": 100,
+        "frames": 38505,
+        "seconds": 1540.2,
+        "max_windows_32_stride16": 2258
+      },
+      "walking": {
+        "videos": 100,
+        "frames": 65795,
+        "seconds": 2631.8,
+        "max_windows_32_stride16": 3968
+      }
+    },
+    "total": {
+      "videos": 599,
+      "frames": 289716,
+      "seconds": 11588.6,
+      "max_windows_32_stride16": 17228
+    },
+    "per_split_from_datasets/prepared/pose": {
+      "train": {
+        "clips": 408,
+        "frames": 194672,
+        "persons": 17,
+        "max_windows": 11563
+      },
+      "val": {
+        "clips": 95,
+        "frames": 47092,
+        "persons": 4,
+        "max_windows": 2806
+      },
+      "test": {
+        "clips": 96,
+        "frames": 47952,
+        "persons": 4,
+        "max_windows": 2859
+      }
+    },
+    "recorded_windows": 12627,
+    "note": "max_windows = floor((frames-32)/16)+1 per clip; 12,627 kept after dropping windows with pose coverage below 0.3"
+  }
 }

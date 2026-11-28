@@ -43,7 +43,11 @@ now that the DP-IT workstation has been wiped. Report:
   (193/193 publisher SHA-256 match), plus GMDCSA-24 and SPHAR. The project's
   split code was re-run (val/test counts match the replay), and frames were
   counted with ffprobe: train 226,455 frames, about 24,798 skeleton samples at
-  3 Hz. Evidence: `reports/training-data-provenance-20261128/frame-counts.json`. Correction: 91 hand-labelled Imou office frames
+  3 Hz. Evidence: `reports/training-data-provenance-20261128/frame-counts.json`.
+  For KTH, www.csc.kth.se was added to the du-an environment allowlist and
+  the 6 zips were re-downloaded. Their byte sizes match DATASET_STATUS.json
+  (6/6). The 599 videos have 289,716 frames, split train/val/test
+  194,672 / 47,092 / 47,952 (408/95/96 clips, 17/4/4 people). Correction: 91 hand-labelled Imou office frames
   (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
   trained" line was wrong and is fixed in the report and the deck. Generator:
   `deck/build.js` (pptxgenjs).

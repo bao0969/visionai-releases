@@ -17,6 +17,11 @@ now that the DP-IT workstation has been wiped. Report:
   (2/2).
 - Several sources were evaluation-only, rejected or unused. Do not claim that
   "all data was used for training". The report's table 2 is the record.
+- Evidence deck for the owner (23 slides, Vietnamese):
+  `reports/training-data-provenance-20261128/VisionAI-bang-chung-du-lieu.pptx`.
+  It covers the data sources, labelled samples, trained models, features and
+  the evidence chain. It states that the code was written with Codex and Claude
+  at the owner's direction. Generator: `deck/build.js` (pptxgenjs).
 - Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
   list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.

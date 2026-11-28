@@ -34,7 +34,10 @@ now that the DP-IT workstation has been wiped. Report:
   "not measured on the real camera" notes removed. Added: a full data inventory
   (1,281 videos; 69,234+ raw images; label counts) and all 21 training runs
   with data splits and epochs ("không ghi" where the repo has no epoch count).
-  The deck is now 36 slides. Correction: 91 hand-labelled Imou office frames
+  The deck is now 36 slides. The "breakthrough" slide was renamed "Điểm nổi
+  bật". In-browser inference is a strength, not a novelty, and alert images
+  still leave the device, so its card was reworded. The OD-WeaponDetection cell
+  now splits its 63,129 files into 46,241 images and 16,882 label files. Correction: 91 hand-labelled Imou office frames
   (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
   trained" line was wrong and is fixed in the report and the deck. Generator:
   `deck/build.js` (pptxgenjs).

@@ -157,9 +157,9 @@ async function icon(Comp, color) {
 
   // ---------- 4b. Breakthrough points
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
-  s.addText("Điểm đột phá của dự án", { placeholder: "title" });
+  s.addText("Điểm nổi bật của dự án", { placeholder: "title" });
   const bt = [
-    [fa.FaChrome, "AI chạy ngay trên trình duyệt", "Mô hình chạy trên máy người dùng (WebGPU/WASM). Video không phải gửi lên máy chủ: riêng tư hơn, không tốn phí GPU theo lượt."],
+    [fa.FaLaptop, "Xử lý AI ngay trên máy người dùng", "Không cần thuê máy chủ GPU, chi phí không tăng theo số camera. Video giám sát được nhận diện tại chỗ; chỉ ảnh cảnh báo mới gửi đi."],
     [fa.FaWifi, "Camera kết hợp cảm biến Wi-Fi", "Bo ESP32-C6 nhận biết chuyển động qua sóng Wi-Fi, không cần hình ảnh, bổ sung cho camera."],
     [fa.FaUserCheck, "Nhận diện người quen có đồng ý", "Chỉ lưu đặc trưng khuôn mặt, xoá được. Giữ tên người khi họ quay mặt đi hoặc bị che."],
     [fa.FaBell, "Cảnh báo tiếng Việt nhiều kênh", "Telegram, Messenger, Zalo, gọi điện; kèm ảnh, tên người, camera và thời gian."],
@@ -257,7 +257,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Ảnh có nhãn khung: nguồn kiểm định (1/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("Có mã 63.129 file; 1.355 ảnh test có biên nhận", OK)],
+    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("63.129 file có mã (46.241 ảnh + 16.882 file nhãn). Trong đó 1.355 ảnh thuộc tập kiểm tra cuối của dao v4, có biên nhận từng ảnh", OK)],
     ["Open Images V7\nGoogle · nhãn CC BY 4.0, ảnh CC BY 2.0", "storage.googleapis.com/openimages/web", "Chọn ảnh dao và vật dễ nhầm; cách ly ảnh bị gán nhãn sai", "Máy Uncle Bao: E:\\du-an-work\\…\nDP-IT: du-an-data (đã xoá)", st("26 ảnh tải lại khớp mã (10/2026)", OK)],
     ["COCO 2017\nCOCO Consortium · nhãn CC BY 4.0", "cocodataset.org", "Chọn ảnh người cầm dao và ảnh âm; bỏ 153 ảnh có giấy phép cấm chỉnh sửa", "Máy Uncle Bao: …\\work\\data\\phone-verifier-20261016b\\ và E:\\du-an-work\\…", st("Cần lấy từ máy Uncle Bao", CHECK)],
   ])], W5);

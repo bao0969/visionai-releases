@@ -1,0 +1,14 @@
+{
+  "prefix": "datasets/external/vps-pack/cap-val/",
+  "expected_files": 145,
+  "matched": 145,
+  "mismatched": [],
+  "missing": [],
+  "extra_in_fresh_copy": [],
+  "verdict": "MATCH",
+  "list": "reports/vps-2026-09-15/dataset-sha256.txt.gz",
+  "fresh_copy": {
+    "source": "https://dl.dropboxusercontent.com/s/db11zv0gcycu384/cap_detection_handheld_val.tar.gz (publisher MD5 72f58e69582c17dd366d3c7e85cf0da8 matched)",
+    "fetched": "2026-11-28"
+  }
+}

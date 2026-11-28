@@ -51,12 +51,17 @@ now that the DP-IT workstation has been wiped. Report:
   re-downloaded from the S3 annotations zip; its byte size matches. It has
   1,105,692 label rows on 299 films and 234,630 keyframes. The project's label
   map selects 422,807 rows (train 330,650, val 92,157), and each per-label count
-  matches DATASET_STATUS.json. The AVA videos were never downloaded. Correction: 91 hand-labelled Imou office frames
+  matches DATASET_STATUS.json. The AVA videos were never downloaded.
+  SPHAR re-fetched from GitHub: 235/235 videos match the VPS list. For CAP,
+  dl.dropboxusercontent.com was added to the allowlist; the archive matches the
+  VPS SHA-256 and the publisher MD5, and 145/145 files match (94 videos, 77,817
+  frames). The next step left from the audit is to retrieve data from the Uncle
+  Bao machine (knife v4 manifest aaf8d3c7…), the VPS and Kaggle. Correction: 91 hand-labelled Imou office frames
   (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
   trained" line was wrong and is fixed in the report and the deck. Generator:
   `deck/build.js` (pptxgenjs).
-- Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
-  list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
+- Next: re-hash OD-WeaponDetection and FPI-Det against the VPS list (SPHAR
+  and CAP done 2026-11-28). Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.
 
 ## Fast box-drop fall hint, display only (2026-11-26)

@@ -251,5 +251,10 @@
     "mapped_total": 422807,
     "recorded_total_DATASET_STATUS": 422807,
     "note": "mapping = training/ingest_ava.py LABEL_MAP; every per-label count equals datasets/DATASET_STATUS.json classes"
+  },
+  "cap_val": {
+    "videos": 94,
+    "frames": 77817,
+    "seconds": 3634.2
   }
 }

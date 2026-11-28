@@ -1,0 +1,17 @@
+{
+  "prefix": "datasets/external/vps-pack/sphar-permissive/",
+  "expected_files": 236,
+  "matched": 235,
+  "mismatched": [],
+  "missing": [
+    "source-manifest.json"
+  ],
+  "extra_in_fresh_copy": 2287,
+  "verdict": "MATCH_EXCEPT_MISSING",
+  "list": "reports/vps-2026-09-15/dataset-sha256.txt.gz",
+  "fresh_copy": {
+    "source": "https://github.com/AlexanderMelde/SPHAR-Dataset (HEAD, sparse checkout of videos/*/utint_*, virat_*, meva_*, bitint_*, casia_*)",
+    "fetched": "2026-11-28"
+  },
+  "note": "source-manifest.json is written by the project downloader (training/prepare_external_cctv.py), so upstream does not have it; extra files are other SPHAR clips outside the VPS permissive subset"
+}

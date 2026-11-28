@@ -49,6 +49,10 @@ chạy lại bằng `python -m training.provenance_audit inventory` và `... reh
 | 160 video GMDCSA-24 trong file split R3D | **160/160** có trong danh sách hash (train 91, val 37, test 32) |
 | Trọng số R3D v2 `best.pt` (332 MB) tải lại từ GitHub LFS | còn trên máy chủ, SHA-256 `689ec33a…` khớp pointer |
 | Trọng số `weapon_v1`, `phone_fpi_v1` tải lại từ LFS | khớp. Checkpoint ghi đường dẫn data (`datasets/processed/weapon_yolo_v1/data.yaml`; `.../vps-pack/fpi-det/.../data.yaml`) và nhãn thời gian "VisionAI training 2026-09-15_14-17-23" |
+| SPHAR tải lại từ GitHub tác giả, so với danh sách VPS | **235/235 video khớp** (`rehash-sphar.json`); `source-manifest.json` là file do dự án tạo |
+| CAP validation tải lại từ link Dropbox chính thức | file nén khớp mã VPS và MD5 tác giả; **145/145 file khớp** (`rehash-cap.json`) |
+| CAUCAFall v4, Running Posture v1 tải lại từ Mendeley | **193/193 video khớp mã nhà phát hành**; đếm khung trong `frame-counts.json` |
+| KTH (6 gói), AVA v2.2 (file nhãn) tải lại | kích thước khớp từng byte với `datasets/DATASET_STATUS.json`; AVA đếm lại đúng 422.807 nhãn |
 | Checkpoint khởi tạo `yolo11s.pt`, `yolo11n-cls.pt` tải lại từ Ultralytics | **2/2 khớp** hash ghi trong kế hoạch train (`ultralytics-initial-checkpoints.json`) |
 | GitHub Actions | 749 lần chạy, lần đầu 2026-09-14 02:41 UTC. Thời gian do máy chủ GitHub ghi, người dùng không sửa được |
 | Lịch sử Git | 405 commit, commit đầu 2026-08-25 (`245eeee`) |

@@ -241,7 +241,7 @@ async function icon(Comp, color) {
     ["GMDCSA-24\nEkram Alam và cộng sự, 2024 · MIT", "github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos (commit d3edb5d)", "Tải 15/09; chia 160 video theo 4 người; train mô hình ngã R3D và mô hình ngã/chạy", "VPS: vps-pack/gmdcsa24-fall/\nGitHub: danh sách mã và danh sách chia tập", st("Khớp 170/170 file: 160 video, 8 CSV nhãn, 2 file mô tả (28/11)", OK)],
     ["CAUCAFall v4\nĐH Cauca và ĐH Amazonia · CC BY 4.0", "doi.org/10.17632/7w7fccy7ky.4 (Mendeley Data)", "Chuyển video thành khung xương; train mô hình ngã/chạy đang chạy", "Tải lại trên máy cloud 25/11 (máy tạm, đã đóng)\nGitHub: kết quả kiểm", st("Khớp 20.199 file với mã của tác giả: 100 video + 20.099 file nhãn (25/11)", OK)],
     ["Running Posture Analysis v1\nIan Chester Tabumpama · CC BY 4.0", "doi.org/10.17632/9cr3fjhrzy.1 (Mendeley Data)", "Nhóm theo từng người chạy; train 33 clip, 60 clip chỉ để đối chiếu", "Như CAUCAFall\nGitHub: kết quả kiểm", st("Khớp 93/93 video (01/11 và 25/11)", OK)],
-    ["SPHAR (UT-Interaction, VIRAT, MEVA)\nAlexander Melde · MIT, CC BY 4.0", "github.com/AlexanderMelde/SPHAR-Dataset", "Chỉ lấy phần có giấy phép cho phép; train mô hình ngã/chạy", "VPS: vps-pack/sphar-permissive/\nGitHub: mã của 236 file (235 video + 1 danh sách)", st("Có mã; chưa tải lại để so", CHECK)],
+    ["SPHAR (UT-Interaction, VIRAT, MEVA)\nAlexander Melde · MIT, CC BY 4.0", "github.com/AlexanderMelde/SPHAR-Dataset", "Chỉ lấy phần có giấy phép cho phép; train mô hình ngã/chạy", "VPS: vps-pack/sphar-permissive/\nGitHub: mã của 236 file (235 video + 1 danh sách)", st("Tải lại 28/11: khớp 235/235 video", OK)],
   ])], W5);
   src(s, "Bằng chứng trên GitHub: reports/vps-2026-09-15/, reports/fall-transition-20261125/verification.json, reports/training-data-provenance-20261128/rehash-gmdcsa24.json");
 
@@ -250,7 +250,7 @@ async function icon(Comp, color) {
   tbl(s, [hdr(COLS), ...band([
     ["KTH Actions\nViện Công nghệ Hoàng gia KTH · dùng cho nghiên cứu", "csc.kth.se/cvap/actions", "Tải 28/08 (6 gói, 1,15 GB); lập danh sách 599 clip; không dùng cho mô hình đang chạy", "DP-IT: …\\du-an\\datasets\\extracted\\kth\\\nGitHub: datasets/metadata/kth*.jsonl", st("Tải lại 28/11: 6/6 gói khớp từng byte; 599 video", OK)],
     ["AVA v2.2 (chỉ nhãn)\nGoogle Research · dùng cho nghiên cứu", "research.google.com/ava", "Tải 28/08; thống kê 422.807 nhãn theo lớp hành động", "DP-IT (đã xoá)\nGitHub: datasets/\nDATASET_STATUS.json", st("Tải lại 28/11: khớp từng byte; đếm lại đúng 422.807 nhãn", OK)],
-    ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: mã của 145 file (94 video, 47 nhãn JSON, 4 file khác)", st("Có mã; chưa tải lại để so", CHECK)],
+    ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: mã của 145 file (94 video, 47 nhãn JSON, 4 file khác)", st("Tải lại 28/11: khớp 145/145 file", OK)],
   ])], W5);
   src(s, "Bằng chứng trên GitHub: datasets/DATASET_STATUS.json, datasets/metadata/, reports/vps-2026-09-15/dataset-sha256.txt.gz");
 
@@ -282,7 +282,7 @@ async function icon(Comp, color) {
     ["CAUCAFall v4 (té ngã)", "100", "20.009 (khung có sẵn của tác giả)", "19.999 file nhãn từng khung + 100 file tên loại", "Mendeley Data"],
     ["Running Posture Analysis v1 (chạy)", "93", "—", "Nhãn theo người chạy", "1,27 GB"],
     ["SPHAR: UT-Interaction, VIRAT, MEVA", "235", "—", "1 file JSON danh sách clip", "Phần đã lọc giấy phép"],
-    ["CAP bản kiểm tra (hoạt động)", "94", "—", "47 file JSON nhãn hoạt động", "0,9 GB"],
+    ["CAP bản kiểm tra (hoạt động)", "94", "77.817 khung trong video", "47 file JSON nhãn hoạt động", "0,9 GB"],
     ["KTH Actions (6 hành động)", "599", "289.716 khung trong video", "Nhãn theo thư mục; cắt thành 12.627 đoạn", "1,15 GB (6 gói); 160×120, 25 khung/giây"],
     ["AVA v2.2 (chỉ nhãn)", "299 phim (không tải video)", "234.630 khung có nhãn sẵn", "1.105.692 dòng nhãn, 426.346 khung người; dự án chọn 422.807 nhãn", "7,7 MB; 1 khung/giây, 15 phút mỗi phim"],
     [{ text: "Tổng video", options: { bold: true } }, { text: "1.281", options: { bold: true } }, "", "", ""],
@@ -652,7 +652,7 @@ async function icon(Comp, color) {
   s.addText("Những gì đã kiểm chứng ngày 28/11/2026", { placeholder: "title" });
   const checks = [
     ["6/6", "mô hình đang chạy khớp mã đã ghi trong dự án"],
-    ["170/170", "file GMDCSA-24 tải lại khớp mã ghi ngày 15/09"],
+    ["7/7", "bộ video tải lại khớp: GMDCSA-24, SPHAR, CAP, CAUCAFall, Running Posture (mã); KTH, AVA (kích thước)"],
     ["3/3", "bộ trọng số tải lại từ GitHub khớp mã (R3D, vũ khí, điện thoại)"],
     ["2/2", "file mô hình đang chạy có ghi sẵn đường dẫn tập dữ liệu train"],
     ["2/2", "mô hình gốc của Ultralytics dùng để bắt đầu train khớp mã"],

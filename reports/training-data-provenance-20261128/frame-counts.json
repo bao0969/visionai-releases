@@ -1,0 +1,105 @@
+{
+  "counted": "2026-11-28, ffprobe packet count on videos re-downloaded from the publishers",
+  "downloads": {
+    "CAUCAFall v4 (Mendeley 7w7fccy7ky v4)": "100 .avi, publisher SHA-256 match",
+    "Running Posture v1 (Mendeley 9cr3fjhrzy v1)": "93 .MOV, publisher SHA-256 match",
+    "GMDCSA-24": "GitHub HEAD 5abac76 (action model); d3edb5d v2.0 for R3D: 160 videos, 34172 frames, 1289.2 s",
+    "SPHAR": "GitHub AlexanderMelde/SPHAR-Dataset HEAD, sparse utint/virat/meva/bitint/casia"
+  },
+  "split_method": "training/ingest_{sphar,gmdcsa24,caucafall,running_posture}.py split code re-run; val/test clip counts match reports/fall-transition-20261125/runtime-replay.json",
+  "mendeley_listing": {
+    "CAUCAFall": "40209 files: 100 avi, 20001 png, 8 jpeg, 20099 txt (19999 per-frame labels + 100 classes.txt), 1 xlsx",
+    "Running Posture": "93 MOV"
+  },
+  "per_split": {
+    "caucafall/test": {
+      "clips": 20,
+      "frames": 3969,
+      "seconds": 198.5,
+      "skeleton_samples_3hz": 595
+    },
+    "caucafall/train": {
+      "clips": 60,
+      "frames": 12114,
+      "seconds": 605.7,
+      "skeleton_samples_3hz": 1817
+    },
+    "caucafall/val": {
+      "clips": 20,
+      "frames": 3794,
+      "seconds": 189.7,
+      "skeleton_samples_3hz": 569
+    },
+    "gmdcsa24/test": {
+      "clips": 35,
+      "frames": 8302,
+      "seconds": 278.6,
+      "skeleton_samples_3hz": 835
+    },
+    "gmdcsa24/train": {
+      "clips": 80,
+      "frames": 17067,
+      "seconds": 656.0,
+      "skeleton_samples_3hz": 1967
+    },
+    "gmdcsa24/val": {
+      "clips": 43,
+      "frames": 8477,
+      "seconds": 343.7,
+      "skeleton_samples_3hz": 1031
+    },
+    "running/benchmark": {
+      "clips": 60,
+      "frames": 52200,
+      "seconds": 1740.8,
+      "skeleton_samples_3hz": 5222
+    },
+    "running/train": {
+      "clips": 20,
+      "frames": 17400,
+      "seconds": 580.2,
+      "skeleton_samples_3hz": 1740
+    },
+    "running/test": {
+      "clips": 7,
+      "frames": 6090,
+      "seconds": 203.1,
+      "skeleton_samples_3hz": 609
+    },
+    "running/val": {
+      "clips": 6,
+      "frames": 5220,
+      "seconds": 174.1,
+      "skeleton_samples_3hz": 522
+    },
+    "sphar/benchmark": {
+      "clips": 773,
+      "frames": 161692,
+      "seconds": 6283.4,
+      "skeleton_samples_3hz": 18850,
+      "unreadable": 37
+    },
+    "sphar/test": {
+      "clips": 125,
+      "frames": 25709,
+      "seconds": 1042.2,
+      "skeleton_samples_3hz": 3126,
+      "unreadable": 0
+    },
+    "sphar/train": {
+      "clips": 568,
+      "frames": 179874,
+      "seconds": 6424.7,
+      "skeleton_samples_3hz": 19274,
+      "unreadable": 0
+    },
+    "sphar/val": {
+      "clips": 125,
+      "frames": 49699,
+      "seconds": 1711.4,
+      "skeleton_samples_3hz": 5134,
+      "unreadable": 0
+    }
+  },
+  "note": "skeleton_samples_3hz = duration x 3 (the 3 Hz pose extraction used for the shipped model); training used 410/120/104 clips with scorable windows -> 3999/1350/976 windows (pose-action-evaluation.json)"
+}

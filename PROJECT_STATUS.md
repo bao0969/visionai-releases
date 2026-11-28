@@ -37,7 +37,13 @@ now that the DP-IT workstation has been wiped. Report:
   The deck is now 36 slides. The "breakthrough" slide was renamed "Điểm nổi
   bật". In-browser inference is a strength, not a novelty, and alert images
   still leave the device, so its card was reworded. The OD-WeaponDetection cell
-  now splits its 63,129 files into 46,241 images and 16,882 label files. Correction: 91 hand-labelled Imou office frames
+  now splits its 63,129 files into 46,241 images and 16,882 label files.
+  Later the deck grew to 39 slides: what each file type contains, and frames cut from
+  videos. For the frame counts, CAUCAFall and Running Posture were re-downloaded
+  (193/193 publisher SHA-256 match), plus GMDCSA-24 and SPHAR. The project's
+  split code was re-run (val/test counts match the replay), and frames were
+  counted with ffprobe: train 226,455 frames, about 24,798 skeleton samples at
+  3 Hz. Evidence: `reports/training-data-provenance-20261128/frame-counts.json`. Correction: 91 hand-labelled Imou office frames
   (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
   trained" line was wrong and is fixed in the report and the deck. Generator:
   `deck/build.js` (pptxgenjs).

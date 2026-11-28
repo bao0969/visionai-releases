@@ -215,7 +215,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Dữ liệu đang được lưu ở đâu", { placeholder: "title" });
   const places = [
-    ["GitHub bao0969/du-an", "CÒN", OK, "Mã vân tay 109.440 file, danh sách chia tập, biên nhận kiểm tra, file mô hình, báo cáo.", "reports/ · runs/ · public/models/"],
+    ["GitHub bao0969/du-an", "CÒN", OK, "Mã vân tay của 109.440 file ảnh, video, nhãn; danh sách chia tập, biên nhận kiểm tra, file mô hình, báo cáo.", "reports/ · runs/ · public/models/"],
     ["Trang gốc của tác giả", "CÒN", OK, "Bản gốc của mọi bộ dữ liệu công khai, tải lại được để so mã.", "Link và DOI ở các bảng sau"],
     ["Máy \"Uncle Bao\"", "CẦN KIỂM TRA", CHECK, "Tập dao v4 (8.095 ảnh) và dữ liệu bộ lọc điện thoại, dùng cho mô hình đang chạy.", "E:\\du-an-work\\data\\datasets\\ và C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\…\\work\\data\\"],
     ["VPS RTX 3090", "CẦN KIỂM TRA", CHECK, "Gói 16 GB gồm 5 bộ dữ liệu, tải và train ngày 14–15/09.", "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/"],
@@ -238,10 +238,10 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Video té ngã và chạy: nguồn kiểm định (1/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["GMDCSA-24\nEkram Alam và cộng sự, 2024 · MIT", "github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos (commit d3edb5d)", "Tải 15/09; chia 160 video theo 4 người; train mô hình ngã R3D và mô hình ngã/chạy", "VPS: vps-pack/gmdcsa24-fall/\nGitHub: danh sách mã và danh sách chia tập", st("Khớp 170/170 file (28/11)", OK)],
-    ["CAUCAFall v4\nĐH Cauca và ĐH Amazonia · CC BY 4.0", "doi.org/10.17632/7w7fccy7ky.4 (Mendeley Data)", "Chuyển video thành khung xương; train mô hình ngã/chạy đang chạy", "Tải lại trên máy cloud 25/11 (máy tạm, đã đóng)\nGitHub: kết quả kiểm", st("Khớp 20.199 file với mã của tác giả (25/11)", OK)],
+    ["GMDCSA-24\nEkram Alam và cộng sự, 2024 · MIT", "github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos (commit d3edb5d)", "Tải 15/09; chia 160 video theo 4 người; train mô hình ngã R3D và mô hình ngã/chạy", "VPS: vps-pack/gmdcsa24-fall/\nGitHub: danh sách mã và danh sách chia tập", st("Khớp 170/170 file: 160 video, 8 CSV nhãn, 2 file mô tả (28/11)", OK)],
+    ["CAUCAFall v4\nĐH Cauca và ĐH Amazonia · CC BY 4.0", "doi.org/10.17632/7w7fccy7ky.4 (Mendeley Data)", "Chuyển video thành khung xương; train mô hình ngã/chạy đang chạy", "Tải lại trên máy cloud 25/11 (máy tạm, đã đóng)\nGitHub: kết quả kiểm", st("Khớp 20.199 file với mã của tác giả: 100 video + 20.099 file nhãn (25/11)", OK)],
     ["Running Posture Analysis v1\nIan Chester Tabumpama · CC BY 4.0", "doi.org/10.17632/9cr3fjhrzy.1 (Mendeley Data)", "Nhóm theo từng người chạy; train 33 clip, 60 clip chỉ để đối chiếu", "Như CAUCAFall\nGitHub: kết quả kiểm", st("Khớp 93/93 video (01/11 và 25/11)", OK)],
-    ["SPHAR (UT-Interaction, VIRAT, MEVA)\nAlexander Melde · MIT, CC BY 4.0", "github.com/AlexanderMelde/SPHAR-Dataset", "Chỉ lấy phần có giấy phép cho phép; train mô hình ngã/chạy", "VPS: vps-pack/sphar-permissive/\nGitHub: danh sách mã 236 file", st("Có mã; chưa tải lại để so", CHECK)],
+    ["SPHAR (UT-Interaction, VIRAT, MEVA)\nAlexander Melde · MIT, CC BY 4.0", "github.com/AlexanderMelde/SPHAR-Dataset", "Chỉ lấy phần có giấy phép cho phép; train mô hình ngã/chạy", "VPS: vps-pack/sphar-permissive/\nGitHub: mã của 236 file (235 video + 1 danh sách)", st("Có mã; chưa tải lại để so", CHECK)],
   ])], W5);
   src(s, "Bằng chứng trên GitHub: reports/vps-2026-09-15/, reports/fall-transition-20261125/verification.json, reports/training-data-provenance-20261128/rehash-gmdcsa24.json");
 
@@ -250,14 +250,14 @@ async function icon(Comp, color) {
   tbl(s, [hdr(COLS), ...band([
     ["KTH Actions\nViện Công nghệ Hoàng gia KTH · dùng cho nghiên cứu", "csc.kth.se/cvap/actions", "Tải 28/08 (6 gói, 1,15 GB); lập danh sách 599 clip; không dùng cho mô hình đang chạy", "DP-IT: …\\du-an\\datasets\\extracted\\kth\\\nGitHub: datasets/metadata/kth*.jsonl", st("Đã xoá; còn danh sách clip", GONE)],
     ["AVA v2.2 (chỉ nhãn)\nGoogle Research · dùng cho nghiên cứu", "research.google.com/ava", "Tải 28/08; thống kê 422.807 nhãn theo lớp hành động", "DP-IT (đã xoá)\nGitHub: datasets/\nDATASET_STATUS.json", st("Đã xoá; còn thống kê", GONE)],
-    ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: danh sách mã 145 file", st("Có mã; chưa tải lại để so", CHECK)],
+    ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: mã của 145 file (94 video, 47 nhãn JSON, 4 file khác)", st("Có mã; chưa tải lại để so", CHECK)],
   ])], W5);
   src(s, "Bằng chứng trên GitHub: datasets/DATASET_STATUS.json, datasets/metadata/, reports/vps-2026-09-15/dataset-sha256.txt.gz");
 
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Ảnh có nhãn khung: nguồn kiểm định (1/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("63.129 file có mã (46.241 ảnh + 16.882 file nhãn). Trong đó 1.355 ảnh thuộc tập kiểm tra cuối của dao v4, có biên nhận từng ảnh", OK)],
+    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("63.129 file có mã (46.241 ảnh + 16.882 file nhãn + 6 file tài liệu, nén). Trong đó 1.355 ảnh thuộc tập kiểm tra cuối của dao v4, có biên nhận từng ảnh", OK)],
     ["Open Images V7\nGoogle · nhãn CC BY 4.0, ảnh CC BY 2.0", "storage.googleapis.com/openimages/web", "Chọn ảnh dao và vật dễ nhầm; cách ly ảnh bị gán nhãn sai", "Máy Uncle Bao: E:\\du-an-work\\…\nDP-IT: du-an-data (đã xoá)", st("26 ảnh tải lại khớp mã (10/2026)", OK)],
     ["COCO 2017\nCOCO Consortium · nhãn CC BY 4.0", "cocodataset.org", "Chọn ảnh người cầm dao và ảnh âm; bỏ 153 ảnh có giấy phép cấm chỉnh sửa", "Máy Uncle Bao: …\\work\\data\\phone-verifier-20261016b\\ và E:\\du-an-work\\…", st("Cần lấy từ máy Uncle Bao", CHECK)],
   ])], W5);
@@ -266,7 +266,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Ảnh có nhãn khung: nguồn kiểm định (2/2)", { placeholder: "title" });
   tbl(s, [hdr(COLS), ...band([
-    ["FPI-Det\nKvCgRv · MIT", "github.com/KvCgRv/FPI-Det", "Train mô hình phát hiện dùng điện thoại phone_fpi_v1", "VPS: vps-pack/fpi-det/\nGitHub: danh sách mã, trọng số mô hình", st("Có mã 45.759 file", OK)],
+    ["FPI-Det\nKvCgRv · MIT", "github.com/KvCgRv/FPI-Det", "Train mô hình phát hiện dùng điện thoại phone_fpi_v1", "VPS: vps-pack/fpi-det/\nGitHub: danh sách mã, trọng số mô hình", st("Có mã 45.759 file: 22.879 ảnh + 22.879 nhãn + 1 file nén", OK)],
     ["Simuletic CCTV knife\nSimuletic · CC BY 4.0", "github.com/Simuletic/cctv-knife-detection-dataset", "Thêm vào train mô hình dao v3 (không đưa vào sản phẩm)", "DP-IT: …\\du-an\\datasets\\external\\cctv-knife\\ (đã xoá)\nGitHub: tên 114 ảnh", st("Đã xoá; còn danh sách tên ảnh", GONE)],
     ["Tập dao v4 (gộp từ 3 nguồn trên)\nDo dự án gộp và duyệt lại", "Gồm OD-WeaponDetection, Open Images, COCO", "Gộp, duyệt, cách ly ảnh lỗi; 8.095 ảnh dùng train mô hình dao đang chạy", "Máy Uncle Bao: E:\\du-an-work\\data\\datasets\\yolo-knife-reviewed-quarantine-v4-20261015\\", st("Đường dẫn ghi trong file mô hình; mã danh sách aaf8d3c7…", OK)],
   ])], W5);
@@ -278,11 +278,11 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Toàn bộ dữ liệu đã thu thập (1/3): video", { placeholder: "title" });
   tbl(s, [hdr(INV), ...band([
-    ["GMDCSA-24 (té ngã)", "160", "—", "8 file CSV, mỗi clip 1 nhãn", "1,1 GB; 4 người"],
-    ["CAUCAFall v4 (té ngã)", "100", "—", "20.099 file nhãn từng khung hình", "Mendeley Data"],
+    ["GMDCSA-24 (té ngã)", "160", "—", "8 file CSV: mỗi video 1 dòng nhãn", "1,1 GB; 4 người"],
+    ["CAUCAFall v4 (té ngã)", "100", "20.009 (khung có sẵn của tác giả)", "19.999 file nhãn từng khung + 100 file tên loại", "Mendeley Data"],
     ["Running Posture Analysis v1 (chạy)", "93", "—", "Nhãn theo người chạy", "1,27 GB"],
-    ["SPHAR: UT-Interaction, VIRAT, MEVA", "235", "—", "1 file JSON", "Phần đã lọc giấy phép"],
-    ["CAP bản kiểm tra (hoạt động)", "94", "—", "47 file JSON", "0,9 GB"],
+    ["SPHAR: UT-Interaction, VIRAT, MEVA", "235", "—", "1 file JSON danh sách clip", "Phần đã lọc giấy phép"],
+    ["CAP bản kiểm tra (hoạt động)", "94", "—", "47 file JSON nhãn hoạt động", "0,9 GB"],
     ["KTH Actions (6 hành động)", "599", "—", "Nhãn theo thư mục; cắt thành 12.627 đoạn", "1,15 GB (6 gói)"],
     ["AVA v2.2 (chỉ nhãn)", "—", "—", "422.807 nhãn người – hành động", "7,7 MB"],
     [{ text: "Tổng video", options: { bold: true } }, { text: "1.281", options: { bold: true } }, "", "", ""],
@@ -293,11 +293,11 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Toàn bộ dữ liệu đã thu thập (2/3): ảnh", { placeholder: "title" });
   tbl(s, [hdr(INV), ...band([
-    ["OD-WeaponDetection (dao, súng, vật cầm tay)", "—", "46.241", "16.882 file (5.862 YOLO + 11.020 XML)", "Trên VPS 15/09"],
-    ["FPI-Det (người dùng điện thoại)", "—", "22.879", "22.879 file; 39.534 khung nhãn", "Trên VPS 15/09"],
+    ["OD-WeaponDetection (dao, súng, vật cầm tay)", "—", "46.241", "16.882 file nhãn khung: 5.862 YOLO + 11.020 XML", "Trên VPS 15/09"],
+    ["FPI-Det (người dùng điện thoại)", "—", "22.879", "22.879 file YOLO: 39.534 khung (đầu, điện thoại, đang dùng)", "Trên VPS 15/09"],
     ["Open Images V7 (dao, vật dễ nhầm)", "—", "858+ ảnh chọn", "1.158 nhãn khung (08/2026)", "696 ảnh dao cho v3; 162 ảnh kiểm tra v1"],
     ["COCO 2017 (người cầm dao, ảnh âm)", "—", "4.577 ảnh chọn", "Nhãn khung COCO", "3.363 cho dao v3; 1.214 để đo người, điện thoại"],
-    ["Simuletic CCTV knife", "—", "114", "114 file YOLO", "99 học, 15 kiểm tra"],
+    ["Simuletic CCTV knife", "—", "114", "114 file YOLO (người, dao)", "99 học, 15 kiểm tra"],
     ["Tập dao v2 (gộp)", "—", "6.515", "Nhãn khung dao", "4.222 / 1.151 / 1.142"],
     ["Tập dao v4 (gộp, duyệt lại)", "—", "8.095", "Nhãn khung dao", "5.204 / 1.460 / 1.431"],
     [{ text: "Tổng ảnh gốc đã tải", options: { bold: true } }, "", { text: "69.234+", options: { bold: true } }, "", "OD-Weapon + FPI-Det + Simuletic, chưa tính ảnh chọn từ COCO và Open Images"],
@@ -318,6 +318,51 @@ async function icon(Comp, color) {
     [{ text: "Wi-Fi tại bàn 19/10 (tự thu)", options: { bold: true } }, "137.590 bản ghi; 16 lần vẫy tay, 19 lần đi lại", "Đo cảm biến Wi-Fi"],
   ])], [4.4, 4.2, 3.5]);
   src(s, "Nguồn: reports/face-identity-20261125.md, reports/fall-eviora-20261126.md, reports/fall-fastdrop-clean-20261126.md, reports/fall-squat-20261126.md, reports/wifi-har-benchmark-20261019/, docs/diem-yeu-camera-giam-sat.md");
+
+  // ---------- 11e. What is inside each file type
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Trong các file dữ liệu có gì", { placeholder: "title" });
+  tbl(s, [hdr(["Loại file", "Có ở bộ nào", "Bên trong ghi gì"]), ...band([
+    ["Video .mp4 / .avi / .MOV", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR, CAP, KTH", "Đoạn phim gốc của tác giả; dự án cắt ra thành khung hình"],
+    ["Ảnh .jpg / .png", "OD-WeaponDetection, FPI-Det, Simuletic, Open Images, COCO, CAUCAFall", "Một ảnh chụp hoặc một khung hình cắt từ video"],
+    ["Nhãn YOLO .txt", "OD-WeaponDetection (5.862), FPI-Det (22.879), Simuletic (114)", "Mỗi dòng là một đối tượng: số loại + tâm, rộng, cao của khung (tỉ lệ 0–1). Ví dụ loại: dao, súng, người, đầu, điện thoại"],
+    ["Nhãn XML (Pascal VOC)", "OD-WeaponDetection (11.020)", "Tên đối tượng + toạ độ 4 góc khung trên ảnh"],
+    ["Nhãn từng khung .txt", "CAUCAFall (19.999 + 100 file tên loại)", "Mỗi file ứng với 1 khung hình: 0 = không ngã, 1 = ngã, kèm khung người"],
+    ["Bảng nhãn .csv", "GMDCSA-24 (8), AVA, Open Images", "GMDCSA: mỗi video 1 dòng: độ dài, giờ quay, trang phục, mô tả, đoạn thời gian ngã (ví dụ \"Falling 3,4–6 s\"). AVA, Open Images: mỗi dòng 1 khung người hoặc đồ vật + nhãn"],
+    ["Nhãn .json", "CAP (47), SPHAR (1)", "CAP: nhãn hoạt động của từng video. SPHAR: danh sách clip đã tải, nguồn, giấy phép, mã vân tay"],
+    ["Danh sách mã vân tay .txt.gz", "GitHub: reports/vps-2026-09-15/", "Mỗi dòng: mã SHA-256 + đường dẫn của 1 file (109.440 dòng)"],
+  ])], [2.6, 3.9, 5.6], 1.35, 13);
+  src(s, "Định dạng đọc từ chính dữ liệu và mã nguồn: training/ingest_*.py, training/prepare_knife_v2_dataset.py, training/prepare_external_cctv.py");
+
+  // ---------- 11f. Video → frames for the fall/running model
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Cắt khung hình từ video: mô hình té ngã và chạy", { placeholder: "title" });
+  tbl(s, [hdr(["Bộ video", "Số clip (học / kiểm tra / kiểm tra cuối)", "Khung hình gốc (học / kiểm tra / kiểm tra cuối)", "Khung xương cắt để học (3 khung/giây)", "Nhãn do ai gắn"]), ...band([
+    ["GMDCSA-24", "80 / 43 / 35", "17.067 / 8.477 / 8.302", "≈ 1.967", "Tác giả: đoạn thời gian ngã trong file CSV"],
+    ["CAUCAFall v4", "60 / 20 / 20", "12.114 / 3.794 / 3.969", "≈ 1.817", "Tác giả: nhãn từng khung, 19.999 khung"],
+    ["Running Posture v1", "20 / 6 / 7 (+60 chỉ đối chiếu)", "17.400 / 5.220 / 6.090", "≈ 1.740", "Tác giả: nhãn \"chạy\" theo từng người"],
+    ["SPHAR (UT-Interaction, VIRAT, MEVA)", "568 / 125 / 125 (+773 chỉ đối chiếu)", "179.874 / 49.699 / 25.709", "≈ 19.274", "Tác giả: nhãn theo tên clip (đấm, đá, đẩy, đi, ngồi…)"],
+    [{ text: "Tổng", options: { bold: true } }, { text: "728 / 194 / 187", options: { bold: true } }, { text: "226.455 / 67.190 / 44.070", options: { bold: true } }, { text: "≈ 24.798", options: { bold: true } }, "Dự án gộp nhãn gốc thành: ngã, chạy, bình thường"],
+  ])], [2.4, 2.4, 2.8, 1.9, 2.6], 1.35, 12);
+  card(s, 0.6, 5.0, 12.1, 1.3, C.background2, "Giải thích cắt khung");
+  tbox(s, [
+    { text: "Cách cắt: ", options: { bold: true } },
+    { text: "lấy khung xương người 3 lần mỗi giây, ghép thành đoạn 3 giây, cứ 0,5 giây một đoạn. Clip quá ngắn hoặc không thấy người bị loại, còn 410 / 120 / 104 clip, tạo ra 3.999 / 1.350 / 976 đoạn để học và kiểm tra.", options: { breakLine: true } },
+    { text: "Khung hình gốc được đếm lại ngày 28/11 trên video tải lại từ trang tác giả (193/193 video Mendeley khớp mã); khung xương = thời lượng × 3.", options: { fontSize: 12, color: C.accent5 } },
+  ], { x: 0.85, y: 5.1, w: 11.6, h: 1.15, fontSize: 13, color: C.text1, objectName: "Nội dung giải thích cắt khung" });
+  src(s, "Chia tập dựng lại bằng chính mã chia dữ liệu của dự án (training/ingest_*.py), khớp số clip trong reports/fall-transition-20261125/.");
+
+  // ---------- 11g. Other video → frame cuts
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Cắt khung hình từ video: các mô hình khác", { placeholder: "title" });
+  tbl(s, [hdr(["Video", "Khung hình gốc", "Cắt ra để train / gắn nhãn", "Nhãn do ai gắn", "Dùng cho"]), ...band([
+    ["GMDCSA-24 bản 2.0, 160 video", "34.172 khung (1.289 giây)", "Mỗi clip lấy 32 khung, ảnh 112×112: 160 × 32 = 5.120 khung (91 / 37 / 32 clip)", "Tác giả: ngã / sinh hoạt theo thư mục", "Mô hình ngã R3D"],
+    ["KTH, 599 video", "Không đếm lại (bản gốc ở DP-IT)", "Đoạn 32 khung (1,28 giây), bước 16 khung: 12.627 đoạn khung xương", "Tác giả: 6 hành động theo thư mục", "Mô hình hành động KTH"],
+    ["Camera Imou văn phòng 12/10", "Luồng SD trực tiếp", "Cắt 155 + 396 khung; gắn nhãn tay 245 khung: 91 có dao, 64 không cầm (buổi a, b), 76 cầm dao, 14 không (buổi c)", { text: "Chủ dự án gắn nhãn tay", options: { bold: true } }, "Train thử dao knife-cam (91 khung), đo mô hình"],
+    ["Camera Imou văn phòng 05/10", "Ảnh chụp màn hình camera", "Cắt 16 khung; ghi nhận 2 lần cầm dao", { text: "Chủ dự án chứng kiến", options: { bold: true } }, "Đo mô hình dao"],
+    ["Video Sohas (OD-WeaponDetection)", "Video YouTube của tác giả", "Tác giả đã cắt sẵn thành ảnh; tập dao v4 dùng 1.355 ảnh Sohas để kiểm tra cuối", "Tác giả: khung dao", "Mô hình dao"],
+  ])], [2.5, 2.0, 3.7, 1.9, 2.0], 1.35, 13);
+  src(s, "Nguồn: runs/visionai/fall_r3d18_v2/args.yaml (32 khung, 112 px), reports/temporal-lr-v2-production-audit.md, docs/diem-yeu-camera-giam-sat.md, PROJECT_STATUS.md (12/10), reports/knife-v4/test-receipt.json");
 
   // ---------- 12. Own data
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
@@ -381,7 +426,7 @@ async function icon(Comp, color) {
   tbl(s, [hdr(["Mô hình", "Train ở đâu, khi nào", "Dữ liệu train", "Bằng chứng còn", "Trạng thái"]), ...band([
     ["Dao S3", "Máy Uncle Bao, 16/10", "Tập dao v4, 8.095 ảnh", "File mô hình ghi đường dẫn dữ liệu", st("Đang chạy", OK)],
     ["Bộ lọc điện thoại", "Máy Uncle Bao, 16/10", "OD-WeaponDetection, COCO", "File mô hình ghi đường dẫn dữ liệu", st("Đang chạy", OK)],
-    ["Ngã / chạy", "Máy cloud, 25/11", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR", "Mã 20.292 file, kết quả tái lập", st("Đang chạy (thử)", OK)],
+    ["Ngã / chạy", "Máy cloud, 25/11", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR", "Mã 20.292 file (193 video + 20.099 nhãn), kết quả tái lập", st("Đang chạy (thử)", OK)],
     ["R3D ngã v1, v2", "VPS, 15/09", "160 video GMDCSA-24", "Trọng số trên GitHub, khớp mã", { text: "Không dùng", options: {} }],
     ["Vũ khí weapon_v1", "VPS, 15/09", "OD-WeaponDetection", "Trọng số ghi đường dẫn dữ liệu", { text: "Không dùng", options: {} }],
     ["Điện thoại phone_fpi_v1", "VPS, 15/09", "FPI-Det", "Trọng số ghi đường dẫn dữ liệu", { text: "Không dùng", options: {} }],
@@ -421,7 +466,7 @@ async function icon(Comp, color) {
     ["Lọc điện thoại (5 loại)", "Ảnh cắt từ OD-WeaponDetection và COCO", "Số ảnh học: ghi trên máy Uncle Bao / kiểm tra: 46 điện thoại, 97 ví, 16 thẻ, 147 tiền", st("Cần bổ sung số liệu", CHECK)],
     ["Té ngã và chạy", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR", "410 clip (69 clip ngã, 21 clip chạy) / 120 / 104", st("Còn ít, nên chỉ chạy thử", GONE)],
     ["Khuôn mặt (YuNet, SFace)", "Do OpenCV train sẵn", "Dự án đo trên 6.000 cặp ảnh LFW", { text: "Không cần train thêm", options: {} }],
-    ["Vũ khí weapon_v1 (nghiên cứu)", "OD-WeaponDetection", "63.129 file ảnh và nhãn, 60 vòng học", st("Đạt", OK)],
+    ["Vũ khí weapon_v1 (nghiên cứu)", "OD-WeaponDetection", "46.241 ảnh + 16.882 file nhãn, 60 vòng học", st("Đạt", OK)],
     ["Điện thoại phone_fpi_v1 (nghiên cứu)", "FPI-Det", "22.879 ảnh, 39.534 khung nhãn", st("Đạt", OK)],
     ["Té ngã R3D (nghiên cứu)", "GMDCSA-24", "160 video: 91 / 37 / 32", st("Còn ít", GONE)],
   ])], [3.0, 3.3, 3.9, 1.9]);

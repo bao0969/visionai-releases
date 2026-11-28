@@ -26,7 +26,12 @@ now that the DP-IT workstation has been wiped. Report:
   what the project did with it, its storage machine and path (still there,
   needs checking, or erased with DP-IT) and its check result. Public
   videos and labels remain credited to their authors, as their licences
-  require. Generator: `deck/build.js` (pptxgenjs).
+  require. Later the owner had the "public videos and labels" line removed from
+  the scope slide. Added: breakthrough points (based on how the project is
+  built, with no head-to-head product comparison), data needed per model
+  (Ultralytics: >=1,500 images and >=10,000 labelled instances per class) versus
+  what each model used, and accuracy metrics per model. The deck now has 30
+  slides. Generator: `deck/build.js` (pptxgenjs).
 - Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
   list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.

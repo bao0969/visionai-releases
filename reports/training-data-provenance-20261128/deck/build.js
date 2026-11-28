@@ -155,6 +155,28 @@ async function icon(Comp, color) {
     tbox(s, t, { x: x + 0.3, y: y + 0.85, w: 5.35, h: 1.35, fontSize: 16, color: C.text1, objectName: "Nội dung " + (i + 1) });
   });
 
+  // ---------- 4b. Breakthrough points
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
+  s.addText("Điểm đột phá của dự án", { placeholder: "title" });
+  const bt = [
+    [fa.FaChrome, "AI chạy ngay trên trình duyệt", "Mô hình chạy trên máy người dùng (WebGPU/WASM). Video không phải gửi lên máy chủ: riêng tư hơn, không tốn phí GPU theo lượt."],
+    [fa.FaWifi, "Camera kết hợp cảm biến Wi-Fi", "Bo ESP32-C6 nhận biết chuyển động qua sóng Wi-Fi, không cần hình ảnh, bổ sung cho camera."],
+    [fa.FaUserCheck, "Nhận diện người quen có đồng ý", "Chỉ lưu đặc trưng khuôn mặt, xoá được. Giữ tên người khi họ quay mặt đi hoặc bị che."],
+    [fa.FaBell, "Cảnh báo tiếng Việt nhiều kênh", "Telegram, Messenger, Zalo, gọi điện; kèm ảnh, tên người, camera và thời gian."],
+    [fa.FaShieldAlt, "Không giả chức năng", "Hành vi chưa có mô hình đủ tốt thì tắt và báo rõ lý do. Mỗi mô hình được kiểm mã vân tay trước khi chạy."],
+    [fa.FaClipboardCheck, "Đo minh bạch, truy vết được", "Chốt ngưỡng trước khi mở tập kiểm tra cuối; ghi mã vân tay từng file dữ liệu để ai cũng kiểm lại được."],
+  ];
+  for (let i = 0; i < bt.length; i++) {
+    const [Ic, h, t] = bt[i];
+    const x = 0.6 + (i % 3) * 4.1, y = 1.4 + Math.floor(i / 3) * 2.55;
+    card(s, x, y, 3.8, 2.35, C.background2, "Thẻ đột phá " + (i + 1));
+    s.addShape(pres.shapes.OVAL, { x: x + 0.25, y: y + 0.25, w: 0.7, h: 0.7, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Nền biểu tượng đột phá " + (i + 1) });
+    s.addImage({ data: await icon(Ic, "FFFFFF"), x: x + 0.4, y: y + 0.4, w: 0.4, h: 0.4, altText: h, objectName: "Biểu tượng đột phá " + (i + 1) });
+    tbox(s, h, { x: x + 1.1, y: y + 0.27, w: 2.55, h: 0.7, fontSize: 16, bold: true, color: C.text1, valign: "middle", objectName: "Tên đột phá " + (i + 1) });
+    tbox(s, t, { x: x + 0.25, y: y + 1.08, w: 3.3, h: 1.2, fontSize: 13, color: C.text1, objectName: "Mô tả đột phá " + (i + 1) });
+  }
+  src(s, "Các điểm trên dựa trên cách dự án được xây dựng, có trong mã nguồn và báo cáo; chưa đo so sánh trực tiếp với sản phẩm thương mại khác.");
+
   // ---------- 5. Timeline (reused)
   // ---------- 3. Timeline
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
@@ -321,27 +343,99 @@ async function icon(Comp, color) {
   ])], [2.2, 2.3, 3.4, 2.7, 1.5], 1.35, 13);
   src(s, "Mô hình có sẵn của bên khác, dự án không tự train: YOLO26s COCO, MediaPipe Pose, YuNet, SFace.");
 
-  // ---------- 17. Results (reused)
-  // ---------- 16. Measured results
+  // ---------- 17a. How much data is needed
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
-  s.addText("Kết quả đo trên dữ liệu công khai", { placeholder: "title" });
-  const res = [
-    ["90,9%", "ảnh có dao được tìm thấy", "Mô hình dao: 419/461 ảnh test; 2,27% ảnh không có dao bị báo nhầm"],
-    ["13/23", "cú ngã được phát hiện", "Mô hình ngã/chạy, tập test; 2/81 clip thường báo nhầm"],
-    ["99,45%", "xác minh khuôn mặt LFW", "YuNet + SFace; 0/3.000 cặp khác người bị chấp nhận"],
-    ["6/7", "đoạn chạy được phát hiện", "Tập test; 0/97 clip thường báo nhầm"],
+  s.addText("Cần bao nhiêu dữ liệu để train một mô hình", { placeholder: "title" });
+  const need = [
+    ["1.500 ảnh", "mỗi loại đối tượng (ví dụ: dao) để chạy tốt ngoài thực tế"],
+    ["10.000 nhãn", "khung đối tượng được gắn nhãn cho mỗi loại"],
+    ["Vài trăm nhãn", "đủ để bắt đầu thử khi train tiếp từ mô hình có sẵn"],
   ];
-  res.forEach(([big, lbl, det], i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const x = 0.6 + col * 6.15, y = 1.45 + row * 2.45;
-    card(s, x, y, 5.95, 2.2, C.background2, "Kết quả " + (i + 1));
-    tbox(s, big, { x: x + 0.3, y: y + 0.25, w: 2.3, h: 0.9, fontSize: 40, bold: true, color: C.accent1, fontFace: THEME.headFontFace, objectName: "Số kết quả " + (i + 1) });
-    tbox(s, lbl, { x: x + 2.7, y: y + 0.35, w: 3.0, h: 0.8, fontSize: 16, bold: true, color: C.text1, objectName: "Nhãn kết quả " + (i + 1) });
-    tbox(s, det, { x: x + 0.3, y: y + 1.3, w: 5.4, h: 0.75, fontSize: 14, color: C.text1, objectName: "Chi tiết kết quả " + (i + 1) });
+  need.forEach(([n, t], i) => {
+    const x = 0.6 + i * 4.1;
+    card(s, x, 1.4, 3.8, 2.1, C.background2, "Khuyến nghị " + (i + 1));
+    tbox(s, n, { x: x + 0.3, y: 1.6, w: 3.3, h: 0.8, fontSize: 32, bold: true, color: C.accent1, fontFace: THEME.headFontFace, objectName: "Số khuyến nghị " + (i + 1) });
+    tbox(s, t, { x: x + 0.3, y: 2.45, w: 3.3, h: 0.95, fontSize: 15, color: C.text1, objectName: "Ý khuyến nghị " + (i + 1) });
   });
-  tbox(s, "Đây là số đo trên dữ liệu công khai, chưa phải độ chính xác trên camera thật của văn phòng.", { x: 0.6, y: 6.4, w: 12, h: 0.4, fontSize: 12, italic: true, color: C.accent3, objectName: "Cảnh báo phạm vi" });
+  tbox(s, "Nguồn: hướng dẫn thu thập và gắn nhãn dữ liệu của Ultralytics, hãng làm ra họ mô hình YOLO mà dự án dùng.", { x: 0.6, y: 3.6, w: 12.1, h: 0.4, fontSize: 12, color: C.accent5, objectName: "Nguồn khuyến nghị" });
+  card(s, 0.6, 4.2, 12.1, 1.85, C.text2, "Cách dự án làm");
+  tbox(s, [
+    { text: "Vì sao dự án không cần tự gắn hàng trăm nghìn nhãn", options: { bold: true, fontSize: 18, color: C.background1, breakLine: true } },
+    { text: "Dự án bắt đầu từ mô hình đã học sẵn trên COCO 2017 (118.287 ảnh train, 5.000 ảnh kiểm tra, 80 loại đối tượng), rồi dạy thêm bằng dữ liệu chuyên biệt: ảnh dao, video té ngã, ảnh điện thoại. Cách này gọi là học chuyển giao: mô hình đã biết \"người\" và \"đồ vật\" là gì, chỉ cần học thêm loại mới.", options: { fontSize: 15, color: C.background1 } },
+  ], { x: 0.9, y: 4.38, w: 11.5, h: 1.6, objectName: "Nội dung cách làm" });
 
+  // ---------- 17b. Data per model
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
+  s.addText("Lượng dữ liệu đã dùng cho từng mô hình", { placeholder: "title" });
+  tbl(s, [hdr(["Mô hình", "Dữ liệu train", "Học / kiểm tra / kiểm tra cuối", "So với khuyến nghị"]), ...band([
+    ["Phát hiện người (YOLO26s)", "COCO 2017, do Ultralytics train sẵn", "118.287 ảnh / 5.000 ảnh", st("Vượt xa", OK)],
+    ["Người cầm dao (S3)", "Tập dao v4 từ 3 nguồn ảnh", "5.204 ảnh (2.996 có dao) / 1.460 / 1.431", st("Đạt mức 1.500 ảnh", OK)],
+    ["Lọc điện thoại (5 loại)", "Ảnh cắt từ OD-WeaponDetection và COCO", "Số ảnh học: ghi trên máy Uncle Bao / kiểm tra: 46 điện thoại, 97 ví, 16 thẻ, 147 tiền", st("Cần bổ sung số liệu", CHECK)],
+    ["Té ngã và chạy", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR", "410 clip (69 clip ngã, 21 clip chạy) / 120 / 104", st("Còn ít, nên chỉ chạy thử", GONE)],
+    ["Khuôn mặt (YuNet, SFace)", "Do OpenCV train sẵn", "Dự án đo trên 6.000 cặp ảnh LFW", { text: "Không cần train thêm", options: {} }],
+    ["Vũ khí weapon_v1 (nghiên cứu)", "OD-WeaponDetection", "63.129 file ảnh và nhãn, 60 vòng học", st("Đạt", OK)],
+    ["Điện thoại phone_fpi_v1 (nghiên cứu)", "FPI-Det", "22.879 ảnh, 39.534 khung nhãn", st("Đạt", OK)],
+    ["Té ngã R3D (nghiên cứu)", "GMDCSA-24", "160 video: 91 / 37 / 32", st("Còn ít", GONE)],
+  ])], [3.0, 3.3, 3.9, 1.9]);
+  src(s, "Nguồn: reports/knife-v4/student-plan.json, reports/fall-transition-20261125/pose-action-evaluation.json, reports/vps-2026-09-15/, runs/*/args.yaml, source_registry.csv");
 
+  // ---------- 17c. How to read accuracy
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
+  s.addText("Cách đọc chỉ số độ chính xác", { placeholder: "title" });
+  const mt = [
+    ["Tỉ lệ tìm thấy (Recall)", "Trong các trường hợp có thật, mô hình bắt được bao nhiêu.", "Ví dụ: 419/461 ảnh có dao được tìm thấy = 90,9%."],
+    ["Độ đúng khi báo (Precision)", "Trong các lần mô hình báo, bao nhiêu lần là đúng.", "Ví dụ: 86,8% khung dao mô hình vẽ là dao thật."],
+    ["Tỉ lệ báo nhầm", "Trong các trường hợp không có gì, mô hình báo sai bao nhiêu.", "Ví dụ: 22/970 ảnh không có dao bị báo = 2,27%."],
+    ["mAP50", "Điểm tổng hợp tìm thấy và báo đúng, khung vẽ phải trùng nhãn từ 50% trở lên.", "Từ 0 đến 100%; càng cao càng tốt."],
+  ];
+  mt.forEach(([h, a, b], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.4 + Math.floor(i / 2) * 2.55;
+    card(s, x, y, 5.95, 2.35, C.background2, "Chỉ số " + (i + 1));
+    tbox(s, h, { x: x + 0.3, y: y + 0.22, w: 5.35, h: 0.5, fontSize: 19, bold: true, color: C.accent1, objectName: "Tên chỉ số " + (i + 1) });
+    tbox(s, a, { x: x + 0.3, y: y + 0.8, w: 5.35, h: 0.75, fontSize: 15, color: C.text1, objectName: "Nghĩa chỉ số " + (i + 1) });
+    tbox(s, b, { x: x + 0.3, y: y + 1.55, w: 5.35, h: 0.65, fontSize: 14, italic: true, color: C.text1, objectName: "Ví dụ chỉ số " + (i + 1) });
+  });
+
+  // ---------- 17d. Metrics of live models
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
+  s.addText("Chỉ số độ chính xác: mô hình đang chạy", { placeholder: "title" });
+  tbl(s, [hdr(["Mô hình", "Đo trên", "Tỉ lệ tìm thấy", "Độ đúng khi báo", "Tỉ lệ báo nhầm"]), ...band([
+    ["Phát hiện người", "COCO val2017, 1.214 ảnh", "71,2% (người cỡ vừa, lớn: 88,3%)", "—", "3,2% ảnh không có người"],
+    ["Phát hiện điện thoại", "COCO val2017", "47,0%", "—", "0,4% ảnh không có điện thoại"],
+    ["Lọc điện thoại", "Ảnh kiểm tra OD-WeaponDetection", "Giữ đúng 37/46 điện thoại như trước khi lọc", "—", "Ví 31 → 7/97; thẻ 5 → 0/16; tiền 4 → 0/147"],
+    ["Người cầm dao (v4, nền của S3)", "Tập kiểm tra cuối 1.431 ảnh, mở 1 lần", "90,9% ảnh (419/461); 95,7% khung hình video", "86,8% khung", "2,27% (22/970 ảnh)"],
+    ["Té ngã", "Tập kiểm tra 104 clip", "56,5% (13/23 cú ngã)", "—", "2,5% (2/81 clip thường)"],
+    ["Chạy", "Tập kiểm tra", "85,7% (6/7)", "—", "0% (0/97 clip)"],
+    ["Nhận diện khuôn mặt", "LFW, 6.000 cặp ảnh", "Đúng 99,45%", "—", "0/3.000 cặp khác người bị nhận nhầm"],
+  ])], [2.4, 2.6, 2.9, 1.6, 2.6]);
+  src(s, "Tất cả đo trên dữ liệu công khai, chưa phải độ chính xác trên camera thật của văn phòng. Nguồn: reports/coco-detector-yolo26s-20261012.md, reports/knife-v4/README.md, reports/fall-transition-20261125.md, reports/face-identity-20261125.md");
+
+  // ---------- 17e. Metrics chart + research models
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
+  s.addText("Chỉ số độ chính xác: mô hình nghiên cứu", { placeholder: "title" });
+  s.addChart(pres.charts.BAR, [
+    { name: "Tỉ lệ tìm thấy", labels: ["Vũ khí weapon_v1", "Điện thoại phone_fpi_v1", "Té ngã R3D"], values: [85.2, 89.1, 77.1] },
+    { name: "Độ đúng khi báo", labels: ["Vũ khí weapon_v1", "Điện thoại phone_fpi_v1", "Té ngã R3D"], values: [94.9, 71.7, 61.7] },
+  ], {
+    x: 0.6, y: 1.35, w: 7.4, h: 4.9, barDir: "col", barGrouping: "clustered",
+    chartColors: [HEX.accent1, HEX.accent2], showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 12, dataLabelFontFace: "+mn-lt", dataLabelColor: HEX.dk1, dataLabelFormatCode: "0.0\"%\"",
+    catAxisLabelColor: HEX.dk1, catAxisLabelFontSize: 13, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true, valAxisMaxVal: 100, valAxisMinVal: 0,
+    valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: true, legendPos: "b", legendFontSize: 13, legendFontFace: "+mn-lt",
+    showTitle: false, objectName: "Biểu đồ mô hình nghiên cứu",
+  });
+  card(s, 8.4, 1.45, 4.3, 4.8, C.background2, "Khung giải thích nghiên cứu");
+  tbox(s, [
+    { text: "Vũ khí weapon_v1", options: { bold: true, fontSize: 16, color: C.accent1, breakLine: true } },
+    { text: "mAP50 91,9% trên tập kiểm tra của VPS.", options: { fontSize: 14, breakLine: true } },
+    { text: " ", options: { fontSize: 8, breakLine: true } },
+    { text: "Điện thoại phone_fpi_v1", options: { bold: true, fontSize: 16, color: C.accent1, breakLine: true } },
+    { text: "mAP50 72,9%.", options: { fontSize: 14, breakLine: true } },
+    { text: " ", options: { fontSize: 8, breakLine: true } },
+    { text: "Té ngã R3D", options: { bold: true, fontSize: 16, color: C.accent1, breakLine: true } },
+    { text: "37/48 cú ngã được bắt, nhưng 23/48 clip thường bị báo nhầm, nên không đưa vào sản phẩm.", options: { fontSize: 14, breakLine: true } },
+    { text: " ", options: { fontSize: 8, breakLine: true } },
+    { text: "Số đo do quá trình train tự ghi, lưu trong runs/*/results.csv và reports/vps-2026-09-15/.", options: { fontSize: 12, color: C.accent5 } },
+  ], { x: 8.65, y: 1.65, w: 3.85, h: 4.5, color: C.text1, objectName: "Giải thích nghiên cứu" });
 
   // ---------- 18-19. Features (reused)
   // ---------- 18. Recognition features grid
@@ -443,7 +537,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kiểm chứng" });
   s.addText("Phạm vi tuyên bố cho đúng hồ sơ", { placeholder: "title" });
   const can = ["Chủ dự án đã tìm, tải, kiểm tra và chọn lọc 37 bộ dữ liệu", "Bộ dữ liệu nào train mô hình nào, kèm mã từng file", "Dữ liệu đang lưu ở đâu, nơi nào còn, nơi nào đã xoá", "Thời gian phát triển qua lịch sử GitHub", "Chức năng hiện có và số đo trên dữ liệu công khai"];
-  const cannot = ["Video và nhãn công khai do mình tạo: tác giả gốc giữ quyền, giấy phép bắt buộc ghi tên họ", "\"Toàn bộ dữ liệu đều dùng để train\": nhiều nguồn chỉ để đánh giá hoặc bị loại", "Ảnh Imou dùng để train: hồ sơ ghi không dùng", "Độ chính xác trên camera thật: chưa đo"];
+  const cannot = ["\"Toàn bộ dữ liệu đều dùng để train\": nhiều nguồn chỉ để đánh giá hoặc bị loại", "Ảnh Imou dùng để train: hồ sơ ghi không dùng", "Độ chính xác trên camera thật: chưa đo"];
   [["Chứng minh được", C.accent6, can], ["Không nên tuyên bố", C.accent3, cannot]].forEach(([h, col, items], i) => {
     const x = 0.6 + i * 6.15;
     card(s, x, 1.45, 5.95, 4.6, C.background2, "Cột phạm vi " + (i + 1));

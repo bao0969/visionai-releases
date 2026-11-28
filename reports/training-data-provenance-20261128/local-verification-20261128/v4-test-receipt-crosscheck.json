@@ -1,0 +1,48 @@
+{
+ "student": {
+  "per_image": 1431,
+  "in_manifest_test": 1431,
+  "manifest_test_not_in_receipt": 0,
+  "boxes": {
+   "tp": 429,
+   "fp": 65,
+   "fn": 51,
+   "precision": 0.8684,
+   "recall": 0.8938
+  },
+  "per_image_keys": [
+   "image",
+   "group",
+   "original_group",
+   "family",
+   "kind",
+   "gt_boxes",
+   "matched_gt_boxes",
+   "fp_boxes",
+   "negative_with_box"
+  ]
+ },
+ "teacher": {
+  "per_image": 1431,
+  "in_manifest_test": 1431,
+  "manifest_test_not_in_receipt": 0,
+  "boxes": {
+   "tp": 396,
+   "fp": 95,
+   "fn": 84,
+   "precision": 0.8065,
+   "recall": 0.825
+  },
+  "per_image_keys": [
+   "image",
+   "group",
+   "original_group",
+   "family",
+   "kind",
+   "gt_boxes",
+   "matched_gt_boxes",
+   "fp_boxes",
+   "negative_with_box"
+  ]
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "manifest_records": 8095,
+ "manifest_summary": {
+  "train": {
+   "images": 5204,
+   "positive_images": 2996,
+   "negative_images": 2208
+  },
+  "val": {
+   "images": 1460,
+   "positive_images": 263,
+   "negative_images": 1197
+  },
+  "test": {
+   "images": 1431,
+   "positive_images": 461,
+   "negative_images": 970
+  }
+ },
+ "txt_counts": {
+  "train": 5204,
+  "val": 1460,
+  "test": 1431
+ },
+ "splits": {
+  "train": {
+   "records": 5204,
+   "txt_matches_manifest_set": 1,
+   "txt_duplicates": 0,
+   "image_present": 5204,
+   "image_sha_ok": 5204,
+   "label_present": 5204,
+   "label_sha_ok": 5204,
+   "boxes_actual": 3924,
+   "boxes_manifest": 3924,
+   "positive_actual": 2996,
+   "negative_actual": 2208
+  },
+  "val": {
+   "records": 1460,
+   "txt_matches_manifest_set": 1,
+   "txt_duplicates": 0,
+   "image_present": 1460,
+   "image_sha_ok": 1460,
+   "label_present": 1460,
+   "label_sha_ok": 1460,
+   "boxes_actual": 280,
+   "boxes_manifest": 280,
+   "positive_actual": 263,
+   "negative_actual": 1197
+  },
+  "test": {
+   "records": 1431,
+   "txt_matches_manifest_set": 1,
+   "txt_duplicates": 0,
+   "image_present": 1431,
+   "image_sha_ok": 1431,
+   "label_present": 1431,
+   "label_sha_ok": 1431,
+   "boxes_actual": 480,
+   "boxes_manifest": 480,
+   "positive_actual": 461,
+   "negative_actual": 970
+  }
+ },
+ "issues": {},
+ "sources_by_split": {
+  "train": {
+   "od-weapon-sohas": 3104,
+   "od-weapon-knife-detection": 80,
+   "open-images-v7": 431,
+   "open-images-v7-train": 696,
+   "coco-2017": 893
+  },
+  "val": {
+   "od-weapon-sohas": 1399,
+   "open-images-v7": 61
+  },
+  "test": {
+   "od-weapon-sohas": 1355,
+   "open-images-v7": 76
+  }
+ }
+}

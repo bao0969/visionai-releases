@@ -1,0 +1,152 @@
+{
+ "checked_at": "2026-11-28",
+ "files": [
+  {
+   "item": "v4 split_manifest.json",
+   "path": "E:/du-an-work/data/datasets/yolo-knife-reviewed-quarantine-v4-20261015/split_manifest.json",
+   "sha256": "aaf8d3c76b968edf1b54835a03993d6bcc9c65f93878b3f84c82fa730903cd1d",
+   "expected_prefix": "aaf8d3c7",
+   "match": true
+  },
+  {
+   "item": "v4 data.yaml",
+   "path": "E:/du-an-work/data/datasets/yolo-knife-reviewed-quarantine-v4-20261015/data.yaml",
+   "sha256": "3314e9af8d62e1d1b4e0ba034a871fa71d16403fde94a28559a34f3ec6b0b00d",
+   "expected_prefix": "3314e9af",
+   "match": true
+  },
+  {
+   "item": "v4 PLAN.json",
+   "path": "E:/du-an-work/data/datasets/yolo-knife-reviewed-quarantine-v4-20261015/PLAN.json",
+   "sha256": "eaa35cd13fc0dc3b81aeea829c1377847365a03899e61f87ee6f2805e4aa92c3",
+   "expected_prefix": "eaa35cd1",
+   "match": true
+  },
+  {
+   "item": "trainer (student plan)",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-student-plan-20261016/trainer.py",
+   "sha256": "563deea6c2b08a0740803261892cc26f84532215e4a1ef3f9b7292cf3c358743",
+   "expected_prefix": "563deea6",
+   "match": true
+  },
+  {
+   "item": "trainer (teacher plan dc56c9db)",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/codex-compatible-training-plan-20261015/trainer.py",
+   "sha256": "563deea6c2b08a0740803261892cc26f84532215e4a1ef3f9b7292cf3c358743",
+   "expected_prefix": "563deea6",
+   "match": true
+  },
+  {
+   "item": "teacher plan",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/codex-compatible-training-plan-20261015/plan.json",
+   "sha256": "dc56c9db945faf1afe6353f434de8268f112757c22ddf99cad01a0b79bad72be",
+   "expected_prefix": "dc56c9db",
+   "match": true
+  },
+  {
+   "item": "dao v4 student ONNX",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-protocol-v4-20261016/student-512.onnx",
+   "sha256": "8dc1f5edb28e448fa79f19870a6a8d77c2f7e88e207c8572857b906beab9a33e",
+   "expected_prefix": "8dc1f5ed",
+   "match": true
+  },
+  {
+   "item": "dao v4 teacher ONNX",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-protocol-v4-20261016/teacher-512.onnx",
+   "sha256": "6eca8fe8aceabd89496966f475bd4aa3b961a0d1c5d965a6362fa4578d9aba3a",
+   "expected_prefix": "6eca8fe8",
+   "match": true
+  },
+  {
+   "item": "dao S3 ONNX",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/knife_v5/soups/S3-512.onnx",
+   "sha256": "9ed7faf983838056b2d073a067f7e137496d5af0c6b345f4bb99d3e120462f03",
+   "expected_prefix": "9ed7faf9",
+   "match": true
+  },
+  {
+   "item": "public/models/knife/model.onnx (dang phuc vu)",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/du-an/public/models/knife/model.onnx",
+   "sha256": "9ed7faf983838056b2d073a067f7e137496d5af0c6b345f4bb99d3e120462f03",
+   "expected_prefix": "9ed7faf9",
+   "match": true
+  },
+  {
+   "item": "Plan A best.pt",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-knife-v5-a-20261016/weights/best.pt",
+   "sha256": "4b03ea83181064683bfcce997440a008d405dfc6537edfe4c6785322e395c218",
+   "expected_prefix": "4b03ea83",
+   "match": true
+  },
+  {
+   "item": "Plan A best.onnx",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-knife-v5-a-20261016/weights/best.onnx",
+   "sha256": "aa97ab92ded03bb103297899ad6c603f86100217396da69929f104c2939ae283",
+   "expected_prefix": "aa97ab92",
+   "match": true
+  },
+  {
+   "item": "Plan B best.pt",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-knife-v5-b-20261016/weights/best.pt",
+   "sha256": "e0a64c519f05c0ea154501b264b7140dfd7b07a4d90d4d0beb2bf14c17c874ea",
+   "expected_prefix": "e0a64c51",
+   "match": true
+  },
+  {
+   "item": "Plan B best.onnx",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-knife-v5-b-20261016/weights/best.onnx",
+   "sha256": "eb18e2d752d1532a9d5a489a1e3caef0896763de3031a2c55d009aea51d0db31",
+   "expected_prefix": "eb18e2d7",
+   "match": true
+  },
+  {
+   "item": "knife-v5-ab train.txt",
+   "path": "E:/du-an-work/data/datasets/knife-v5-ab-20261016/train.txt",
+   "sha256": "c6a51adca7e08a02d355acabc941a716bc5223b53b96845c8af4a84b084ab9aa",
+   "expected_prefix": "c6a51adc",
+   "match": true
+  },
+  {
+   "item": "phone-verifier-20261016b manifest.json",
+   "path": "E:/du-an-work/data/phone-verifier-20261016b/manifest.json",
+   "sha256": "30a3a3f3e0d7421519de165f759faf91246ac94f9e0ffd10f0b6fb6acc1605da",
+   "expected_prefix": null,
+   "match": null
+  },
+  {
+   "item": "phone verifier v2 ONNX",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/claude-phone-verifier-20261016/fit-v2/weights/best.onnx",
+   "sha256": "b35f491463a67cfa4eeab0e763c4ee8631fbf4e9e0d05099abc5e6de9899bb97",
+   "expected_prefix": "b35f4914",
+   "match": true
+  },
+  {
+   "item": "public/models/phone-verifier/model.onnx",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/du-an/public/models/phone-verifier/model.onnx",
+   "sha256": "b35f491463a67cfa4eeab0e763c4ee8631fbf4e9e0d05099abc5e6de9899bb97",
+   "expected_prefix": "b35f4914",
+   "match": true
+  },
+  {
+   "item": "pair replay plan",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/codex-pair-development-replay-20261016/plan.json",
+   "sha256": "c992dc83bb58ce5e844a333d39136c36ebb6407ac6f43339f50ceb277bf27345",
+   "expected_prefix": "c992dc83",
+   "match": true
+  },
+  {
+   "item": "pair replay v4 raw",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/codex-pair-development-replay-20261016/evidence-run/v4-raw-predictions.json",
+   "sha256": "414ff368160269583ca1159a8b5a0051f348084df9ca438799a41ac98231d460",
+   "expected_prefix": "414ff368",
+   "match": true
+  },
+  {
+   "item": "pair replay S3 raw",
+   "path": "C:/Users/Uncle Bao/Documents/Codex/2026-10-15/https-github-com-bao0969-du-an/work/runs/codex-pair-development-replay-20261016/evidence-run/S3-raw-predictions.json",
+   "sha256": "2ab985b1cbe6131b43991aac4e4996d789a4a24cd7b3faea50262d37d619d3b6",
+   "expected_prefix": "2ab985b1",
+   "match": true
+  }
+ ]
+}

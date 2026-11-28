@@ -1,0 +1,77 @@
+{
+ "manifest_sha256": "30a3a3f3e0d7421519de165f759faf91246ac94f9e0ffd10f0b6fb6acc1605da",
+ "rows": 13149,
+ "row_keys": {
+  "split": 13149,
+  "class": 13149,
+  "file": 13149,
+  "group": 13149,
+  "source_name": 13149,
+  "image_sha256": 9913,
+  "origin": 13149,
+  "score": 1658,
+  "license_id": 3236,
+  "flickr_url": 3236
+ },
+ "declared_counts": {
+  "train/other": 2999,
+  "train/bill": 988,
+  "train/card": 797,
+  "train/phone": 5452,
+  "train/purse": 1711,
+  "val/other": 804,
+  "val/bill": 155,
+  "val/phone": 85,
+  "val/purse": 135,
+  "val/card": 23
+ },
+ "manifest_row_counts": {
+  "train/other": 2999,
+  "train/bill": 988,
+  "train/card": 797,
+  "train/phone": 5452,
+  "train/purse": 1711,
+  "val/other": 804,
+  "val/bill": 155,
+  "val/phone": 85,
+  "val/purse": 135,
+  "val/card": 23
+ },
+ "disk_counts": {
+  "train/bill": 988,
+  "train/card": 797,
+  "train/other": 2999,
+  "train/phone": 5452,
+  "train/purse": 1711,
+  "val/bill": 155,
+  "val/card": 23,
+  "val/other": 804,
+  "val/phone": 85,
+  "val/purse": 135
+ },
+ "rows_missing_on_disk": 0,
+ "disk_files_not_in_manifest": 0,
+ "crop_sha_key": null,
+ "crop_sha_ok": 0,
+ "crop_sha_bad": 0,
+ "origin_counts": {
+  "gt": 11293,
+  "yolo26s": 1856
+ },
+ "distinct_source_images": 4880,
+ "coco_phone_addition": {
+  "images": 1239,
+  "failed": 0,
+  "crops": {
+   "phone": 3038,
+   "other": 198
+  },
+  "commercial_license_ids": [
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ }
+}

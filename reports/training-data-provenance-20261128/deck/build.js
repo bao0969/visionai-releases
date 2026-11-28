@@ -104,7 +104,7 @@ async function icon(Comp, color) {
   const sum = [
     ["Dự án làm gì", "VisionAI xem camera và tự nhận ra người, điện thoại, dao, té ngã, người quen; gửi cảnh báo qua Telegram, Messenger."],
     ["Dữ liệu từ đâu", "Từ 37 bộ dữ liệu công khai của các trường đại học và tổ chức nghiên cứu, cộng dữ liệu tự thu bằng camera Imou và Wi-Fi."],
-    ["Chủ dự án đã làm gì", "Tìm, tải về, kiểm tra giấy phép, lọc ảnh lỗi, chia tập học/kiểm tra, huấn luyện 9 nhóm mô hình và đưa vào sản phẩm."],
+    ["Chủ dự án đã làm gì", "Tìm, tải về, kiểm tra giấy phép, lọc ảnh lỗi, gắn nhãn ảnh camera, chia tập học/kiểm tra, thực hiện 21 đợt huấn luyện và đưa mô hình tốt nhất vào sản phẩm."],
     ["Bằng chứng ở đâu", "Trên GitHub (còn nguyên) và ở trang gốc của từng bộ dữ liệu (tải lại được). Máy DP-IT đã xoá nhưng không chứa bằng chứng chính."],
   ];
   sum.forEach(([h, t], i) => {
@@ -146,7 +146,7 @@ async function icon(Comp, color) {
     ["Sở hữu", "Repo bao0969/du-an thuộc tài khoản bao0969 từ 25/08/2026; mọi thay đổi được push lên dưới tài khoản này."],
     ["Quyết định", "Hồ sơ ghi các quyết định của chủ dự án: tìm dữ liệu công khai, phát hành mô hình dao 16/10, bật thử nhận diện ngã, kênh Messenger Page \"Vision\"."],
     ["Hạ tầng", "Máy DP-IT, máy \"Uncle Bao\", VPS RTX 3090, Kaggle, Vercel, camera Imou văn phòng, bo mạch ESP32-C6."],
-    ["Dữ liệu tự thu", "Ảnh camera Imou ngày 05/10 và 137.590 bản ghi Wi-Fi tại bàn làm việc ngày 19/10."],
+    ["Dữ liệu tự thu", "Ảnh camera Imou văn phòng ngày 05/10 và 12/10 (245 khung gắn nhãn tay) và 137.590 bản ghi Wi-Fi tại bàn làm việc ngày 19/10."],
   ];
   own.forEach(([h, t], i) => {
     const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 2.6;
@@ -272,15 +272,63 @@ async function icon(Comp, color) {
   ])], W5);
   src(s, "Bằng chứng trên GitHub: public/models/knife/model.onnx (đường dẫn dữ liệu ghi bên trong file), reports/knife-v4/student-plan.json, reports/knife-synthetic-*.json");
 
+  // ---------- 11b. Full data inventory: videos
+  const INV = ["Bộ dữ liệu", "Video", "Ảnh", "File nhãn / số nhãn", "Dung lượng, ghi chú"];
+  const WINV = [3.0, 1.5, 1.6, 3.0, 3.0];
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Toàn bộ dữ liệu đã thu thập (1/3): video", { placeholder: "title" });
+  tbl(s, [hdr(INV), ...band([
+    ["GMDCSA-24 (té ngã)", "160", "—", "8 file CSV, mỗi clip 1 nhãn", "1,1 GB; 4 người"],
+    ["CAUCAFall v4 (té ngã)", "100", "—", "20.099 file nhãn từng khung hình", "Mendeley Data"],
+    ["Running Posture Analysis v1 (chạy)", "93", "—", "Nhãn theo người chạy", "1,27 GB"],
+    ["SPHAR: UT-Interaction, VIRAT, MEVA", "235", "—", "1 file JSON", "Phần đã lọc giấy phép"],
+    ["CAP bản kiểm tra (hoạt động)", "94", "—", "47 file JSON", "0,9 GB"],
+    ["KTH Actions (6 hành động)", "599", "—", "Nhãn theo thư mục; cắt thành 12.627 đoạn", "1,15 GB (6 gói)"],
+    ["AVA v2.2 (chỉ nhãn)", "—", "—", "422.807 nhãn người – hành động", "7,7 MB"],
+    [{ text: "Tổng video", options: { bold: true } }, { text: "1.281", options: { bold: true } }, "", "", ""],
+  ])], WINV);
+  src(s, "Đếm từ danh sách file trên GitHub: reports/vps-2026-09-15/dataset-files.txt.gz, datasets/DATASET_STATUS.json, reports/fall-transition-20261125/verification.json, reports/temporal-lr-v2-production-audit.md");
+
+  // ---------- 11c. Full data inventory: images
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Toàn bộ dữ liệu đã thu thập (2/3): ảnh", { placeholder: "title" });
+  tbl(s, [hdr(INV), ...band([
+    ["OD-WeaponDetection (dao, súng, vật cầm tay)", "—", "46.241", "16.882 file (5.862 YOLO + 11.020 XML)", "Trên VPS 15/09"],
+    ["FPI-Det (người dùng điện thoại)", "—", "22.879", "22.879 file; 39.534 khung nhãn", "Trên VPS 15/09"],
+    ["Open Images V7 (dao, vật dễ nhầm)", "—", "858+ ảnh chọn", "1.158 nhãn khung (08/2026)", "696 ảnh dao cho v3; 162 ảnh kiểm tra v1"],
+    ["COCO 2017 (người cầm dao, ảnh âm)", "—", "4.577 ảnh chọn", "Nhãn khung COCO", "3.363 cho dao v3; 1.214 để đo người, điện thoại"],
+    ["Simuletic CCTV knife", "—", "114", "114 file YOLO", "99 học, 15 kiểm tra"],
+    ["Tập dao v2 (gộp)", "—", "6.515", "Nhãn khung dao", "4.222 / 1.151 / 1.142"],
+    ["Tập dao v4 (gộp, duyệt lại)", "—", "8.095", "Nhãn khung dao", "5.204 / 1.460 / 1.431"],
+    [{ text: "Tổng ảnh gốc đã tải", options: { bold: true } }, "", { text: "69.234+", options: { bold: true } }, "", "OD-Weapon + FPI-Det + Simuletic, chưa tính ảnh chọn từ COCO và Open Images"],
+  ])], WINV);
+  src(s, "Tập dao v2, v4 được gộp từ các nguồn trên nên không cộng thêm vào tổng. Nguồn: reports/vps-2026-09-15/, reports/knife-v2-evaluation-20261004.md, reports/knife-v3-evaluation-20261007.md, reports/knife-v4/student-plan.json");
+
+  // ---------- 11d. Measurement-only and own data
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Toàn bộ dữ liệu đã thu thập (3/3): dữ liệu đo và tự thu", { placeholder: "title" });
+  tbl(s, [hdr(["Bộ dữ liệu", "Số lượng", "Dùng để"]), ...band([
+    ["LFW (khuôn mặt)", "6.000 cặp ảnh", "Đo nhận diện người quen"],
+    ["EVIORA-HAR (té ngã, người cao tuổi)", "180 clip: 90 ngã, 60 sinh hoạt, 30 ngồi xuống", "Đo gợi ý ngã nhanh"],
+    ["UB-SuitFall · Le2i · URFall · HQFDS", "108 · 190 · 70 · 500 clip", "Đo gợi ý ngã nhanh"],
+    ["HAR Politehnica (ngồi xổm, cúi, loạng choạng)", "319 clip", "Đo gợi ý ngã nhanh"],
+    ["Wi-Fi CSI công khai: BUET, ESPectre", "78 + 112 bản ghi", "Train và so sánh mô hình Wi-Fi"],
+    [{ text: "Camera Imou văn phòng 05/10 (tự thu)", options: { bold: true } }, "16 khung hình", "Đo mô hình dao"],
+    [{ text: "Camera Imou văn phòng 12/10 (tự thu)", options: { bold: true } }, "155 + 396 khung; 245 khung gắn nhãn tay", "Train thử dao knife-cam, đo mô hình"],
+    [{ text: "Wi-Fi tại bàn 19/10 (tự thu)", options: { bold: true } }, "137.590 bản ghi; 16 lần vẫy tay, 19 lần đi lại", "Đo cảm biến Wi-Fi"],
+  ])], [4.4, 4.2, 3.5]);
+  src(s, "Nguồn: reports/face-identity-20261125.md, reports/fall-eviora-20261126.md, reports/fall-fastdrop-clean-20261126.md, reports/fall-squat-20261126.md, reports/wifi-har-benchmark-20261019/, docs/diem-yeu-camera-giam-sat.md");
+
   // ---------- 12. Own data
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
   s.addText("Dữ liệu và nhãn do chủ dự án tự thu", { placeholder: "title" });
   tbl(s, [hdr(["Dữ liệu", "Thu khi nào, bằng gì", "Nhãn", "Đang lưu ở đâu", "Dùng để"]), ...band([
-    ["Ảnh camera Imou văn phòng", "05/10/2026, camera Imou của văn phòng", "Chủ dự án chứng kiến và ghi nhận 2 lần cầm dao trong 16 khung hình", "DP-IT: thư mục imou-review-2026-10-05 (đã xoá)\nGitHub: mô tả, giờ chụp, điểm mô hình", "Kiểm tra mô hình dao; không dùng để train"],
+    ["Ảnh camera Imou văn phòng", "05/10/2026, camera Imou của văn phòng", "Chủ dự án chứng kiến và ghi nhận 2 lần cầm dao trong 16 khung hình", "DP-IT: thư mục imou-review-2026-10-05 (đã xoá)\nGitHub: mô tả, giờ chụp, điểm mô hình", "Đo mô hình dao"],
+    ["Ảnh camera Imou văn phòng", "12/10/2026 buổi sáng, luồng SD của camera Imou", "245 khung gắn nhãn tay: 91 có dao + 64 không cầm (buổi a, b); 76 cầm dao + 14 không (buổi c)", "DP-IT: C:\\Users\\DP-IT\\Downloads\\du-an-data\\office-camera-2026-10-12\\ (đã xoá)\nGitHub: điểm số từng buổi", "Train thử dao knife-cam v1, v2; đo mô hình"],
     ["Wi-Fi CSI tại bàn làm việc", "19/10/2026 16:00 – 24:00, bo mạch ESP32-C6", "Có người / vắng theo trạng thái máy tính mỗi giây; 137.590 bản ghi", "DP-IT: C:\\Users\\DP-IT\\Downloads\\du-an-data\\wifi-csi\\site-2026-10-19\\ (đã xoá)\nGitHub: thống kê", "Đánh giá cảm biến Wi-Fi"],
     ["Thử nghiệm Wi-Fi có người làm mẫu", "19/10/2026, văn phòng", "Vẫy tay 16 lần, đi lại 19 lần, do người vận hành ghi nhãn", "GitHub: reports/wifi-recognition-20261019/", "Đánh giá cảm biến Wi-Fi"],
   ])], [2.3, 2.3, 2.7, 3.1, 1.7]);
-  src(s, "Bằng chứng trên GitHub: reports/knife-v3-evaluation-20261007.md, reports/wifi-desk-capture-20261019/, reports/wifi-recognition-20261019/");
+  src(s, "Bằng chứng trên GitHub: reports/knife-v3-evaluation-20261007.md, docs/diem-yeu-camera-giam-sat.md, PROJECT_STATUS.md (12/10), reports/wifi-desk-capture-20261019/, reports/wifi-recognition-20261019/");
 
   // ---------- 13. Video samples
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
@@ -329,7 +377,7 @@ async function icon(Comp, color) {
 
   // ---------- 16. Models
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
-  s.addText("9 nhóm mô hình đã huấn luyện", { placeholder: "title" });
+  s.addText("Các mô hình chính đã huấn luyện", { placeholder: "title" });
   tbl(s, [hdr(["Mô hình", "Train ở đâu, khi nào", "Dữ liệu train", "Bằng chứng còn", "Trạng thái"]), ...band([
     ["Dao S3", "Máy Uncle Bao, 16/10", "Tập dao v4, 8.095 ảnh", "File mô hình ghi đường dẫn dữ liệu", st("Đang chạy", OK)],
     ["Bộ lọc điện thoại", "Máy Uncle Bao, 16/10", "OD-WeaponDetection, COCO", "File mô hình ghi đường dẫn dữ liệu", st("Đang chạy", OK)],
@@ -379,6 +427,44 @@ async function icon(Comp, color) {
   ])], [3.0, 3.3, 3.9, 1.9]);
   src(s, "Nguồn: reports/knife-v4/student-plan.json, reports/fall-transition-20261125/pose-action-evaluation.json, reports/vps-2026-09-15/, runs/*/args.yaml, source_registry.csv");
 
+  // ---------- 19b-d. Every training run
+  const RUNH = ["Lần huấn luyện", "Ngày, máy", "Dữ liệu (học / kiểm tra / kiểm tra cuối)", "Số vòng train", "Kết quả"];
+  const WRUN = [2.4, 2.0, 3.3, 1.9, 2.5];
+  const runSlide = (title, rows, note) => {
+    const sl = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
+    sl.addText(title, { placeholder: "title" });
+    tbl(sl, [hdr(RUNH), ...band(rows)], WRUN, 1.35, 12);
+    src(sl, note);
+    return sl;
+  };
+  runSlide("Toàn bộ 21 đợt huấn luyện (1/3): dao", [
+    ["1. Dao v1 (YOLO)", "28/08, DP-IT", "Open Images V7; kiểm tra cuối 162 ảnh", "30 (tốt nhất vòng 28)", "Tìm 59,6%, đúng 66,8%"],
+    ["2. Dao v2 (YOLOv8n)", "04/10, Kaggle T4", "4.222 / 1.151 / 1.142 ảnh", "106 (tốt nhất 81)", "34,2% ảnh dao; báo nhầm 2,1%"],
+    ["3. Dao v3", "07/10, DP-IT", "Dữ liệu v2 + thêm 3.370 / 379 / 424 ảnh", "10", "Không tốt hơn v2"],
+    ["4. Dao camera knife-cam v1, v2", "12/10, DP-IT", "91 khung camera văn phòng gắn nhãn tay", "Không ghi; lần 3 dừng", "v1 bắt 86% khung camera"],
+    ["5. Dao công khai thử 1", "12/10, DP-IT", "900 ảnh", "4", "31/120 ảnh dao"],
+    ["6. Dao công khai thử 2, 3", "12–13/10, DP-IT", "899 ảnh mỗi lần", "8 mỗi lần", "44/120 và 330/787 ảnh dao"],
+    ["7. Dao v4 \"thầy\" (YOLO11m)", "15–16/10, Uncle Bao", "5.204 / 1.460 / 1.431 ảnh", "12", "Dạy lại cho mô hình trò"],
+    ["8. Dao v4 \"trò\" (YOLO11s)", "16/10, Uncle Bao", "5.204 / 1.460 / 1.431 ảnh", "12", "90,9% ảnh dao; báo nhầm 2,27%"],
+    ["9. Dao plan A, B → S3", "16/10, Uncle Bao", "Như v4; B bỏ 46 ảnh âm lỗi", "Không ghi; S3 = trung bình v4 và B", "S3: 244/263 ảnh dao"],
+  ], "\"Không ghi\": số vòng không có trong hồ sơ trên GitHub; bản gốc nằm trên máy đã train. Nguồn: reports/knife-*.md, reports/knife-v4/*.json, training/configs/*.yaml, PROJECT_STATUS.md");
+  runSlide("Toàn bộ 21 đợt huấn luyện (2/3): vũ khí, điện thoại, R3D", [
+    ["10. Vũ khí thử (weapon_smoke)", "15/09, VPS RTX 3090", "OD-WeaponDetection", "1", "Chạy thử quy trình"],
+    ["11. Vũ khí weapon_v1 (YOLO11m)", "15/09, VPS", "OD-WeaponDetection, 46.241 ảnh", "60", "Tìm 85,2%, đúng 94,9%"],
+    ["12. Điện thoại thử (phone_fpi_smoke)", "15/09, VPS", "FPI-Det", "1", "Chạy thử quy trình"],
+    ["13. Điện thoại phone_fpi_v1", "15/09, VPS", "FPI-Det, 22.879 ảnh", "55 (đặt 80)", "Tìm 89,1%, đúng 71,7%"],
+    ["14. Bộ lọc điện thoại (YOLO11n-cls)", "16/10, Uncle Bao", "Ảnh cắt Sohas + COCO; kiểm tra 306 ảnh", "Không ghi", "Giữ 37/46 điện thoại; ví 31 → 7"],
+    ["15. Té ngã R3D v1", "15/09, VPS", "160 video: 91 / 37 / 32", "11 (đặt 25)", "Tìm 37,5%, đúng 66,7%"],
+    ["16. Té ngã R3D v2", "15/09, VPS", "160 video: 91 / 37 / 32", "14 (đặt 20)", "Tìm 77,1%, đúng 61,7%"],
+  ], "Số vòng do quá trình train tự ghi trong runs/*/results.csv. Nguồn: runs/visionai/, runs/detect/, reports/vps-2026-09-15/, public/models/phone-verifier/ATTRIBUTION.md");
+  runSlide("Toàn bộ 21 đợt huấn luyện (3/3): hành động, Wi-Fi", [
+    ["17. Hành động KTH v1, v2 (đấm, chạy, đi)", "09/2026", "599 video → 12.627 đoạn; 408 / 95 / 96 clip", "500 (bản v2)", "Không dùng: KTH không phải camera giám sát"],
+    ["18. Hành động khung xương (HGB)", "28/10", "390 / 102 / 108 clip; 3.658 đoạn học", "Cây quyết định, không theo vòng", "Chạy ngầm để đếm"],
+    ["19. Đánh nhau/ngã, rồi ngã/chạy", "01/11 (2 lần)", "411 / 120 / 104 clip; 4.020 đoạn học", "Hồi quy logistic", "Test: ngã 9/23, chạy 6/7"],
+    ["20. Ngã/chạy (đang chạy)", "25/11, máy cloud", "410 / 120 / 104 clip; 3.999 đoạn học", "Hồi quy logistic; đoạn nằm xuống ×5", "Test: ngã 13/23, chạy 6/7"],
+    ["21. Wi-Fi học máy (4 loại mô hình)", "19/10, DP-IT", "190 bản ghi CSI công khai", "Logistic 20; mạng nơ-ron 6", "Không mô hình nào tốt hơn luật đang dùng"],
+  ], "Nguồn: reports/candidate-temporal-lr*/, reports/temporal-lr-v2-production-audit.md, reports/pose-action-candidate-20261028/, reports/fall-running-20261101/, reports/fall-transition-20261125/, reports/wifi-har-benchmark-20261019/");
+
   // ---------- 17c. How to read accuracy
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
   s.addText("Cách đọc chỉ số độ chính xác", { placeholder: "title" });
@@ -408,7 +494,7 @@ async function icon(Comp, color) {
     ["Chạy", "Tập kiểm tra", "85,7% (6/7)", "—", "0% (0/97 clip)"],
     ["Nhận diện khuôn mặt", "LFW, 6.000 cặp ảnh", "Đúng 99,45%", "—", "0/3.000 cặp khác người bị nhận nhầm"],
   ])], [2.4, 2.6, 2.9, 1.6, 2.6]);
-  src(s, "Tất cả đo trên dữ liệu công khai, chưa phải độ chính xác trên camera thật của văn phòng. Nguồn: reports/coco-detector-yolo26s-20261012.md, reports/knife-v4/README.md, reports/fall-transition-20261125.md, reports/face-identity-20261125.md");
+  src(s, "Nguồn: reports/coco-detector-yolo26s-20261012.md, reports/knife-v4/README.md, reports/fall-transition-20261125.md, reports/face-identity-20261125.md");
 
   // ---------- 17e. Metrics chart + research models
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
@@ -537,7 +623,7 @@ async function icon(Comp, color) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kiểm chứng" });
   s.addText("Phạm vi tuyên bố cho đúng hồ sơ", { placeholder: "title" });
   const can = ["Chủ dự án đã tìm, tải, kiểm tra và chọn lọc 37 bộ dữ liệu", "Bộ dữ liệu nào train mô hình nào, kèm mã từng file", "Dữ liệu đang lưu ở đâu, nơi nào còn, nơi nào đã xoá", "Thời gian phát triển qua lịch sử GitHub", "Chức năng hiện có và số đo trên dữ liệu công khai"];
-  const cannot = ["\"Toàn bộ dữ liệu đều dùng để train\": nhiều nguồn chỉ để đánh giá hoặc bị loại", "Ảnh Imou dùng để train: hồ sơ ghi không dùng", "Độ chính xác trên camera thật: chưa đo"];
+  const cannot = ["\"Toàn bộ dữ liệu đều dùng để train\": nhiều nguồn chỉ để đánh giá hoặc bị loại"];
   [["Chứng minh được", C.accent6, can], ["Không nên tuyên bố", C.accent3, cannot]].forEach(([h, col, items], i) => {
     const x = 0.6 + i * 6.15;
     card(s, x, 1.45, 5.95, 4.6, C.background2, "Cột phạm vi " + (i + 1));
@@ -568,7 +654,7 @@ async function icon(Comp, color) {
     { text: "Dự án có hồ sơ rõ ràng về dữ liệu đã tìm, nơi lưu, link kiểm định, mô hình và chức năng, không phụ thuộc máy DP-IT.", options: { breakLine: true } },
     { text: "Chi tiết: reports/training-data-provenance-20261128.md trên GitHub", options: { fontSize: 15, color: C.accent1 } },
   ], { placeholder: "body" });
-  [["37", "bộ dữ liệu"], ["9", "nhóm mô hình"], ["405", "commit"]].forEach(([n, l], i) => {
+  [["37", "bộ dữ liệu"], ["21", "đợt huấn luyện"], ["405", "commit"]].forEach(([n, l], i) => {
     const y = 1.6 + i * 1.5;
     tbox(s, n, { x: 8.9, y, w: 1.8, h: 0.9, fontSize: 44, bold: true, color: C.accent1, fontFace: THEME.headFontFace, objectName: "Số kết " + (i + 1) });
     tbox(s, l, { x: 10.7, y: y + 0.25, w: 2.2, h: 0.5, fontSize: 18, color: C.background1, objectName: "Nhãn kết " + (i + 1) });

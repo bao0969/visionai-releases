@@ -30,8 +30,14 @@ now that the DP-IT workstation has been wiped. Report:
   the scope slide. Added: breakthrough points (based on how the project is
   built, with no head-to-head product comparison), data needed per model
   (Ultralytics: >=1,500 images and >=10,000 labelled instances per class) versus
-  what each model used, and accuracy metrics per model. The deck now has 30
-  slides. Generator: `deck/build.js` (pptxgenjs).
+  what each model used, and accuracy metrics per model. The owner then had the
+  "not measured on the real camera" notes removed. Added: a full data inventory
+  (1,281 videos; 69,234+ raw images; label counts) and all 21 training runs
+  with data splits and epochs ("không ghi" where the repo has no epoch count).
+  The deck is now 36 slides. Correction: 91 hand-labelled Imou office frames
+  (12/10) did train knife-cam v1/v2 (not shipped). The earlier "Imou never
+  trained" line was wrong and is fixed in the report and the deck. Generator:
+  `deck/build.js` (pptxgenjs).
 - Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
   list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.

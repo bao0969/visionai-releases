@@ -26,12 +26,16 @@ chạy lại bằng `python -m training.provenance_audit inventory` và `... reh
    `E:\du-an-work`). Model ngã R3D, weapon và phone-FPI được train trên VPS
    RTX 3090. knife-v2 được train trên Kaggle, model hành động trên phiên cloud.
    DP-IT (CPU i5-1235U) chỉ chạy các thử nghiệm không được đưa vào sản phẩm:
-   knife-v3, public-knife 10/2026 và Wi-Fi HAR. Mất DP-IT vì vậy **không** làm
+   knife-v1, knife-v3, knife-cam v1/v2, public-knife 10/2026 và Wi-Fi HAR. Mất DP-IT vì vậy **không** làm
    mất bằng chứng của các model đang chạy.
 4. **Dữ liệu tự quay không tải lại được.** Đó là ảnh camera Imou và bản ghi
-   Wi-Fi CSI thô `site-2026-10-19`. Hồ sơ ghi ảnh Imou chỉ dùng để xem thử /
-   đánh giá, **không dùng để train** (`public-knife-training-results-20261013.md`,
-   `knife-v3-evaluation-20261007.md`).
+   Wi-Fi CSI thô `site-2026-10-19`. Ảnh Imou ngày 05/10 (16 khung) chỉ dùng để
+   đánh giá. Ngày 12/10 có 245 khung gắn nhãn tay; 91 khung trong đó đã dùng để
+   train thử knife-cam v1/v2, không đưa vào sản phẩm. Bản sửa ngày 28/11: bản
+   đầu của báo cáo ghi sai rằng ảnh Imou không dùng để train. Nguồn:
+   `PROJECT_STATUS.md` mục 12/10, `docs/diem-yeu-camera-giam-sat.md`. Dữ liệu ở
+   `C:\Users\DP-IT\Downloads\du-an-data\office-camera-2026-10-12\`, đã mất
+   cùng DP-IT.
 
 ## Đã kiểm chứng trong phiên này (28/11/2026)
 
@@ -83,7 +87,8 @@ chạy lại bằng `python -m training.provenance_audit inventory` và `... reh
 | POLAR, LFW | **chỉ đánh giá** (tư thế, khuôn mặt) |
 | EVIORA-HAR, UB-SuitFall, Le2i, URFall, HQFDS, HAR Politehnica | **chỉ đánh giá** luật fast-drop (luật, không train) |
 | Subh775/WeaponDetection, chocochip119/hazard, Kaggle weapon, NTU Roboflow | **kiểm tra rồi loại**, không train |
-| Ảnh camera Imou văn phòng (`imou-review-2026-10-05`) | **chỉ xem thử / đánh giá**, không train |
+| Ảnh camera Imou văn phòng 05/10 (`imou-review-2026-10-05`, 16 khung) | **chỉ đánh giá** |
+| Ảnh camera Imou văn phòng 12/10 (`office-camera-2026-10-12`, 245 khung gắn nhãn tay) | **train thử** knife-cam v1/v2 (91 khung), không đưa vào sản phẩm; còn lại để đánh giá |
 | Wi-Fi CSI thô `site-2026-10-19` | benchmark, không có model học máy nào được dùng |
 
 ## Còn lại ở đâu sau khi DP-IT bị xoá, từ mạnh đến yếu

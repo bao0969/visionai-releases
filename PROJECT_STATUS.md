@@ -20,8 +20,13 @@ now that the DP-IT workstation has been wiped. Report:
 - Evidence deck for the owner (23 slides, Vietnamese):
   `reports/training-data-provenance-20261128/VisionAI-bang-chung-du-lieu.pptx`.
   It covers the data sources, labelled samples, trained models, features and
-  the evidence chain. The owner asked to drop the commit-by-author chart from
-  slide 4. Generator: `deck/build.js` (pptxgenjs).
+  the evidence chain. At the owner's request, the commit-by-author chart and the
+  AI-code line were removed. The deck was then rewritten in plain language (25
+  slides) with, for each source, its author, verification link (URL or DOI),
+  what the project did with it, its storage machine and path (still there,
+  needs checking, or erased with DP-IT) and its check result. Public
+  videos and labels remain credited to their authors, as their licences
+  require. Generator: `deck/build.js` (pptxgenjs).
 - Next: re-hash OD-WeaponDetection, FPI-Det, SPHAR and CAP against the VPS
   list. Retrieve the knife-v4 dataset manifest (`aaf8d3c7…`) from the Uncle Bao
   machine, the VPS pack and the Kaggle knife-v2 output.

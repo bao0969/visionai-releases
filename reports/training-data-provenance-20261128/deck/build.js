@@ -74,38 +74,88 @@ async function icon(Comp, color) {
   const pic = (s, file, x, y, w, h, alt, name) =>
     s.addImage({ path: path.join(IMG, file), x, y, w, h, altText: alt, objectName: name });
 
+
+  // ===== helpers for this version
+  const chip = (s, text, color, x, y, w, name) => {
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h: 0.34, rectRadius: 0.08, fill: { color }, line: { color }, objectName: name + " nền" });
+    tbox(s, text, { x, y: y + 0.04, w, h: 0.28, fontSize: 11, bold: true, color: "FFFFFF", align: "center", objectName: name });
+  };
+  const OK = HEX.accent6, CHECK = HEX.accent2, GONE = HEX.accent3;
+  const hdr = (arr) => arr.map((t) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text2 } } }));
+  const band = (rows) => rows.map((r, i) => r.map((t) => (typeof t === "string" ? { text: t, options: i % 2 ? { fill: { color: C.background2 } } : {} } : { text: t.text, options: { ...(i % 2 ? { fill: { color: C.background2 } } : {}), ...t.options } })));
+  const tbl = (s, rows, colW, y = 1.35, fontSize = 14) => s.addTable(rows, { x: 0.6, y, w: 12.1, colW, fontSize, fontFace: THEME.bodyFontFace, color: C.text1, border: { type: "solid", pt: 0.5, color: "D5DEE6" }, valign: "middle", margin: 0.07, autoPage: false });
+  const st = (text, color) => ({ text, options: { bold: true, color } });
+  const src = (s, text) => tbox(s, text, { x: 0.6, y: 6.4, w: 12.1, h: 0.45, fontSize: 11, color: C.accent5, objectName: "Nguồn" });
+
   // ---------- 1. Title
   pres.addSection({ title: "Mở đầu" });
   let s = pres.addSlide({ masterName: "TITLE", sectionTitle: "Mở đầu" });
   s.addText("VisionAI: hồ sơ bằng chứng dữ liệu và phát triển", { placeholder: "title" });
   s.addText([
-    { text: "Nguồn dữ liệu ảnh, video, nhãn đã tìm kiếm, mô hình đã huấn luyện và chức năng hiện có", options: { breakLine: true } },
+    { text: "Dữ liệu ảnh, video, nhãn đã tìm và dùng; nơi đang lưu; link kiểm định; mô hình và chức năng", options: { breakLine: true } },
     { text: "Chủ dự án: bao0969 · Lập ngày 28/11/2026 · Repo GitHub bao0969/du-an", options: { fontSize: 14, color: C.accent1 } },
   ], { placeholder: "body" });
   s.addImage({ path: path.join(IMG, "app_live.jpg"), x: 8.15, y: 1.55, w: 4.7, h: 2.74, altText: "Giao diện Trung tâm giám sát VisionAI đang nhận diện người", objectName: "Ảnh giao diện" });
-  tbox(s, "Giao diện VisionAI Control Desk khi đang giám sát (ảnh lưu trong reports/visionai-control-desk)", { x: 8.15, y: 4.4, w: 4.7, h: 0.6, fontSize: 11, color: C.background2, objectName: "Chú thích ảnh" });
-  s.addNotes("Mở đầu: tài liệu tổng hợp bằng chứng từ repo GitHub, không dựa vào ổ cứng DP-IT đã bị xoá.");
+  tbox(s, "Giao diện VisionAI Control Desk khi đang giám sát", { x: 8.15, y: 4.4, w: 4.7, h: 0.4, fontSize: 12, color: C.background2, objectName: "Chú thích ảnh" });
 
-  // ---------- 2. Summary stats
+  // ---------- 2. Plain summary
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
-  s.addText("Tóm tắt bằng chứng", { placeholder: "title" });
-  const stats = [
-    ["37", "nguồn dữ liệu công khai đã tìm và xem xét"],
-    [">18 GB", "dữ liệu ảnh, video, nhãn đã tải về để train"],
-    ["131.000+", "file dữ liệu có mã SHA-256 lưu trong hồ sơ"],
-    ["9", "nhóm mô hình đã tự huấn luyện có hồ sơ"],
-    ["405", "commit từ 25/08 đến 28/11/2026"],
-    ["6/6", "mô hình đang chạy khớp hash đã khai báo"],
+  s.addText("Tóm tắt trong 1 trang", { placeholder: "title" });
+  const sum = [
+    ["Dự án làm gì", "VisionAI xem camera và tự nhận ra người, điện thoại, dao, té ngã, người quen; gửi cảnh báo qua Telegram, Messenger."],
+    ["Dữ liệu từ đâu", "Từ 37 bộ dữ liệu công khai của các trường đại học và tổ chức nghiên cứu, cộng dữ liệu tự thu bằng camera Imou và Wi-Fi."],
+    ["Chủ dự án đã làm gì", "Tìm, tải về, kiểm tra giấy phép, lọc ảnh lỗi, chia tập học/kiểm tra, huấn luyện 9 nhóm mô hình và đưa vào sản phẩm."],
+    ["Bằng chứng ở đâu", "Trên GitHub (còn nguyên) và ở trang gốc của từng bộ dữ liệu (tải lại được). Máy DP-IT đã xoá nhưng không chứa bằng chứng chính."],
   ];
-  stats.forEach(([big, label], i) => {
-    const col = i % 3, row = Math.floor(i / 3);
-    const x = 0.6 + col * 4.1, y = 1.45 + row * 2.6;
-    card(s, x, y, 3.8, 2.3, C.background2, "Thẻ số liệu " + (i + 1));
-    tbox(s, big, { x: x + 0.3, y: y + 0.3, w: 3.2, h: 1.0, fontSize: 44, bold: true, color: i === 5 ? C.accent6 : C.accent1, fontFace: THEME.headFontFace, objectName: "Số " + (i + 1) });
-    tbox(s, label, { x: x + 0.3, y: y + 1.35, w: 3.2, h: 0.8, fontSize: 16, color: C.text1, objectName: "Nhãn số " + (i + 1) });
+  sum.forEach(([h, t], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 2.6;
+    card(s, x, y, 5.95, 2.35, C.background2, "Thẻ tóm tắt " + (i + 1));
+    tbox(s, h, { x: x + 0.3, y: y + 0.25, w: 5.35, h: 0.5, fontSize: 20, bold: true, color: C.accent1, objectName: "Ý " + (i + 1) });
+    tbox(s, t, { x: x + 0.3, y: y + 0.85, w: 5.35, h: 1.4, fontSize: 16, color: C.text1, objectName: "Nội dung ý " + (i + 1) });
   });
-  s.addNotes("37 nguồn = 17 nguồn trong bảng nguồn VPS + 20 nguồn khác ghi trong báo cáo. 131.000+ file = 109.440 (VPS) + 20.199 (CAUCAFall) + 93 (Running Posture) + 1.431 ảnh TEST dao v4 được băm lại. >18 GB = gói VPS 16 GB + KTH 1,15 GB + Running Posture 1,27 GB.");
 
+  // ---------- 3. How to read
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
+  s.addText("Cách đọc các bằng chứng trong tài liệu", { placeholder: "title" });
+  const terms = [
+    [fa.FaFingerprint, "Mã vân tay file (SHA-256)", "Mỗi file có một mã riêng. Chỉ cần thay 1 điểm ảnh, mã đã khác. Mã khớp nghĩa là đúng file đó, không sửa."],
+    [fa.FaLink, "Link kiểm định", "Trang gốc hoặc mã DOI của tác giả bộ dữ liệu. Ai cũng mở được để tải lại bản gốc và so mã."],
+    [fa.FaHdd, "Nơi lưu trữ", "Máy và thư mục chứa dữ liệu, ghi lại từ đường dẫn trong báo cáo và trong chính file mô hình."],
+  ];
+  for (let i = 0; i < terms.length; i++) {
+    const [Ic, h, t] = terms[i];
+    const x = 0.6 + i * 4.1;
+    card(s, x, 1.45, 3.8, 3.4, C.background2, "Thẻ khái niệm " + (i + 1));
+    s.addShape(pres.shapes.OVAL, { x: x + 0.3, y: 1.7, w: 0.8, h: 0.8, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Nền biểu tượng " + (i + 1) });
+    s.addImage({ data: await icon(Ic, "FFFFFF"), x: x + 0.48, y: 1.88, w: 0.44, h: 0.44, altText: h, objectName: "Biểu tượng " + (i + 1) });
+    tbox(s, h, { x: x + 0.3, y: 2.7, w: 3.3, h: 0.5, fontSize: 18, bold: true, color: C.text1, objectName: "Tên khái niệm " + (i + 1) });
+    tbox(s, t, { x: x + 0.3, y: 3.25, w: 3.3, h: 1.5, fontSize: 15, color: C.text1, objectName: "Giải thích " + (i + 1) });
+  }
+  tbox(s, "Trạng thái trong các bảng:", { x: 0.6, y: 5.2, w: 3.2, h: 0.4, fontSize: 15, bold: true, color: C.text1, objectName: "Chú giải" });
+  chip(s, "CÒN", OK, 3.7, 5.22, 1.2, "Chip còn");
+  tbox(s, "đang lưu, mở được", { x: 5.0, y: 5.24, w: 2.0, h: 0.4, fontSize: 14, color: C.text1, objectName: "Giải thích còn" });
+  chip(s, "CẦN KIỂM TRA", CHECK, 7.0, 5.22, 1.7, "Chip kiểm tra");
+  tbox(s, "có thể còn, phải mở máy xem", { x: 8.8, y: 5.24, w: 2.9, h: 0.4, fontSize: 14, color: C.text1, objectName: "Giải thích kiểm tra" });
+  chip(s, "ĐÃ XOÁ", GONE, 3.7, 5.75, 1.2, "Chip xoá");
+  tbox(s, "nằm trên máy DP-IT, không khôi phục được; còn mô tả và mã trong GitHub", { x: 5.0, y: 5.77, w: 7.6, h: 0.4, fontSize: 14, color: C.text1, objectName: "Giải thích xoá" });
+
+  // ---------- 4. Owner role
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
+  s.addText("Vai trò của chủ dự án", { placeholder: "title" });
+  const own = [
+    ["Sở hữu", "Repo bao0969/du-an thuộc tài khoản bao0969 từ 25/08/2026; mọi thay đổi được push lên dưới tài khoản này."],
+    ["Quyết định", "Hồ sơ ghi các quyết định của chủ dự án: tìm dữ liệu công khai, phát hành mô hình dao 16/10, bật thử nhận diện ngã, kênh Messenger Page \"Vision\"."],
+    ["Hạ tầng", "Máy DP-IT, máy \"Uncle Bao\", VPS RTX 3090, Kaggle, Vercel, camera Imou văn phòng, bo mạch ESP32-C6."],
+    ["Dữ liệu tự thu", "Ảnh camera Imou ngày 05/10 và 137.590 bản ghi Wi-Fi tại bàn làm việc ngày 19/10."],
+  ];
+  own.forEach(([h, t], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 2.6;
+    card(s, x, y, 5.95, 2.35, C.background2, "Thẻ vai trò " + (i + 1));
+    tbox(s, h, { x: x + 0.3, y: y + 0.25, w: 5.35, h: 0.5, fontSize: 20, bold: true, color: C.accent1, objectName: "Mục " + (i + 1) });
+    tbox(s, t, { x: x + 0.3, y: y + 0.85, w: 5.35, h: 1.35, fontSize: 16, color: C.text1, objectName: "Nội dung " + (i + 1) });
+  });
+
+  // ---------- 5. Timeline (reused)
   // ---------- 3. Timeline
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
   s.addText("Hành trình phát triển 25/08 – 28/11/2026", { placeholder: "title" });
@@ -131,203 +181,152 @@ async function icon(Comp, color) {
   });
   tbox(s, "Nguồn: lịch sử Git (405 commit) và các báo cáo trong reports/", { x: 0.6, y: 6.4, w: 10, h: 0.35, fontSize: 11, color: C.accent5, objectName: "Nguồn" });
 
-  // ---------- 4. Ownership / roles
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mở đầu" });
-  s.addText("Vai trò của chủ dự án", { placeholder: "title" });
-  const own = [
-    ["Sở hữu", "Repo bao0969/du-an thuộc tài khoản bao0969 từ 25/08/2026; mọi thay đổi được push lên dưới tài khoản này."],
-    ["Quyết định", "Hồ sơ ghi các quyết định của chủ dự án: tìm dữ liệu công khai, phát hành dao 16/10, bật thử nhận diện ngã, kênh Messenger Page \"Vision\"."],
-    ["Hạ tầng", "Máy DP-IT, máy \"Uncle Bao\", VPS RTX 3090, Kaggle, Vercel, camera Imou văn phòng, bo mạch ESP32-C6."],
-    ["Dữ liệu tự thu", "Ảnh camera Imou 05/10 và 137.590 bản ghi Wi-Fi tại bàn làm việc 19/10."],
+
+
+  // ---------- 6. Section
+  pres.addSection({ title: "Dữ liệu và nơi lưu trữ" });
+  s = pres.addSlide({ masterName: "SECTION", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Dữ liệu và nơi lưu trữ", { placeholder: "title" });
+  s.addText("Mỗi bộ dữ liệu: ai tạo ra, link kiểm định, dự án đã làm gì với nó, đang lưu ở đâu", { placeholder: "body" });
+
+  // ---------- 7. Storage map
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Dữ liệu đang được lưu ở đâu", { placeholder: "title" });
+  const places = [
+    ["GitHub bao0969/du-an", "CÒN", OK, "Mã vân tay 109.440 file, danh sách chia tập, biên nhận kiểm tra, file mô hình, báo cáo.", "reports/ · runs/ · public/models/"],
+    ["Trang gốc của tác giả", "CÒN", OK, "Bản gốc của mọi bộ dữ liệu công khai, tải lại được để so mã.", "Link và DOI ở các bảng sau"],
+    ["Máy \"Uncle Bao\"", "CẦN KIỂM TRA", CHECK, "Tập dao v4 (8.095 ảnh) và dữ liệu bộ lọc điện thoại, dùng cho mô hình đang chạy.", "E:\\du-an-work\\data\\datasets\\ và C:\\Users\\Uncle Bao\\Documents\\Codex\\2026-10-15\\…\\work\\data\\"],
+    ["VPS RTX 3090", "CẦN KIỂM TRA", CHECK, "Gói 16 GB gồm 5 bộ dữ liệu, tải và train ngày 14–15/09.", "/home/ezycloudx-admin/visionai-work/du-an/datasets/external/vps-pack/"],
+    ["Kaggle", "CẦN KIỂM TRA", CHECK, "Kết quả train mô hình dao v2 ngày 04/10.", "Notebook \"knife-v2 train lan 2\", file knife-v2-results.zip"],
+    ["Máy DP-IT", "ĐÃ XOÁ", GONE, "KTH, AVA, Simuletic, dữ liệu dao công khai 10/2026, ảnh Imou, Wi-Fi thô.", "C:\\Users\\DP-IT\\Downloads\\du-an\\datasets\\ và C:\\Users\\DP-IT\\Downloads\\du-an-data\\"],
   ];
-  own.forEach(([h, t], i) => {
-    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 2.6;
-    card(s, x, y, 5.95, 2.35, C.background2, "Thẻ vai trò " + (i + 1));
-    tbox(s, h, { x: x + 0.3, y: y + 0.25, w: 5.35, h: 0.5, fontSize: 20, bold: true, color: C.accent1, objectName: "Mục " + (i + 1) });
-    tbox(s, t, { x: x + 0.3, y: y + 0.85, w: 5.35, h: 1.35, fontSize: 16, color: C.text1, objectName: "Nội dung " + (i + 1) });
+  places.forEach(([name, status, col, what, where], i) => {
+    const x = 0.6 + (i % 3) * 4.1, y = 1.4 + Math.floor(i / 3) * 2.7;
+    card(s, x, y, 3.8, 2.5, C.background2, "Nơi lưu " + (i + 1));
+    tbox(s, name, { x: x + 0.25, y: y + 0.2, w: 3.3, h: 0.4, fontSize: 17, bold: true, color: C.text1, objectName: "Tên nơi lưu " + (i + 1) });
+    chip(s, status, col, x + 0.25, y + 0.65, status.length > 8 ? 1.7 : 1.2, "Trạng thái nơi lưu " + (i + 1));
+    tbox(s, what, { x: x + 0.25, y: y + 1.1, w: 3.3, h: 0.75, fontSize: 13, color: C.text1, objectName: "Nội dung nơi lưu " + (i + 1) });
+    tbox(s, where, { x: x + 0.25, y: y + 1.85, w: 3.3, h: 0.6, fontSize: 11, color: C.accent5, fontFace: "Courier New", objectName: "Đường dẫn " + (i + 1) });
   });
 
-  // ---------- 5. Section: data
-  pres.addSection({ title: "Dữ liệu đã tìm kiếm" });
-  s = pres.addSlide({ masterName: "SECTION", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Dữ liệu đã tìm kiếm", { placeholder: "title" });
-  s.addText("Ảnh, video và nhãn từ nguồn công khai: số lượng, giấy phép và vai trò thật của từng nguồn", { placeholder: "body" });
+  // ---------- 8-11. Per-source verification tables
+  const COLS = ["Bộ dữ liệu và tác giả", "Link kiểm định", "Dự án đã làm gì", "Đang lưu ở đâu", "Kết quả kiểm"];
+  const W5 = [2.45, 2.55, 2.55, 2.6, 1.95];
 
-  // ---------- 6. Chart of hashed files
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Số file dữ liệu có mã hash theo nguồn", { placeholder: "title" });
-  s.addChart(pres.charts.BAR, [{ name: "File", labels: ["OD-WeaponDetection", "FPI-Det", "CAUCAFall v4", "SPHAR (lọc giấy phép)", "GMDCSA-24", "CAP validation", "Running Posture"], values: [63129, 45759, 20199, 236, 171, 145, 93] }], {
-    x: 0.6, y: 1.35, w: 7.6, h: 5.3, barDir: "bar", catAxisOrientation: "maxMin",
-    chartColors: [HEX.accent1], showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 12, dataLabelFontFace: "+mn-lt", dataLabelColor: HEX.dk1, dataLabelFormatCode: "#,##0",
-    catAxisLabelColor: HEX.dk1, catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt", valAxisHidden: true,
-    valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false, showTitle: false,
-    objectName: "Biểu đồ file theo nguồn",
-  });
-  card(s, 8.6, 1.45, 4.1, 5.1, C.background2, "Khung giải thích");
-  tbox(s, [
-    { text: "109.440 file", options: { bold: true, fontSize: 20, color: C.accent1, breakLine: true } },
-    { text: "trong gói VPS 16 GB, băm SHA-256 ngày 15/09/2026", options: { fontSize: 14, breakLine: true } },
-    { text: " ", options: { fontSize: 8, breakLine: true } },
-    { text: "20.199 + 93 file", options: { bold: true, fontSize: 20, color: C.accent1, breakLine: true } },
-    { text: "CAUCAFall và Running Posture, đối chiếu hash của nhà phát hành ngày 25/11/2026", options: { fontSize: 14, breakLine: true } },
-    { text: " ", options: { fontSize: 8, breakLine: true } },
-    { text: "Lưu tại", options: { bold: true, fontSize: 14, breakLine: true } },
-    { text: "reports/vps-2026-09-15/dataset-sha256.txt.gz, reports/fall-transition-20261125/verification.json", options: { fontSize: 12, color: C.accent5 } },
-  ], { x: 8.85, y: 1.7, w: 3.6, h: 4.7, color: C.text1, objectName: "Giải thích" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Video té ngã và chạy: nguồn kiểm định (1/2)", { placeholder: "title" });
+  tbl(s, [hdr(COLS), ...band([
+    ["GMDCSA-24\nEkram Alam và cộng sự, 2024 · MIT", "github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos (commit d3edb5d)", "Tải 15/09; chia 160 video theo 4 người; train mô hình ngã R3D và mô hình ngã/chạy", "VPS: vps-pack/gmdcsa24-fall/\nGitHub: danh sách mã và danh sách chia tập", st("Khớp 170/170 file (28/11)", OK)],
+    ["CAUCAFall v4\nĐH Cauca và ĐH Amazonia · CC BY 4.0", "doi.org/10.17632/7w7fccy7ky.4 (Mendeley Data)", "Chuyển video thành khung xương; train mô hình ngã/chạy đang chạy", "Tải lại trên máy cloud 25/11 (máy tạm, đã đóng)\nGitHub: kết quả kiểm", st("Khớp 20.199 file với mã của tác giả (25/11)", OK)],
+    ["Running Posture Analysis v1\nIan Chester Tabumpama · CC BY 4.0", "doi.org/10.17632/9cr3fjhrzy.1 (Mendeley Data)", "Nhóm theo từng người chạy; train 33 clip, 60 clip chỉ để đối chiếu", "Như CAUCAFall\nGitHub: kết quả kiểm", st("Khớp 93/93 video (01/11 và 25/11)", OK)],
+    ["SPHAR (UT-Interaction, VIRAT, MEVA)\nAlexander Melde · MIT, CC BY 4.0", "github.com/AlexanderMelde/SPHAR-Dataset", "Chỉ lấy phần có giấy phép cho phép; train mô hình ngã/chạy", "VPS: vps-pack/sphar-permissive/\nGitHub: danh sách mã 236 file", st("Có mã; chưa tải lại để so", CHECK)],
+  ])], W5);
+  src(s, "Bằng chứng trên GitHub: reports/vps-2026-09-15/, reports/fall-transition-20261125/verification.json, reports/training-data-provenance-20261128/rehash-gmdcsa24.json");
 
-  // ---------- 7. Image datasets table
-  const hdr = (arr) => arr.map((t) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text2 } } }));
-  const tblOpts = (y, colW) => ({ x: 0.6, y, w: 12.1, colW, fontSize: 14, fontFace: THEME.bodyFontFace, color: C.text1, border: { type: "solid", pt: 0.5, color: "D5DEE6" }, valign: "middle", margin: 0.06, autoPage: false });
-  const band = (rows) => rows.map((r, i) => r.map((t) => ({ text: t, options: i % 2 ? { fill: { color: C.background2 } } : {} })));
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Video hành động: nguồn kiểm định (2/2)", { placeholder: "title" });
+  tbl(s, [hdr(COLS), ...band([
+    ["KTH Actions\nViện Công nghệ Hoàng gia KTH · dùng cho nghiên cứu", "csc.kth.se/cvap/actions", "Tải 28/08 (6 gói, 1,15 GB); lập danh sách 599 clip; không dùng cho mô hình đang chạy", "DP-IT: …\\du-an\\datasets\\extracted\\kth\\\nGitHub: datasets/metadata/kth*.jsonl", st("Đã xoá; còn danh sách clip", GONE)],
+    ["AVA v2.2 (chỉ nhãn)\nGoogle Research · dùng cho nghiên cứu", "research.google.com/ava", "Tải 28/08; thống kê 422.807 nhãn theo lớp hành động", "DP-IT (đã xoá)\nGitHub: datasets/\nDATASET_STATUS.json", st("Đã xoá; còn thống kê", GONE)],
+    ["CAP (bản kiểm tra)\nVisym Labs · CC BY 4.0", "github.com/visym/cap", "Tải về VPS 14/09; chưa dùng để train", "VPS: vps-pack/cap-val/\nGitHub: danh sách mã 145 file", st("Có mã; chưa tải lại để so", CHECK)],
+  ])], W5);
+  src(s, "Bằng chứng trên GitHub: datasets/DATASET_STATUS.json, datasets/metadata/, reports/vps-2026-09-15/dataset-sha256.txt.gz");
 
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Nguồn dữ liệu ảnh có nhãn khung (bounding box)", { placeholder: "title" });
-  s.addTable([
-    hdr(["Nguồn", "Nội dung và nhãn", "Quy mô", "Giấy phép", "Đã dùng để"]),
-    ...band([
-      ["OD-WeaponDetection (Sohas, Knife_detection)", "Dao, súng, vật cầm tay; nhãn YOLO", "63.129 file (VPS); 5.859 ảnh Sohas", "CC BY-SA 4.0", "Train dao v2–v4/S3, weapon_v1, bộ lọc điện thoại"],
-      ["Open Images V7", "Dao và vật gây nhầm; nhãn bbox CSV", "1.158 mẫu (08/2026); 696 ảnh dao train", "Nhãn CC BY 4.0, ảnh CC BY 2.0", "Train dao v1–v4"],
-      ["COCO 2017", "Dao cầm tay, điện thoại, vật văn phòng", "1.563 ảnh dao + 1.800 ảnh âm (v3)", "Nhãn CC BY 4.0, ảnh theo Flickr", "Train dao v3/v4, bộ lọc điện thoại"],
-      ["FPI-Det", "Người dùng điện thoại góc camera giám sát", "45.759 file; 22.879 ảnh", "MIT", "Train phone_fpi_v1 (VPS)"],
-      ["Simuletic CCTV knife", "Ảnh CCTV tổng hợp, nhãn người và dao", "114 ảnh", "CC BY 4.0", "Train dao v3 (không đưa vào sản phẩm)"],
-      ["Dao v4 (gộp và duyệt lại)", "Tập dao đã gom nhóm, duyệt, cách ly", "8.095 ảnh: 5.204 / 1.460 / 1.431", "Theo từng nguồn", "Train mô hình dao đang chạy"],
-    ]),
-  ], tblOpts(1.4, [2.6, 3.0, 2.6, 1.7, 2.2]));
-  tbox(s, "Nguồn: public/models/*/ATTRIBUTION.md, reports/knife-v2…, knife-v3…, knife-v4/student-plan.json, visionai_vps_dataset_pack_2026-09-14/source_registry.csv", { x: 0.6, y: 6.35, w: 12, h: 0.45, fontSize: 10, color: C.accent5, objectName: "Nguồn" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Ảnh có nhãn khung: nguồn kiểm định (1/2)", { placeholder: "title" });
+  tbl(s, [hdr(COLS), ...band([
+    ["OD-WeaponDetection (Sohas, Knife_detection)\nĐH Granada · CC BY-SA 4.0", "github.com/ari-dasci/OD-WeaponDetection", "Gom nhóm ảnh trùng, chia tập; train mô hình dao, vũ khí, bộ lọc điện thoại", "VPS: vps-pack/od-weapon-detection/\nMáy Uncle Bao: E:\\du-an-work\\data\\datasets\\", st("Có mã 63.129 file; 1.355 ảnh test có biên nhận", OK)],
+    ["Open Images V7\nGoogle · nhãn CC BY 4.0, ảnh CC BY 2.0", "storage.googleapis.com/openimages/web", "Chọn ảnh dao và vật dễ nhầm; cách ly ảnh bị gán nhãn sai", "Máy Uncle Bao: E:\\du-an-work\\…\nDP-IT: du-an-data (đã xoá)", st("26 ảnh tải lại khớp mã (10/2026)", OK)],
+    ["COCO 2017\nCOCO Consortium · nhãn CC BY 4.0", "cocodataset.org", "Chọn ảnh người cầm dao và ảnh âm; bỏ 153 ảnh có giấy phép cấm chỉnh sửa", "Máy Uncle Bao: …\\work\\data\\phone-verifier-20261016b\\ và E:\\du-an-work\\…", st("Cần lấy từ máy Uncle Bao", CHECK)],
+  ])], W5);
+  src(s, "Bằng chứng trên GitHub: reports/knife-v4/ (kế hoạch train, biên nhận 1.431 ảnh test), reports/public-knife-data-audit-20261012.md, public/models/*/ATTRIBUTION.md");
 
-  // ---------- 8. Video datasets table
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Nguồn dữ liệu video có nhãn hành động", { placeholder: "title" });
-  s.addTable([
-    hdr(["Nguồn", "Nội dung và nhãn", "Quy mô", "Giấy phép", "Đã dùng để"]),
-    ...band([
-      ["GMDCSA-24", "Ngã / sinh hoạt thường, nhãn theo clip (CSV)", "160 video, 4 người, ~1,1 GB", "MIT", "Train R3D v1/v2 và mô hình ngã/chạy"],
-      ["CAUCAFall v4", "Ngã và hành động thường, nhãn từng khung", "100 video, 20.199 file", "CC BY 4.0", "Train mô hình ngã/chạy"],
-      ["Running Posture Analysis v1", "Người chạy", "93 video, 1,27 GB", "CC BY 4.0", "Train 33 clip; 60 clip chỉ để đối chiếu"],
-      ["SPHAR (UT-Interaction, VIRAT, MEVA)", "Hành động góc camera giám sát", "236 file đã lọc giấy phép", "MIT / CC BY 4.0", "Train mô hình ngã/chạy"],
-      ["KTH", "6 hành động: đi, chạy, đấm…", "6 gói, 1,15 GB, 599 clip", "Dùng cho nghiên cứu", "Chia tập; bị loại khỏi thử tư thế"],
-      ["AVA v2.2", "Nhãn hành động người (chỉ nhãn)", "422.807 nhãn", "Dùng cho nghiên cứu", "Thống kê lớp, chưa train mô hình đang chạy"],
-      ["CAP validation", "Hoạt động người, góc cao", "145 file, 0,9 GB", "CC BY 4.0", "Tải về VPS, chưa thấy dùng để train"],
-    ]),
-  ], tblOpts(1.4, [2.6, 3.0, 2.4, 1.8, 2.3]));
-  tbox(s, "Nguồn: reports/vps-2026-09-15/, reports/fall-transition-20261125/, datasets/DATASET_STATUS.json, public/models/action-shadow/ATTRIBUTION.md", { x: 0.6, y: 6.35, w: 12, h: 0.45, fontSize: 10, color: C.accent5, objectName: "Nguồn" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Ảnh có nhãn khung: nguồn kiểm định (2/2)", { placeholder: "title" });
+  tbl(s, [hdr(COLS), ...band([
+    ["FPI-Det\nKvCgRv · MIT", "github.com/KvCgRv/FPI-Det", "Train mô hình phát hiện dùng điện thoại phone_fpi_v1", "VPS: vps-pack/fpi-det/\nGitHub: danh sách mã, trọng số mô hình", st("Có mã 45.759 file", OK)],
+    ["Simuletic CCTV knife\nSimuletic · CC BY 4.0", "github.com/Simuletic/cctv-knife-detection-dataset", "Thêm vào train mô hình dao v3 (không đưa vào sản phẩm)", "DP-IT: …\\du-an\\datasets\\external\\cctv-knife\\ (đã xoá)\nGitHub: tên 114 ảnh", st("Đã xoá; còn danh sách tên ảnh", GONE)],
+    ["Tập dao v4 (gộp từ 3 nguồn trên)\nDo dự án gộp và duyệt lại", "Gồm OD-WeaponDetection, Open Images, COCO", "Gộp, duyệt, cách ly ảnh lỗi; 8.095 ảnh dùng train mô hình dao đang chạy", "Máy Uncle Bao: E:\\du-an-work\\data\\datasets\\yolo-knife-reviewed-quarantine-v4-20261015\\", st("Đường dẫn ghi trong file mô hình; mã danh sách aaf8d3c7…", OK)],
+  ])], W5);
+  src(s, "Bằng chứng trên GitHub: public/models/knife/model.onnx (đường dẫn dữ liệu ghi bên trong file), reports/knife-v4/student-plan.json, reports/knife-synthetic-*.json");
 
-  // ---------- 9. Evaluated / rejected
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Nguồn chỉ dùng để đánh giá hoặc đã loại", { placeholder: "title" });
-  const cols3 = [
-    ["Chỉ để đánh giá", C.accent4, ["POLAR: tư thế ngồi/đứng", "LFW: 6.000 cặp khuôn mặt", "EVIORA-HAR, UB-SuitFall, Le2i, URFall, HQFDS, HAR Politehnica: kiểm tra gợi ý ngã", "BIT-Interaction, CASIA: đối chiếu hành động", "Wi-Fi CSI công khai: BUET, espectre"]],
-    ["Kiểm tra rồi loại", C.accent3, ["Subh775/WeaponDetection: 70/283 khung nhãn sai vị trí", "chocochip119/hazard: không rõ giấy phép", "Kaggle weapon: không rõ giấy phép, trùng dữ liệu", "NTU knife Roboflow: cần tài khoản để tải", "RWF-2000, XD-Violence, RetailS: hạn chế giấy phép"]],
-    ["Xem xét trong bảng nguồn", C.accent2, ["17 nguồn trong source_registry (09/2026)", "D-Fire, Human Activity v3, OTW, TsetFall, CCTV Smoking, Project Sentinel, US Real CCTV, CAP đầy đủ", "Ghi giấy phép và chính sách thương mại cho từng nguồn"]],
-  ];
-  cols3.forEach(([h, col, items], i) => {
+  // ---------- 12. Own data
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Dữ liệu và nhãn do chủ dự án tự thu", { placeholder: "title" });
+  tbl(s, [hdr(["Dữ liệu", "Thu khi nào, bằng gì", "Nhãn", "Đang lưu ở đâu", "Dùng để"]), ...band([
+    ["Ảnh camera Imou văn phòng", "05/10/2026, camera Imou của văn phòng", "Chủ dự án chứng kiến và ghi nhận 2 lần cầm dao trong 16 khung hình", "DP-IT: thư mục imou-review-2026-10-05 (đã xoá)\nGitHub: mô tả, giờ chụp, điểm mô hình", "Kiểm tra mô hình dao; không dùng để train"],
+    ["Wi-Fi CSI tại bàn làm việc", "19/10/2026 16:00 – 24:00, bo mạch ESP32-C6", "Có người / vắng theo trạng thái máy tính mỗi giây; 137.590 bản ghi", "DP-IT: C:\\Users\\DP-IT\\Downloads\\du-an-data\\wifi-csi\\site-2026-10-19\\ (đã xoá)\nGitHub: thống kê", "Đánh giá cảm biến Wi-Fi"],
+    ["Thử nghiệm Wi-Fi có người làm mẫu", "19/10/2026, văn phòng", "Vẫy tay 16 lần, đi lại 19 lần, do người vận hành ghi nhãn", "GitHub: reports/wifi-recognition-20261019/", "Đánh giá cảm biến Wi-Fi"],
+  ])], [2.3, 2.3, 2.7, 3.1, 1.7]);
+  src(s, "Bằng chứng trên GitHub: reports/knife-v3-evaluation-20261007.md, reports/wifi-desk-capture-20261019/, reports/wifi-recognition-20261019/");
+
+  // ---------- 13. Video samples
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Ví dụ video và nhãn: GMDCSA-24", { placeholder: "title" });
+  [["gmd_a.jpg", "Clip ngã, giây 1,2"], ["gmd_b.jpg", "Cùng clip, giây 4,5: người đã nằm sàn"], ["gmd_c.jpg", "Clip sinh hoạt thường"]].forEach(([f, cap], i) => {
     const x = 0.6 + i * 4.1;
-    card(s, x, 1.4, 3.8, 4.3, C.background2, "Cột " + (i + 1));
-    tbox(s, h, { x: x + 0.25, y: 1.6, w: 3.3, h: 0.5, fontSize: 18, bold: true, color: col, objectName: "Tiêu đề cột " + (i + 1) });
-    s.addText(items.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < items.length - 1 } })), { x: x + 0.25, y: 2.2, w: 3.35, h: 3.4, fontSize: 15, color: C.text1, paraSpaceAfter: 8, valign: "top", margin: 0, isTextBox: true, objectName: "Danh sách cột " + (i + 1) });
+    pic(s, f, x, 1.4, 3.8, 2.85, "Khung hình GMDCSA-24: " + cap, "Ảnh GMDCSA " + (i + 1));
+    tbox(s, cap, { x, y: 4.33, w: 3.8, h: 0.35, fontSize: 14, color: C.text1, objectName: "Chú thích GMDCSA " + (i + 1) });
   });
-  s.addNotes("Không ghi các nguồn này là dữ liệu train: hồ sơ của dự án ghi rõ vai trò của chúng.");
-
-  // ---------- 10. Video samples with labels
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Mẫu video và nhãn: GMDCSA-24", { placeholder: "title" });
-  [["gmd_a.jpg", "Clip ngã, giây 1,2"], ["gmd_b.jpg", "Cùng clip, giây 4,5: người đã nằm sàn"], ["gmd_c.jpg", "Clip sinh hoạt thường (ADL)"]].forEach(([f, cap], i) => {
-    const x = 0.6 + i * 4.1;
-    pic(s, f, x, 1.45, 3.8, 2.85, "Khung hình GMDCSA-24: " + cap, "Ảnh GMDCSA " + (i + 1));
-    tbox(s, cap, { x, y: 4.4, w: 3.8, h: 0.4, fontSize: 13, color: C.text1, objectName: "Chú thích GMDCSA " + (i + 1) });
-  });
-  card(s, 0.6, 5.0, 12.1, 1.55, C.background2, "Khung nhãn");
+  card(s, 0.6, 4.85, 12.1, 1.75, C.background2, "Khung nguồn");
   tbox(s, [
-    { text: "Nhãn gốc (Subject 4/Fall.csv): ", options: { bold: true } },
-    { text: "\"03.mp4, 06 s, Day (Lights Off), Walking then falling (forward) view 1.\"", options: { italic: true, breakLine: true } },
-    { text: "Kiểm chứng 28/11: tải lại commit d3edb5d, 170/170 file khớp hash ghi trên VPS ngày 15/09. Cả 160 video nằm trong tập train/val/test của R3D (91 / 37 / 32).", options: {} },
-  ], { x: 0.85, y: 5.15, w: 11.6, h: 1.3, fontSize: 14, color: C.text1, objectName: "Nội dung nhãn" });
+    { text: "Nhãn gốc của tác giả (file Subject 4/Fall.csv): ", options: { bold: true } },
+    { text: "\"03.mp4, 06 s, Walking then falling (forward) view 1.\"", options: { italic: true, breakLine: true } },
+    { text: "Tác giả: Ekram Alam và cộng sự (MIT). Link: github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos", options: { breakLine: true } },
+    { text: "Lưu: VPS vps-pack/gmdcsa24-fall/. Kiểm 28/11: tải lại từ link trên, 170/170 file khớp mã ghi ngày 15/09.", options: {} },
+  ], { x: 0.85, y: 5.0, w: 11.6, h: 1.5, fontSize: 14, color: C.text1, objectName: "Nội dung nguồn" });
 
-  // ---------- 11. Image samples with boxes
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Mẫu ảnh và nhãn khung: dao trong camera", { placeholder: "title" });
-  pic(s, "knife_0.jpg", 0.6, 1.45, 4.2, 2.8, "Ảnh Simuletic: người và dao có khung nhãn", "Ảnh dao 1");
-  pic(s, "knife_1.jpg", 5.0, 1.45, 4.98, 2.8, "Ảnh Simuletic: kho hàng, người cầm dao có khung nhãn", "Ảnh dao 2");
-  tbox(s, "Simuletic CCTV knife (CC BY 4.0). Khung xanh: người, khung cam: dao, vẽ từ file nhãn YOLO gốc.", { x: 0.6, y: 4.35, w: 9.4, h: 0.4, fontSize: 12, color: C.accent5, objectName: "Chú thích Simuletic" });
-  pic(s, "hardneg.jpg", 0.6, 4.95, 4.5, 1.72, "Ảnh duyệt nhầm lẫn: dĩa và thìa bị nhận nhầm là dao", "Ảnh duyệt âm tính");
+  // ---------- 14. Image samples
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu và nơi lưu trữ" });
+  s.addText("Ví dụ ảnh và nhãn khung: dao trong camera", { placeholder: "title" });
+  pic(s, "knife_0.jpg", 0.6, 1.4, 4.2, 2.8, "Ảnh Simuletic: người và dao có khung nhãn", "Ảnh dao 1");
+  pic(s, "knife_1.jpg", 5.0, 1.4, 4.98, 2.8, "Ảnh Simuletic: kho hàng, người cầm dao có khung nhãn", "Ảnh dao 2");
+  tbox(s, "Khung xanh: người, khung cam: dao, vẽ từ file nhãn gốc. Tác giả: Simuletic (CC BY 4.0), github.com/Simuletic/cctv-knife-detection-dataset. Bản dự án dùng từng nằm ở DP-IT (đã xoá).", { x: 0.6, y: 4.3, w: 9.4, h: 0.6, fontSize: 12, color: C.accent5, objectName: "Chú thích Simuletic" });
+  pic(s, "hardneg.jpg", 0.6, 5.0, 4.4, 1.68, "Ảnh duyệt nhầm lẫn: dĩa và thìa bị nhận nhầm là dao", "Ảnh duyệt âm tính");
   tbox(s, [
-    { text: "Ảnh duyệt của dự án", options: { bold: true, breakLine: true } },
-    { text: "Dĩa và thìa bị mô hình chấm là dao. Ảnh nhãn sai \"dĩa = dao\" của Open Images được cách ly khỏi tập train (reports/knife-hard-negative-review.jpg).", options: {} },
-  ], { x: 5.35, y: 4.95, w: 4.65, h: 1.75, fontSize: 13, color: C.text1, objectName: "Giải thích duyệt" });
-  card(s, 10.25, 1.45, 2.45, 5.2, C.background2, "Khung con số");
+    { text: "Ảnh do dự án duyệt", options: { bold: true, breakLine: true } },
+    { text: "Dĩa và thìa bị mô hình nhận nhầm là dao. Ảnh bị gán nhãn sai được cách ly khỏi tập train. Lưu: GitHub reports/knife-hard-negative-review.jpg.", options: {} },
+  ], { x: 5.25, y: 5.0, w: 4.75, h: 1.7, fontSize: 14, color: C.text1, objectName: "Giải thích duyệt" });
+  card(s, 10.25, 1.4, 2.45, 5.25, C.background2, "Khung con số");
   tbox(s, [
     { text: "3.720", options: { bold: true, fontSize: 28, color: C.accent1, breakLine: true } },
-    { text: "ảnh có dao trong tập v4", options: { fontSize: 13, breakLine: true } },
+    { text: "ảnh có dao trong tập v4", options: { fontSize: 14, breakLine: true } },
     { text: " ", options: { fontSize: 10, breakLine: true } },
     { text: "4.375", options: { bold: true, fontSize: 28, color: C.accent1, breakLine: true } },
-    { text: "ảnh âm tính (vật dễ nhầm)", options: { fontSize: 13, breakLine: true } },
+    { text: "ảnh không có dao, dễ nhầm", options: { fontSize: 14, breakLine: true } },
     { text: " ", options: { fontSize: 10, breakLine: true } },
     { text: "46", options: { bold: true, fontSize: 28, color: C.accent3, breakLine: true } },
-    { text: "ảnh âm tính bị loại sau khi duyệt bằng mắt", options: { fontSize: 13 } },
-  ], { x: 10.45, y: 1.65, w: 2.1, h: 4.9, color: C.text1, objectName: "Con số dao" });
+    { text: "ảnh bị loại sau khi duyệt bằng mắt", options: { fontSize: 14 } },
+  ], { x: 10.45, y: 1.6, w: 2.1, h: 4.9, color: C.text1, objectName: "Con số dao" });
 
-  // ---------- 12. Labelling work
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Công việc gắn nhãn và làm sạch dữ liệu", { placeholder: "title" });
-  const lab = [
-    "Gộp nhóm ảnh trùng theo dHash; cả nhóm vào cùng một tập để không lọt dữ liệu train sang test",
-    "Duyệt bằng mắt mẫu 30 ảnh theo nguồn, kiểm 40 phép biến đổi nhãn, cách ly ảnh nhãn sai",
-    "Loại 46 ảnh âm tính có dao hoặc không chắc khỏi tập train v4",
-    "Ánh xạ nhãn gốc của từng bộ video sang lớp chung (ACTION_TAXONOMY.json)",
-    "Nhóm Running Posture theo từng người chạy; clip chưa rõ danh tính chỉ dùng đối chiếu",
-    "Màn duyệt trong ứng dụng: Đúng / Không chắc / Sai lớp…; mẫu chưa duyệt không được xuất vào dữ liệu train",
-  ];
-  s.addText(lab.map((t, k) => ({ text: t, options: { bullet: { type: "number" }, breakLine: k < lab.length - 1 } })), { x: 0.6, y: 1.45, w: 5.9, h: 5.2, fontSize: 15, color: C.text1, paraSpaceAfter: 10, valign: "top", margin: 0, isTextBox: true, objectName: "Danh sách gắn nhãn" });
-  pic(s, "app_review.jpg", 6.85, 1.45, 5.85, 3.41, "Màn hình duyệt kết quả trong VisionAI với các nút Đúng, Không chắc và lý do sai", "Ảnh màn duyệt");
-  tbox(s, "Màn duyệt kết quả trong VisionAI: người vận hành xác nhận hoặc chọn lý do sai trước khi mẫu được dùng cho huấn luyện.", { x: 6.85, y: 4.95, w: 5.85, h: 0.8, fontSize: 12, color: C.accent5, objectName: "Chú thích màn duyệt" });
+  // ---------- 15. Section models & features
+  pres.addSection({ title: "Mô hình và chức năng" });
+  s = pres.addSlide({ masterName: "SECTION", sectionTitle: "Mô hình và chức năng" });
+  s.addText("Mô hình và chức năng", { placeholder: "title" });
+  s.addText("Dữ liệu trên đã được dùng để huấn luyện những mô hình nào, và sản phẩm làm được gì", { placeholder: "body" });
 
-  // ---------- 13. Own data
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Dữ liệu đã tìm kiếm" });
-  s.addText("Dữ liệu do chủ dự án tự thu", { placeholder: "title" });
-  const ownData = [
-    ["Camera Imou văn phòng", "05/10/2026", "16 khung hình duyệt tay, gồm 2 lần cầm dao có người chứng kiến.", "Dùng để kiểm tra mô hình dao; hồ sơ ghi không dùng để train."],
-    ["Wi-Fi ESP32-C6 tại bàn", "19/10/2026", "137.590 bản ghi CSI trong 8 giờ, kèm trạng thái máy tính mỗi giây.", "Dùng để đánh giá Wi-Fi Sensing; dữ liệu thô nằm trên DP-IT (đã mất), thống kê còn trong repo."],
-  ];
-  ownData.forEach(([h, d, a, b], i) => {
-    const x = 0.6 + i * 6.15;
-    card(s, x, 1.45, 5.95, 3.6, C.background2, "Thẻ dữ liệu riêng " + (i + 1));
-    tbox(s, h, { x: x + 0.3, y: 1.65, w: 5.3, h: 0.5, fontSize: 20, bold: true, color: C.accent1, objectName: "Tên dữ liệu " + (i + 1) });
-    tbox(s, d, { x: x + 0.3, y: 2.15, w: 5.3, h: 0.4, fontSize: 14, color: C.accent5, objectName: "Ngày " + (i + 1) });
-    tbox(s, a, { x: x + 0.3, y: 2.7, w: 5.3, h: 1.1, fontSize: 17, color: C.text1, objectName: "Mô tả " + (i + 1) });
-    tbox(s, b, { x: x + 0.3, y: 3.85, w: 5.3, h: 1.1, fontSize: 15, italic: true, color: C.text1, objectName: "Vai trò " + (i + 1) });
-  });
-  tbox(s, "Nguồn: reports/knife-v3-evaluation-20261007.md, reports/wifi-desk-capture-20261019/README.md", { x: 0.6, y: 5.3, w: 12, h: 0.4, fontSize: 11, color: C.accent5, objectName: "Nguồn" });
-
-  // ---------- 14. Section: models
-  pres.addSection({ title: "Mô hình đã huấn luyện" });
-  s = pres.addSlide({ masterName: "SECTION", sectionTitle: "Mô hình đã huấn luyện" });
-  s.addText("Mô hình đã huấn luyện", { placeholder: "title" });
-  s.addText("Mỗi mô hình gắn với nơi train, dữ liệu, kết quả đo và mã hash", { placeholder: "body" });
-
-  // ---------- 15. Models table
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình đã huấn luyện" });
+  // ---------- 16. Models
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
   s.addText("9 nhóm mô hình đã huấn luyện", { placeholder: "title" });
-  s.addTable([
-    hdr(["Mô hình", "Nơi train", "Dữ liệu train", "Trạng thái"]),
-    ...band([
-      ["Dao S3 (YOLO11s, 512 px)", "Máy \"Uncle Bao\", 16/10", "8.095 ảnh: OD-Weapon, Open Images, COCO", "Đang chạy (thử nghiệm)"],
-      ["Bộ lọc điện thoại (YOLO11n-cls)", "Máy \"Uncle Bao\", 16/10", "Sohas, COCO: điện thoại, ví, thẻ, tiền", "Đang chạy"],
-      ["Ngã / chạy (khung xương)", "Phiên cloud, 25/11", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR", "Đang chạy, chỉ hiển thị"],
-      ["R3D-18 ngã v1, v2", "VPS RTX 3090, 15/09", "160 video GMDCSA-24", "Không đưa vào sản phẩm"],
-      ["weapon_v1 (YOLO11m)", "VPS RTX 3090, 15/09", "OD-WeaponDetection, 60 epoch", "Không đưa vào sản phẩm"],
-      ["phone_fpi_v1 (YOLO11m)", "VPS RTX 3090", "FPI-Det", "Không đưa vào sản phẩm"],
-      ["Dao v2 (YOLOv8n)", "Kaggle T4, 04/10", "6.515 ảnh: Sohas, Knife_detection, Open Images", "Đã chạy 04–16/10"],
-      ["Dao v3", "DP-IT, 07/10", "v2 + Open Images, COCO, Simuletic", "Không đạt, không dùng"],
-      ["Dao công khai 10/2026", "DP-IT, 12–13/10", "899 ảnh biến đổi từ nguồn công khai", "Không đạt, không dùng"],
-    ]),
-  ], tblOpts(1.35, [3.1, 2.6, 4.2, 2.2]));
-  tbox(s, "Mô hình có sẵn của bên thứ ba (không tự train): YOLO26s COCO, MediaPipe Pose, YuNet và SFace.", { x: 0.6, y: 6.3, w: 12, h: 0.45, fontSize: 12, color: C.accent5, objectName: "Ghi chú mô hình sẵn" });
+  tbl(s, [hdr(["Mô hình", "Train ở đâu, khi nào", "Dữ liệu train", "Bằng chứng còn", "Trạng thái"]), ...band([
+    ["Dao S3", "Máy Uncle Bao, 16/10", "Tập dao v4, 8.095 ảnh", "File mô hình ghi đường dẫn dữ liệu", st("Đang chạy", OK)],
+    ["Bộ lọc điện thoại", "Máy Uncle Bao, 16/10", "OD-WeaponDetection, COCO", "File mô hình ghi đường dẫn dữ liệu", st("Đang chạy", OK)],
+    ["Ngã / chạy", "Máy cloud, 25/11", "GMDCSA-24, CAUCAFall, Running Posture, SPHAR", "Mã 20.292 file, kết quả tái lập", st("Đang chạy (thử)", OK)],
+    ["R3D ngã v1, v2", "VPS, 15/09", "160 video GMDCSA-24", "Trọng số trên GitHub, khớp mã", { text: "Không dùng", options: {} }],
+    ["Vũ khí weapon_v1", "VPS, 15/09", "OD-WeaponDetection", "Trọng số ghi đường dẫn dữ liệu", { text: "Không dùng", options: {} }],
+    ["Điện thoại phone_fpi_v1", "VPS, 15/09", "FPI-Det", "Trọng số ghi đường dẫn dữ liệu", { text: "Không dùng", options: {} }],
+    ["Dao v2", "Kaggle, 04/10", "OD-WeaponDetection, Open Images", "Báo cáo đánh giá", { text: "Đã thay", options: {} }],
+    ["Dao v3", "DP-IT, 07/10", "Dao v2 + Open Images, COCO, Simuletic", "Báo cáo đánh giá", { text: "Không đạt", options: {} }],
+    ["Dao công khai", "DP-IT, 12–13/10", "899 ảnh từ nguồn công khai", "Báo cáo đánh giá", { text: "Không đạt", options: {} }],
+  ])], [2.2, 2.3, 3.4, 2.7, 1.5], 1.35, 13);
+  src(s, "Mô hình có sẵn của bên khác, dự án không tự train: YOLO26s COCO, MediaPipe Pose, YuNet, SFace.");
 
+  // ---------- 17. Results (reused)
   // ---------- 16. Measured results
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình đã huấn luyện" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
   s.addText("Kết quả đo trên dữ liệu công khai", { placeholder: "title" });
   const res = [
-    ["90,9%", "ảnh có dao được tìm thấy", "Dao v4, TEST khoá 419/461; 2,27% ảnh âm tính bị báo nhầm"],
+    ["90,9%", "ảnh có dao được tìm thấy", "Mô hình dao: 419/461 ảnh test; 2,27% ảnh không có dao bị báo nhầm"],
     ["13/23", "cú ngã được phát hiện", "Mô hình ngã/chạy, tập test; 2/81 clip thường báo nhầm"],
     ["99,45%", "xác minh khuôn mặt LFW", "YuNet + SFace; 0/3.000 cặp khác người bị chấp nhận"],
     ["6/7", "đoạn chạy được phát hiện", "Tập test; 0/97 clip thường báo nhầm"],
@@ -342,12 +341,9 @@ async function icon(Comp, color) {
   });
   tbox(s, "Đây là số đo trên dữ liệu công khai, chưa phải độ chính xác trên camera thật của văn phòng.", { x: 0.6, y: 6.4, w: 12, h: 0.4, fontSize: 12, italic: true, color: C.accent3, objectName: "Cảnh báo phạm vi" });
 
-  // ---------- 17. Section: features
-  pres.addSection({ title: "Chức năng hiện có" });
-  s = pres.addSlide({ masterName: "SECTION", sectionTitle: "Chức năng hiện có" });
-  s.addText("Chức năng hiện có", { placeholder: "title" });
-  s.addText("Ghi đúng trạng thái: đang chạy, thử nghiệm hoặc đang tắt", { placeholder: "body" });
 
+
+  // ---------- 18-19. Features (reused)
   // ---------- 18. Recognition features grid
   const feats = [
     [fa.FaUser, "Phát hiện người", "YOLO26s COCO", "Đang chạy"],
@@ -360,7 +356,7 @@ async function icon(Comp, color) {
     [fa.FaDrawPolygon, "Vùng cấm, đám đông", "Luật trên vị trí và số người", "Đang chạy"],
   ];
   const statusColor = { "Đang chạy": HEX.accent6, "Thử nghiệm": HEX.accent2 };
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Chức năng hiện có" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
   s.addText("Chức năng nhận diện", { placeholder: "title" });
   for (let i = 0; i < feats.length; i++) {
     const [Ic, name, how, st] = feats[i];
@@ -376,7 +372,7 @@ async function icon(Comp, color) {
   tbox(s, "Đang tắt vì chưa có mô hình hợp lệ: đấm, tát, bạo lực, cầm vũ khí. Ứng dụng báo rõ lý do, không đoán.", { x: 0.6, y: 6.5, w: 12, h: 0.4, fontSize: 12, color: C.accent3, objectName: "Chức năng tắt" });
 
   // ---------- 19. Alerts & platforms
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Chức năng hiện có" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Mô hình và chức năng" });
   s.addText("Cảnh báo, nguồn camera và nền tảng", { placeholder: "title" });
   const groups = [
     [fa.FaBell, "Cảnh báo", ["Lịch sử cảnh báo kèm ảnh bằng chứng", "Telegram", "Messenger qua Page \"Vision\"", "Zalo Bot, gọi điện Twilio (Desktop)"]],
@@ -395,66 +391,94 @@ async function icon(Comp, color) {
   }
   s.addNotes("Messenger, Zalo, Twilio cần cấu hình tài khoản; Messenger chưa thử trực tiếp với Meta. RTSP và PTZ chỉ có trên bản Desktop.");
 
-  // ---------- 20. Section: verification
+
+
+  // ---------- 20. Section verification
   pres.addSection({ title: "Kiểm chứng" });
   s = pres.addSlide({ masterName: "SECTION", sectionTitle: "Kiểm chứng" });
   s.addText("Kiểm chứng khi máy DP-IT đã bị xoá", { placeholder: "title" });
-  s.addText("Bằng chứng nằm trên GitHub và ở nguồn công khai, không phụ thuộc ổ cứng DP-IT", { placeholder: "body" });
+  s.addText("Ai cũng có thể tự kiểm tra lại, không cần máy DP-IT", { placeholder: "body" });
 
-  // ---------- 21. Evidence chain
+  // ---------- 21. 3 steps
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kiểm chứng" });
-  s.addText("Chuỗi bằng chứng từ dữ liệu đến mô hình", { placeholder: "title" });
-  const chain = [
-    ["Nguồn công khai", "DOI, commit cố định: tải lại được"],
-    ["Hash từng file", "109.440 + 20.292 mã SHA-256 trong Git"],
-    ["Chia tập, biên nhận", "Danh sách file train / val / test"],
-    ["File mô hình", "Hash + đường dẫn dữ liệu nhúng trong file"],
-    ["GitHub, CI", "749 lần chạy CI, thời gian máy chủ ghi"],
+  s.addText("Tự kiểm tra một bộ dữ liệu trong 3 bước", { placeholder: "title" });
+  const steps = [
+    ["1", "Tải bản gốc", "Mở link kiểm định của tác giả và tải đúng phiên bản đã ghi (ví dụ GMDCSA-24, commit d3edb5d)."],
+    ["2", "Tính mã vân tay", "Chạy: python -m training.provenance_audit rehash cho thư mục vừa tải."],
+    ["3", "So với GitHub", "Công cụ so từng file với danh sách mã đã lưu trên GitHub từ ngày 15/09."],
   ];
-  chain.forEach(([h, t], i) => {
-    const x = 0.6 + i * 2.5;
-    card(s, x, 1.5, 2.2, 2.0, i % 2 ? C.text2 : C.accent1, "Bước " + (i + 1));
-    tbox(s, h, { x: x + 0.15, y: 1.65, w: 1.9, h: 0.6, fontSize: 15, bold: true, color: C.background1, objectName: "Tên bước " + (i + 1) });
-    tbox(s, t, { x: x + 0.15, y: 2.25, w: 1.9, h: 1.15, fontSize: 14, color: C.background1, objectName: "Mô tả bước " + (i + 1) });
-    if (i < chain.length - 1) s.addShape(pres.shapes.CHEVRON, { x: x + 2.24, y: 2.35, w: 0.22, h: 0.3, fill: { color: C.accent5 }, line: { color: C.accent5 }, objectName: "Mũi tên " + (i + 1) });
+  steps.forEach(([n, h, t], i) => {
+    const x = 0.6 + i * 4.1;
+    card(s, x, 1.45, 3.8, 3.0, C.background2, "Bước " + n);
+    s.addShape(pres.shapes.OVAL, { x: x + 0.3, y: 1.7, w: 0.8, h: 0.8, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "Số bước nền " + n });
+    tbox(s, n, { x: x + 0.3, y: 1.82, w: 0.8, h: 0.6, fontSize: 26, bold: true, color: C.background1, align: "center", objectName: "Số bước " + n });
+    tbox(s, h, { x: x + 1.3, y: 1.9, w: 2.3, h: 0.5, fontSize: 19, bold: true, color: C.text1, objectName: "Tên bước " + n });
+    tbox(s, t, { x: x + 0.3, y: 2.75, w: 3.3, h: 1.6, fontSize: 15, color: C.text1, objectName: "Mô tả bước " + n });
   });
-  tbox(s, "Đã kiểm chứng ngày 28/11/2026", { x: 0.6, y: 3.75, w: 12, h: 0.45, fontSize: 18, bold: true, color: C.text1, objectName: "Tiêu đề kết quả" });
-  const checks = [
-    "6/6 mô hình đang chạy khớp hash đã khai báo",
-    "GMDCSA-24 tải lại: 170/170 file khớp hash ghi trên VPS ngày 15/09",
-    "Trọng số R3D v2 (332 MB), weapon_v1, phone_fpi_v1 còn trên GitHub LFS, hash khớp",
-    "File mô hình dao và bộ lọc điện thoại ghi sẵn đường dẫn tập dữ liệu và ngày xuất",
-    "Checkpoint khởi tạo của Ultralytics khớp 2/2 hash trong kế hoạch train",
-  ];
-  s.addText(checks.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < checks.length - 1 } })), { x: 0.6, y: 4.25, w: 12, h: 2.3, fontSize: 15, color: C.text1, paraSpaceAfter: 6, valign: "top", margin: 0, isTextBox: true, objectName: "Danh sách kiểm chứng" });
+  card(s, 0.6, 4.75, 12.1, 1.75, C.text2, "Kết quả mẫu");
+  tbox(s, [
+    { text: "Đã làm thử ngày 28/11 với GMDCSA-24", options: { bold: true, fontSize: 18, color: C.background1, breakLine: true } },
+    { text: "170/170 file khớp mã ghi trên VPS ngày 15/09; cả 160 video đều có trong danh sách chia tập để train mô hình ngã R3D. Trọng số R3D vẫn tải được từ GitHub và khớp mã.", options: { fontSize: 15, color: C.background1 } },
+  ], { x: 0.9, y: 4.95, w: 11.5, h: 1.45, objectName: "Nội dung kết quả mẫu" });
 
-  // ---------- 22. Limits
+  // ---------- 22. Verified list
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kiểm chứng" });
+  s.addText("Những gì đã kiểm chứng ngày 28/11/2026", { placeholder: "title" });
+  const checks = [
+    ["6/6", "mô hình đang chạy khớp mã đã ghi trong dự án"],
+    ["170/170", "file GMDCSA-24 tải lại khớp mã ghi ngày 15/09"],
+    ["3/3", "bộ trọng số tải lại từ GitHub khớp mã (R3D, vũ khí, điện thoại)"],
+    ["2/2", "file mô hình đang chạy có ghi sẵn đường dẫn tập dữ liệu train"],
+    ["2/2", "mô hình gốc của Ultralytics dùng để bắt đầu train khớp mã"],
+    ["749", "lần chạy kiểm tra tự động trên GitHub, giờ do máy chủ ghi"],
+  ];
+  checks.forEach(([n, t], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 1.7;
+    card(s, x, y, 5.95, 1.5, C.background2, "Kiểm chứng " + (i + 1));
+    tbox(s, n, { x: x + 0.3, y: y + 0.3, w: 1.9, h: 0.9, fontSize: 30, bold: true, color: C.accent6, fontFace: THEME.headFontFace, objectName: "Số kiểm " + (i + 1) });
+    tbox(s, t, { x: x + 2.2, y: y + 0.35, w: 3.5, h: 0.9, fontSize: 15, color: C.text1, valign: "middle", objectName: "Nội dung kiểm " + (i + 1) });
+  });
+
+  // ---------- 23. Scope
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kiểm chứng" });
   s.addText("Phạm vi tuyên bố cho đúng hồ sơ", { placeholder: "title" });
-  const can = ["Đã tìm, tải và đánh giá 37 nguồn dữ liệu", "Nguồn nào train mô hình nào, với hash từng file", "Thời gian phát triển qua Git và CI", "Chức năng hiện có và số đo trên dữ liệu công khai"];
-  const cannot = ["\"Toàn bộ dữ liệu đều dùng để train\": nhiều nguồn chỉ để đánh giá hoặc bị loại", "Ảnh Imou dùng để train: hồ sơ ghi không dùng", "Tự viết toàn bộ mã: lịch sử Git ghi trợ lý AI", "Độ chính xác trên camera thật: chưa đo"];
+  const can = ["Chủ dự án đã tìm, tải, kiểm tra và chọn lọc 37 bộ dữ liệu", "Bộ dữ liệu nào train mô hình nào, kèm mã từng file", "Dữ liệu đang lưu ở đâu, nơi nào còn, nơi nào đã xoá", "Thời gian phát triển qua lịch sử GitHub", "Chức năng hiện có và số đo trên dữ liệu công khai"];
+  const cannot = ["Video và nhãn công khai do mình tạo: tác giả gốc giữ quyền, giấy phép bắt buộc ghi tên họ", "\"Toàn bộ dữ liệu đều dùng để train\": nhiều nguồn chỉ để đánh giá hoặc bị loại", "Ảnh Imou dùng để train: hồ sơ ghi không dùng", "Độ chính xác trên camera thật: chưa đo"];
   [["Chứng minh được", C.accent6, can], ["Không nên tuyên bố", C.accent3, cannot]].forEach(([h, col, items], i) => {
     const x = 0.6 + i * 6.15;
-    card(s, x, 1.45, 5.95, 3.4, C.background2, "Cột phạm vi " + (i + 1));
+    card(s, x, 1.45, 5.95, 4.6, C.background2, "Cột phạm vi " + (i + 1));
     tbox(s, h, { x: x + 0.3, y: 1.65, w: 5.3, h: 0.5, fontSize: 20, bold: true, color: col, objectName: "Tiêu đề phạm vi " + (i + 1) });
-    s.addText(items.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < items.length - 1 } })), { x: x + 0.3, y: 2.3, w: 5.35, h: 2.4, fontSize: 18, color: C.text1, paraSpaceAfter: 14, valign: "top", margin: 0, isTextBox: true, objectName: "Danh sách phạm vi " + (i + 1) });
+    s.addText(items.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < items.length - 1 } })), { x: x + 0.3, y: 2.3, w: 5.35, h: 3.6, fontSize: 17, color: C.text1, paraSpaceAfter: 12, valign: "top", margin: 0, isTextBox: true, objectName: "Danh sách phạm vi " + (i + 1) });
   });
-  s.addNotes("Tuyên bố vượt quá hồ sơ sẽ bị chính repo bác bỏ và làm giảm giá trị các bằng chứng thật.");
 
-  // ---------- 23. Conclusion / next steps
+  // ---------- 24. Actions
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kiểm chứng" });
+  s.addText("Việc cần làm ngay để giữ bằng chứng", { placeholder: "title" });
+  const todo = [
+    ["Máy \"Uncle Bao\"", "Sao chép E:\\du-an-work\\data\\datasets\\ và …\\work\\data\\phone-verifier-20261016b\\ ra ổ khác. Tập dao v4 phải có mã danh sách aaf8d3c7…"],
+    ["VPS", "Sao chép /home/ezycloudx-admin/visionai-work/du-an/datasets/ trước khi hết hạn thuê."],
+    ["Kaggle", "Tải file knife-v2-results.zip từ notebook \"knife-v2 train lan 2\"."],
+    ["GitHub", "Sao lưu toàn bộ repo kèm trọng số, tính mã vân tay bản sao và nhờ bên thứ ba xác nhận thời điểm (ví dụ vi bằng)."],
+  ];
+  todo.forEach(([h, t], i) => {
+    const y = 1.45 + i * 1.25;
+    card(s, 0.6, y, 12.1, 1.05, C.background2, "Việc " + (i + 1));
+    tbox(s, h, { x: 0.9, y: y + 0.3, w: 2.6, h: 0.5, fontSize: 18, bold: true, color: C.accent1, objectName: "Nơi " + (i + 1) });
+    tbox(s, t, { x: 3.5, y: y + 0.2, w: 9.0, h: 0.7, fontSize: 15, color: C.text1, valign: "middle", objectName: "Việc làm " + (i + 1) });
+  });
+
+  // ---------- 25. Conclusion
   s = pres.addSlide({ masterName: "TITLE", sectionTitle: "Kiểm chứng" });
-  s.addText("Kết luận và bước tiếp theo", { placeholder: "title" });
+  s.addText("Kết luận", { placeholder: "title" });
   s.addText([
-    { text: "Dự án có hồ sơ đầy đủ về dữ liệu, mô hình và chức năng, độc lập với máy DP-IT.", options: { breakLine: true } },
-    { text: "Bước tiếp theo: sao lưu repo và gắn mốc thời gian; kiểm hash các nguồn còn lại; lấy bản sao từ máy \"Uncle Bao\", VPS, Kaggle.", options: { fontSize: 15, color: C.accent1 } },
+    { text: "Dự án có hồ sơ rõ ràng về dữ liệu đã tìm, nơi lưu, link kiểm định, mô hình và chức năng, không phụ thuộc máy DP-IT.", options: { breakLine: true } },
+    { text: "Chi tiết: reports/training-data-provenance-20261128.md trên GitHub", options: { fontSize: 15, color: C.accent1 } },
   ], { placeholder: "body" });
-  const nums = [["37", "nguồn dữ liệu"], ["9", "nhóm mô hình"], ["405", "commit"]];
-  nums.forEach(([n, l], i) => {
+  [["37", "bộ dữ liệu"], ["9", "nhóm mô hình"], ["405", "commit"]].forEach(([n, l], i) => {
     const y = 1.6 + i * 1.5;
     tbox(s, n, { x: 8.9, y, w: 1.8, h: 0.9, fontSize: 44, bold: true, color: C.accent1, fontFace: THEME.headFontFace, objectName: "Số kết " + (i + 1) });
     tbox(s, l, { x: 10.7, y: y + 0.25, w: 2.2, h: 0.5, fontSize: 18, color: C.background1, objectName: "Nhãn kết " + (i + 1) });
   });
-  s.addNotes("Báo cáo chi tiết: reports/training-data-provenance-20261128.md. Công cụ kiểm tra lại: python -m training.provenance_audit inventory / rehash.");
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);

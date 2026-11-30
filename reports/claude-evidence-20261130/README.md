@@ -28,6 +28,6 @@ Codex chạy lại phép đo từ cùng mô hình, dữ liệu replay và runtim
 
 ## Đóng gói dữ liệu ngày 30/11
 
-Claude Code đã lập thêm **18.770 dòng kiểm kê**, xác minh **4.299/4.299** clip HARE Day theo SHA-256 của nhà phát hành, sửa phân loại video MOV và xuất bản HTML/CSV mới trên máy. Kế hoạch ghi nối có **124 mục mới**. [Biên bản kiểm kê, mã SHA-256 và dung lượng tệp](archive-evidence.json).
+Claude Code đã lập thêm **18.770 dòng kiểm kê**, xác minh **4.299/4.299** clip HARE Day theo SHA-256 của nhà phát hành, sửa phân loại video MOV và xuất báo cáo HTML cùng danh mục **763.040 dòng** trên máy. Kế hoạch ghi nối có **124 mục mới**. [Biên bản kiểm kê, mã SHA-256 và dung lượng tệp](archive-evidence.json).
 
-Lần ghi nối vào `VisionAI_TongHop_DuLieu.zip` kết thúc với lỗi I/O `OSError: [Errno 22] Invalid argument`. Claude Code đã tạo bản sao lưu của phần đầu và thư mục trung tâm trước khi ghi. Việc kiểm tra sau lỗi đang được xử lý tại thời điểm ghi nhận. Mã SHA-256 và kết quả 7-Zip trong mục ngày 28/11 thuộc phiên bản gói đã kiểm trước lần ghi nối. Video, file ZIP và danh mục CSV đầy đủ được lưu trên máy.
+Lần ghi nối vào `VisionAI_TongHop_DuLieu.zip` kết thúc với lỗi I/O `OSError: [Errno 22] Invalid argument`. Claude Code ghi nhận Windows mất kết nối ổ D: trong lúc ghi. Khi kiểm tra, vùng đầu tệp còn khớp bản sao lưu và thư mục trung tâm ở cuối tệp khác bản sao lưu. Lần khôi phục cũng gặp lỗi ghi. Claude Code đã dừng ghi lên D: và giữ hai bản sao lưu trên E:. Tình trạng gói hiện tại và khả năng mở ZIP chưa được xác nhận. Mã SHA-256 và kết quả 7-Zip ở mục ngày 28/11 thuộc phiên bản gói đã kiểm trước lần ghi nối.

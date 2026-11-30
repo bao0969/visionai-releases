@@ -31,9 +31,15 @@
     "append_attempt": {
       "exit_code": 1,
       "error": "OSError: [Errno 22] Invalid argument",
+      "reported_by": "Claude Code local session",
+      "windows_drive_disconnected_during_write": true,
       "head_and_central_directory_backups_written": true,
+      "head_still_matched_backup": true,
+      "central_directory_differed_from_backup": true,
+      "restore_attempt_failed_with_drive_io_error": true,
       "updated_zip_verified": false
     },
+    "catalog_total_rows": 763040,
     "fall_plan_summary_receipt": {
       "rows": 18770,
       "status": {

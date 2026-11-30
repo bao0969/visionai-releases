@@ -1,0 +1,20 @@
+08:27:51 new members 124 bytes 9980021863 need 12014493438 free 47318454272
+08:27:53 start_dir 75333121672 leading region 56843517 new html needs 25442 old csv (75276290382, 75333121672)
+08:27:58 new members 124 bytes 9980021863 need 12014493438 free 47318454272
+08:27:59 start_dir 75333121672 leading region 56843517 new html needs 25442 old csv (75276290382, 75333121672)
+08:28:00 backups written 75371325054
+09:47:29 new members 124 bytes 9980021863 need 12014493438 free 47318454272
+09:47:30 start_dir 75333121672 leading region 56843517 new html needs 25442 old csv (75276290382, 75333121672)
+09:47:31 backups written 75371325054
+09:52:47 written 19 / 124 316 s 5281_zenodo.24432867/E_du-an-work/fall-study-90/HARE_DAY.zip
+09:52:49 written 20 / 124 317 s 1_zenodo.19470960/E_du-an-work/fall-study-90/IMU-DATASET.zip
+09:52:50 written 40 / 124 319 s k/fall-study-90/hare-study/corrected/round-2-validation.json
+09:52:50 written 60 / 124 319 s ode_29-30_11_2026/E_du-an-work/fall-claude/diag-r5-val.jsonl
+09:52:51 written 80 / 124 320 s nh_Claude_Code_29-30_11_2026/E_du-an-work/fall-claude/l1.log
+09:52:51 written 100 / 124 320 s 026/E_du-an-work/fall-claude/runs/paf-hgb-d4/train-info.json
+09:52:52 written 120 / 124 321 s 026/E_du-an-work/fall-claude/runs/v3-tw2-big/train-info.json
+09:53:04 csv written 332 s
+09:53:05 members written and central directory rewritten 334 s
+09:53:09 orphaned bytes zeroed (75276290382, 75333121672) (25442, 56843517)
+09:53:10 entries 191678 missing 0 extra 0
+09:57:12 new members re-hashed 124 mismatch 0 html back True csv back True

@@ -1,0 +1,41 @@
+{
+ "csv_utf8_bom": true,
+ "csv_rows": 763040,
+ "packed": 191676,
+ "packed_zip_paths_unique": true,
+ "packed_sha_unique": true,
+ "dup_rows": 416225,
+ "dup_rows_point_to_packed_same_sha": 416225,
+ "packed_bad_kinds": 0,
+ "packed_bytes": 87429891323,
+ "sample_source_rehash": "400/400",
+ "sample_source_rehash_bad": [],
+ "knife_v4_images_in_catalog": "8095/8095",
+ "knife_v4_labels_in_catalog": "8095/8095",
+ "knife_v4_split_matches_manifest": "8095/8095",
+ "phone_verifier_crops_rows": 13152,
+ "phone_verifier_split": {
+  "train": 11948,
+  "": 1,
+  "val": 1203
+ },
+ "fpi_extracted_images_rows": 22879,
+ "status_counts": {
+  "Có trong gói": 191676,
+  "Bản trùng (nội dung đã có trong gói)": 416225,
+  "Nằm trong tệp nén gốc đã đóng gói": 7952,
+  "Không đóng gói: đặc trưng trích xuất (.npy/.npz), không phải media/nhãn": 58496,
+  "Không đóng gói: trọng số mô hình (chỉ ghi mã)": 691,
+  "Không đóng gói: tệp cấu hình mã/công cụ, không phải dữ liệu": 158,
+  "Không đóng gói: manifest dự đoán > 300 MB": 2,
+  "Không đóng gói: tệp tải dở/tạm": 82109,
+  "Không đóng gói: tệp không đọc/giải mã được": 115,
+  "Không đóng gói: có chuỗi giống khóa/mật khẩu (giữ ngoài gói)": 7,
+  "Chỉ có danh mục (không có bản trên máy)": 5609
+ },
+ "zip_entries": 191678,
+ "zip_missing_vs_csv": 0,
+ "zip_extra_vs_csv": 0,
+ "zip_sample_member_sha": "400/400",
+ "zip_csv_identical_to_local_csv": true
+}

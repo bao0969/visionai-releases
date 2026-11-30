@@ -1,0 +1,2 @@
+7z exit 0 ['Everything is Ok', 'Files: 191678', 'Size:       88390758946', 'Compressed: 85396165125']
+FINAL {"path": "D:\\VisionAI_TongHop_DuLieu.zip", "bytes": 85396165125, "sha256": "737a57bde8a74aa86e3985dd2132a471a475d7779b9810cf98973989840edf0a", "members": 191554, "data_members": 191552, "sevenzip_test_exit": 0}

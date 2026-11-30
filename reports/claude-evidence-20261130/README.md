@@ -5,7 +5,7 @@ Nhánh `claude/bold-cannon-mnbgt2` lưu kết quả kiểm chứng dữ liệu v
 ## Kiểm chứng dữ liệu và báo cáo ngày 28/11
 
 - [Commit kiểm chứng trên máy huấn luyện `ea8d60d`](https://github.com/bao0969/du-an/commit/ea8d60d8607b7ccb77a6a11560212d5fc6249e83), [báo cáo nguồn dữ liệu](../training-data-provenance-20261128.md), [slide PowerPoint](../training-data-provenance-20261128/VisionAI-bang-chung-du-lieu.pptx) và [biên bản đối chiếu tệp](../training-data-provenance-20261128/local-verification-20261128/).
-- Biên bản kiểm gói ZIP ngày 28/11 ghi 191.554 mục, gồm 191.552 mục dữ liệu và hai tệp báo cáo/danh mục. Đối chiếu mẫu khớp SHA-256 400/400 ở nguồn và 400/400 ở ZIP. 7-Zip trả mã 0. [Biên bản ZIP và danh mục](archive-evidence.json).
+- Biên bản kiểm gói ZIP ngày 28/11 (trước khi thêm dữ liệu té ngã) ghi 191.554 mục, gồm 191.552 mục dữ liệu và hai tệp báo cáo/danh mục. Đối chiếu mẫu khớp SHA-256 400/400 ở nguồn và 400/400 ở ZIP. 7-Zip trả mã 0. [Biên bản ZIP và danh mục](archive-evidence.json).
 
 ## Nghiên cứu té ngã ngày 29–30/11
 
@@ -30,4 +30,28 @@ Codex chạy lại phép đo từ cùng mô hình, dữ liệu replay và runtim
 
 Claude Code đã lập thêm **18.770 dòng kiểm kê**, xác minh **4.299/4.299** clip HARE Day theo SHA-256 của nhà phát hành, sửa phân loại video MOV và xuất báo cáo HTML cùng danh mục **763.040 dòng** trên máy. Kế hoạch ghi nối có **124 mục mới**. [Biên bản kiểm kê, mã SHA-256 và dung lượng tệp](archive-evidence.json).
 
-Lần ghi nối vào `VisionAI_TongHop_DuLieu.zip` kết thúc với lỗi I/O `OSError: [Errno 22] Invalid argument`. Claude Code ghi nhận Windows mất kết nối ổ D: trong lúc ghi. Khi kiểm tra, vùng đầu tệp còn khớp bản sao lưu và thư mục trung tâm ở cuối tệp khác bản sao lưu. Lần khôi phục cũng gặp lỗi ghi. Claude Code đã dừng ghi lên D: và giữ hai bản sao lưu trên E:. Tình trạng gói hiện tại và khả năng mở ZIP chưa được xác nhận. Mã SHA-256 và kết quả 7-Zip ở mục ngày 28/11 thuộc phiên bản gói đã kiểm trước lần ghi nối.
+**Sự cố lần ghi đầu (08:28).** Windows mất kết nối ổ D: trong lúc ghi, và lần ghi nối dừng với lỗi `OSError: [Errno 22] Invalid argument`. Vùng đầu tệp vẫn khớp bản sao lưu, còn thư mục trung tâm ở cuối tệp thì khác. [Nhật ký lỗi](archive-final/append-fall-first-attempt-error.out).
+
+**Khôi phục.** Sau khi người dùng cắm lại ổ D:, Claude Code ghi bản sao lưu thư mục trung tâm trở lại. Gói khôi phục có **75.371.325.054 byte**, SHA-256 `cdb2474616a95f222a2bcdbbaf016573053499bccb468fb075c93f3af0fc8d15`, trùng với gói đã kiểm ngày 28/11. [Nhật ký SHA](archive-final/central-directory-restore-sha.log).
+
+**Ghi nối lại (09:47–09:57).** Lần này Claude Code ghi theo khối 4 MB, fsync mỗi 64 MB và giới hạn tốc độ 120 MB/s để ổ USB không bị ngắt.
+
+- Đã ghi 124 mục mới (9.980.021.863 byte), danh mục mới và `BAO_CAO.html` tại offset 0.
+- Vùng byte cũ không còn dùng được ghi số 0.
+- Khi đọc lại, gói có 191.678 mục, không thiếu và không thừa mục nào. Cả 124/124 mục mới khớp SHA-256 với danh mục. [Nhật ký ghi nối](archive-final/append-fall.log) · [mã](archive-final/scripts/append_fall.py).
+
+**Kiểm tra gói cuối (11:22).**
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Tệp | `D:\VisionAI_TongHop_DuLieu.zip` |
+| Dung lượng | **85.396.165.125 byte** (giải nén 88.390.758.946 byte) |
+| SHA-256 | `737a57bde8a74aa86e3985dd2132a471a475d7779b9810cf98973989840edf0a` |
+| Số mục | **191.678**: 191.676 mục dữ liệu, cộng `BAO_CAO.html` và `DANH_MUC_TUNG_TEP.csv` |
+| 7-Zip `t` | Mã 0, `Everything is Ok`, 191.678 tệp |
+| Đối chiếu danh mục | 763.040 dòng. Gói không thiếu và không thừa mục nào so với danh mục. 416.225/416.225 dòng trùng trỏ tới mục có cùng SHA trong gói. |
+| Mẫu SHA-256 | 400/400 ở nguồn và 400/400 trong ZIP. CSV trong gói giống hệt bản trên máy. |
+
+Biên bản: [7-Zip và SHA](archive-final/final-check.out) · [kết quả gói](archive-final/zip-result.json) · [kiểm tra độc lập](archive-final/review-final.json) · [báo cáo HTML trong gói](archive-final/BAO_CAO.html) · [mã đóng gói](archive-final/scripts/).
+
+Danh mục CSV nặng 960.729.751 byte và chỉ có trong gói; SHA-256 của nó là `3fd776bab644dd7f3e3fc7bb90ce44eb2f9b2004d8a50a1b0b7b30fb39aeda0f`. Nhánh này không chứa ảnh, video, nhãn hay khóa bí mật nào.

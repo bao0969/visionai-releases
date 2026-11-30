@@ -27,7 +27,7 @@
   },
   "fall_inventory": {
     "date": "2026-11-30",
-    "state_at_snapshot": "inventory_generated_zip_append_failed",
+    "state_at_snapshot": "zip_appended_and_verified",
     "append_attempt": {
       "exit_code": 1,
       "error": "OSError: [Errno 22] Invalid argument",
@@ -37,7 +37,8 @@
       "head_still_matched_backup": true,
       "central_directory_differed_from_backup": true,
       "restore_attempt_failed_with_drive_io_error": true,
-      "updated_zip_verified": false
+      "updated_zip_verified": false,
+      "note": "Lần ghi đầu (08:28) lỗi khi ổ D: mất kết nối; giữ nguyên làm hồ sơ sự cố."
     },
     "catalog_total_rows": 763040,
     "fall_plan_summary_receipt": {
@@ -97,6 +98,58 @@
         "bytes": 960729751,
         "sha256": "3fd776bab644dd7f3e3fc7bb90ce44eb2f9b2004d8a50a1b0b7b30fb39aeda0f"
       }
+    },
+    "recovery": {
+      "drive_replugged_by_user": true,
+      "central_directory_restored_from_backup": true,
+      "restored_file_bytes": 75371325054,
+      "restored_file_sha256": "cdb2474616a95f222a2bcdbbaf016573053499bccb468fb075c93f3af0fc8d15",
+      "restored_sha_matches_pre_append_package": true,
+      "sha_seconds": 1821,
+      "log": "archive-final/central-directory-restore-sha.log"
+    },
+    "append_final": {
+      "started": "2026-11-30T09:47:29+0700",
+      "finished": "2026-11-30T09:57:12+0700",
+      "method": "ZipFile 'a', ghi khối 4 MB, fsync mỗi 64 MB, giới hạn 120 MB/s",
+      "new_members": 124,
+      "new_member_bytes": 9980021863,
+      "entries": 191678,
+      "missing": 0,
+      "extra": 0,
+      "new_members_rehash_mismatch": 0,
+      "html_readback_ok": true,
+      "csv_readback_ok": true,
+      "log": "archive-final/append-fall.log",
+      "script": "archive-final/scripts/append_fall.py"
+    },
+    "final_package": {
+      "path": "D:\\VisionAI_TongHop_DuLieu.zip",
+      "bytes": 85396165125,
+      "sha256": "737a57bde8a74aa86e3985dd2132a471a475d7779b9810cf98973989840edf0a",
+      "entries": 191678,
+      "data_members": 191676,
+      "uncompressed_bytes": 88390758946,
+      "sevenzip_test_exit": 0,
+      "sevenzip_files": 191678,
+      "checked": "2026-11-30T11:21:59+0700",
+      "updated_zip_verified": true,
+      "review": {
+        "csv_rows": 763040,
+        "packed": 191676,
+        "zip_missing_vs_csv": 0,
+        "zip_extra_vs_csv": 0,
+        "zip_sample_member_sha": "400/400",
+        "sample_source_rehash": "400/400",
+        "dup_rows_point_to_packed_same_sha": "416225/416225",
+        "zip_csv_identical_to_local_csv": true
+      },
+      "files": [
+        "archive-final/final-check.out",
+        "archive-final/zip-result.json",
+        "archive-final/review-final.json",
+        "archive-final/BAO_CAO.html"
+      ]
     }
   }
 }

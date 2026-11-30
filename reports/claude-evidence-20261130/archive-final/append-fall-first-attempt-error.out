@@ -1,0 +1,42 @@
+08:27:58 new members 124 bytes 9980021863 need 12014493438 free 47318454272
+08:27:59 start_dir 75333121672 leading region 56843517 new html needs 25442 old csv (75276290382, 75333121672)
+08:28:00 backups written 75371325054
+Traceback (most recent call last):
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1794, in write
+    shutil.copyfileobj(src, dest, 1024*8)
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\shutil.py", line 200, in copyfileobj
+    fdst_write(buf)
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1169, in write
+    self._fileobj.write(data)
+OSError: [Errno 22] Invalid argument
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "E:\du-an-work\verification-20261128\archive\scripts\append_fall.py", line 73, in <module>
+    z.write(r['src'], r['zip'], compress_type=ct)
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1793, in write
+    with open(filename, "rb") as src, self.open(zinfo, 'w') as dest:
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1207, in close
+    self._fileobj.seek(self._zinfo.header_offset)
+OSError: [Errno 22] Invalid argument
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1891, in close
+    self.fp.seek(self.start_dir)
+OSError: [Errno 22] Invalid argument
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "E:\du-an-work\verification-20261128\archive\scripts\append_fall.py", line 68, in <module>
+    with zipfile.ZipFile(ZP, 'a', allowZip64=True) as z:
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1345, in __exit__
+    self.close()
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1896, in close
+    self._fpclose(fp)
+  File "C:\Users\Uncle Bao\AppData\Local\Programs\Python\Python311\Lib\zipfile.py", line 1996, in _fpclose
+    fp.close()
+OSError: [Errno 22] Invalid argument

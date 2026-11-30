@@ -84,8 +84,15 @@ async function createWindow(show = true) {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
   });
 
+  // While Windows closes it, the page (webContents) is destroyed before the
+  // BrowserWindow, so window.isDestroyed() alone can still say false.
+  const windowGone = () => window.isDestroyed() || window.webContents.isDestroyed();
+
   let fallbackLoad: Promise<void> | null = null;
   const showFallback = (description: string) => {
+    // Closing the window while it loads fails the load; a closed window has
+    // nothing to show, and loadURL on it throws "Object has been destroyed".
+    if (windowGone()) return Promise.resolve();
     if (fallbackLoad) return fallbackLoad;
     const escapedDescription = description
       .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -122,13 +129,17 @@ async function createWindow(show = true) {
   });
 
   window.on('closed', () => {
-    stopAllStreams();
+    // Forget the window first: cleanup that runs from here (and listeners it
+    // notifies) must not touch this already destroyed window.
     if (mainWindow === window) mainWindow = null;
+    stopAllStreams();
   });
 
   try {
     await window.loadURL(APP_URL);
   } catch (error) {
+    // Closed before the page finished loading: a normal exit, not a startup failure.
+    if (windowGone()) return window;
     await (fallbackLoad ?? showFallback(redactedErrorMessage(error, 'Không tải được giao diện.')));
   }
   return window;
@@ -186,10 +197,22 @@ function redactedHandle(
   });
 }
 
+/**
+ * The main window's webContents, or null while it is closing or gone.
+ * Reading `.webContents` on a destroyed BrowserWindow throws "Object has been
+ * destroyed", so `mainWindow?.webContents` alone is not safe in callbacks.
+ */
+function liveMainContents() {
+  const window = mainWindow;
+  if (!window || window.isDestroyed()) return null;
+  const contents = window.webContents;
+  return contents.isDestroyed() ? null : contents;
+}
+
 function registerHandlers() {
   redactedHandle('desktop:open-local-session', async (event) => {
     requireTrusted(event);
-    if (!localServer || event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
+    if (!localServer || event.sender !== liveMainContents() || event.senderFrame !== event.sender.mainFrame) {
       throw new Error('Phiên này chỉ có trong cửa sổ VisionAI cục bộ.');
     }
     await localServer.openSession(event.sender.session);
@@ -325,7 +348,7 @@ function configurePermissions() {
   session.defaultSession.on('select-serial-port', (event, ports, contents, select) => {
     event.preventDefault();
     const window = mainWindow;
-    if (!window || contents !== window.webContents || !trustedUrl(contents.getURL()) || !ports.length) {
+    if (!window || window.isDestroyed() || contents !== window.webContents || !trustedUrl(contents.getURL()) || !ports.length) {
       select('');
       return;
     }

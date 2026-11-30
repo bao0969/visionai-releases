@@ -200,3 +200,82 @@ export function actionWindowFeatures(samples: readonly ActionSample[]): number[]
   const [first, second = null] = people;
   return [...personFeatures(first, dt), ...personFeatures(second, dt), ...pairFeatures(first, second, dt)];
 }
+
+/**
+ * Features v2 (models with schema visionai.action_model.v2): the v1 vector above,
+ * unchanged, followed by a fall block that describes the window's recent vertical
+ * motion of one person and tolerates missing poses. v1 drops a person usable in
+ * under half of the window's samples, which is exactly what happens once a fallen
+ * person stops being detected; v2 keeps the window when the block has at least
+ * FALL_MIN_VALID usable samples. The block of the slot with the larger 1 s drop is
+ * used. Port of E:\du-an\training\pose_action_features_v2.py; parity is checked by
+ * tests/fixtures/action-features-v2-parity.json.
+ */
+export const ACTION_FALL_FEATURES = 18;
+export const ACTION_FEATURES_V2 = ACTION_FEATURES + ACTION_FALL_FEATURES;
+const FALL_MIN_VALID = 3;
+const NOSE = 0;
+
+function fallSlotBlock(samples: readonly ActionSample[], slot: 0 | 1): number[] | null {
+  const valid = samples.map((sample) => sample.slots[slot] !== null && anchorsValid(sample.slots[slot]!));
+  const known = valid.flatMap((ok, i) => (ok ? [i] : []));
+  if (known.length < FALL_MIN_VALID) return null;
+  const k = known.map((i) => samples[i].slots[slot]!);
+  const tv = known.map((i) => samples[i].t);
+  const sh = k.map((s): Point => [(s[L_SH][0] + s[R_SH][0]) / 2, (s[L_SH][1] + s[R_SH][1]) / 2]);
+  const hp = k.map((s): Point => [(s[L_HIP][0] + s[R_HIP][0]) / 2, (s[L_HIP][1] + s[R_HIP][1]) / 2]);
+  const torso = sh.map((p, i) => norm(p[0] - hp[i][0], p[1] - hp[i][1]));
+  const height = k.map((s) => max(JOINTS.map((j) => s[j][1])) - min(JOINTS.map((j) => s[j][1])));
+  const width = k.map((s) => Math.max(max(JOINTS.map((j) => s[j][0])) - min(JOINTS.map((j) => s[j][0])), 1e-6));
+  // Standing torso: the long end of what was seen, so a foreshortened lying torso does not shrink the unit.
+  const scale = Math.max(max(torso), max(height) / 3, 1);
+  const c = sh.map((p, i) => (p[1] + hp[i][1]) / 2 / scale);
+  const cx = sh.map((p, i) => (p[0] + hp[i][0]) / 2 / scale);
+  const tilt = sh.map((p, i) => {
+    const ux = p[0] - hp[i][0], uy = p[1] - hp[i][1];
+    return Math.acos(Math.min(1, Math.max(-1, -uy / Math.max(norm(ux, uy), 1e-6)))) / (Math.PI / 2);
+  });
+  const aspect = height.map((h, i) => Math.log(Math.max(h, 1e-6) / width[i]));
+  const nose = k.map((s, i) => (s[NOSE][2] >= VISIBLE ? s[NOSE][1] / scale : c[i]));
+  const n = tv.length;
+  let best = 0, bestEnd = tv[n - 1], bestRate = 0;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i + 1; j < n; j += 1) {
+      const span = tv[j] - tv[i];
+      if (span > 1.0 + 1e-9) break;
+      const d = c[j] - c[i];
+      if (d > best) { best = d; bestEnd = tv[j]; }
+      if (span > 0.05) bestRate = Math.max(bestRate, d / span);
+    }
+  }
+  const end = samples[samples.length - 1].t;
+  const last = tv[n - 1];
+  const refs = c.filter((_v, i) => tv[i] >= last - 1.5 && tv[i] <= last - 0.4);
+  const ref = refs.length ? min(refs) : c[0];
+  const lastSecond = valid.filter((_v, i) => samples[i].t >= end - 1.0);
+  const tiltRate = n > 1 ? tilt.slice(1).map((v, i) => Math.abs((v - tilt[i]) / Math.max(tv[i + 1] - tv[i], 1e-3))) : [0];
+  return [
+    best, bestRate, c[n - 1] - min(c), c[n - 1] - ref, nose[n - 1] - min(nose),
+    tilt[n - 1], tilt[n - 1] - min(tilt), max(tiltRate),
+    aspect[n - 1], aspect[n - 1] - max(aspect),
+    Math.abs(cx[n - 1] - cx[0]),
+    mean(valid.map(Number)), lastSecond.length ? mean(lastSecond.map(Number)) : 0,
+    end - last, end - bestEnd,
+    n / 10, valid[valid.length - 1] ? 1 : 0, 1,
+  ];
+}
+
+/** v2 window features: v1 (zeros when nobody passes v1's checks) + the fall block
+ * (zeros when no slot has FALL_MIN_VALID usable samples); null when both are absent. */
+export function actionWindowFeaturesV2(samples: readonly ActionSample[]): number[] | null {
+  const n = samples.length;
+  if (n < ACTION_MIN_SAMPLES || samples[n - 1].t - samples[0].t < ACTION_MIN_SPAN_S) return null;
+  const base = actionWindowFeatures(samples);
+  let fall: number[] | null = null;
+  for (const slot of [0, 1] as const) {
+    const block = fallSlotBlock(samples, slot);
+    if (block && (!fall || block[0] > fall[0])) fall = block;
+  }
+  if (!base && !fall) return null;
+  return [...(base ?? new Array(ACTION_FEATURES).fill(0)), ...(fall ?? new Array(ACTION_FALL_FEATURES).fill(0))];
+}

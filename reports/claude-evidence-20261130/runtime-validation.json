@@ -1,0 +1,7335 @@
+{
+  "original_sha256": "046ea374485509e8a726c14dd6c5e31d8e6f45bb1d2da708b888f7687f835b8b",
+  "original_replay_rechecked_byte_for_byte": true,
+  "redacted_fields": [
+    "clips[].media_path"
+  ],
+  "metadata": {
+    "model_sha256": "fafdf52401b0416849a7fa0f40c551b82043f1514dedd0c8077630eb96354b0b",
+    "input_sha256": "f2d6bcf9588923a01a26ec9d762e76666a5694a31edf89078bf0c4e3ecdb508a",
+    "fall_preview": false,
+    "fall_deadline_s": 3,
+    "pose_sampling": "browser draw 0, seed 20261028; all pose runs, all present slots; no simulated tracking loss",
+    "runtime_sha256": {
+      "shadow": "8c232ab0c73581fb9000151ce7c6c6f0b98f55f8301d85aa8199640fcddd74dd",
+      "features": "a45200971ba8d3a586c66eb0ad4549b0c9d5d3085f4972d2d17129d5091e442f",
+      "model": "5d487c9bb2e4056e0ec6d1c380221db5a2104fce193e51afd79a14f55a6e2a16",
+      "motion": "2825496b3daf09190109d76795b91e29ceae44dd70420a10702f8dfbe3ff1222"
+    }
+  },
+  "summary": {
+    "val": {
+      "falling": {
+        "after": {
+          "positives": 117,
+          "tp": 70,
+          "negatives": 269,
+          "fp": 4,
+          "unscorable": 56,
+          "false_by_class": {
+            "bending": "0/2",
+            "interaction_or_gesture": "0/4",
+            "other_normal": "4/259",
+            "sitting_down": "0/2",
+            "walking": "0/2"
+          },
+          "timing": {
+            "timed_positives": 44,
+            "unknown_onset": 78,
+            "detected_on_time": 32,
+            "missed_deadline": 12,
+            "recall_on_time": 0.7272727272727273,
+            "early_alarm_clips": 0,
+            "detected_positive_clips": 70,
+            "total_positive_clips": 122,
+            "false_alarm_clips": 4,
+            "total_negative_clips": 320,
+            "no_model_windows": 56,
+            "missing_pose_cache": 0,
+            "latency_p50_s": 1.5666665077209472,
+            "latency_p95_s": 2.7333334922790526
+          }
+        }
+      }
+    },
+    "test": {
+      "falling": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {},
+          "timing": {
+            "timed_positives": 0,
+            "unknown_onset": 0,
+            "detected_on_time": 0,
+            "missed_deadline": 0,
+            "recall_on_time": null,
+            "early_alarm_clips": 0,
+            "detected_positive_clips": 0,
+            "total_positive_clips": 0,
+            "false_alarm_clips": 0,
+            "total_negative_clips": 0,
+            "no_model_windows": 0,
+            "missing_pose_cache": 0,
+            "latency_p50_s": null,
+            "latency_p95_s": null
+          }
+        }
+      }
+    },
+    "benchmark": {
+      "falling": {
+        "after": {
+          "positives": 0,
+          "tp": 0,
+          "negatives": 0,
+          "fp": 0,
+          "unscorable": 0,
+          "false_by_class": {},
+          "timing": {
+            "timed_positives": 0,
+            "unknown_onset": 0,
+            "detected_on_time": 0,
+            "missed_deadline": 0,
+            "recall_on_time": null,
+            "early_alarm_clips": 0,
+            "detected_positive_clips": 0,
+            "total_positive_clips": 0,
+            "false_alarm_clips": 0,
+            "total_negative_clips": 0,
+            "no_model_windows": 0,
+            "missing_pose_cache": 0,
+            "latency_p50_s": null,
+            "latency_p95_s": null
+          }
+        }
+      }
+    }
+  },
+  "benchmark_by_source": {},
+  "clips": [
+    {
+      "sample_id": "hare-f31290e9121b6ab68f0b03f9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        2.6666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-9cc8833c499058dd75c1674d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": [
+        2
+      ]
+    },
+    {
+      "sample_id": "hare-0d961ec538f0bd5fe4554681",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5bdaeb6b4b44644fdf71d439",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a9b96756ac0ef312919af538",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": [
+        1.8333333730697632
+      ]
+    },
+    {
+      "sample_id": "hare-0f5b4fbe70f231fb55829fae",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fda379b73eccdf2d5a0d27e2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-963cdd8b08494aecd3a49621",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b1c25d3e207373a076ef8364",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": [
+        3.5
+      ]
+    },
+    {
+      "sample_id": "hare-144c50c03a42e6f293791291",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-edfaaf1bdd80b42a39984763",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a823f606d414d1d8a16da168",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-62c3c22bf29e5d8936d1a5fe",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": [
+        5
+      ]
+    },
+    {
+      "sample_id": "hare-7f8beb115ca7ebea237988a9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        3
+      ]
+    },
+    {
+      "sample_id": "hare-4f368c25ae9a54ad556b2560",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": [
+        4
+      ]
+    },
+    {
+      "sample_id": "hare-a29b170dfb3a7d5125b89312",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": [
+        5.333333492279053
+      ]
+    },
+    {
+      "sample_id": "hare-e99407dcfd330c838c83a91d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": [
+        5.5
+      ]
+    },
+    {
+      "sample_id": "hare-412720aead52a8be7ad60379",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": [
+        6.5
+      ]
+    },
+    {
+      "sample_id": "hare-9103997d4eb0550ff9666e3a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": [
+        3
+      ]
+    },
+    {
+      "sample_id": "hare-5a718a1714d89ea40359b492",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5d573aa5d3244fcdc37aefef",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": [
+        2
+      ]
+    },
+    {
+      "sample_id": "hare-6e70cc6aea1d328ac646c976",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": [
+        2.1666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-57f2e8690a81fbe3b0324a91",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-88d76a7514ec6fa336fb3be2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": [
+        2.6666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-60ac0fd8b2834c4d17e135ad",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8358678679817ca26b040981",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": [
+        2.8333332538604736
+      ]
+    },
+    {
+      "sample_id": "hare-bfad638fdf043452c0be7b7c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        5.333333492279053
+      ]
+    },
+    {
+      "sample_id": "hare-2173357c5834ffe56258e1b8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 20,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 20,
+      "after_fall_starts_s": [
+        6.5
+      ]
+    },
+    {
+      "sample_id": "hare-de4cce42a54c622da010fdce",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8ec3207770b1d3b7414f45c7",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-0ffd4eff811d310e8b685ce5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-27322ee99885a4ad3ed55009",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c4324c99449348f51bd6b7e2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 34,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 34,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7cf35d662d2ed33bedfc9519",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4f2a91a8964391f8c10d0ae6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fc403bf2d41757b8aa836efa",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": [
+        4.666666507720947
+      ]
+    },
+    {
+      "sample_id": "hare-56b8819329c81be8c17a8446",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7a25245d32718b7f68ecfd81",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1a7ca676f083ab2d204c3e63",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 34,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 34,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-bcd8a4edaff740440675e986",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": [
+        5.5
+      ]
+    },
+    {
+      "sample_id": "hare-104601272fe3b81ac176f47c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": [
+        3.6666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-1b48d4f074e8262b97e5f79f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 59,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 59,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-65732d3485f5d84dbeb211e3",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 37,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 37,
+      "after_fall_starts_s": [
+        4.666666507720947
+      ]
+    },
+    {
+      "sample_id": "hare-1c5f4972a296893318daa50e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": [
+        6.333333492279053
+      ]
+    },
+    {
+      "sample_id": "hare-a1806935c5411b30a5f24d2e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 21,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 21,
+      "after_fall_starts_s": [
+        8.666666984558105
+      ]
+    },
+    {
+      "sample_id": "hare-2dcb16ac97c9788a839c05ca",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": [
+        4.666666507720947
+      ]
+    },
+    {
+      "sample_id": "hare-77cfdb4c7ca2be6d4df50c6e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 28,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 28,
+      "after_fall_starts_s": [
+        4.833333492279053
+      ]
+    },
+    {
+      "sample_id": "hare-83d31e070424d4b8caf2a389",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 21,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 21,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7afb11e9eb16cf4c48ef9030",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 46,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 46,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2b15dd5649ae7bc5ba19f0d0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 42,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 42,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b9991d9f1db2fb418044f4e4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 37,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 37,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-dc71c36af1a33c6363fc56f4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 38,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 38,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-14e0ad034630a0ed6f76ba6b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-eb98ff3102b45f754a558e46",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8d76fd5ade56c79376442e7f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6eeb09d80a124dc4cb04956a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": [
+        9.333333015441895
+      ]
+    },
+    {
+      "sample_id": "hare-dc8bb92c2d6bfa38dfd86745",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-049c727769740059b11964d5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2bc1e53717661bc5fba03921",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        2.6666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-4b482096a4170ecbcbf285aa",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": [
+        2.8333332538604736
+      ]
+    },
+    {
+      "sample_id": "hare-9254a1a789190ed867918696",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        3.8333332538604736
+      ]
+    },
+    {
+      "sample_id": "hare-e941e73439e92c03b418491b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        2.3333332538604736
+      ]
+    },
+    {
+      "sample_id": "hare-da702be042fc0e86644c9841",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        3.1666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-72e3393902f84059bd02d819",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 29,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 29,
+      "after_fall_starts_s": [
+        13.333333015441895
+      ]
+    },
+    {
+      "sample_id": "hare-6092aa9ef36ac73a1a1bd81b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e5b8f603b7a603ca601d15c6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 22,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 22,
+      "after_fall_starts_s": [
+        2.5
+      ]
+    },
+    {
+      "sample_id": "hare-67f3a68a5c95d85dd5c6f3a1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": [
+        3.5
+      ]
+    },
+    {
+      "sample_id": "hare-8c66fc7091732d5ce4a6536b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": [
+        2
+      ]
+    },
+    {
+      "sample_id": "hare-a3969cd4c5d961934e11d76e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c166269bf049dbf63468758a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4e29af1d206dcc3caf8561ea",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": [
+        3.3333332538604736
+      ]
+    },
+    {
+      "sample_id": "hare-20915c968c9d80e0de54de62",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": [
+        3
+      ]
+    },
+    {
+      "sample_id": "hare-f1e846b141b8fc2ff0ec4896",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": [
+        2.1666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-e5bed2e85fb53cfae46fb921",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-684b3c7cccb255e32623a79f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 36,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 36,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-65d91168fea6b5bf57ff430e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1dd1783bfc5406a8ae80f744",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d6ea8cc46a9d77a4f5acd267",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a1b2b52bc8ce13083543bd21",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-bc5d9bde446348fbe5880f1a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d715cc5541d1dc50f27e6acc",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9ffbed338ecbeb04403d3d21",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b7917adee9316b446f2e521a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-084d3391a9ae58488965ae4a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-204b9905a8130a537c3e3062",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-653b4c6c3ae9a471d438d2f1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-0938f02fee523ca365327110",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ef6eb0d9199a25d02634b774",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d01b2a9cf70d3ed5f1068826",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-84ed71db1a7eab26feb8cca8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-42a2d6f5674133a61336403b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-97eea0c420e652a36b00b9d5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-227c01fbf42da641deef797a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fde2817738531599a53ff5b6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f15b70b67ed2abf056fb7f60",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c956b935b1de13ca2bab52e5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1859477125362eb6aff3a359",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-26a128a7d6d8fede40ede5dd",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5120d4af5c4915bfe15ac699",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b31990c398890a0b7837f90c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-acc0407e8fd77267bdf94851",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-776fb627889971c520426242",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ab397228c003fe1f2451a54b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3ba9e265a9c8b281dfe72071",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-75e78ac907a5c4ef759f5117",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-dcddf905fe2d2a981b12bab0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-97bb1fd034b42aef759f98f3",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d51dbc443b53ff8e91d04a1d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ba353be656f391a0f30a20de",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d8ffc2faf95358e10ebae079",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3996c5cdd035128906ebd74c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-48a34e9d27e3089a81ae74b0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a220a74347d5843d1d712d44",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3436b36085b6f9a22fa2e507",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c572f662a1a4a64cfcb8a756",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-59c18cbede3132669d8d4e56",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-14baf85a0f6e8d974b281684",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e600439cd94a6051bb0c2da1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1cdb1325bc9dcc15ab115924",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-38c3e63e0d6b2b0ffcdf8763",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7bbe4c56ae36c46cdbc8c90b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3228ca3ef752d6f18a98ca73",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-199c1e9c6b92ec5556df073c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-08f4a9920c8ae0f305103b70",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f68e0d835a9c773699d9dbe7",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9b21fa825458b68a1e4cb6b1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 20,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 20,
+      "after_fall_starts_s": [
+        4.166666507720947
+      ]
+    },
+    {
+      "sample_id": "hare-d13ff3fe42e7393febaf529d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c9c530bde1d45dbcebf7a9ec",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a0a4d315d2f9febd2affeff5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-577195ea195426bbc9d4dcf3",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2f6c995abb0b3dd5a89702e1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-bfb436269f1b39fbc2d68d3b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1dac8349e5fba55c9e6b14df",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-51b6f0505790bda0268307fa",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-dc4f2fcd25925f00bef4bde9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2d4758f4d7354c4773dfb4ec",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-214af44a178c892d5589f75e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-011b4f76fde6eba22eaee100",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d0802115b5b553c20513892d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a1b090eca339edfffa5bc329",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3badea2c92448fb0994f121c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-efa8eaa031af3abe95328357",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9f6937cd178aaff5192ba1d6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a93eeb30a156be6a14d9b0bf",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2234d14b41f93468c4bd189d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9246900fc0b9ed9f0a6db85f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a3b964c38ab911d42e812c45",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-09b577f5df263180126e0df3",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b3f47079b23ef106de6c0af2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-da39bccb5f314fe4405b0bc9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-029162ffa7b9f680484a4d26",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a9ff29fd2f7492d2e9d8eada",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        2.1666667461395264
+      ]
+    },
+    {
+      "sample_id": "hare-70e3ddf95efa1b734e262de5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a41dc526e336b8a500183403",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9b464b45ca780aa4975062e7",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4b203d2e4b11675d30242b6d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-853821049bc6f7bb932badbc",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a6c832abcc6fa13c36d35aec",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5bac2fa5510adf5fa3510a6f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-26fd21b045f953c0b0c2a842",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1fd5d87b9f3e009303f695b5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-453a0a6a1600765afaedfc1c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-150470870eb130affbecac7b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-98b3dc8b99401704d0acb39c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1c1acf550547e2291c484429",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 98,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 98,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-906b025fbc2920a603058923",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 96,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 96,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-592d4b56346f2a19293f2df2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 26,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 26,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-590030457690a708afc1923d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ab6a163ecf73e6e6e39d1f94",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-086ba079b6cd3aa47354874e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8c806272a58683ba9745e2c8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 27,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 27,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-df316c83192b8ee15676f4e4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4cc2f335a29918e139182a2e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c6cc84d9c6a841125eeb3935",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9d117909d44b5c8b4ba24104",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a9509a68118519f9b184b539",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f89b4c380a32181bb71f1dbe",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f77ce189ee32ed99cf022b06",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2da0ac99fd10607f6069d48a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-de0d6fca3682b947655fe93b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-0c611f99125450bf73dbc4e8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-59dac3e50a97ca005d734d9a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1b6d6717a91da5004a48c776",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2ee8c512f0f524dea54e8e05",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f135b3320c51908b37bb9b8d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3455193706d067af2ae0d44c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4406af7a0f6a80a4d15f0972",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3c0d49ef3e5cf1a5eb8c4398",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-caf2284dfd2efb736df33763",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 43,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 43,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-620b52796def519c9805f3f4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ebe3f2e6f0f965a678ef1897",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 35,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 35,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f5784bc2596ce00f36ff6c72",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5fd2d711da599b38caf82caa",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b80c02b95ec37a9e7ccd9828",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f0af3004c62421d142a2efb0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ec4e99abddebfd616c5c00e0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f2ca49bd845833daf1db8d6c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c4ebf23afb7fda47907a091d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c1f4d3ae42f48255f5181bd3",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-23107783f8c388c8d5c94b09",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-feddd6d93a266ed2d1a2ce5a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6a329aca4f7f60cfefe87339",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-115936769104d87180d35a13",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ec6770b4f36b94500d45ccda",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7d977efe1f3b6f802570e56f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-65d34dc73c1855e21dead9bf",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-de9d1dc8c5180917740c9568",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e74e2503bf4b67154e354805",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e577b69358cb1b7b06cf2721",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-bdfb46b29e6d0222af5bd613",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fe084a8302cd352dc6d0b1cb",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-df96b682481ad4368d4b2f5b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d2633d92f4f988637118bea4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-14a67226fe0056f4b3e4e160",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-348a2355b538b1b809547ee4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 20,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 20,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f952f4b24b9b8f8a470fa479",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 27,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 27,
+      "after_fall_starts_s": [
+        13.166666984558105
+      ]
+    },
+    {
+      "sample_id": "hare-dd07f5d74624a87126598abc",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-37964ce79c9a042620f57ce5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6bc2e57f691e75b6eb8d5265",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ccfa8a3de2492c3e29eb89a9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-026456a35067ec2212ccc3da",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-424cda3c3d81a8eb92b60b9f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-bedd07df345fe101ca285e8b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d5a4dfe19a5653d8ea722961",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2f823151f37634da86c8fd28",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6ca26b449af10c1ef54c36eb",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ea3b13c853ad5b14e3e851d0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f2b9c9f299e5f277c0ebfb7d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9d3e521c6aad185123f6a60d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 23,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 23,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-9d0f6dff334a82759ffa2c28",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 23,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 23,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-42c520bf4c7b27223b9af24a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 31,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 31,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-01f99acf67f86a7f3cab5526",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fc5e357bd04d9a867885c693",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1e6d1702cfe2266b03d6191c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4fc16472ae07aaccf5e541e7",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-bb98dd04f5a562db70ea7d31",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7603ea8871824bbab9377afd",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-325fcd39d20665bab38203e8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-df7f21ee50e4b976bec8fa4b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4a2cdf79b8c6f18be6dea6a6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 33,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 33,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-497f616a03ef1aa4cd65d051",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-93bbb78f622b1c19b2405418",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-35282acfaa722688f95326f6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 21,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 21,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-c6a80dfbe0e6dcdcd5b1ecf2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-443087d760a3fdd8101b542d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b15fd633178d229e06494fd3",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f676a4ed7def2c3ecb3f6a8b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f6ca143be0735897aeec1ec7",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7c4509a38e433c2c2496a0e2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2f2caf4737bc74eafe73288b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-13bd40de8e6445b66b749090",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3e1214e7fd17add639c763e8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-17971250c2b6b0007237f2c9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e32af8026a21985a5931c388",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b7b972ad1160365283247ebe",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 28,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 28,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-211346da783a2a13a22c2cc4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b1d3107a5369e25b29ef1fe0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-044423eb1e3c9f45f12fdbd7",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-688f0343a02dff0b141eab75",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8d52bac9e58d0aa651a4c76c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-76de097f2abc3aa37f3cd9b5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8e5acad72ed3a76d29537573",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f72dac22e2c977333cea3ef6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fc16570754b142bd90a71c52",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-725b2690cf2f81aed755d1ce",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5bc7fc03cb0f3c64730e8242",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4b9c0e3d051edbebeff405dc",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-4241fa0326b14fd8b9f3406c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3c61f5de7efaa47614c11b3e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6eb5227f5057c60361c8996c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f801c7e55c88057ecf5cb0d4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-05eda9e220b85dd8891a2b62",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-17679d9de08b1b66a89aebd8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-82334040059458057270d605",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-aef60c6cb22d62cce726b7c8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d311c39ca215beceba03991a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-0574609fbaf15481455bd3dd",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 24,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 24,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-0a499528b96840aa73dc807d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6f4cd0ba2dfab3cc2c7de27f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-74c2a5340587b725086756f2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-81f834a27543e423057474cf",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-37c5b2029e04d81f6a657b8a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 39,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 39,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-597fadcbee2e96ba076ceb56",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 29,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 29,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-674e6ae94be48c66220940ec",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e51209c9f2dc2997b6d77d74",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d45bc87cd64381272c5619c8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6353417b4fc5b4114577647d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-581a7331e04da7156b62bbc6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d74b8faa1bdb09eabea57cb2",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5cb784f6d59ddcaf7933e4e5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5f1a0d0ab3d6946cedb37d35",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-43e6b48d1e824a59a79602b5",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1a5735b4d15cd4e3aac1256f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f748cca0fb2384c90070b255",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 23,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 23,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5284412508b151b3eb875ac4",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d821378d81fdd7e6f7e74013",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a6116706bb80a2b86d43119f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a2e0eabab5927bf0473d8000",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a8776fedea49a6f249aba239",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2c8aeb19412593ae3e1c4345",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-54ff2f99c0dadddced72d34c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-560295b73fe448dd6978a793",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1104f65ca895c8b8416037a0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-613f3007f82972b6dfa7cf75",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d227c7963c5ee2bbfd4aa170",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-78d25a7d2d1bae124de44807",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-12ef4a42d4c6239942b76689",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e9080c3b1d696f4bb71f99a6",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-fc4db6a074326f3746cbadf1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1cd146c5e2e1a28974efb67e",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ae9259ebf6b500b4c9520abd",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-e1cf295d919dbd853073817a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5f05aba60f8dc63e7625e4ac",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b1a1bbaf66b7ab39b2741fcb",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-5dc92ef316f23794c4902acf",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-37735c566e12eb26fa408b0c",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-6d954eddeab3e9ce939528fd",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-51865a5c5c8cf173f8ccead9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-51069cb64128f761d31d9f17",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-7240e956c16e38415be2da63",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ddc56df4a240094b1d081311",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-dba0030034e409c46e6d2ed8",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d5b29064f1f7ce4b853261eb",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-afe16c1f4a7ccb3110209a99",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-8a7da65f75687b0208c4ea15",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-90b6f48ce7c542caa0799a97",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-02b7562116f5a492bffd0d77",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-0bbf316f8df1f637d97e07b1",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-feae96a08324098cb2844c5d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-47afb7782e1eec315e30a272",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-969ebc485ee616664e1dc2fc",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-b129e5d1154de0195ad1a565",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2c8ce1734e57cccc9cdae8aa",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-cb18946afeab964d330555b9",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f86ff150888b512bc96b576a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-334c3d004b856e891a4b439d",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-3f3a6387a8e32fd0552f0b6a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-a35d1295aa3ba700a5a6b553",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-96bc462dbff372e8d64b8488",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-870296e93588b7f3fcb5efee",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-1e2d71dadbfe5b6d5e512f03",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d665e26d9da85c4bcdacf428",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-026e74900c63058cbb7c1d77",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-ad17e5db8518e3b5f8790dbf",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-022623ecc62be97dbc3520a0",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 0,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 0,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-74a60be52a3e245d36b72d3a",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 1,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 1,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-f41e88dd7c6894ab4e4f3b3b",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-83d1e29fce1c038d3e7245ac",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 2,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 2,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-57f0630369b41943468ce72f",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 23,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 23,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-2bb4ec8cb57a38707158e330",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-d549a39d8788d3ae7b2fca12",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "hare-25fe40f71055e48de93681ce",
+      "source": "hare-day",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.01",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 0,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        2.0159666538238525
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.02",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": [
+        4.528299808502197
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.03",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.5,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": [
+        2.6882998943328857
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.04",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.2,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": [
+        2.6722333431243896
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.05",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 3.2,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": [
+        4.848400115966797
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.06",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 0,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": [
+        2.8800666332244873
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.07",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": [
+        2.016366720199585
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.08",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 0,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        1.6800333261489868
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.09",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 3.3,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        5.0243000984191895
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.10",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.7,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.11",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 4.7,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": [
+        6.33620023727417
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.12",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.6,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.13",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.4,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        3.1844000816345215
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.14",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 8.1,
+      "pose_cache_available": true,
+      "windows": 22,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 22,
+      "after_fall_starts_s": [
+        9.856233596801758
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.15",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.9,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        3.5361666679382324
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.16",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.8,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": [
+        4.01609992980957
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.17",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 1.4,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": [
+        2.6723666191101074
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.18",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 4.2,
+      "pose_cache_available": true,
+      "windows": 21,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 21,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.19",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.20",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.3,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": [
+        3.0080666542053223
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.fall.21",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 5.4,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": [
+        6.52810001373291
+      ]
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.01",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 15,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 15,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.02",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.03",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.04",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.05",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.06",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.07",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 5,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 5,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.08",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.09",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.10",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 23,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 23,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.11",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 26,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 26,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.12",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.13",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.14",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.15",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.16",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.17",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 24,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 24,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.18",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 22,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 22,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.19",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.20",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.21",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 19,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 19,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "gmdcsa24.s3.adl.22",
+      "source": "gmdcsa24",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.FallBackwards",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.9,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": [
+        4.349999904632568
+      ]
+    },
+    {
+      "sample_id": "caucafall5.s01.FallForward",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 6.55,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.FallLeft",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.2,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.FallRight",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.8,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": [
+        3.200000047683716
+      ]
+    },
+    {
+      "sample_id": "caucafall5.s01.FallSitting",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 4.9,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": [
+        7.5
+      ]
+    },
+    {
+      "sample_id": "caucafall5.s01.Hop",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "interaction_or_gesture",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.Kneel",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "interaction_or_gesture",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.PickUpObject",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "bending",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.SitDown",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "sitting_down",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s01.Walk",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "walking",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 21,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 21,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.FallForward",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 4.15,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.FallLeft",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.55,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.FallRight",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 4.05,
+      "pose_cache_available": true,
+      "windows": 22,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 22,
+      "after_fall_starts_s": [
+        4.199999809265137
+      ]
+    },
+    {
+      "sample_id": "caucafall5.s06.FallSitting",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 5.35,
+      "pose_cache_available": true,
+      "windows": 25,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 25,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.Hop",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "interaction_or_gesture",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.Kneel",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "interaction_or_gesture",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 17,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 17,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.PickUpObject",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "bending",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.SitDown",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "sitting_down",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 18,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 18,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "caucafall5.s06.Walk",
+      "source": "caucafall5",
+      "split": "val",
+      "truth": "walking",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 26,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 26,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-fall-01",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": [
+        3.6666667461395264
+      ]
+    },
+    {
+      "sample_id": "edf-songsong-fall-02",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 13,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 13,
+      "after_fall_starts_s": [
+        3.8333332538604736
+      ]
+    },
+    {
+      "sample_id": "edf-songsong-fall-03",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-fall-04",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": [
+        4.5
+      ]
+    },
+    {
+      "sample_id": "edf-songsong-fall-05",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 12,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 12,
+      "after_fall_starts_s": [
+        4.166666507720947
+      ]
+    },
+    {
+      "sample_id": "edf-songsong-fall-06",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": [
+        4.333333492279053
+      ]
+    },
+    {
+      "sample_id": "edf-songsong-fall-07",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 11,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 11,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-fall-08",
+      "source": "edf",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 16,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 16,
+      "after_fall_starts_s": [
+        5.333333492279053
+      ]
+    },
+    {
+      "sample_id": "edf-songsong-adl-01",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-02",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 3,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 3,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-03",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-04",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 14,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 14,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-05",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-06",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-07",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 4,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 4,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "edf-songsong-adl-08",
+      "source": "edf",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "occu-zhangbo-fall-01",
+      "source": "occu",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": [
+        3.6666667461395264
+      ]
+    },
+    {
+      "sample_id": "occu-zhangbo-fall-02",
+      "source": "occu",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": [
+        4.166666507720947
+      ]
+    },
+    {
+      "sample_id": "occu-zhangbo-fall-03",
+      "source": "occu",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "occu-zhangbo-fall-04",
+      "source": "occu",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": [
+        4.333333492279053
+      ]
+    },
+    {
+      "sample_id": "occu-zhangbo-fall-05",
+      "source": "occu",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": [
+        4
+      ]
+    },
+    {
+      "sample_id": "occu-zhangbo-fall-06",
+      "source": "occu",
+      "split": "val",
+      "truth": "falling",
+      "first_fall_s": 2.6,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": [
+        4.166666507720947
+      ]
+    },
+    {
+      "sample_id": "occu-zhangbo-adl-01",
+      "source": "occu",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 1,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": [
+        3.5
+      ]
+    },
+    {
+      "sample_id": "occu-zhangbo-adl-02",
+      "source": "occu",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 9,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 9,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "occu-zhangbo-adl-03",
+      "source": "occu",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 6,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 6,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "occu-zhangbo-adl-04",
+      "source": "occu",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 10,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 10,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "occu-zhangbo-adl-05",
+      "source": "occu",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 8,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 8,
+      "after_fall_starts_s": []
+    },
+    {
+      "sample_id": "occu-zhangbo-adl-06",
+      "source": "occu",
+      "split": "val",
+      "truth": "other_normal",
+      "first_fall_s": null,
+      "pose_cache_available": true,
+      "windows": 7,
+      "after": {
+        "fighting": 0,
+        "falling": 0,
+        "running": 0
+      },
+      "after_windows": 7,
+      "after_fall_starts_s": []
+    }
+  ]
+}

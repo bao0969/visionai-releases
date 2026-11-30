@@ -1,0 +1,29 @@
+{
+ "args": {
+  "out": "runs\\v3-mlp",
+  "kind": "mlp",
+  "draws": 2,
+  "lying_weight": 10,
+  "timed_weight": 4.0,
+  "hard_neg_weight": 2,
+  "pseudo": true,
+  "after_fall": true,
+  "drop_unonset": true,
+  "hgb_iter": 300,
+  "hgb_leaves": 15,
+  "hgb_lr": 0.05,
+  "features": "v3",
+  "mlp": "128,64",
+  "alpha": 0.001,
+  "dense": false,
+  "hardneg": 0,
+  "hardneg_p": 0.5,
+  "hardpos": 0,
+  "folds": 4
+ },
+ "stats": {
+  "hare_train_falls": 601,
+  "pseudo_onsets": 454,
+  "no_onset": 147
+ }
+}

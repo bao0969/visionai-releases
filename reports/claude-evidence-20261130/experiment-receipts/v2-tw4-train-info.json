@@ -1,0 +1,31 @@
+{
+ "args": {
+  "out": "runs\\v2-tw4",
+  "kind": "hgb",
+  "draws": 2,
+  "lying_weight": 10,
+  "timed_weight": 4.0,
+  "hard_neg_weight": 2,
+  "pseudo": true,
+  "after_fall": true,
+  "drop_unonset": true,
+  "hgb_iter": 300,
+  "hgb_leaves": 15,
+  "hgb_lr": 0.05,
+  "features": "v2",
+  "dense": false
+ },
+ "stats": {
+  "hare_train_falls": 601,
+  "pseudo_onsets": 454,
+  "no_onset": 147
+ },
+ "skipped": {
+  "no_scorable_window": 370
+ },
+ "train_clips": 2830,
+ "windows": 66436,
+ "falling_windows": 6736,
+ "model_sha256": "592b9f7dc1ec43e7c39c478ea382052fe5da456fb95db551c695648c26e4f715",
+ "seconds": 123.9
+}

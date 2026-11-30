@@ -12,7 +12,7 @@
  * tally in lib/ai/action-shadow.ts.
  */
 
-import { ACTION_FEATURES, ACTION_MIN_SAMPLES, ACTION_MIN_SPAN_S, ACTION_STRIDE_S, ACTION_WINDOW_S } from './action-features.ts';
+import { ACTION_FEATURES, ACTION_FEATURES_V2, ACTION_MIN_SAMPLES, ACTION_MIN_SPAN_S, ACTION_STRIDE_S, ACTION_WINDOW_S } from './action-features.ts';
 
 /** Legacy name: running is a motion class, not a danger/automatic alert. */
 export type ActionDangerClass = 'fighting' | 'falling' | 'running';
@@ -20,7 +20,8 @@ export type ActionDangerClass = 'fighting' | 'falling' | 'running';
 type Tree = Readonly<{ k: number; f: readonly number[]; t: readonly number[]; l: readonly number[]; r: readonly number[]; v: readonly number[] }>;
 
 type Head = Readonly<{
-  schema: 'visionai.action_model.v1';
+  /** v1: lib/ai/action-features.ts actionWindowFeatures; v2: actionWindowFeaturesV2 (v1 + fall block). */
+  schema: 'visionai.action_model.v1' | 'visionai.action_model.v2';
   classes: readonly string[];
   danger_classes: readonly ActionDangerClass[];
   model_classes: readonly number[];
@@ -46,8 +47,10 @@ export function parseActionModel(raw: unknown): ActionModel {
   const fail = (why: string): never => {
     throw new Error(`Model hành động không hợp lệ: ${why}.`);
   };
-  if (!model || typeof model !== 'object' || model.schema !== 'visionai.action_model.v1') fail('sai schema');
-  if (model.features !== ACTION_FEATURES) fail(`cần ${ACTION_FEATURES} đặc trưng, model có ${model.features}`);
+  if (!model || typeof model !== 'object'
+    || (model.schema !== 'visionai.action_model.v1' && model.schema !== 'visionai.action_model.v2')) fail('sai schema');
+  const expected = model.schema === 'visionai.action_model.v2' ? ACTION_FEATURES_V2 : ACTION_FEATURES;
+  if (model.features !== expected) fail(`cần ${expected} đặc trưng, model có ${model.features}`);
   const w = model.window;
   if (!w || w.seconds !== ACTION_WINDOW_S || w.stride_s !== ACTION_STRIDE_S
     || w.min_samples !== ACTION_MIN_SAMPLES || w.min_span_s !== ACTION_MIN_SPAN_S) fail('cửa sổ thời gian khác bản port');
@@ -66,9 +69,9 @@ export function parseActionModel(raw: unknown): ActionModel {
   }
   const k = model.model_classes.length;
   if (model.kind === 'logreg') {
-    if (!isNumbers(model.mean, ACTION_FEATURES) || !isNumbers(model.scale, ACTION_FEATURES)) fail('thiếu chuẩn hoá');
+    if (!isNumbers(model.mean, expected) || !isNumbers(model.scale, expected)) fail('thiếu chuẩn hoá');
     const rows = k === 2 ? 1 : k;
-    if (!Array.isArray(model.coef) || model.coef.length !== rows || !model.coef.every((row) => isNumbers(row, ACTION_FEATURES))
+    if (!Array.isArray(model.coef) || model.coef.length !== rows || !model.coef.every((row) => isNumbers(row, expected))
       || !isNumbers(model.intercept, rows)) fail('hệ số sai kích thước');
   } else if (model.kind === 'hgb') {
     const perIteration = k === 2 ? 1 : k;
@@ -77,7 +80,7 @@ export function parseActionModel(raw: unknown): ActionModel {
       const size = tree.f?.length;
       if (!size || ![tree.t, tree.l, tree.r, tree.v].every((column) => isNumbers(column, size))
         || !Number.isInteger(tree.k) || tree.k < 0 || tree.k >= perIteration
-        || tree.f.some((f, i) => f >= ACTION_FEATURES || (f >= 0 && !(tree.l[i] > i && tree.r[i] > i && tree.r[i] < size)))) {
+        || tree.f.some((f, i) => f >= expected || (f >= 0 && !(tree.l[i] > i && tree.r[i] > i && tree.r[i] < size)))) {
         fail('cây sai cấu trúc');
       }
     }
@@ -103,7 +106,7 @@ const sigmoidPair = (z: number) => {
 
 /** Probability of every class in `model.classes`; classes the model never saw get 0. */
 export function predictActionProba(model: ActionModel, features: readonly number[]): number[] {
-  if (features.length !== ACTION_FEATURES) throw new Error('Sai số đặc trưng.');
+  if (features.length !== model.features) throw new Error('Sai số đặc trưng.');
   let sub: number[];
   if (model.kind === 'logreg') {
     const scaled = features.map((x, j) => (x - model.mean[j]) / model.scale[j]);

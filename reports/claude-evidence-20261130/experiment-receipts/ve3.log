@@ -1,0 +1,2 @@
+{"hz": 5, "delay": 0.0, "train_anchors": 27401, "positive_anchors": 4498, "best": {"v2_threshold": 0.975, "verifier_threshold": 0, "hit": 32, "timed": 44, "false_clips": 4, "negatives": 320}, "val_clips_without_boxes": 0}
+top (v2 thr, verifier thr, hit, fa): [(0.975, 0, 32, 4), (0.975, 0.2, 31, 4), (0.975, 0.3, 31, 4), (0.975, 0.4, 31, 4), (0.975, 0.5, 31, 4), (0.975, 0.6, 31, 4), (0.95, 0.8, 26, 5), (0.95, 0.7, 26, 6)]

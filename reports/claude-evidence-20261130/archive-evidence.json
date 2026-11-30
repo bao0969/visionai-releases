@@ -1,0 +1,96 @@
+{
+  "previous_verified_archive": {
+    "filename": "VisionAI_TongHop_DuLieu.zip",
+    "bytes": 75371325054,
+    "sha256": "cdb2474616a95f222a2bcdbbaf016573053499bccb468fb075c93f3af0fc8d15",
+    "members": 191554,
+    "data_members": 191552,
+    "sevenzip_test_exit": 0,
+    "checked": "2026-11-28T22:31:42+0700",
+    "review": {
+      "csv_rows": 744270,
+      "dup_rows_point_to_packed_same_sha": 416224,
+      "sample_source_rehash": "400/400",
+      "zip_sample_member_sha": "400/400",
+      "zip_missing_vs_csv": 0,
+      "zip_extra_vs_csv": 0,
+      "knife_v4_images_in_catalog": "8095/8095",
+      "knife_v4_labels_in_catalog": "8095/8095",
+      "knife_v4_split_matches_manifest": "8095/8095",
+      "phone_verifier_crops_rows": 13152,
+      "phone_verifier_split": {
+        "train": 11948,
+        "": 1,
+        "val": 1203
+      }
+    }
+  },
+  "fall_inventory": {
+    "date": "2026-11-30",
+    "state_at_snapshot": "inventory_generated_zip_append_failed",
+    "append_attempt": {
+      "exit_code": 1,
+      "error": "OSError: [Errno 22] Invalid argument",
+      "head_and_central_directory_backups_written": true,
+      "updated_zip_verified": false
+    },
+    "fall_plan_summary_receipt": {
+      "rows": 18770,
+      "status": {
+        "Nằm trong tệp nén gốc đã đóng gói": 7952,
+        "Có trong gói": 124,
+        "Không đóng gói: tệp cấu hình mã/công cụ, không phải dữ liệu": 18,
+        "Không đóng gói: đặc trưng trích xuất (.npy/.npz), không phải media/nhãn": 10645,
+        "Không đóng gói: trọng số mô hình (chỉ ghi mã)": 30,
+        "Bản trùng (nội dung đã có trong gói)": 1
+      },
+      "packed_bytes": 9980021863,
+      "hare_members_sha_match_publisher": 4299,
+      "hare_members": 4299,
+      "videos_probe_failed": 0,
+      "seconds": 142
+    },
+    "planned_new_members": 124,
+    "mov_mkv_video_rows_in_original_archives": 992,
+    "original_archives_from_inventory": [
+      {
+        "name": "GATE-videos.zip",
+        "dataset": "GATE fall videos (Zenodo 10.5281/zenodo.17777971)",
+        "license": "CC BY 4.0",
+        "url": "https://doi.org/10.5281/zenodo.17777971",
+        "size": 34824064,
+        "sha": "10153eb05da0c9add98dc60bcbee1dc9c594ce558e96b88e27aeb56208456121"
+      },
+      {
+        "name": "HARE_DAY.zip",
+        "dataset": "HARE Day (Zenodo 10.5281/zenodo.24432867)",
+        "license": "CC BY 4.0; tác giả yêu cầu chỉ dùng nghiên cứu",
+        "url": "https://doi.org/10.5281/zenodo.24432867",
+        "size": 9869139018,
+        "sha": "4ddcdf3be663a891d165bbc2bb7971a14b4e0cfb77f3397ac1129430918f2725"
+      },
+      {
+        "name": "IMU-DATASET.zip",
+        "dataset": "IMU + video fall dataset (Zenodo 10.5281/zenodo.19470960)",
+        "license": "MIT (Zenodo); README tác giả: học thuật/nghiên cứu",
+        "url": "https://doi.org/10.5281/zenodo.19470960",
+        "size": 57368526,
+        "sha": "d1684fddf8d315fb5ef80cb3c869b222106cb43f8753abaefa51d3e48049db80"
+      }
+    ],
+    "local_files": {
+      "plan-fall.jsonl": {
+        "bytes": 18619929,
+        "sha256": "a0b71bd692635b1b52ff9c54f854aefe1ff7d49e65ec3a41a71e935bc6d4a9db"
+      },
+      "BAO_CAO.html": {
+        "bytes": 137872,
+        "sha256": "885592187474488a3166d389b1ca744d8422b4d346e2f418dc723b75b8fade4c"
+      },
+      "DANH_MUC_TUNG_TEP.csv": {
+        "bytes": 960729751,
+        "sha256": "3fd776bab644dd7f3e3fc7bb90ce44eb2f9b2004d8a50a1b0b7b30fb39aeda0f"
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+ "status": "CANDIDATE_NOT_PROMOTED",
+ "schema": "visionai.action_model.v2",
+ "kind": "hgb",
+ "features": 248,
+ "threshold_falling": 0.975,
+ "threshold_selected_on": "validation only (fall-study-90 extension validation-replay, 44 timed falls, 320 non-falls)",
+ "validation_runtime": {
+  "detected_within_3s": "32/44",
+  "false_alarm_clips": "4/320"
+ },
+ "model_sha256": "fafdf52401b0416849a7fa0f40c551b82043f1514dedd0c8077630eb96354b0b",
+ "source_run": "E:/du-an-work/fall-claude/runs/v2-tw4",
+ "train_info": {
+  "args": {
+   "out": "runs\\v2-tw4",
+   "kind": "hgb",
+   "draws": 2,
+   "lying_weight": 10,
+   "timed_weight": 4.0,
+   "hard_neg_weight": 2,
+   "pseudo": true,
+   "after_fall": true,
+   "drop_unonset": true,
+   "hgb_iter": 300,
+   "hgb_leaves": 15,
+   "hgb_lr": 0.05,
+   "features": "v2",
+   "dense": false
+  },
+  "stats": {
+   "hare_train_falls": 601,
+   "pseudo_onsets": 454,
+   "no_onset": 147
+  },
+  "skipped": {
+   "no_scorable_window": 370
+  },
+  "train_clips": 2830,
+  "windows": 66436,
+  "falling_windows": 6736,
+  "model_sha256": "592b9f7dc1ec43e7c39c478ea382052fe5da456fb95db551c695648c26e4f715",
+  "seconds": 123.9
+ },
+ "not_done": [
+  "independent test",
+  "owner camera",
+  "promotion to public/models/action-shadow"
+ ],
+ "locked": "2026-11-30"
+}

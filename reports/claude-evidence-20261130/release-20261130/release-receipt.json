@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-30",
+  "requested_by_user": "commit mã v2 lên nhánh, đưa phần train ngã vào main, cập nhật bản desktop mới nhất, lưu bằng chứng trên GitHub",
+  "main_commit": {
+    "sha": "2023d17d5476f7cefaf9bff3a4f45123b6adea52",
+    "parent": "e4c2ae214dace345d38e88ca7ce3c834102fb34c",
+    "pushed_to": "origin/main",
+    "vercel": "tự deploy từ main; Claude Code không đăng nhập được Vercel/GitHub Actions để xác nhận trạng thái",
+    "checks": {
+      "web_tests": "1401/1401",
+      "typecheck": "pass",
+      "lint": "pass",
+      "next_build": "pass",
+      "model_manifest_gate": "pass (action.fall_v2 verified)",
+      "secret_guard": "pass"
+    },
+    "runtime_sha256_match_validation_receipt": {
+      "action-shadow.ts": "8c232ab0c73581fb…",
+      "action-features.ts": "a45200971ba8d3a5…",
+      "action-model.ts": "5d487c9bb2e4056e…",
+      "action-motion.ts": "2825496b3daf0919…"
+    },
+    "model": {
+      "path": "public/models/action-shadow/fall-v2.json",
+      "bytes": 290238,
+      "sha256": "fafdf52401b0416849a7fa0f40c551b82043f1514dedd0c8077630eb96354b0b"
+    },
+    "behaviour": "Ô 'Model ngã v2 (thử nghiệm, chỉ hiển thị)', mặc định tắt; khi bật, cảnh báo và gọi điện té ngã bị khóa; v1 không đổi"
+  },
+  "validation_of_v2": {
+    "falls_within_3s": "32/44 (72.7%)",
+    "false_alarm_clips": "4/320 (1.25%)",
+    "latency_p50_s": 1.57,
+    "latency_p95_s": 2.73,
+    "target_90_percent_met": false
+  },
+  "desktop": {
+    "version": "0.2.21",
+    "installer": "VisionAI-Desktop-Setup-0.2.21.exe",
+    "bytes": 292395701,
+    "sha256": "1f8d0c51ccac13d18cf946170067b6ae7e276289362c66319b78e0b731de2c5d",
+    "source": "main 2023d17 + phần việc chưa commit của opencode trong E:\\du-an tại 30/11 (48 tệp đã sửa + 5 tệp mới), có thêm ô chọn v2 gộp vào luồng quyết định mới của opencode",
+    "opencode_wip_patch_sha256": "53b82da2ee946649b9e1b61c02ce314ced4ea0d43e17f739c23c2961f86d6305",
+    "staged_source_diff_sha256": "2d2b0c4e5a41c6ce4e913930c78b3a431c4a87ddb7b0f13618e2de379ab0ce6e",
+    "checks": {
+      "web_tests": "1415/1415",
+      "typecheck": "pass",
+      "lint": "pass",
+      "electron_compile": "pass",
+      "build_config_tests": "8/8"
+    },
+    "installed": {
+      "location": "E:\\CodexVisionAI\\VisionAI-Desktop",
+      "previous": "0.2.20",
+      "registry_display_version": "0.2.21",
+      "fall_v2_sha_in_install": "fafdf52401b0416849a7…"
+    },
+    "doctor": "ok",
+    "ui_smoke": "ok (bridge, listMethod, knownPeople, fallAlertsOff, rendererLoaded)",
+    "not_published": "Bộ cài chỉ build và cài trên máy này; chưa phát hành GitHub Release (cần chứng thư ký số)."
+  },
+  "evidence_branch_merge": "origin/main đã được merge vào claude/bold-cannon-mnbgt2"
+}

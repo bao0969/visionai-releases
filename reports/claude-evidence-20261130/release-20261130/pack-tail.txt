@@ -1,0 +1,3 @@
+  • building block map  blockMapFile=E:\du-an-work\desktop-0.2.21-20261130\release\VisionAI-Desktop-Setup-0.2.21.exe.blockmap
+E:\du-an-work\desktop-0.2.21-20261130\release\VisionAI-Desktop-Setup-0.2.21.exe.blockmap
+E:\du-an-work\desktop-0.2.21-20261130\release\VisionAI-Desktop-Setup-0.2.21.exe

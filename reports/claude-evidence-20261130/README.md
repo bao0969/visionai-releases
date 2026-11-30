@@ -55,3 +55,26 @@ Claude Code đã lập thêm **18.770 dòng kiểm kê**, xác minh **4.299/4.29
 Biên bản: [7-Zip và SHA](archive-final/final-check.out) · [kết quả gói](archive-final/zip-result.json) · [kiểm tra độc lập](archive-final/review-final.json) · [báo cáo HTML trong gói](archive-final/BAO_CAO.html) · [mã đóng gói](archive-final/scripts/).
 
 Danh mục CSV nặng 960.729.751 byte và chỉ có trong gói; SHA-256 của nó là `3fd776bab644dd7f3e3fc7bb90ce44eb2f9b2004d8a50a1b0b7b30fb39aeda0f`. Nhánh này không chứa ảnh, video, nhãn hay khóa bí mật nào.
+
+## Đưa model ngã v2 lên main và desktop 0.2.21 (30/11)
+
+Theo yêu cầu của người dùng, model v2 đã có trong ứng dụng để kiểm tra trên camera thật.
+
+**Bản web (`main`).** Commit [`2023d17`](https://github.com/bao0969/du-an/commit/2023d17d5476f7cefaf9bff3a4f45123b6adea52) thêm vào bảng "Thử nhận diện hành động" ô **"Model ngã v2 (thử nghiệm, chỉ hiển thị)"**, mặc định tắt.
+
+- Khi bật, ứng dụng tải `public/models/action-shadow/fall-v2.json`, SHA-256 `fafdf524…`.
+- Khi đang dùng v2, cảnh báo té ngã và cuộc gọi bị khóa. Hành vi của v1 giữ nguyên.
+- Bốn tệp runtime đưa lên có SHA-256 trùng với biên bản đo 32/44 ca ngã và 4/320 báo nhầm.
+- Kiểm tra trước khi đẩy: 1.401/1.401 test, typecheck, lint, `next build`, kiểm tra manifest model và kiểm tra lộ khóa bí mật đều qua.
+
+**Bản desktop 0.2.21.** Bản này build từ `2023d17` cộng phần việc chưa commit của opencode tại ngày 30/11, để giữ các tính năng đã có trong bản 0.2.20.
+
+- Trước khi build: 1.415/1.415 test, typecheck, lint và compile Electron đều qua.
+- Bộ cài `VisionAI-Desktop-Setup-0.2.21.exe` nặng 292.395.701 byte, SHA-256 `1f8d0c51ccac13d18cf946170067b6ae7e276289362c66319b78e0b731de2c5d`.
+- Đã cài đè lên 0.2.20 tại `E:\CodexVisionAI\VisionAI-Desktop`, và Windows ghi nhận phiên bản 0.2.21.
+- Sau khi cài, kiểm tra hệ thống `--doctor` và kiểm tra giao diện `--smoke-ui` đều trả `ok`.
+- Bộ cài chưa được phát hành lên GitHub Release.
+
+Biên bản: [kết quả phát hành](release-20261130/release-receipt.json) · [test main](release-20261130/main-tests.txt) · [test desktop](release-20261130/desktop-tests.txt) · [doctor](release-20261130/doctor.log) · [smoke UI](release-20261130/packed-smoke.log) · [latest.yml](release-20261130/latest.yml).
+
+Còn mở: v2 chưa đạt mục tiêu phát hiện 90% ca ngã trong 3 giây. Kết quả của v2 trên camera thật cần người dùng kiểm tra. Claude Code không đăng nhập được Vercel hay GitHub Actions nên chưa xác nhận được trạng thái deploy và CI.

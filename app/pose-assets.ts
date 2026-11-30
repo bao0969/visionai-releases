@@ -53,6 +53,18 @@ export const ACTION_SHADOW_MODEL = {
   sha256: 'e64e85fabab77b5280f05c9d9c6bd108bcdd0d73a0d902f79b58e3b75905e078',
 } as const;
 
+/** Fall-only v2 candidate (schema visionai.action_model.v2, 248 features, HGB,
+ * threshold 0.975), trained by Claude Code on the fall-study-90 HARE extension
+ * plus the earlier public action clips. Runtime validation: 32/44 falls within
+ * 3 s, 4/320 false clips; the 90% recall target is not met. Loaded only when the
+ * operator ticks "Model ngã v2 (thử nghiệm)", and its falls never send alerts.
+ * Evidence: reports/claude-evidence-20261130/ on claude/bold-cannon-mnbgt2. */
+export const ACTION_FALL_V2_MODEL = {
+  url: '/models/action-shadow/fall-v2.json',
+  bytes: 290_238,
+  sha256: 'fafdf52401b0416849a7fa0f40c551b82043f1514dedd0c8077630eb96354b0b',
+} as const;
+
 export type PoseAsset = Readonly<{ key: string; url: string; bytes: number; sha256: string }>;
 
 export const POSE_ASSETS: readonly PoseAsset[] = [
@@ -60,4 +72,5 @@ export const POSE_ASSETS: readonly PoseAsset[] = [
   { key: 'pose.loader', url: POSE_RUNTIME.loaderUrl, bytes: POSE_RUNTIME.loaderBytes, sha256: POSE_RUNTIME.loaderSha256 },
   { key: 'pose.wasm', url: POSE_RUNTIME.wasmUrl, bytes: POSE_RUNTIME.wasmBytes, sha256: POSE_RUNTIME.wasmSha256 },
   { key: 'action.model', url: ACTION_SHADOW_MODEL.url, bytes: ACTION_SHADOW_MODEL.bytes, sha256: ACTION_SHADOW_MODEL.sha256 },
+  { key: 'action.fall_v2', url: ACTION_FALL_V2_MODEL.url, bytes: ACTION_FALL_V2_MODEL.bytes, sha256: ACTION_FALL_V2_MODEL.sha256 },
 ];

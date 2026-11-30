@@ -6,7 +6,7 @@ import type { Detection } from './vision-base.ts';
 
 test('trial overlay labels only the matched visible person and leaves alert evidence untouched', () => {
   const people: Detection[] = [1, 2].map(trackId => ({x1:0,y1:0,x2:100,y2:200,score:0.9,classId:1,label:'Đứng',group:'posture',trackId}));
-  const snapshot: ActionTrialSnapshot = {status:'ready',error:null,fallPreview:false,summary:null,fallConfirmations:[],scores:[{
+  const snapshot: ActionTrialSnapshot = {status:'ready',error:null,fallPreview:false,fallModel:'v1',summary:null,fallConfirmations:[],scores:[{
     trackId:1,captureTimeMs:1000,probabilities:{fighting:0,falling:0,running:0.95},detected:['running'],pending:[],checks:{},
   }]};
   const drawn=actionTrialOverlay(people,snapshot,1100);

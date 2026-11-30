@@ -87,3 +87,10 @@ test('a v2 model needs v2 features and a v1 model keeps v1', () => {
   assert.throws(() => parseActionModel({ ...raw, schema: 'visionai.action_model.v2' }), /đặc trưng/);
   assert.equal(parseActionModel(raw).schema, 'visionai.action_model.v1');
 });
+
+test('the shipped v2 fall model parses as a fall-only v2 model', () => {
+  const model = parseActionModel(JSON.parse(readFileSync(new URL('../../public/models/action-shadow/fall-v2.json', import.meta.url), 'utf8')));
+  assert.equal(model.schema, 'visionai.action_model.v2');
+  assert.equal(model.features, ACTION_FEATURES_V2);
+  assert.deepEqual(model.danger_classes, ['falling']);
+});

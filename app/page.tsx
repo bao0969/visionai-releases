@@ -599,6 +599,7 @@ export default function Home() {
   const fallNotificationRef = useRef(false);
   const [fallNotifications, setFallNotifications] = useState(false);
   const [fallPreview, setFallPreview] = useState(false);
+  const [fallModelV2, setFallModelV2] = useState(false);
   useEffect(() => {
     let saved = false;
     try { saved = window.localStorage.getItem(FALL_ALERT_STORAGE_KEY) === 'on'; } catch { /* default off */ }
@@ -2504,7 +2505,7 @@ export default function Home() {
       setActionTrialSnapshot(null);
       setActionShadowState(null);
       if (RUNTIME_FEATURES.actionShadow && actionTrialEnabled) {
-        actionShadowRef.current = new ActionShadowClient(fallPreview);
+        actionShadowRef.current = new ActionShadowClient(fallPreview, fallModelV2 ? 'v2' : 'v1');
         actionShadowRef.current.start();
       }
       if (RUNTIME_FEATURES.posePosture) {
@@ -3209,7 +3210,7 @@ export default function Home() {
           if (fallNotificationRef.current) deliverEvent(fall.event, frameResult);
         }
       } else {
-        const step = newFallEvents(trial?.fallPreview ? null : trial?.summary ?? null, webFallCursorRef.current);
+        const step = newFallEvents(trial?.fallPreview || trial?.fallModel === 'v2' ? null : trial?.summary ?? null, webFallCursorRef.current);
         webFallCursorRef.current = step.cursor;
         if (fallNotificationRef.current) {
           for (const fall of step.events) {
@@ -3599,6 +3600,7 @@ export default function Home() {
             <ActionTrialPanel enabled={actionTrialEnabled} running={running} loading={loading}
               stalled={feedStalled} snapshot={actionTrialSnapshot} onEnabledChange={setActionTrialEnabled}
               nameForTrack={actionPersonName} fallPreview={fallPreview} onFallPreviewChange={setFallPreview}
+              fallModelV2={fallModelV2} onFallModelV2Change={setFallModelV2}
               fallNotifications={fallNotifications}
               onFallNotificationsChange={changeFallNotifications} fastDrop={fastDropView} />
           )}

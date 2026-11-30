@@ -5,7 +5,7 @@ import { confirmedFallAlert } from './fall-alert.ts';
 import type { FrameObservation } from '../lib/ai/decision-engine.ts';
 
 const trial: ActionTrialSnapshot = {
-  status: 'ready', error: null, fallPreview: false,
+  status: 'ready', error: null, fallPreview: false, fallModel: 'v1',
   fallConfirmations: [{ episode: 1, trackId: 3, captureTimeMs: 9_500, probability: 0.9 }],
   scores: [{
     trackId: 3, captureTimeMs: 9_500, probabilities: { falling: 0.9, running: 0.08, fighting: 0.02 },
@@ -28,6 +28,8 @@ const observation: FrameObservation = {
 
 test('fall notices require a fresh confirmed pose on the same visible track and are emitted once per trial episode', () => {
   assert.equal(confirmedFallAlert({ ...trial, fallPreview: true }, observation, 0), null);
+  // The fall-only v2 candidate is display only.
+  assert.equal(confirmedFallAlert({ ...trial, fallModel: 'v2' }, observation, 0), null);
   const result = confirmedFallAlert(trial, observation, 0);
   assert.equal(result?.event.behavior, 'falling');
   assert.equal(result?.event.trackId, 3);

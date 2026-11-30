@@ -1,5 +1,30 @@
 # VisionAI Project Status
 
+## Fall model v2 trial, display only (2026-11-30)
+
+The action trial panel now has an option "Model ngã v2 (thử nghiệm, chỉ hiển
+thị)", off by default, which can only be changed before the camera starts.
+When it is on, the trial loads `public/models/action-shadow/fall-v2.json`
+instead of the v1 model. v2 is a fall-only HGB model with 248 features: the v1
+features plus an 18-feature fall block. While it runs, nothing sends a fall
+alert or places a call, and running is not scored.
+
+The runtime keeps scoring a person for up to 1.2 s after their pose is lost, so
+a confirmation survives a single missing pose. It also drops the hand-written
+fall motion gate for v2 only. v1 behaviour is unchanged.
+
+On the HARE validation split, measured with this same browser runtime:
+
+| Result | v2 | Best v1 |
+| --- | --- | --- |
+| Falls caught within 3 s (of 44 with a known start time) | 32 (72.7%) | 26 |
+| Non-fall clips with a false alarm (of 320) | 4 | 6 |
+| Delay for falls caught in time, p50 / p95 | 1.57 s / 2.73 s | — |
+
+v2 does not meet the target of 90% of falls within 3 s. It has not been run on
+the independent test split or on the owner's own cameras. Python/TypeScript
+parity is checked by `tests/fixtures/action-features-v2-parity.json`. Evidence
+is in `reports/claude-evidence-20261130/` on branch `claude/bold-cannon-mnbgt2`.
 ## Training-data provenance audit (2026-11-28)
 
 The owner asked how to prove which image, label and video data trained the AI

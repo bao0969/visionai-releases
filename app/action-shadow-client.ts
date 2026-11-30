@@ -9,7 +9,7 @@
 
 import { ActionShadow, describeActionShadow, type ActionFallConfirmation, type ActionObservation, type ActionShadowSummary, type ActionTrialScore } from '../lib/ai/action-shadow.ts';
 import { parseActionModel } from '../lib/ai/action-model.ts';
-import { ACTION_SHADOW_MODEL } from './pose-assets.ts';
+import { ACTION_FALL_V2_MODEL, ACTION_SHADOW_MODEL } from './pose-assets.ts';
 import { fetchModelBytes } from './vision-base.ts';
 
 /** Pose about three times a second, the cadence the shadow model was trained
@@ -26,9 +26,13 @@ export type ActionTrialSnapshot = Readonly<{
   error: string | null;
   scores: readonly ActionTrialScore[];
   fallPreview: boolean;
+  /** 'v2': the fall-only v2 candidate is loaded; display only, alerts stay locked. */
+  fallModel: ActionFallModel;
   fallConfirmations: readonly ActionFallConfirmation[];
   summary: ActionShadowSummary | null;
 }>;
+
+export type ActionFallModel = 'v1' | 'v2';
 
 export class ActionShadowClient implements ActionShadowSink {
   private shadow: ActionShadow | null = null;
@@ -36,13 +40,16 @@ export class ActionShadowClient implements ActionShadowSink {
   private error: string | null = null;
   private stopped = false;
   private readonly fallPreview: boolean;
+  private readonly fallModel: ActionFallModel;
 
-  constructor(fallPreview = false) {
+  constructor(fallPreview = false, fallModel: ActionFallModel = 'v1') {
     this.fallPreview = fallPreview;
+    this.fallModel = fallModel;
   }
 
   start(): void {
-    void fetchModelBytes(ACTION_SHADOW_MODEL.url, ACTION_SHADOW_MODEL.sha256)
+    const asset = this.fallModel === 'v2' ? ACTION_FALL_V2_MODEL : ACTION_SHADOW_MODEL;
+    void fetchModelBytes(asset.url, asset.sha256)
       .then(({ bytes }) => {
         if (this.stopped) return;
         this.shadow = new ActionShadow(parseActionModel(JSON.parse(new TextDecoder().decode(bytes))), Date.now, { fallPreview: this.fallPreview });
@@ -73,6 +80,7 @@ export class ActionShadowClient implements ActionShadowSink {
       status: this.stopped ? 'stopped' : this.status,
       error: this.error,
       fallPreview: this.fallPreview,
+      fallModel: this.fallModel,
       scores: this.stopped ? [] : this.shadow?.latest(nowMs) ?? [],
       fallConfirmations: this.stopped ? [] : this.shadow?.latestFalls(nowMs) ?? [],
       summary: this.shadow?.summary() ?? null,

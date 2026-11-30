@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ACTION_FEATURES, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
+import { ACTION_FEATURES, ACTION_FEATURES_V2, actionWindowFeatures, actionWindowFeaturesV2, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { parseActionModel, predictActionProba } from './action-model.ts';
 
 /** Written by `training/train_pose_action.py --fixture` from held-out test clips
@@ -53,4 +53,44 @@ test('a window spanning under a second, or with too few samples, is not scored',
   assert.equal(actionWindowFeatures(window.slice(0, 3)), null);
   const squeezed = window.slice(0, 4).map((sample, i) => ({ ...sample, t: i * 0.2 }));
   assert.equal(actionWindowFeatures(squeezed), null);
+});
+
+/** Written by E:\du-an-work\fall-claude\make_v2_fixture.py from validation windows of public clips with
+ * training/pose_action_features_v2.py: v1-scorable windows, windows only the fall block scores (pose lost
+ * at the window end), two tracked slots and unscorable ones. */
+const v2Fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/action-features-v2-parity.json', import.meta.url), 'utf8')) as {
+  windows: Array<{ sample_id: string; kind: string; kp: number[][][][]; present: number[][]; t: number[]; features: number[] | null }>;
+};
+
+test('v2 features equal the Python v2 features, including windows v1 cannot score', () => {
+  const kinds = new Set(v2Fixture.windows.map((window) => window.kind));
+  for (const kind of ['both', 'fall_only', 'two_slots', 'none']) assert.ok(kinds.has(kind), kind);
+  for (const window of v2Fixture.windows) {
+    const features = actionWindowFeaturesV2(samples(window as unknown as (typeof fixture.windows)[number]));
+    if (window.features === null) {
+      assert.equal(features, null, window.sample_id);
+      continue;
+    }
+    assert.ok(features, window.sample_id);
+    assert.equal(features.length, ACTION_FEATURES_V2);
+    if (window.kind === 'fall_only') assert.equal(actionWindowFeatures(samples(window as unknown as (typeof fixture.windows)[number])), null);
+    features.forEach((value, i) => {
+      const expected = window.features![i];
+      assert.ok(Math.abs(value - expected) <= 1e-9 * Math.max(1, Math.abs(expected)),
+        `${window.sample_id} v2 feature ${i}: ${value} vs ${expected}`);
+    });
+  }
+});
+
+test('a v2 model needs v2 features and a v1 model keeps v1', () => {
+  const raw = JSON.parse(readFileSync(new URL('../../public/models/action-shadow/model.json', import.meta.url), 'utf8'));
+  assert.throws(() => parseActionModel({ ...raw, schema: 'visionai.action_model.v2' }), /đặc trưng/);
+  assert.equal(parseActionModel(raw).schema, 'visionai.action_model.v1');
+});
+
+test('the shipped v2 fall model parses as a fall-only v2 model', () => {
+  const model = parseActionModel(JSON.parse(readFileSync(new URL('../../public/models/action-shadow/fall-v2.json', import.meta.url), 'utf8')));
+  assert.equal(model.schema, 'visionai.action_model.v2');
+  assert.equal(model.features, ACTION_FEATURES_V2);
+  assert.deepEqual(model.danger_classes, ['falling']);
 });

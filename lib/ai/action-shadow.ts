@@ -18,7 +18,7 @@
  * because that is how many alarms an operator would have received.
  */
 
-import { ACTION_WINDOW_S, actionWindowFeatures, type ActionSample, type ActionSkeleton } from './action-features.ts';
+import { ACTION_WINDOW_S, actionWindowFeatures, actionWindowFeaturesV2, type ActionSample, type ActionSkeleton } from './action-features.ts';
 import { predictActionProba, type ActionDangerClass, type ActionModel } from './action-model.ts';
 import { FALL_POSTURE_HISTORY_S, fallPostureTransition, fallNearFloor, actionMotionEvidence, fallTrajectory, sampledFallTransition } from './action-motion.ts';
 
@@ -95,6 +95,9 @@ const ACTIONS: readonly ActionDangerClass[] = ['fighting', 'falling', 'running']
 export const ACTION_CONFIRM_MS = 800;
 const FALL_CONFIRM_MS = 300;
 const FALL_MOTION_MEMORY_S = 1.2;
+/** v2 models only: a person whose pose vanished this recently is still scored, because a
+ * fallen person is often lost by the pose model right after the drop. */
+export const ACTION_V2_LOST_POSE_SCORE_S = 1.2;
 export const ACTION_CONFIRM_MAX_GAP_MS = 1_200;
 
 function hipCentre(skeleton: ActionSkeleton): [number, number] {
@@ -122,11 +125,14 @@ export class ActionShadow {
   private fallConfirmations = new Map<number, ActionFallConfirmation>();
   private confirmations = new Map<number, Partial<Record<ActionDangerClass, Confirmation>>>();
   private fallMotionAt = new Map<number, number>();
+  /** Schema v2: fall block features, scoring after pose loss, no hand-written fall motion gate. */
+  private readonly v2: boolean;
 
   constructor(model: ActionModel, wallClock: () => number, options: ActionShadowOptions = {}) {
     this.model = model;
     this.wallClock = wallClock;
     this.options = options;
+    this.v2 = model.schema === 'visionai.action_model.v2';
     this.classIndex = { fighting: model.classes.indexOf('fighting'), falling: model.classes.indexOf('falling'), running: model.classes.indexOf('running') };
   }
 
@@ -146,7 +152,7 @@ export class ActionShadow {
     this.poseRuns += 1;
     this.posesSeen += observations.filter((observation) => observation.skeleton !== null).length;
     for (const { trackId, skeleton } of observations) {
-      if (!skeleton) this.confirmations.delete(trackId);
+      if (!skeleton && !this.v2) this.confirmations.delete(trackId);
       const history = this.histories.get(trackId) ?? [];
       history.push({ t, skeleton });
       this.histories.delete(trackId);
@@ -168,7 +174,17 @@ export class ActionShadow {
     }
     for (const { trackId, skeleton } of observations) {
       if (skeleton) this.score(trackId, t);
+      else if (this.v2 && this.recentlySeen(trackId, t)) this.score(trackId, t);
     }
+  }
+
+  private recentlySeen(trackId: number, t: number): boolean {
+    const history = this.histories.get(trackId);
+    if (!history) return false;
+    for (let i = history.length - 1; i >= 0; i -= 1) {
+      if (history[i].skeleton) return history[i].t < t && t - history[i].t <= ACTION_V2_LOST_POSE_SCORE_S + 1e-9;
+    }
+    return false;
   }
 
   private partnerOf(trackId: number, own: readonly Entry[]): Map<number, ActionSkeleton> | null {
@@ -196,7 +212,7 @@ export class ActionShadow {
     const own = this.histories.get(trackId) ?? [];
     const partner = this.options.singlePerson ? null : this.partnerOf(trackId, own);
     const samples: ActionSample[] = own.map((entry) => ({ t: entry.t, slots: [entry.skeleton, partner?.get(entry.t) ?? null] }));
-    const features = actionWindowFeatures(samples);
+    const features = this.v2 ? actionWindowFeaturesV2(samples) : actionWindowFeatures(samples);
     const nearFloor = fallNearFloor(this.fallPostureHistories.get(trackId) ?? [], t);
     if (!features && !nearFloor) { this.confirmations.delete(trackId); return; }
     if (features) this.windowsScored += 1;
@@ -225,7 +241,8 @@ export class ActionShadow {
       const above = probabilities[kind] >= support;
       // A fall transition can precede the classifier's peak. Keep that
       // observation briefly so a later high score can confirm the same fall.
-      const motionOk = kind === 'falling' ? t - (this.fallMotionAt.get(trackId) ?? -Infinity) <= FALL_MOTION_MEMORY_S
+      const motionOk = kind === 'falling' && this.v2 ? true
+        : kind === 'falling' ? t - (this.fallMotionAt.get(trackId) ?? -Infinity) <= FALL_MOTION_MEMORY_S
         || (this.options.fallPreview && fallPostureTransition(this.fallPostureHistories.get(trackId) ?? [], t))
         : kind === 'running' ? motion.runningMotion : true;
       if (!above || !motionOk) {

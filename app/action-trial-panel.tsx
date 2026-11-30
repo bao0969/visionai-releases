@@ -14,6 +14,9 @@ type Props = Readonly<{
   nameForTrack?: (trackId: number) => string | undefined;
   fallPreview: boolean;
   onFallPreviewChange: (enabled: boolean) => void;
+  /** Fall-only v2 candidate model, display only. */
+  fallModelV2?: boolean;
+  onFallModelV2Change?: (enabled: boolean) => void;
   fallNotifications?: boolean;
   onFallNotificationsChange?: (enabled: boolean) => void;
   /** Box-motion hint, display only (lib/ai/fast-drop-check.ts). */
@@ -23,7 +26,7 @@ type Props = Readonly<{
 const LABELS = { fighting: 'Đánh nhau', falling: 'Té ngã', running: 'Chạy' } as const;
 
 export default function ActionTrialPanel({ enabled, running, loading, stalled, snapshot, onEnabledChange,
-  nameForTrack, fallPreview, onFallPreviewChange, fallNotifications, onFallNotificationsChange, fastDrop }: Props) {
+  nameForTrack, fallPreview, onFallPreviewChange, fallModelV2 = false, onFallModelV2Change, fallNotifications, onFallNotificationsChange, fastDrop }: Props) {
   const live = enabled && running && !stalled && snapshot?.status === 'ready';
   const scores = live ? snapshot.scores : [];
   const falls = live ? snapshot.fallConfirmations : [];
@@ -97,9 +100,17 @@ export default function ActionTrialPanel({ enabled, running, loading, stalled, s
         Thử té ngã nhạy hơn (chỉ hiển thị)
       </label>
       {fallPreview && <p className="action-trial-note">Chế độ nhạy hơn có thể báo nhầm nhiều hơn. Kết quả chỉ hiện trong bảng và trên camera, phần gửi cảnh báo té ngã và gọi điện được khóa.</p>}
+      {onFallModelV2Change && (
+        <label className="face-checkbox">
+          <input id="fall-trial-model-v2" type="checkbox" checked={fallModelV2} disabled={!enabled || running || loading}
+            onChange={(event) => onFallModelV2Change(event.target.checked)} />
+          Model ngã v2 (thử nghiệm, chỉ hiển thị)
+        </label>
+      )}
+      {fallModelV2 && <p className="action-trial-note">Model v2 chỉ nhận diện té ngã, không chấm chạy. Trên tập kiểm định công khai, model bắt kịp 32/44 ca ngã trong 3 giây và báo nhầm 4/320 clip. Kết quả chỉ hiện trong bảng và trên camera, phần gửi cảnh báo té ngã và gọi điện được khóa.</p>}
       {onFallNotificationsChange && (
         <label className="face-checkbox">
-          <input id="fall-trial-notifications" type="checkbox" checked={!fallPreview && Boolean(fallNotifications)} disabled={!enabled || fallPreview}
+          <input id="fall-trial-notifications" type="checkbox" checked={!fallPreview && !fallModelV2 && Boolean(fallNotifications)} disabled={!enabled || fallPreview || fallModelV2}
             onChange={(event) => onFallNotificationsChange(event.target.checked)} />
           Gửi cảnh báo khi nghi té ngã (thử nghiệm)
         </label>

@@ -10,7 +10,7 @@ export type FallAlert = Omit<BehaviorEvent, 'behavior' | 'confidenceBasis'> & {
 
 export function confirmedFallAlert(snapshot: ActionTrialSnapshot | null, observation: FrameObservation, lastEpisode: number) {
   const { frame } = observation;
-  if (snapshot?.status !== 'ready' || snapshot.fallPreview || !snapshot.summary || frame.status !== 'fresh' || frame.discontinuity
+  if (snapshot?.status !== 'ready' || snapshot.fallPreview || snapshot.fallModel === 'v2' || !snapshot.summary || frame.status !== 'fresh' || frame.discontinuity
     || observation.quality.compromised) return null;
   const episode = snapshot.summary.events.falling;
   if (episode <= lastEpisode) return null;

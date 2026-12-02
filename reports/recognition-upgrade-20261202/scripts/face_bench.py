@@ -94,7 +94,7 @@ def unit(e):
 
 
 # ---------------------------------------------------------------- metrics
-index = {(n, f): i for i, (n, f) in enumerate(zip(names, files))}
+index = {(n, f): i for i, (n, f) in enumerate(zip(names, files, strict=True))}
 
 
 def lfw_accuracy(e):

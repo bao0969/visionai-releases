@@ -35,7 +35,7 @@ for variant in ("clean", "40", "28"):
     gq, iq = norms[gen[:, 1]], norms[imp[:, 1]]
     bins = [0, 10, 15, 20, 25, 30, 1e9]
     rows = []
-    for lo, hi in zip(bins[:-1], bins[1:]):
+    for lo, hi in zip(bins[:-1], bins[1:], strict=True):
         gm, im = (gq >= lo) & (gq < hi), (iq >= lo) & (iq < hi)
         rows.append({"norm": f"{lo}-{hi if hi < 1e9 else 'inf'}", "genuine_pairs": int(gm.sum()),
                      "genuine_pass": round(float((g[gm] >= thr).mean()), 4) if gm.any() else None,

@@ -35,7 +35,7 @@ for draw in range(40):
                     tally[(t, m)][0 if sc[0][1] == p else 1] += 1
                 else:
                     tally[(t, m)][2] += 1
-out["grid_window6_40draws"] = {f"{t:.2f}/{m:.2f}": dict(zip(("right", "wrong", "abstain"), v),
+out["grid_window6_40draws"] = {f"{t:.2f}/{m:.2f}": dict(zip(("right", "wrong", "abstain"), v, strict=True),
                                                          precision=round(v[0] / max(1, v[0] + v[1]), 3)) for (t, m), v in tally.items()}
 
 # Crossing: tracks A (subject a) and B (subject b) touch; refs = mean of 4 frames before,

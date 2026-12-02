@@ -50,7 +50,7 @@ for W in (3, 6):
                         tally[(t, m)][0 if bp == p else 1] += 1
                     else:
                         tally[(t, m)][2] += 1
-    results[f"window{W}"] = {f"{t:.2f}/{m:.2f}": dict(zip(("right", "wrong", "abstain"), v)) for (t, m), v in tally.items()}
+    results[f"window{W}"] = {f"{t:.2f}/{m:.2f}": dict(zip(("right", "wrong", "abstain"), v, strict=True)) for (t, m), v in tally.items()}
 
 # Same-track continuity: frame vs mean of earlier frames of its clip, and vs other people's clip means.
 same, other = [], []

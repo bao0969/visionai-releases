@@ -1,5 +1,26 @@
 # VisionAI
 
+Repo công khai này giữ nguyên mã commit của lịch sử phát triển VisionAI. Có thể
+đối chiếu thiết kế, kết quả thử nghiệm và thay đổi mã qua lịch sử Git và các
+tệp trong `docs/` và `reports/`. Các nhánh nghiên cứu lưu những mốc thử nghiệm
+riêng. Kết quả benchmark ghi theo phạm vi từng báo cáo.
+
+## Giấy phép
+
+Mã VisionAI thuộc quyền của chủ dự án được cấp phép theo [AGPL-3.0](LICENSE).
+Model, thư viện và tài liệu của bên thứ ba áp dụng giấy phép và điều khoản của
+tác giả tương ứng. Xem `public/models/*/ATTRIBUTION.md` và các hồ sơ nguồn dữ liệu.
+
+## Cập nhật Windows Desktop
+
+Workflow `release` kiểm tra mỗi lần cập nhật `main`, đóng gói bộ cài Windows
+có giao diện cục bộ và phát hành qua GitHub Releases khi chứng thư ký đã được
+cấu hình. Bản cài phát hành tải bản mới đã xác minh chữ ký ở nền và cài khi đóng
+ứng dụng. Bản cài thử nghiệm 0.2.22 cần được nâng cấp một lần bằng bộ cài đã ký.
+
+Actions dùng `WINDOWS_CERTIFICATE` và `WINDOWS_CERTIFICATE_PASSWORD` để ký.
+Biến `WINDOWS_PUBLISHER_NAME` phải khớp tên của chứng thư nếu tên khác `VisionAI`.
+
 Ứng dụng điện thoại Android/iOS để xem camera và điều khiển ONVIF PTZ bằng
 giọng nói nằm tại [mobile/README.md](mobile/README.md). Gateway HTTPS trong
 Electron tắt mặc định và cần cấu hình riêng trước khi dùng.

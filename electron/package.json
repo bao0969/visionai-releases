@@ -6,7 +6,7 @@
   "description": "Vo boc desktop cho VisionAI: doc RTSP truc tiep tu camera bat ky hang nao.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/bao0969/du-an.git"
+    "url": "https://github.com/bao0969/visionai-releases.git"
   },
   "main": "dist/main.js",
   "scripts": {
@@ -75,6 +75,8 @@
     "publish": [
       {
         "provider": "github",
+        "owner": "bao0969",
+        "repo": "visionai-releases",
         "releaseType": "release"
       }
     ]

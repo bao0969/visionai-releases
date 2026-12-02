@@ -107,14 +107,16 @@ test('bản cập nhật phải kiểm tra chữ ký, không được tắt', ()
 });
 
 test('có khai báo nơi phát hành, nếu không thì trình cập nhật không biết hỏi ai', () => {
-  const publish = pkg.build.publish as Array<{ provider: string }>;
+  const publish = pkg.build.publish as Array<{ provider: string; owner: string; repo: string }>;
   assert.ok(Array.isArray(publish) && publish.length > 0);
   assert.equal(publish[0].provider, 'github');
+  assert.equal(publish[0].owner, 'bao0969');
+  assert.equal(publish[0].repo, 'visionai-releases');
   assert.ok(pkg.dependencies['electron-updater'], 'khai báo nơi phát hành mà không có client thì vô nghĩa');
   assert.deepEqual(pkg.repository, {
     type: 'git',
-    url: 'https://github.com/bao0969/du-an.git',
-  }, 'electron-builder cần repository để tạo updater metadata ngay cả khi --publish never');
+    url: 'https://github.com/bao0969/visionai-releases.git',
+  });
 });
 
 test('lệnh dựng mặc định không tự ý phát hành', () => {

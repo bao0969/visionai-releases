@@ -37,6 +37,22 @@ class PredictionEvidenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate(evidence)
 
+    def test_same_image_bytes_under_two_ids_are_rejected(self):
+        for group in ("video-a", "video-b"):
+            evidence = fixture()
+            duplicate = copy.deepcopy(evidence["records"][0])
+            duplicate.update(image_id="duplicate", group=group)
+            evidence["records"].append(duplicate)
+            evidence["record_count"] += 1
+            with self.subTest(group=group):
+                with self.assertRaisesRegex(ValueError, "duplicate image SHA-256"):
+                    score_evidence(evidence, 0.35)
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / "evidence.json"
+                    with self.assertRaisesRegex(ValueError, "duplicate image SHA-256"):
+                        write_evidence(path, evidence)
+                    self.assertFalse(path.exists())
+
     def test_nonfinite_or_invalid_boxes_and_scores_fail(self):
         for change in ({"score": float("nan")}, {"score": 1.1}, {"score": 0.09},
                        {"box": [10, 10, 5, 20]}, {"box": [200, 200, 210, 210]}, {"score": True}):
@@ -44,6 +60,12 @@ class PredictionEvidenceTests(unittest.TestCase):
             evidence["records"][0]["predictions"][0].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate(evidence)
+
+    def test_out_of_range_integer_fails_validation(self):
+        evidence = fixture()
+        evidence["records"][0]["width"] = 10**400
+        with self.assertRaises(ValueError):
+            validate(evidence)
 
     def test_saved_floor_cannot_be_undercut(self):
         with self.assertRaises(ValueError):
@@ -66,6 +88,16 @@ class PredictionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_evidence(path, **kwargs)
             self.assertNotEqual(digest(path.read_bytes()), checksum)
+
+    def test_duplicate_json_key_is_rejected_even_with_matching_file_hash(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "evidence.json"
+            write_evidence(path, fixture())
+            data = path.read_bytes().replace(b'"truth":[[', b'"truth":[],"truth":[[', 1)
+            path.write_bytes(data)
+            with self.assertRaisesRegex(ValueError, "duplicate evidence field: truth"):
+                load_evidence(path, expected_sha256=digest(data), plan_sha256="a" * 64,
+                              model_sha256="c" * 64, manifest_sha256="b" * 64)
 
     def test_comparison_refuses_changed_labels_groups_images_or_coordinates(self):
         for field, value in (("truth", []), ("image_sha256", "1" * 64), ("label_sha256", "2" * 64),

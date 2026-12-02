@@ -16,8 +16,9 @@ the exact record count, and a list of records. Each record contains:
 - `predictions`, a list of `{ "box": [x1, y1, x2, y2], "score": 0.8 }` objects.
 
 Empty predictions must be an explicit empty list. Missing predictions, repeated
-image identities, incomplete documents, non-finite values, invalid/invisible
-boxes, scores outside the declared range, and changed payloads are errors.
+image IDs or image SHA-256 values, incomplete documents, non-finite values,
+invalid/invisible boxes, scores outside the declared range, and changed payloads
+are errors. The duplicate check covers the entire document across source groups.
 Ground-truth boxes crossing an image boundary retain their original coordinates
 when they still intersect the frame; the reader does not silently clip labels.
 
@@ -39,7 +40,8 @@ comparison = compare_evidence(baseline_document, verified, threshold=0.35)
 ```
 
 Writing uses exclusive creation. Existing or partially written evidence is kept
-and cannot be silently replaced. Reading hashes and parses the same bytes.
+and cannot be silently replaced. Reading hashes and parses the same bytes and
+rejects repeated JSON field names.
 Scoring below the recorded score floor is rejected. Matching is greedy by
 descending score, one prediction per ground-truth box, at IoU >= 0.5 by default.
 An image is found only when at least one ground-truth box matches. False-image

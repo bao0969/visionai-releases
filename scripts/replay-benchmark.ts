@@ -142,9 +142,15 @@ function main(): number {
   if (!groundTruth.length) blockers.push('no ground-truth events supplied, so precision and recall are undefined');
   if (!annotatedBehaviors.length) blockers.push('no annotated behaviours declared, so nothing could be scored');
   if (!totalDurationMs) blockers.push('total clip duration is zero, so per-camera-hour rates are undefined');
-  const knifeScanTimingMeasured = clips.size > 0 && [...clips.values()].every((clip) => clip.knifeScanTimingMeasured);
-  if (annotatedBehaviors.includes('knife_holder') && !knifeScanTimingMeasured) {
-    blockers.push('knife worker scan timing/identity was not recorded; per-frame simulation is not a live alert benchmark');
+  const clipResults = [...clips.values()];
+  const knifeScanTimingRecorded = clipResults.length > 0 && clipResults.every((clip) => clip.knifeScanTimingRecorded);
+  const knifeScanTimingMeasured = knifeScanTimingRecorded && clipResults.some((clip) => clip.knifeScanTimingMeasured);
+  if (annotatedBehaviors.includes('knife_holder')) {
+    if (!knifeScanTimingRecorded) {
+      blockers.push('knife worker scan timing/identity was not recorded on every frame; per-frame simulation is not a live alert benchmark');
+    } else if (!knifeScanTimingMeasured) {
+      blockers.push('no usable knife worker scans were recorded across the supplied clips');
+    }
   }
 
   const report = {
@@ -171,7 +177,7 @@ function main(): number {
         ...(truthPayload.caveats ?? []),
         'Production tracking, hand/box association, knife scan confirmation, phone-on-knife filtering and '
         + 'decision timers run in TypeScript. ONNX inference, crop selection and worker scheduling are input evidence, not simulated browser measurements.',
-        ...(knifeScanTimingMeasured ? [] : ['Knife boxes were treated as synchronous per-frame scans; this does not reproduce measured worker cadence or latency.']),
+        ...(knifeScanTimingRecorded ? [] : ['Frames without worker metadata were treated as synchronous per-frame scans; this does not reproduce measured worker cadence or latency.']),
         'Input coverage and replay scores alone do not establish independent TEST accuracy or satisfy the model promotion gates.',
       ],
     }),

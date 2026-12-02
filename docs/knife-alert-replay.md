@@ -61,6 +61,11 @@ benchmark returns `DATA_GAP` and `promotable=false`. This prevents frame-by-fram
 inference from being presented as measured worker cadence/latency. Handwritten
 timing fixtures are tests, not measured camera evidence.
 
+The report also returns `DATA_GAP` for a knife benchmark if no clip contains a
+recorded scan that passes freshness and camera-generation checks. When there is
+at least one usable scan and all frames have worker records, clips with no usable
+scans still count toward camera time and any missed ground-truth alerts.
+
 `BENCHMARKED`, `evidenceReady=true` and exit code 0 mean that the supplied
 inputs can be scored. They do not prove the requested >80% accuracy, corpus
 independence or a production promotion. This decision-only tool always reports

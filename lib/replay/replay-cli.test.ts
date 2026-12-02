@@ -20,7 +20,7 @@ function fixture(timed: boolean, dark = false) {
   }));
 }
 
-function run(lines: ReturnType<typeof fixture>, args: string[] = []) {
+function run(lines: readonly object[], args: string[] = []) {
   const folder = mkdtempSync(join(tmpdir(), 'visionai-scan-replay-'));
   try {
     const detections = join(folder, 'detections.jsonl');
@@ -66,6 +66,35 @@ test('CLI preserves scan identity/timing and a fixed knife score threshold', () 
   assert.equal(filtered.report.metrics.behaviors.knife_holder.recall, 0);
   assert.equal(filtered.report.promotable, false);
   assert.deepEqual(filtered.report.events.filter((event: { behavior: string }) => event.behavior === 'knife_holder'), []);
+});
+
+test('CLI reports a data gap when the worker log recorded no usable knife scans', () => {
+  const withoutScan = fixture(true).map((line) => ({ ...line, knife_scan: null, knives: [] }));
+  const staleScans = fixture(true).map((line) => ({
+    ...line, knife_scan: { frame_id: 1, capture_time_ms: line.timestamp_ms - 2_000, generation: 0 },
+  }));
+
+  for (const lines of [withoutScan, staleScans]) {
+    const { status, report } = run(lines);
+    assert.equal(status, 1);
+    assert.equal(report.status, 'DATA_GAP');
+    assert.equal(report.knifeScanTimingMeasured, false);
+    assert.equal(report.metrics.behaviors.knife_holder.counts.fn, 1);
+    assert.ok(report.blockers.some((reason: string) => reason.includes('no usable knife worker scans')));
+  }
+});
+
+test('CLI keeps clips without a worker result in coverage when other clips have measured scans', () => {
+  const withoutScan = fixture(true).map((line) => ({ ...line, knife_scan: null, knives: [] }));
+  const measured = fixture(true).map((line) => ({
+    ...line, sample_id: `measured-${line.sample_id}`, video_id: 'measured-video', knives: [],
+  }));
+  const { status, report } = run([...withoutScan, ...measured]);
+  assert.equal(status, 0);
+  assert.equal(report.knifeScanTimingMeasured, true);
+  assert.equal(report.metrics.coverage.clips, 2);
+  assert.equal(report.metrics.coverage.durationMs, 7_600);
+  assert.equal(report.metrics.behaviors.knife_holder.counts.fn, 1);
 });
 
 test('CLI does not discard recorded bad-frame quality and turn noise into a knife alert', () => {

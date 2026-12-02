@@ -143,7 +143,9 @@ export type ReplayResult = Readonly<{
   tracking: ReplayTrackingStats;
   /** Wall-clock span of the clip, used for per-camera-hour rates. */
   durationMs: number;
-  /** False for raw per-frame detector input without measured worker metadata. */
+  /** Every frame recorded the worker result or explicitly recorded its absence. */
+  knifeScanTimingRecorded: boolean;
+  /** At least one recorded scan passed freshness and generation checks. */
   knifeScanTimingMeasured: boolean;
 }>;
 
@@ -175,6 +177,7 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
   let unstablePostureFlips = 0;
   let hasTruthPostures = false;
   let framesSkipped = 0;
+  let hasAcceptedRecordedScan = false;
 
   for (const frame of ordered) {
     const recordedScan = frame.knifeScan;
@@ -281,6 +284,7 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
       resultGeneration: scan.generation, currentGeneration: generation,
       resultCaptureTimeMs: scan.captureTimeMs, nowMs: frame.timestampMs,
     }) === 'accept';
+    if (recordedScan && acceptedScan) hasAcceptedRecordedScan = true;
     if (frame.quality?.compromised) {
       knifeConfirmation = { ...createScanConfirmationState(), frameId: knifeConfirmation.frameId };
     } else {
@@ -328,11 +332,13 @@ export function replayClip(frames: readonly ReplayFrame[], options: ReplayOption
 
   const first = ordered[0]?.timestampMs ?? 0;
   const last = ordered[ordered.length - 1]?.timestampMs ?? 0;
+  const knifeScanTimingRecorded = ordered.length > 0 && ordered.every((frame) => frame.knifeScan !== undefined);
   return {
     frames: results,
     events,
     durationMs: Math.max(0, last - first),
-    knifeScanTimingMeasured: ordered.length > 0 && ordered.every((frame) => frame.knifeScan !== undefined),
+    knifeScanTimingRecorded,
+    knifeScanTimingMeasured: knifeScanTimingRecorded && hasAcceptedRecordedScan,
     tracking: {
       framesScored: results.length - framesSkipped,
       framesSkipped,

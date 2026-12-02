@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from pathlib import Path
+from sys import float_info
 
 SCHEMA = "knife-prediction-evidence-v1"
 
@@ -25,8 +25,9 @@ def _hash(value):
 
 
 def _number(value):
-    if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value):
-        raise ValueError("non-finite or non-numeric evidence")
+    if (isinstance(value, bool) or not isinstance(value, (float, int))
+            or not -float_info.max <= value <= float_info.max):
+        raise ValueError("non-numeric or out-of-range evidence")
     return value
 
 
@@ -53,18 +54,23 @@ def validate(document):
     rows = document.get("records")
     if not isinstance(rows, list) or not rows or type(document.get("record_count")) is not int or document["record_count"] != len(rows):
         raise ValueError("missing or incomplete evidence")
-    seen = set()
+    seen_ids = set()
+    seen_image_hashes = set()
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("invalid record")
         identifier = row.get("image_id")
-        if not isinstance(identifier, str) or not identifier or identifier in seen:
+        if not isinstance(identifier, str) or not identifier or identifier in seen_ids:
             raise ValueError("missing or duplicate image identity")
-        seen.add(identifier)
+        seen_ids.add(identifier)
         if not isinstance(row.get("group"), str) or not row["group"]:
             raise ValueError("missing source group")
-        for key in ("image_sha256", "label_sha256"):
-            _hash(row.get(key))
+        image_hash = row.get("image_sha256")
+        _hash(image_hash)
+        if image_hash in seen_image_hashes:
+            raise ValueError("duplicate image SHA-256 in evidence")
+        seen_image_hashes.add(image_hash)
+        _hash(row.get("label_sha256"))
         width, height = _number(row.get("width")), _number(row.get("height"))
         if width <= 0 or height <= 0:
             raise ValueError("invalid frame dimensions")
@@ -92,6 +98,15 @@ def write_evidence(path: Path, document) -> str:
     return digest(data)
 
 
+def _unique_object(pairs):
+    document = {}
+    for key, value in pairs:
+        if key in document:
+            raise ValueError(f"duplicate evidence field: {key}")
+        document[key] = value
+    return document
+
+
 def load_evidence(path: Path, *, expected_sha256: str, plan_sha256: str,
                   model_sha256: str, manifest_sha256: str):
     """Hash and parse the same bytes. Caller expectations are mandatory."""
@@ -99,7 +114,7 @@ def load_evidence(path: Path, *, expected_sha256: str, plan_sha256: str,
     data = Path(path).read_bytes()
     if digest(data) != expected_sha256:
         raise ValueError("evidence bytes changed")
-    document = validate(json.loads(data))
+    document = validate(json.loads(data, object_pairs_hook=_unique_object))
     for key, expected in (("plan_sha256", plan_sha256), ("model_sha256", model_sha256),
                           ("manifest_sha256", manifest_sha256)):
         _hash(expected)

@@ -1,5 +1,42 @@
 # VisionAI Project Status
 
+## Recognition upgrade: ByteTrack-style tracker and AdaFace (2026-12-02)
+
+Owner asked for recognition that does not mix people up, like large systems.
+Two changes, each measured against the previous version:
+
+- Person tracker: Kalman motion model, Hungarian assignment and ByteTrack's
+  two-stage matching (`lib/ai/byte-tracker.ts`). MOT17 train, parameters chosen
+  on FRCNN detections and checked on SDP: ID switches down 23-46%, IDF1 up
+  2-4 points at every frame rate.
+- Face model: AdaFace IR-101 (WebFace12M, non-commercial training set accepted
+  by the owner) on WebGPU, replacing SFace. LFW with the app's alignment, 28 px
+  probe faces at 1 false accept in 10,000: 96.4% recognised (SFace 60.5%).
+  Tracks match a quality-weighted template of their last 6 faces; faces below
+  quality 15 are ignored.
+
+People enrolled with SFace must be scanned again (flagged "cần quét lại").
+Packaged desktop run: enrolled person named in 77/79 samples (was 60/67), on the
+right person in every crowd screenshot. Not yet measured on the owner's
+cameras. Report: `reports/recognition-upgrade-20261202.md`.
+
+## Known people in a crowd: face + body re-identification (2026-11-30)
+
+Owner asked to recognise enrolled people continuously, by face and by body, so
+they are still named in a crowd and are not counted as a crowd. Added an
+OSNet-AIN body re-ID worker (MIT, 8.7 MB, WebGPU with WASM fallback), a body
+channel in `PersonIdentityTracker` (source `body`), a 10-second enrolment video
+that stores face and body samples (body samples kept 24 h, used 12 h), and a
+crowd warning that counts only people nobody recognised. In a crowd a contact
+between two people is now checked by body instead of wiping the evidence.
+
+GMDCSA-24 (4 men in similar dark clothes): at the shipped 0.80/0.05 the body
+path was right on 96.7% of the names it gave (22.4 right / 0.8 wrong per draw),
+clothing colour on 85% (11.6 / 2.0). Packaged desktop run on a fake-camera mosaic video: the enrolled person
+was named in 60 of 67 samples, on the right person in every crowd screenshot,
+and the 2×2 scene (3 strangers + him) raised no crowd warning. Not measured on
+the owner's cameras. Report: `reports/person-reid-20261130.md`.
+
 ## Fall model v2 trial, display only (2026-11-30)
 
 The action trial panel now has an option "Model ngã v2 (thử nghiệm, chỉ hiển

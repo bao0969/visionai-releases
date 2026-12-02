@@ -41,6 +41,7 @@ import {
 import { POSE_ASSETS } from '../app/pose-assets.ts';
 import { FACE_MODELS } from '../app/desktop-face-assets.ts';
 import { FACE_ASSETS } from '../app/face-assets.ts';
+import { REID_ASSETS } from '../app/reid-assets.ts';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repositoryRoot, 'public');
@@ -164,7 +165,7 @@ function main() {
   }
 
   // Optional browser-only assets receive the same byte-for-byte check.
-  const optionalAssets = [...POSE_ASSETS, ...FACE_ASSETS, ...Object.values(FACE_MODELS)];
+  const optionalAssets = [...POSE_ASSETS, ...FACE_ASSETS, ...REID_ASSETS, ...Object.values(FACE_MODELS)];
   for (const asset of optionalAssets) {
     const target = assetPath(asset.key, asset.url);
     if (!target) continue;

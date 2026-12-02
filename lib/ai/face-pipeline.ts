@@ -18,7 +18,11 @@
 
 export const YUNET_INPUT = 640;
 export const SFACE_INPUT = 112;
+/** SFace (until 2026-12-02) embedding size. */
 export const EMBEDDING_SIZE = 128;
+/** AdaFace IR-101: same 112x112 aligned crop, RGB scaled to [-1, 1], 512-d out. */
+export const FACE_INPUT = 112;
+export const ADAFACE_EMBEDDING_SIZE = 512;
 const STRIDES = [8, 16, 32] as const;
 
 /** SFace's published cosine threshold for "same person" (OpenCV zoo). On LFW
@@ -173,6 +177,26 @@ export function alignedFaceTensor(pixels: Pixels, landmarks: readonly (readonly 
     }
   }
   return tensor;
+}
+
+/** AdaFace input from an aligned crop: RGB, (v / 255 - 0.5) / 0.5. */
+export function adafaceTensor(pixels: Pixels, landmarks: readonly (readonly [number, number])[], out?: Float32Array): Float32Array {
+  const tensor = alignedFaceTensor(pixels, landmarks, out);
+  for (let i = 0; i < tensor.length; i += 1) tensor[i] = tensor[i] / 127.5 - 1;
+  return tensor;
+}
+
+/** Unit vector and the raw norm. AdaFace's norm grows with face quality (sharp,
+ * frontal, well lit), so it doubles as a quality score. */
+export function embeddingWithQuality(values: ArrayLike<number>, size = ADAFACE_EMBEDDING_SIZE): { embedding: Float32Array; quality: number } {
+  if (values.length !== size) throw new Error(`Vector khuôn mặt phải có ${size} số.`);
+  let norm = 0;
+  for (let i = 0; i < values.length; i += 1) norm += values[i] * values[i];
+  norm = Math.sqrt(norm);
+  if (!(norm > 0) || !Number.isFinite(norm)) throw new Error('Vector khuôn mặt không hợp lệ.');
+  const embedding = new Float32Array(size);
+  for (let i = 0; i < values.length; i += 1) embedding[i] = values[i] / norm;
+  return { embedding, quality: norm };
 }
 
 export function normalizeEmbedding(values: ArrayLike<number>): Float32Array {

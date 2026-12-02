@@ -74,7 +74,9 @@ import ActionTrialPanel from './action-trial-panel';
 import KnownPeoplePanel, { type KnownPersonSummary } from './known-people-panel';
 import MessengerPanel from './messenger-panel';
 import { FaceIdentityClient, identityOverlay, planFaceTargets } from './face-client';
-import { describeIdentity, type KnownPerson } from '../lib/ai/person-identity.ts';
+import { describeIdentity, isRecognised, type KnownPerson } from '../lib/ai/person-identity.ts';
+import { captureEnrollmentVideo } from './enrollment-video';
+import { planBodyTargets } from './reid-client';
 import { trackedIds } from '../lib/ai/person-tracker.ts';
 import { FAST_DROP_IDLE, FastDropCheck, nextFastDropView, type FastDropView } from '../lib/ai/fast-drop-check.ts';
 import { actionTrialOverlay } from './action-trial-overlay';
@@ -564,6 +566,8 @@ export default function Home() {
   // only while the camera does and someone is enrolled; enrolment captures use
   // whichever client exists, or a standalone one.
   const faceClientRef = useRef<FaceIdentityClient | null>(null);
+  /** Tracked people of the latest processed frame (frame pixels), for enrolment video. */
+  const latestPeopleRef = useRef<{ captureTime: number; frameWidth: number; frameHeight: number; people: readonly { trackId?: number; x1: number; y1: number; x2: number; y2: number }[] } | null>(null);
   const enrollClientRef = useRef<FaceIdentityClient | null>(null);
   const knownPeopleRef = useRef<KnownPerson[]>([]);
   /** Whether the worker produced a result for the frame just scored. Drives the
@@ -1257,13 +1261,26 @@ export default function Home() {
     try {
       const response = await fetch('/api/known-people', { cache: 'no-store', credentials: 'same-origin', signal });
       if (response.status === 401) return 'Phiên đăng nhập đã hết hạn.';
-      const payload = await response.json().catch(() => null) as { people?: Array<{ id: string; name: string; consentAt: string; embeddings: number[][] }>; error?: string } | null;
+      const payload = await response.json().catch(() => null) as { people?: Array<{
+        id: string; name: string; consentAt: string; embeddings: number[][];
+        bodyEmbeddings?: Array<{ embedding: number[]; capturedAt: string }>;
+        legacySamples?: number;
+      }>; error?: string } | null;
       if (!response.ok || !payload?.people) return payload?.error ?? 'Không đọc được danh sách người quen.';
       if (signal?.aborted) return null;
       knownPeopleRef.current = payload.people.map((person) => ({
         id: person.id, name: person.name, embeddings: person.embeddings.map((e) => Float32Array.from(e)),
+        bodyEmbeddings: (person.bodyEmbeddings ?? []).flatMap((body) => {
+          const capturedAt = Date.parse(body.capturedAt);
+          return Number.isFinite(capturedAt) ? [{ embedding: Float32Array.from(body.embedding), capturedAt }] : [];
+        }),
       }));
-      setKnownPeople(payload.people.map((person) => ({ id: person.id, name: person.name, samples: person.embeddings.length, consentAt: person.consentAt })));
+      const bodyFreshMs = 12 * 60 * 60 * 1000;
+      setKnownPeople(payload.people.map((person) => ({
+        id: person.id, name: person.name, samples: person.embeddings.length, consentAt: person.consentAt,
+        bodySamples: (person.bodyEmbeddings ?? []).filter((body) => Date.now() - Date.parse(body.capturedAt) <= bodyFreshMs).length,
+        legacySamples: person.legacySamples ?? 0,
+      })));
       faceClientRef.current?.setPeople(knownPeopleRef.current);
       // First enrolment while the camera runs: start recognising without a restart.
       if (!faceClientRef.current && knownPeopleRef.current.length && runningRef.current) startFaceRecognition();
@@ -1307,12 +1324,17 @@ export default function Home() {
     }
   }
 
-  async function captureFace(source: () => Promise<ImageBitmap>): Promise<{ embedding: number[] | null; reason: string | null }> {
+  function enrollmentClient(): FaceIdentityClient {
     let client = faceClientRef.current ?? enrollClientRef.current;
     if (!client) {
       client = new FaceIdentityClient(() => runGenerationRef.current, monotonicNow);
       enrollClientRef.current = client;
     }
+    return client;
+  }
+
+  async function captureFace(source: () => Promise<ImageBitmap>): Promise<{ embedding: number[] | null; reason: string | null }> {
+    const client = enrollmentClient();
     let bitmap: ImageBitmap;
     try { bitmap = await source(); } catch { return { embedding: null, reason: 'Không đọc được ảnh.' }; }
     if (client !== faceClientRef.current && client !== enrollClientRef.current) {
@@ -3057,6 +3079,7 @@ export default function Home() {
       // --- Known people: face first, clothing afterwards --------------------
       // Offered, not awaited, like the knife worker. Names are decided over
       // several runs by lib/ai/person-identity.ts, never from one frame.
+      latestPeopleRef.current = { captureTime: sample.captureTime, frameWidth, frameHeight, people };
       const faceClient = faceClientRef.current;
       if (faceClient) {
         faceClient.identity.retain(trackedIds(postureStabilizerRef.current.tracker), sample.captureTime);
@@ -3082,6 +3105,23 @@ export default function Home() {
                 } else bitmap.close();
               })
               .catch(() => { /* a frame the browser cannot snapshot is simply skipped */ });
+          }
+        }
+        // Bodies: every clean person crop, in a worker of its own (OSNet re-ID).
+        if (faceClient.body.readyForFrame()) {
+          const nativeWidth = video.videoWidth || frameWidth;
+          const nativeHeight = video.videoHeight || frameHeight;
+          const bodyTargets = planBodyTargets(people, nativeWidth / frameWidth, nativeWidth, nativeHeight,
+            (trackId) => faceClient.body.lastBodyAt(trackId));
+          if (bodyTargets.length) {
+            const trackingEpoch = faceClient.trackingEpoch;
+            void createImageBitmap(video)
+              .then((bitmap) => {
+                if (faceClientRef.current === faceClient && isInferenceRunCurrent(runningRef.current, generation, runGenerationRef.current)) {
+                  faceClient.body.offer(bitmap, sample.captureTime, bodyTargets, trackingEpoch);
+                } else bitmap.close();
+              })
+              .catch(() => { /* skipped, like the face frame */ });
           }
         }
       }
@@ -3190,7 +3230,10 @@ export default function Home() {
       const decideStarted = monotonicNow();
       const observation = buildObservation(sample, {
         quality: { compromised: false, reason: 'ok' },
-        people: describePeople(people, postureStabilizerRef.current),
+        people: describePeople(people, postureStabilizerRef.current, (trackId) => {
+          const identity = faceClientRef.current?.identity.identityOf(trackId) ?? null;
+          return isRecognised(identity) ? identity.name : undefined;
+        }),
         phones: phoneObservations,
         knives: knifeObservations,
         intrusionTrackIds,
@@ -3615,9 +3658,15 @@ export default function Home() {
               return captureFace(() => createImageBitmap(video));
             }}
             captureFromFile={(file) => captureFace(() => createImageBitmap(file))}
-            onEnroll={({ name, consentNote, embeddings }) => knownPeopleRequest('/api/known-people', 'POST',
-              { name, consent: true, consentNote, embeddings })}
-            onAddSamples={(personId, embeddings) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'PATCH', { embeddings })}
+            captureVideo={(onProgress) => {
+              const video = videoRef.current;
+              if (!running || !video) return Promise.resolve({ embeddings: [], bodyEmbeddings: [], reason: 'Bật camera trước khi quay.' });
+              return captureEnrollmentVideo({ video, client: enrollmentClient(), latestPeople: () => latestPeopleRef.current, now: monotonicNow, onProgress });
+            }}
+            onEnroll={({ name, consentNote, embeddings, bodyEmbeddings }) => knownPeopleRequest('/api/known-people', 'POST',
+              { name, consent: true, consentNote, embeddings, ...(bodyEmbeddings.length ? { bodyEmbeddings } : {}) })}
+            onAddSamples={(personId, embeddings, bodyEmbeddings) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'PATCH',
+              { ...(embeddings.length ? { embeddings } : {}), ...(bodyEmbeddings.length ? { bodyEmbeddings } : {}) })}
             onDelete={(personId) => knownPeopleRequest(`/api/known-people/${encodeURIComponent(personId)}`, 'DELETE')}
           />
           </div>

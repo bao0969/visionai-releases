@@ -4,9 +4,10 @@ import { inflateSync } from 'node:zlib';
 import test from 'node:test';
 import * as ort from 'onnxruntime-web';
 import {
-  SFACE_INPUT, YUNET_INPUT, alignedFaceTensor, alignmentMatrix, cosine, decodeYunet, normalizeEmbedding,
-  usableFace, yunetTensor,
+  SFACE_INPUT, YUNET_INPUT, adafaceTensor, alignedFaceTensor, alignmentMatrix, cosine, decodeYunet, embeddingWithQuality,
+  normalizeEmbedding, usableFace, yunetTensor,
 } from './face-pipeline.ts';
+import { FACE_EMBEDDING_MODEL } from '../../app/face-assets.ts';
 
 const fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/face-parity.json', import.meta.url), 'utf8')) as {
   faces: Array<{ width: number; height: number; rgba_zlib_b64: string; landmarks: [number, number][]; opencv_embedding: number[] }>;
@@ -82,4 +83,26 @@ test('tiny and turned faces are not used for identity', () => {
   assert.equal(usableFace({ ...frontal, width: 30, height: 32 }), false);
   assert.equal(usableFace({ ...frontal, landmarks: [[25, 35], [55, 35], [72, 50], [28, 70], [52, 70]] }), false);
   assert.throws(() => normalizeEmbedding(new Float32Array(128)));
+});
+
+test('the shipped AdaFace model (float16 weights in seven parts) reproduces the float32 reference through the app alignment', async () => {
+  const reference = JSON.parse(readFileSync(new URL('../../tests/fixtures/adaface-parity.json', import.meta.url), 'utf8')) as {
+    faces: Array<{ index: number; adaface_embedding: number[]; norm: number }>;
+  };
+  ort.env.wasm.numThreads = 1;
+  const asset = (url: string) => readFileSync(new URL(`../../public${url}`, import.meta.url));
+  const session = await ort.InferenceSession.create(asset(FACE_EMBEDDING_MODEL.url), {
+    executionProviders: ['wasm'],
+    externalData: FACE_EMBEDDING_MODEL.externalData.map((file) => ({ path: file.path, data: new Uint8Array(asset(file.url)) })),
+  });
+  for (const expected of reference.faces) {
+    const face = fixture.faces[expected.index];
+    const data = new Uint8Array(inflateSync(Buffer.from(face.rgba_zlib_b64, 'base64')));
+    const input = adafaceTensor({ data, width: face.width, height: face.height }, face.landmarks);
+    const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, 112, 112]) });
+    const { embedding, quality } = embeddingWithQuality(out[session.outputNames[0]].data as Float32Array);
+    assert.ok(cosine(embedding, expected.adaface_embedding) > 0.995, `cosine ${cosine(embedding, expected.adaface_embedding)}`);
+    assert.ok(Math.abs(quality - expected.norm) / expected.norm < 0.02, `norm ${quality} vs ${expected.norm}`);
+  }
+  await session.release();
 });

@@ -1,0 +1,230 @@
+{
+ "run2": {
+  "events": [
+   {
+    "s": 0.2,
+    "event": "login",
+    "status": 200
+   },
+   {
+    "s": 6.2,
+    "event": "loaded",
+    "url": "http://127.0.0.1:41800/"
+   },
+   {
+    "s": 6.2,
+    "event": "start camera",
+    "clicked": true
+   },
+   {
+    "s": 9.4,
+    "event": "camera running",
+    "ready": true
+   },
+   {
+    "s": 9.6,
+    "event": "form",
+    "filled": "ok"
+   },
+   {
+    "s": 9.6,
+    "event": "record",
+    "attempt": 0,
+    "clicked": true
+   },
+   {
+    "s": 20.9,
+    "event": "recorded",
+    "attempt": 0,
+    "message": "Đã lấy 8 mẫu khuôn mặt và 9 mẫu dáng người. Bấm Lưu."
+   },
+   {
+    "s": 21,
+    "event": "save",
+    "clicked": true
+   },
+   {
+    "s": 24,
+    "event": "saved",
+    "message": "Đã đăng ký Người thử S4.",
+    "list": [
+     "Người thử S4 · 8 mẫu mặt · 9 mẫu dáng người"
+    ]
+   }
+  ],
+  "watch_samples": 79,
+  "named_S4": 54,
+  "under_review": 8,
+  "alerts_at_end": [
+   "Xóa lịch sử",
+   "CẢNH BÁO",
+   "22:32:36 30/11/2026",
+   "Cảnh báo đông người: ít nhất 4 người chưa nhận ra, ngoài ra 1 người quen: Người thử S4",
+   "Đã lưu máy chủ",
+   "CẢNH BÁO",
+   "22:31:00 30/11/2026",
+   "Cảnh báo đông người: ít nhất 6 người chưa nhận ra",
+   "Đã lưu máy chủ",
+   "CẢNH BÁO",
+   "22:29:21 30/11/2026",
+   "Cảnh báo đông người: ít nhất 4 người chưa nhận ra",
+   "Đã lưu máy chủ",
+   "CẢNH BÁO",
+   "22:27:41 30"
+  ],
+  "sources": {
+   "khuôn mặt": 22,
+   "dáng người": 28,
+   "nối tiếp": 4
+  }
+ },
+ "run3": {
+  "events": [
+   {
+    "s": 1.1,
+    "event": "login",
+    "status": 200
+   },
+   {
+    "s": 7.1,
+    "event": "loaded",
+    "url": "http://127.0.0.1:41800/"
+   },
+   {
+    "s": 7.2,
+    "event": "start camera",
+    "clicked": true
+   },
+   {
+    "s": 14.9,
+    "event": "camera running",
+    "ready": true
+   },
+   {
+    "s": 15.2,
+    "event": "form",
+    "filled": "ok"
+   },
+   {
+    "s": 15.2,
+    "event": "record",
+    "attempt": 0,
+    "clicked": true
+   },
+   {
+    "s": 26.6,
+    "event": "recorded",
+    "attempt": 0,
+    "message": "Đã lấy 5 mẫu khuôn mặt và 10 mẫu dáng người. Bấm Lưu."
+   },
+   {
+    "s": 26.6,
+    "event": "save",
+    "clicked": true
+   },
+   {
+    "s": 29.6,
+    "event": "saved",
+    "message": "Đã đăng ký Người thử S4.",
+    "list": [
+     "Người thử S4 · 5 mẫu mặt · 10 mẫu dáng người"
+    ]
+   }
+  ],
+  "watch_samples": 79,
+  "named_S4": 70,
+  "under_review": 0,
+  "alerts_at_end": [
+   "Xóa lịch sử",
+   "CẢNH BÁO",
+   "22:40:11 30/11/2026",
+   "Cảnh báo đông người: ít nhất 5 người chưa nhận ra, ngoài ra 1 người quen: Người thử S4",
+   "Đã lưu máy chủ",
+   "CẢNH BÁO",
+   "22:39:40 30/11/2026",
+   "Cảnh báo đông người: ít nhất 4 người chưa nhận ra",
+   "Đã lưu máy chủ",
+   "CẢNH BÁO",
+   "22:38:35 30/11/2026",
+   "Cảnh báo đông người: ít nhất 5 người chưa nhận ra, ngoài ra 1 người quen: Người thử S"
+  ],
+  "sources": {
+   "khuôn mặt": 28,
+   "dáng người": 24,
+   "nối tiếp": 18
+  }
+ },
+ "run4": {
+  "events": [
+   {
+    "s": 1.2,
+    "event": "login",
+    "status": 200
+   },
+   {
+    "s": 7.2,
+    "event": "loaded",
+    "url": "http://127.0.0.1:41800/"
+   },
+   {
+    "s": 7.2,
+    "event": "start camera",
+    "clicked": true
+   },
+   {
+    "s": 15.3,
+    "event": "camera running",
+    "ready": true
+   },
+   {
+    "s": 15.4,
+    "event": "form",
+    "filled": "ok"
+   },
+   {
+    "s": 15.4,
+    "event": "record",
+    "attempt": 0,
+    "clicked": true
+   },
+   {
+    "s": 25.6,
+    "event": "recorded",
+    "attempt": 0,
+    "message": "Đã lấy 12 mẫu khuôn mặt và 16 mẫu dáng người. Bấm Lưu."
+   },
+   {
+    "s": 25.6,
+    "event": "save",
+    "clicked": true
+   },
+   {
+    "s": 28.6,
+    "event": "saved",
+    "message": "Đã đăng ký Người thử S4.",
+    "list": [
+     "Người thử S4 · 12 mẫu mặt · 16 mẫu dáng người"
+    ]
+   }
+  ],
+  "watch_samples": 67,
+  "named_S4": 60,
+  "under_review": 0,
+  "alerts_at_end": [
+   "Xóa lịch sử",
+   "CẢNH BÁO",
+   "22:50:03 30/11/2026",
+   "Cảnh báo đông người: ít nhất 5 người chưa nhận ra, ngoài ra 1 người quen: Người thử S4",
+   "Đã lưu máy chủ",
+   "CẢNH BÁO",
+   "22:48:27 30/11/2026",
+   "Cảnh báo đông người: ít nhất 5 người chưa nhận ra, ngoài ra 1 người quen: Người thử S4",
+   "Đã lưu máy chủ"
+  ],
+  "sources": {
+   "khuôn mặt": 20,
+   "dáng người": 21,
+   "nối tiếp": 19
+  }
+ }
+}

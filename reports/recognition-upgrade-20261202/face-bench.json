@@ -1,0 +1,273 @@
+{
+ "aligned_images": 13233,
+ "sface": {
+  "lfw_10fold": [
+   0.9941666666666666,
+   6000
+  ],
+  "verification_clean": {
+   "far0.001": {
+    "threshold": 0.3646,
+    "tar": 0.9981
+   },
+   "far0.0001": {
+    "threshold": 0.426,
+    "tar": 0.9943
+   },
+   "far1e-05": {
+    "threshold": 0.4925,
+    "tar": 0.9789
+   }
+  },
+  "open_set_clean": {
+   "enrolled_people": 423,
+   "known_probes": 4716,
+   "stranger_probes": 2045,
+   "margin0.0_wrong<=0.001": {
+    "threshold": 0.504,
+    "correct_name_rate_known": 0.9913,
+    "wrong_names": 6,
+    "strangers_named": 4
+   },
+   "margin0.0_wrong<=0.0001": {
+    "threshold": 0.825,
+    "correct_name_rate_known": 0.1414,
+    "wrong_names": 0,
+    "strangers_named": 0
+   },
+   "margin0.05_wrong<=0.001": {
+    "threshold": 0.504,
+    "correct_name_rate_known": 0.9913,
+    "wrong_names": 6,
+    "strangers_named": 4
+   },
+   "margin0.05_wrong<=0.0001": {
+    "threshold": 0.825,
+    "correct_name_rate_known": 0.1414,
+    "wrong_names": 0,
+    "strangers_named": 0
+   }
+  },
+  "verification_probe40px": {
+   "far0.001": {
+    "threshold": 0.3538,
+    "tar": 0.9799
+   },
+   "far0.0001": {
+    "threshold": 0.4107,
+    "tar": 0.9348
+   },
+   "far1e-05": {
+    "threshold": 0.4655,
+    "tar": 0.8275
+   }
+  },
+  "open_set_probe40px": {
+   "enrolled_people": 423,
+   "known_probes": 4716,
+   "stranger_probes": 2045,
+   "margin0.0_wrong<=0.001": {
+    "threshold": 0.489,
+    "correct_name_rate_known": 0.8838,
+    "wrong_names": 6,
+    "strangers_named": 4
+   },
+   "margin0.0_wrong<=0.0001": {
+    "threshold": 0.657,
+    "correct_name_rate_known": 0.2485,
+    "wrong_names": 0,
+    "strangers_named": 0
+   },
+   "margin0.05_wrong<=0.001": {
+    "threshold": 0.486,
+    "correct_name_rate_known": 0.8866,
+    "wrong_names": 6,
+    "strangers_named": 5
+   },
+   "margin0.05_wrong<=0.0001": {
+    "threshold": 0.657,
+    "correct_name_rate_known": 0.2485,
+    "wrong_names": 0,
+    "strangers_named": 0
+   }
+  },
+  "verification_probe28px": {
+   "far0.001": {
+    "threshold": 0.3459,
+    "tar": 0.8057
+   },
+   "far0.0001": {
+    "threshold": 0.4016,
+    "tar": 0.6051
+   },
+   "far1e-05": {
+    "threshold": 0.4501,
+    "tar": 0.3897
+   }
+  },
+  "open_set_probe28px": {
+   "enrolled_people": 423,
+   "known_probes": 4716,
+   "stranger_probes": 2045,
+   "margin0.0_wrong<=0.001": {
+    "threshold": 0.483,
+    "correct_name_rate_known": 0.4497,
+    "wrong_names": 6,
+    "strangers_named": 3
+   },
+   "margin0.0_wrong<=0.0001": {
+    "threshold": 0.573,
+    "correct_name_rate_known": 0.1351,
+    "wrong_names": 0,
+    "strangers_named": 0
+   },
+   "margin0.05_wrong<=0.001": {
+    "threshold": 0.48,
+    "correct_name_rate_known": 0.4618,
+    "wrong_names": 6,
+    "strangers_named": 4
+   },
+   "margin0.05_wrong<=0.0001": {
+    "threshold": 0.573,
+    "correct_name_rate_known": 0.1351,
+    "wrong_names": 0,
+    "strangers_named": 0
+   }
+  }
+ },
+ "adaface": {
+  "lfw_10fold": [
+   0.9976666666666667,
+   6000
+  ],
+  "verification_clean": {
+   "far0.001": {
+    "threshold": 0.1967,
+    "tar": 0.9996
+   },
+   "far0.0001": {
+    "threshold": 0.265,
+    "tar": 0.9995
+   },
+   "far1e-05": {
+    "threshold": 0.3293,
+    "tar": 0.9993
+   }
+  },
+  "open_set_clean": {
+   "enrolled_people": 423,
+   "known_probes": 4716,
+   "stranger_probes": 2045,
+   "margin0.0_wrong<=0.001": {
+    "threshold": 0.34,
+    "correct_name_rate_known": 0.9992,
+    "wrong_names": 6,
+    "strangers_named": 5
+   },
+   "margin0.0_wrong<=0.0001": {
+    "threshold": 0.777,
+    "correct_name_rate_known": 0.5564,
+    "wrong_names": 0,
+    "strangers_named": 0
+   },
+   "margin0.05_wrong<=0.001": {
+    "threshold": 0.34,
+    "correct_name_rate_known": 0.9992,
+    "wrong_names": 6,
+    "strangers_named": 5
+   },
+   "margin0.05_wrong<=0.0001": {
+    "threshold": 0.777,
+    "correct_name_rate_known": 0.5564,
+    "wrong_names": 0,
+    "strangers_named": 0
+   }
+  },
+  "verification_probe40px": {
+   "far0.001": {
+    "threshold": 0.1944,
+    "tar": 0.9993
+   },
+   "far0.0001": {
+    "threshold": 0.2526,
+    "tar": 0.9985
+   },
+   "far1e-05": {
+    "threshold": 0.3129,
+    "tar": 0.9948
+   }
+  },
+  "open_set_probe40px": {
+   "enrolled_people": 423,
+   "known_probes": 4716,
+   "stranger_probes": 2045,
+   "margin0.0_wrong<=0.001": {
+    "threshold": 0.338,
+    "correct_name_rate_known": 0.9934,
+    "wrong_names": 6,
+    "strangers_named": 5
+   },
+   "margin0.0_wrong<=0.0001": {
+    "threshold": 0.629,
+    "correct_name_rate_known": 0.3615,
+    "wrong_names": 0,
+    "strangers_named": 0
+   },
+   "margin0.05_wrong<=0.001": {
+    "threshold": 0.338,
+    "correct_name_rate_known": 0.9934,
+    "wrong_names": 6,
+    "strangers_named": 5
+   },
+   "margin0.05_wrong<=0.0001": {
+    "threshold": 0.629,
+    "correct_name_rate_known": 0.3615,
+    "wrong_names": 0,
+    "strangers_named": 0
+   }
+  },
+  "verification_probe28px": {
+   "far0.001": {
+    "threshold": 0.1918,
+    "tar": 0.9914
+   },
+   "far0.0001": {
+    "threshold": 0.2477,
+    "tar": 0.9641
+   },
+   "far1e-05": {
+    "threshold": 0.3074,
+    "tar": 0.8826
+   }
+  },
+  "open_set_probe28px": {
+   "enrolled_people": 423,
+   "known_probes": 4716,
+   "stranger_probes": 2045,
+   "margin0.0_wrong<=0.001": {
+    "threshold": 0.34,
+    "correct_name_rate_known": 0.8853,
+    "wrong_names": 6,
+    "strangers_named": 3
+   },
+   "margin0.0_wrong<=0.0001": {
+    "threshold": 0.604,
+    "correct_name_rate_known": 0.0428,
+    "wrong_names": 0,
+    "strangers_named": 0
+   },
+   "margin0.05_wrong<=0.001": {
+    "threshold": 0.331,
+    "correct_name_rate_known": 0.9042,
+    "wrong_names": 6,
+    "strangers_named": 5
+   },
+   "margin0.05_wrong<=0.0001": {
+    "threshold": 0.604,
+    "correct_name_rate_known": 0.0428,
+    "wrong_names": 0,
+    "strangers_named": 0
+   }
+  }
+ }
+}

@@ -14,6 +14,8 @@ allowBuilds:
 # The rest are patched releases for advisories published 2026-10-02/03 in
 # build-time dependencies; each range is the advisory's vulnerable range.
 overrides:
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0        # GHSA-ghv9-86vm-4v8m
+  tar@>=7.0.0 <8.0.2: 8.0.2                 # includes GHSA-7c32-79xj-j3jp
   js-yaml: 4.3.2
   fast-uri@>=3.0.0 <3.1.9: ^3.1.9            # includes GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr
   undici@>=7.0.0 <7.30.1: ^7.30.1            # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3, GHSA-xjj6-f33q-929c

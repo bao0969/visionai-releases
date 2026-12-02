@@ -1,5 +1,22 @@
 # VisionAI Project Status
 
+## Known people in a crowd: face + body re-identification (2026-11-30)
+
+Owner asked to recognise enrolled people continuously, by face and by body, so
+they are still named in a crowd and are not counted as a crowd. Added an
+OSNet-AIN body re-ID worker (MIT, 8.7 MB, WebGPU with WASM fallback), a body
+channel in `PersonIdentityTracker` (source `body`), a 10-second enrolment video
+that stores face and body samples (body samples kept 24 h, used 12 h), and a
+crowd warning that counts only people nobody recognised. In a crowd a contact
+between two people is now checked by body instead of wiping the evidence.
+
+GMDCSA-24 (4 men in similar dark clothes): at the shipped 0.80/0.05 the body
+path was right on 96.7% of the names it gave (22.4 right / 0.8 wrong per draw),
+clothing colour on 85% (11.6 / 2.0). Packaged desktop run on a fake-camera mosaic video: the enrolled person
+was named in 60 of 67 samples, on the right person in every crowd screenshot,
+and the 2×2 scene (3 strangers + him) raised no crowd warning. Not measured on
+the owner's cameras. Report: `reports/person-reid-20261130.md`.
+
 ## Fall model v2 trial, display only (2026-11-30)
 
 The action trial panel now has an option "Model ngã v2 (thử nghiệm, chỉ hiển

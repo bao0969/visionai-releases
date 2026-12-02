@@ -9,11 +9,13 @@
 import { FACE_DETECTOR_MODEL, FACE_EMBEDDING_MODEL } from './face-assets.ts';
 import { overlappingFaceTracks, type FaceTarget, type FaceWorkerRequest, type FaceWorkerResponse, type Rect } from './face-protocol.ts';
 import { PersonIdentityTracker, type KnownPerson } from '../lib/ai/person-identity.ts';
+import { BodyReidClient } from './reid-client.ts';
 
 export type FaceClientStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
-/** At most this many people per run: each costs one YuNet + one SFace pass. */
-export const FACE_MAX_TARGETS = 3;
+/** At most this many people per run: each costs one YuNet + one SFace pass.
+ * Bodies are embedded separately (app/reid-client.ts), up to 8 per run. */
+export const FACE_MAX_TARGETS = 5;
 export const FACE_MIN_INTERVAL_MS = 700;
 /** An unnamed person counts as if last looked at this much earlier. */
 export const UNNAMED_HEAD_START_MS = 1_500;
@@ -77,15 +79,31 @@ export class FaceIdentityClient {
   private readyWaiters: (() => void)[] = [];
   private readonly currentGeneration: () => number;
   private readonly nowMs: () => number;
+  /** Body re-ID (OSNet) in its own worker; feeds `identity` like the faces do. */
+  readonly body: BodyReidClient;
+  private bodiesSeen = 0;
 
   constructor(currentGeneration: () => number, nowMs: () => number) {
     this.currentGeneration = currentGeneration;
     this.nowMs = nowMs;
+    this.body = new BodyReidClient(currentGeneration, nowMs, {
+      onAvailable: (available) => this.identity.setBodyAvailable(available),
+      onBodies: (message) => {
+        if (message.trackingEpoch !== this.epoch) return;
+        const bodies = message.bodies.filter(({ trackId, embedding }) => embedding && this.identity.hasPosition(trackId));
+        const active = new Set(bodies.map(({ trackId }) => trackId));
+        for (const { trackId, embedding } of bodies) {
+          this.bodiesSeen += 1;
+          this.identity.observeBody(trackId, embedding!, message.captureTime, active);
+        }
+      },
+    });
   }
 
   get state(): FaceClientStatus { return this.status; }
 
   start(): void {
+    this.body.start();
     if (this.worker) return;
     try {
       this.worker = new Worker(new URL('./face-worker.ts', import.meta.url), { type: 'module', name: 'visionai-face' });
@@ -216,6 +234,7 @@ export class FaceIdentityClient {
     this.epoch += 1;
     this.identity.resetTracks();
     this.lastScan.clear();
+    this.body.resetTracks();
   }
 
   describe(): string {
@@ -224,16 +243,23 @@ export class FaceIdentityClient {
     const seen = this.identity.identities().map(([trackId, identity]) => {
       if (identity.kind === 'stranger') return `người lạ #${trackId}`;
       if (identity.contested) return `đang xác nhận #${trackId}`;
-      return `${identity.source === 'appearance' ? 'có thể ' : ''}${identity.name} #${trackId} (${identity.source === 'face' ? 'khuôn mặt' : identity.source === 'continuity' ? 'nối tiếp' : 'trang phục'})`;
+      const how = identity.source === 'face' ? 'khuôn mặt' : identity.source === 'continuity' ? 'nối tiếp'
+        : identity.source === 'body' ? 'dáng người' : 'trang phục';
+      return `${identity.source === 'appearance' ? 'có thể ' : ''}${identity.name} #${trackId} (${how})`;
     });
+    const body = this.body.state === 'ready'
+      ? ` · dáng người: ${this.bodiesSeen} mẫu (${this.body.backend === 'webgpu' ? 'GPU' : 'CPU'}${this.body.latencyMs === null ? '' : `, ${Math.round(this.body.latencyMs)} ms/lần`})`
+      : this.body.state === 'loading' ? ' · đang tải model dáng người'
+        : this.body.state === 'failed' ? ` · dáng người tắt (${this.body.error ?? 'lỗi'}), dùng màu trang phục` : '';
     return (seen.length ? `Đang thấy: ${seen.join(', ')} · ` : '')
       + `${this.identity.enrolledCount} người đã đăng ký · ${this.runs} lần quét · ${this.facesSeen} khuôn mặt rõ`
-      + (this.latencyMs === null ? '' : ` · ${Math.round(this.latencyMs)} ms/lần`);
+      + (this.latencyMs === null ? '' : ` · ${Math.round(this.latencyMs)} ms/lần`) + body;
   }
 
   stop(): void {
     this.fail('Đã dừng.');
     this.status = 'idle';
+    this.body.stop();
   }
 }
 
@@ -250,7 +276,8 @@ export function identityOverlay<T extends { trackId?: number; label: string }>(
     if (!identity) return detection;
     const tag = identity.kind === 'stranger' ? 'Người lạ'
       : identity.contested ? 'Đang xác nhận khuôn mặt'
-        : identity.source === 'appearance' ? `${identity.name}? (trang phục)` : identity.name;
+        : identity.source === 'appearance' ? `${identity.name}? (trang phục)`
+          : identity.source === 'body' ? `${identity.name} (dáng người)` : identity.name;
     return { ...detection, label: `${detection.label} · ${tag}` };
   });
 }

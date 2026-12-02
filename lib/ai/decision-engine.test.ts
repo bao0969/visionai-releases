@@ -514,3 +514,24 @@ test('sau gián đoạn, người mới mang lại trackId cũ vẫn được c�
   const phoneEvents = events.filter((event) => event.behavior === 'sitting_phone' && !event.reminder);
   assert.equal(phoneEvents.length, 2, 'the person after the reset is a new incident');
 });
+
+// --- Known people are not a crowd -------------------------------------------
+
+test('người quen đã nhận ra không bị tính vào cảnh báo đông người', () => {
+  const named = (trackId: number, knownName: string) => ({ ...sitting(trackId), knownName });
+  const people = [named(1, 'An'), named(2, 'Bình'), sitting(3), sitting(4), sitting(5)];
+  const quiet = [];
+  for (let tick = 0; tick <= 6_000; tick += 500) quiet.push(frame(tick, tick / 500 + 1, { people }));
+  const first = drive(quiet);
+  assert.equal(first.decisions.at(-1)!.behaviors.crowd.confirmed, false, '3 người lạ < ngưỡng 4');
+  assert.ok(!first.events.some((event) => event.behavior === 'crowd'));
+
+  const busy = [];
+  const more = [...people, sitting(6)];
+  for (let tick = 0; tick <= 6_000; tick += 500) busy.push(frame(tick, tick / 500 + 1, { people: more }));
+  const second = drive(busy);
+  assert.equal(second.decisions.at(-1)!.behaviors.crowd.confirmed, true, '4 người lạ = ngưỡng');
+  const event = second.events.find((item) => item.behavior === 'crowd');
+  assert.ok(event);
+  assert.match(event.label, /4 người chưa nhận ra, ngoài ra 2 người quen: An, Bình/);
+});

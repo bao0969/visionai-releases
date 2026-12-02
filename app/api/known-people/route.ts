@@ -8,7 +8,8 @@ import { knownPeopleErrorResponse as knownPeopleError, knownPeopleHeaders as noS
 
 export const runtime = 'nodejs';
 
-const MAX_BODY_BYTES = 96 * 1024;
+// 12 face (128-d) and 24 body (512-d) samples as JSON numbers.
+const MAX_BODY_BYTES = 400 * 1024;
 
 export async function GET(request: NextRequest) {
   if (!await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)) {
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   ));
 }
 
-/** Enrol one person: { name, consent: true, consentNote?, embeddings: number[128][] }. */
+/** Enrol one person: { name, consent: true, consentNote?, embeddings: number[128][], bodyEmbeddings?: number[512][] }. */
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request.headers)) {
     return NextResponse.json(CROSS_ORIGIN_REJECTION.body, { status: CROSS_ORIGIN_REJECTION.status, headers: CROSS_ORIGIN_REJECTION.headers });
@@ -32,8 +33,8 @@ export async function POST(request: NextRequest) {
   catch (error) { return NextResponse.json({ error: 'Dữ liệu đăng ký không hợp lệ.' }, { status: bodyErrorStatus(error), headers: noStoreHeaders }); }
   return respondWithStore('known-people', noStoreHeaders, async () => {
     try {
-      const person = await createKnownPerson({ name: body.name, consent: body.consent, consentNote: body.consentNote, embeddings: body.embeddings });
-      return NextResponse.json({ person: { ...person, embeddings: person.embeddings.length } }, { status: 201, headers: noStoreHeaders });
+      const person = await createKnownPerson({ name: body.name, consent: body.consent, consentNote: body.consentNote, embeddings: body.embeddings, bodyEmbeddings: body.bodyEmbeddings });
+      return NextResponse.json({ person: { ...person, embeddings: person.embeddings.length, bodyEmbeddings: person.bodyEmbeddings.length } }, { status: 201, headers: noStoreHeaders });
     } catch (error) { return knownPeopleError(error); }
   });
 }

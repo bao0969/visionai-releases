@@ -21,3 +21,6 @@ public/models/face/*.onnx -filter -diff -merge -text
 
 # Preserve the frozen research receipts byte-for-byte on Windows checkouts.
 reports/knife-v4/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Body re-identification model (app/reid-assets.ts): served to the browser, so not LFS.
+public/models/reid/** -filter -diff -merge -text

@@ -27,6 +27,8 @@ import type { KnifeObservation, PersonObservation, PhoneObservation } from './de
 export function describePeople(
   people: readonly Detection[],
   stabilizer: PostureStabilizerState,
+  /** Name of a recognised enrolled person on this track, if any. */
+  knownNameOf: (trackId: number) => string | undefined = () => undefined,
 ): PersonObservation[] {
   return people
     .filter((person) => person.trackId !== undefined)
@@ -39,6 +41,7 @@ export function describePeople(
       // (sitting, standing, or torso-not-upright) always wins over the setting.
       deskAssumedSitting: person.deskAssumedSitting === true && postureOf(person) === 'unknown'
         && person.postureSource === 'box',
+      ...(knownNameOf(person.trackId as number) ? { knownName: knownNameOf(person.trackId as number) } : {}),
     }));
 }
 

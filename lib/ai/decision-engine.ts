@@ -47,6 +47,10 @@ export type PersonObservation = Readonly<{
    * camera as a desk webcam facing a seated person. An assumption, not evidence;
    * an alert that relies on it says so. */
   deskAssumedSitting?: boolean;
+  /** Name of the enrolled person this track was recognised as (face, carried-on
+   * face, or a confirmed body match; lib/ai/person-identity.ts isRecognised).
+   * Recognised people are not counted towards a crowd. */
+  knownName?: string;
 }>;
 
 /** Graded claims, kept apart on purpose. Bbox overlap is enough to say an object
@@ -526,21 +530,26 @@ export function evaluateFrame(
   state = retainIncidents(state, 'sitting_phone', new Set(phoneByTrack.keys()), now, options);
 
   // --- Crowd ---------------------------------------------------------------
-  const crowded = observation.people.length >= options.crowdPersonThreshold;
+  // Only people nobody recognised count: enrolled people (household, staff)
+  // standing together are not a crowd to warn about.
+  const unrecognised = observation.people.filter((person) => !person.knownName);
+  const knownNames = [...new Set(observation.people.flatMap((person) => person.knownName ? [person.knownName] : []))];
+  const crowded = unrecognised.length >= options.crowdPersonThreshold;
   const crowdSince = crowded ? (state.crowdSince ?? now) : null;
   state = { ...state, crowdSince };
   const crowdConfirmed = crowdSince !== null && now - crowdSince >= options.crowdConfirmMs;
   if (crowded) {
-    const lowest = Math.min(...observation.people.map((person) => person.detectionScore));
+    const lowest = Math.min(...unrecognised.map((person) => person.detectionScore));
+    const known = knownNames.length ? `, ngoài ra ${knownNames.length} người quen: ${knownNames.join(', ')}` : '';
     const emitted = recordIncident(state, {
       behavior: 'crowd',
       cameraId: observation.cameraId,
       trackId: null,
       level: 'warning',
-      label: `Cảnh báo đông người: ít nhất ${observation.people.length} người`,
+      label: `Cảnh báo đông người: ít nhất ${unrecognised.length} người chưa nhận ra${known}`,
       confidence: lowest,
       confidenceBasis: 'min_person_detection_score',
-      reason: `${observation.people.length} người (ngưỡng ${options.crowdPersonThreshold}) duy trì ${Math.round(now - (crowdSince ?? now))}ms`,
+      reason: `${unrecognised.length} người chưa nhận ra / ${observation.people.length} người (ngưỡng ${options.crowdPersonThreshold}) duy trì ${Math.round(now - (crowdSince ?? now))}ms`,
       evidenceKey: 'crowd',
       observation,
       now,

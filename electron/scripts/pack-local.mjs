@@ -23,9 +23,20 @@ if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.n
   throw new Error('Bộ cài này cần Windows x64 và Node.js 24 để đóng gói.');
 }
 
+const signedRelease = process.argv.includes('--signed-release');
+const publisher = process.env.VISIONAI_WINDOWS_PUBLISHER?.trim();
+const releaseRepo = process.env.GITHUB_REPOSITORY ?? '';
+const [releaseOwner, releaseName] = releaseRepo.split('/');
+if (signedRelease && (!process.env.CSC_LINK || !publisher || !/^[\w.-]+\/[\w.-]+$/.test(releaseRepo))) {
+  throw new Error('Bản phát hành cần chứng thư ký, tên nhà phát hành và repo GitHub hợp lệ.');
+}
+
 if (!process.argv.includes('--use-built-web')) {
+  const webBuildEnv = { ...process.env, ...desktopFlags };
+  delete webBuildEnv.CSC_LINK;
+  delete webBuildEnv.CSC_KEY_PASSWORD;
   const build = spawnSync(process.execPath, ['node_modules/next/dist/bin/next', 'build'], {
-    cwd: root, env: { ...process.env, ...desktopFlags }, stdio: 'inherit',
+    cwd: root, env: webBuildEnv, stdio: 'inherit',
   });
   if (build.status !== 0) process.exit(build.status ?? 1);
 }
@@ -96,6 +107,9 @@ const license = await fetch(`https://raw.githubusercontent.com/nodejs/node/${pro
 });
 if (!license.ok) throw new Error('Không tải được giấy phép của Node.js đi kèm bộ cài.');
 await writeFile(join(bundle, 'LICENSE-Node.txt'), await license.text(), 'utf8');
+if (signedRelease) {
+  await writeFile(join(bundle, 'release-updates.enabled'), '', 'utf8');
+}
 
 const installers = await builder.build({
   projectDir: electron,
@@ -114,8 +128,14 @@ const installers = await builder.build({
         throw new Error('Bộ cài thiếu thư viện chạy giao diện cục bộ.');
       }
     },
-    win: { icon: join(root, 'public', 'icon-512.png') },
-    nsis: { artifactName: 'VisionAI-Desktop-Setup-${version}.${ext}', differentialPackage: false, useZip: true },
+    ...(signedRelease && {
+      publish: [{ provider: 'github', owner: releaseOwner, repo: releaseName, releaseType: 'release' }],
+    }),
+    win: {
+      icon: join(root, 'public', 'icon-512.png'),
+      ...(signedRelease && { forceCodeSigning: true, signtoolOptions: { publisherName: publisher } }),
+    },
+    nsis: { artifactName: 'VisionAI-Desktop-Setup-${version}.${ext}', differentialPackage: signedRelease, useZip: !signedRelease },
   },
 });
 console.log(installers.join('\n'));

@@ -1,13 +1,9 @@
-# Build the Windows installer from a tag, so a release is something the
-# repository produced rather than something a laptop produced.
-#
-# A release repeats the gates it depends on instead of assuming a tag always
-# points at a previously-green commit. Tagging the wrong SHA must fail before a
-# signed installer is published.
+# Ship a signed Windows installer for the exact commit that passed the gates.
 name: release
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -18,6 +14,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: visionai-desktop-release
+  cancel-in-progress: false
 
 jobs:
   web:
@@ -90,78 +90,169 @@ jobs:
   windows:
     name: Windows installer
     needs: [web, python, electron-verify]
-    permissions:
-      contents: write
     runs-on: windows-latest
     timeout-minutes: 40
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
     steps:
+      - name: Plan Windows build
+        id: plan
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          PUBLIC_REPO: ${{ github.event.repository.private == false }}
+        shell: pwsh
+        run: |
+          $trustedRef = $env:GITHUB_REF -eq 'refs/heads/main' -or $env:GITHUB_REF_TYPE -eq 'tag'
+          $signed = $env:PUBLISH -eq 'true' -and $env:PUBLIC_REPO -eq 'true' -and $trustedRef -and $env:CERTIFICATE
+          $build = $signed -or $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'
+          "signed=$($signed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "build=$($build.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          if (-not $signed) {
+            'No public Windows release: a public repository, trusted ref, and signing certificate are required.' >> $env:GITHUB_STEP_SUMMARY
+          }
+
       - uses: actions/checkout@v4
+        if: steps.plan.outputs.build == 'true'
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
+        if: steps.plan.outputs.build == 'true'
         with:
           version: 11.24.0
 
       - uses: actions/setup-node@v4
+        if: steps.plan.outputs.build == 'true'
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: electron/pnpm-lock.yaml
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            electron/pnpm-lock.yaml
 
-      - name: Install desktop dependencies
-        run: pnpm --dir electron install --frozen-lockfile
-
-      - name: Compile and typecheck again on Windows
+      - name: Set Windows release version
+        if: steps.plan.outputs.signed == 'true'
+        id: version
+        shell: pwsh
         run: |
+          $manifest = 'electron/package.json'
+          $package = Get-Content -Raw $manifest | ConvertFrom-Json -AsHashtable
+          if ($package.version -notmatch '^(?<major>\d+)\.(?<minor>\d+)\.\d+$') {
+            throw 'Expected a stable semantic version in electron/package.json.'
+          }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -ne "v$($package.version)") {
+              throw 'The release tag must match the desktop package version.'
+            }
+          } else {
+            $package.version = "$($Matches.major).$($Matches.minor).$env:GITHUB_RUN_NUMBER"
+            $package | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $manifest -Encoding utf8
+          }
+          "tag=v$($package.version)" >> $env:GITHUB_OUTPUT
+          "version=$($package.version)" >> $env:GITHUB_OUTPUT
+          "commit=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+
+      - name: Install desktop and web dependencies
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir electron install --frozen-lockfile
+
+      - name: Verify local package inputs
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          pnpm run models:verify
           pnpm --dir electron run test:build-config
-          pnpm --dir electron run compile
-          pnpm --dir electron run typecheck:tests
 
-      - name: Decide whether this build can be signed
-        id: signing
-        shell: bash
-        env:
-          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
-        run: |
-          if [ -n "$CSC_LINK" ]; then
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Certificate present: the installer will be signed." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            {
-              echo "### Unsigned build"
-              echo ""
-              echo "No \`WINDOWS_CERTIFICATE\` secret, so this installer is not signed."
-              echo "SmartScreen will warn on first run, and auto-update will not install it:"
-              echo "electron-updater verifies the signature of what it downloads before running it."
-              echo "Add \`WINDOWS_CERTIFICATE\` (base64 .pfx) and \`WINDOWS_CERTIFICATE_PASSWORD\` to sign."
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Build signed installer
-        if: steps.signing.outputs.signed == 'true'
+      - name: Build signed desktop with bundled UI
+        if: steps.plan.outputs.signed == 'true'
         working-directory: electron
         env:
           CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >
-          pnpm exec electron-builder --win nsis
-          --config.win.forceCodeSigning=true
-          --publish ${{ (github.event_name == 'push' || inputs.publish) && 'always' || 'never' }}
+          VISIONAI_WINDOWS_PUBLISHER: ${{ vars.WINDOWS_PUBLISHER_NAME || 'VisionAI' }}
+        run: pnpm run pack:local --signed-release
 
-      - name: Build unsigned installer
-        if: steps.signing.outputs.signed != 'true'
+      - name: Verify signed installer and update metadata
+        if: steps.plan.outputs.signed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISHER: ${{ vars.WINDOWS_PUBLISHER_NAME || 'VisionAI' }}
+        shell: pwsh
+        run: |
+          $installer = "VisionAI-Desktop-Setup-$env:VERSION.exe"
+          $folder = 'electron/release/local'
+          $file = Join-Path $folder $installer
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -cne $env:PUBLISHER.Trim()) {
+            throw 'The installer must have a trusted signature from its configured publisher.'
+          }
+          $digest = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash -LiteralPath $file -Algorithm SHA512).Hash))
+          $metadata = (Get-Content -Raw -LiteralPath (Join-Path $folder 'latest.yml')) -split '\r?\n'
+          $expectedLines = @("version: $env:VERSION", "path: $installer", "sha512: $digest")
+          if (@($expectedLines | Where-Object { $_ -cnotin $metadata }).Count -or
+              -not (Test-Path -LiteralPath "$file.blockmap" -PathType Leaf)) {
+            throw 'Update metadata or blockmap does not match the signed installer.'
+          }
+          $resources = Join-Path $folder 'win-unpacked/resources'
+          $feed = Get-Content -LiteralPath (Join-Path $resources 'app-update.yml')
+          $owner, $repository = $env:GITHUB_REPOSITORY.Split('/')
+          $expectedFeed = @('provider: github', "owner: $owner", "repo: $repository")
+          if (@($expectedFeed | Where-Object { $_ -cnotin $feed }).Count -or
+              -not (Test-Path -LiteralPath (Join-Path $resources 'visionai-local/release-updates.enabled') -PathType Leaf)) {
+            throw 'Packaged desktop does not enable the expected GitHub Releases feed.'
+          }
+
+      - name: Build local test installer
+        if: steps.plan.outputs.build == 'true' && steps.plan.outputs.signed != 'true'
         working-directory: electron
-        # Never published: handing out an installer that cannot be verified and
-        # cannot be updated is worse than handing out nothing.
-        run: pnpm exec electron-builder --win nsis --publish never
+        run: pnpm run pack:local
 
       - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.build == 'true'
         with:
-          name: VisionAI-Setup-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'unsigned' }}
+          name: VisionAI-Setup-${{ steps.plan.outputs.signed == 'true' && 'signed' || 'unsigned' }}
           path: |
-            electron/release/*.exe
-            electron/release/*.blockmap
-            electron/release/latest.yml
+            electron/release/local/*.exe
+            electron/release/local/*.blockmap
+            electron/release/local/latest.yml
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    name: Publish Windows update
+    needs: windows
+    if: needs.windows.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VisionAI-Setup-signed
+          path: release
+      - name: Publish all assets together
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.windows.outputs.tag }}
+          COMMIT: ${{ needs.windows.outputs.commit }}
+        shell: bash
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          assets=(release/*.exe release/*.exe.blockmap release/latest.yml)
+          if draft=$(gh release view "$TAG" --repo "$repo" --json isDraft,targetCommitish 2>/dev/null); then
+            [[ $(jq -r .targetCommitish <<< "$draft") == "$COMMIT" ]]
+            if [[ $(jq -r .isDraft <<< "$draft") == false ]]; then exit 0; fi
+            gh release upload "$TAG" --repo "$repo" --clobber "${assets[@]}"
+          else
+            gh release create "$TAG" --repo "$repo" --target "$COMMIT" --draft \
+              --title "VisionAI Desktop $TAG" --generate-notes "${assets[@]}"
+          fi
+          latest=$(gh release view --repo "$repo" --json tagName --jq .tagName 2>/dev/null || true)
+          make_latest=true
+          if [[ -n "$latest" && $(printf '%s\n' "$TAG" "$latest" | sort -V | tail -n 1) != "$TAG" ]]; then
+            make_latest=false
+          fi
+          gh release edit "$TAG" --repo "$repo" --draft=false --latest="$make_latest"

@@ -371,20 +371,17 @@ function updateEnvironment() {
   return {
     packaged: app.isPackaged,
     platform: process.platform,
-    // electron-builder writes app-update.yml into the packaged resources when
-    // the build declared a publish target. No file, nothing to ask.
-    hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml')),
-    disabled: Boolean(localBundle) || process.env.VISIONAI_DISABLE_UPDATES === '1',
+    hasPublishConfig: existsSync(join(process.resourcesPath || '', 'app-update.yml'))
+      && (!localBundle || existsSync(join(localBundle, 'release-updates.enabled'))),
+    disabled: process.env.VISIONAI_DISABLE_UPDATES === '1',
   };
 }
 
 /**
  * Ask whether a newer build exists, if asking makes sense at all.
  *
- * This stays non-fatal: reaching GitHub Releases must never be why cameras do
- * not come up. Unlike the previous implementation, a found update is visible to
- * the operator and can actually be downloaded and installed. Neither download
- * nor restart is automatic; both require an explicit button press.
+ * Download in the background and let Electron install on a normal app quit.
+ * The updater verifies the download without stopping camera monitoring.
  */
 async function checkForUpdates() {
   const decision = shouldCheckForUpdates(updateEnvironment());
@@ -400,46 +397,16 @@ async function checkForUpdates() {
   let updaterErrorCleanup: (() => void) | null = null;
   try {
     const { autoUpdater } = await import('electron-updater');
-    autoUpdater.autoDownload = false;
-    autoUpdater.autoInstallOnAppQuit = false;
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
     const onUpdaterError = (error: Error) => console.warn(`[update] ${describeUpdateFailure(error)}`);
     autoUpdater.on('error', onUpdaterError);
     updaterErrorCleanup = () => autoUpdater.removeListener('error', onUpdaterError);
     const result = await autoUpdater.checkForUpdates();
-    const version = result?.updateInfo?.version;
-    if (!version || version === app.getVersion()) return;
-
-    const window = mainWindow;
-    if (!window || window.isDestroyed()) {
-      console.log(`[update] có bản ${version}, sẽ hỏi lại khi ứng dụng có cửa sổ.`);
-      lastUpdateCheckAt = 0;
-      return;
+    if (result?.downloadPromise) {
+      await result.downloadPromise;
+      console.info(`[update] đã tải ${result.updateInfo.version}; sẽ cài khi đóng ứng dụng.`);
     }
-
-    const offer = await dialog.showMessageBox(window, {
-      type: 'info',
-      title: 'Có bản VisionAI mới',
-      message: `Đã có VisionAI ${version}.`,
-      detail: 'Bạn có muốn tải bản cập nhật bây giờ không? Camera vẫn tiếp tục chạy cho đến khi bạn chọn cài và khởi động lại.',
-      buttons: ['Tải bản cập nhật', 'Để sau'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true,
-    });
-    if (offer.response !== 0) return;
-
-    await autoUpdater.downloadUpdate();
-    const install = await dialog.showMessageBox(window, {
-      type: 'info',
-      title: 'Bản cập nhật đã tải xong',
-      message: `VisionAI ${version} đã sẵn sàng.`,
-      detail: 'Cài đặt sẽ đóng ứng dụng và khởi động lại. Chọn “Để sau” nếu bạn đang cần tiếp tục giám sát.',
-      buttons: ['Cài và khởi động lại', 'Để sau'],
-      defaultId: 1,
-      cancelId: 1,
-      noLink: true,
-    });
-    if (install.response === 0) autoUpdater.quitAndInstall(false, true);
   } catch (error) {
     // Reaching a release server is not part of watching a camera.
     console.warn(`[update] ${describeUpdateFailure(error)}`);

@@ -21,7 +21,7 @@ export type FaceTarget = Readonly<{
 
 export type FaceTrackResult = Readonly<{
   trackId: number;
-  /** L2-normalised SFace embedding of a usable face, or null when no usable face was seen. */
+  /** L2-normalised AdaFace embedding (512-d) of a usable face, or null when no usable face was seen. */
   embedding: Float32Array | null;
   /** More than one face is plausible in the crop. No face or outfit is attributed. */
   ambiguous?: boolean;
@@ -31,6 +31,8 @@ export type FaceTrackResult = Readonly<{
    * another crop also returned can be recognised as shared. */
   seenFaces?: readonly Rect[];
   faceScore: number | null;
+  /** AdaFace feature norm: higher for sharper, more frontal faces. */
+  faceQuality?: number | null;
   /** Clothing histograms (lib/ai/appearance.ts), or null when the body was too small. */
   upper: Float32Array | null;
   lower: Float32Array | null;
@@ -90,13 +92,14 @@ export function faceTrackTransfers(tracks: readonly FaceTrackResult[]): Transfer
 }
 
 export type FaceWorkerRequest =
-  | Readonly<{ type: 'init'; detector: Readonly<{ url: string; sha256: string }>; embedder: Readonly<{ url: string; sha256: string }> }>
+  | Readonly<{ type: 'init'; detector: Readonly<{ url: string; sha256: string }>;
+      embedder: Readonly<{ url: string; sha256: string; externalData: readonly Readonly<{ path: string; url: string; sha256: string }>[] }> }>
   | Readonly<{ type: 'frame'; generation: number; trackingEpoch: number; captureTime: number; targets: readonly FaceTarget[]; bitmap: ImageBitmap }>
   | Readonly<{ type: 'enroll'; requestId: number; bitmap: ImageBitmap }>
   | Readonly<{ type: 'stop' }>;
 
 export type FaceWorkerResponse =
-  | Readonly<{ type: 'ready'; modelBytes: number }>
+  | Readonly<{ type: 'ready'; modelBytes: number; backend?: 'webgpu' | 'wasm' }>
   | Readonly<{ type: 'result'; generation: number; trackingEpoch: number; captureTime: number; latencyMs: number; tracks: readonly FaceTrackResult[] }>
-  | Readonly<{ type: 'enrolled'; requestId: number; embedding: Float32Array | null; faces: number; reason: string | null }>
+  | Readonly<{ type: 'enrolled'; requestId: number; embedding: Float32Array | null; quality?: number; faces: number; reason: string | null }>
   | Readonly<{ type: 'error'; phase: 'init' | 'frame' | 'enroll'; message: string; requestId?: number; generation?: number }>;

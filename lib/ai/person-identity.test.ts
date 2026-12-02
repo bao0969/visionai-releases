@@ -341,3 +341,38 @@ test('a clear face of someone else on a named track is enough, with one more, to
   const now = tracker.identityOf(1);
   assert.equal(now?.kind === 'known' && now.name, 'Bình', 'renamed without waiting for the old votes to expire');
 });
+
+test('several weak views of a face add up: the quality-weighted template names a person no single frame would', () => {
+  // Each frame alone scores 0.30 against Ana (below 0.34); their noise points
+  // different ways, so the template of two frames scores about 0.41.
+  const noisy = (axis: number) => {
+    const v = new Float32Array(128);
+    v[0] = 0.30;
+    v[axis] = Math.sqrt(1 - 0.30 * 0.30);
+    return v;
+  };
+  const tracker = new PersonIdentityTracker();
+  tracker.setPeople([ana, binh]);
+  tracker.observeFaces([{ trackId: 1, embedding: noisy(20), quality: 20 }], 0);
+  tracker.observeFaces([{ trackId: 1, embedding: noisy(21), quality: 20 }], 400);
+  tracker.observeFaces([{ trackId: 1, embedding: noisy(22), quality: 20 }], 800);
+  const id = tracker.identityOf(1);
+  assert.equal(id?.kind === 'known' && id.name, 'Ana');
+});
+
+test('faces below the quality floor are ignored: no vote for anyone, no doubt about a name', () => {
+  const tracker = new PersonIdentityTracker({ faceQualityMin: 15 });
+  tracker.setPeople([ana, binh]);
+  tracker.observeFaces([{ trackId: 1, embedding: vec(0), quality: 30 }], 0);
+  tracker.observeFaces([{ trackId: 1, embedding: vec(0), quality: 30 }], 400);
+  assert.equal(tracker.identityOf(1)?.kind === 'known' && tracker.identityOf(1)!.kind, 'known');
+  tracker.observeFaces([{ trackId: 1, embedding: vec(1), quality: 5 }], 800); // blurred, looks like Bình
+  const id = tracker.identityOf(1);
+  assert.equal(id?.kind === 'known' && id.name, 'Ana', 'a low-quality face cannot overturn a name');
+  assert.equal(id?.kind === 'known' && id.contested, undefined);
+
+  const fresh = new PersonIdentityTracker({ faceQualityMin: 15 });
+  fresh.setPeople([ana, binh]);
+  for (const at of [0, 400, 800]) fresh.observeFaces([{ trackId: 2, embedding: vec(1), quality: 5 }], at);
+  assert.equal(fresh.identityOf(2), null, 'low-quality faces name nobody');
+});

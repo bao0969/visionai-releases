@@ -6,7 +6,12 @@ export type PersonTrack = PersonBox & Readonly<{
   firstSeenAt: number;
   /** Number of frames this track has been matched to a detection. */
   observations: number;
+  /** Constant-velocity Kalman state of the box (lib/ai/byte-tracker.ts). */
+  motion?: BoxMotion;
 }>;
+
+/** Per-coordinate [position, velocity, P00, P01, P11] for centre x, centre y, width, height. */
+export type BoxMotion = Readonly<{ cx: readonly number[]; cy: readonly number[]; w: readonly number[]; h: readonly number[]; at: number }>;
 
 export type PersonTrackerState = Readonly<{
   /** Tracks matched to a detection in the most recent update, in the same order
@@ -50,13 +55,14 @@ function iou(a: PersonBox, b: PersonBox) {
   return intersection / Math.max(1e-6, area(a) + area(b) - intersection);
 }
 
-/** Lightweight baseline tracker for shadow behavior experiments; not ByteTrack.
+/** The tracker used until 2026-12-02, kept as the baseline of the MOT17
+ * comparison in reports/person-reid-20261130.md. Not ByteTrack.
  *
  * Association is global-greedy on IoU (best overlapping pair first), the same
  * shape already used by `updateIntrusionTracks` in app/spatial-events.ts, so
  * the result does not depend on the order detections arrive in or on their
  * score ranking. */
-export function updatePersonTracker(
+export function updateGreedyPersonTracker(
   previous: PersonTrackerState,
   detections: readonly PersonBox[],
   observedAt: number,
@@ -108,3 +114,5 @@ export function updatePersonTracker(
   const lost = candidates.filter((_track, candidateIndex) => !matchedCandidates.has(candidateIndex));
   return { tracks, lost, nextTrackId, lastUpdatedAt: now };
 }
+
+export { updateByteTracker as updatePersonTracker } from './byte-tracker.ts';

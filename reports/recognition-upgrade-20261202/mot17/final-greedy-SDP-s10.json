@@ -1,0 +1,66 @@
+{
+ "MOT17-02-SDP": {
+  "idf1": 0.3542970036,
+  "mota": 0.2493283181,
+  "num_switches": 156,
+  "num_fragmentations": 127,
+  "mostly_tracked": 8,
+  "num_unique_objects": 59
+ },
+ "MOT17-04-SDP": {
+  "idf1": 0.7053539771,
+  "mota": 0.7171717172,
+  "num_switches": 121,
+  "num_fragmentations": 124,
+  "mostly_tracked": 43,
+  "num_unique_objects": 83
+ },
+ "MOT17-05-SDP": {
+  "idf1": 0.4965635739,
+  "mota": 0.442503639,
+  "num_switches": 115,
+  "num_fragmentations": 39,
+  "mostly_tracked": 37,
+  "num_unique_objects": 120
+ },
+ "MOT17-09-SDP": {
+  "idf1": 0.3385300668,
+  "mota": 0.3789868668,
+  "num_switches": 127,
+  "num_fragmentations": 35,
+  "mostly_tracked": 8,
+  "num_unique_objects": 26
+ },
+ "MOT17-10-SDP": {
+  "idf1": 0.214559387,
+  "mota": 0.2521268368,
+  "num_switches": 530,
+  "num_fragmentations": 87,
+  "mostly_tracked": 27,
+  "num_unique_objects": 57
+ },
+ "MOT17-11-SDP": {
+  "idf1": 0.4325279906,
+  "mota": 0.4783526927,
+  "num_switches": 193,
+  "num_fragmentations": 34,
+  "mostly_tracked": 32,
+  "num_unique_objects": 72
+ },
+ "MOT17-13-SDP": {
+  "idf1": 0.1863799283,
+  "mota": 0.0853242321,
+  "num_switches": 495,
+  "num_fragmentations": 30,
+  "mostly_tracked": 45,
+  "num_unique_objects": 108
+ },
+ "OVERALL": {
+  "idf1": 0.4871414694,
+  "mota": 0.4674966652,
+  "num_switches": 1737,
+  "num_fragmentations": 476,
+  "mostly_tracked": 200,
+  "num_unique_objects": 525
+ }
+}

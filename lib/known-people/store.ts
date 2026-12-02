@@ -16,10 +16,15 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createDatabaseAdapter, DatabaseUnavailableError, type DatabaseAdapter } from '../db/adapter.ts';
+import { addColumnIfMissing } from '../db/migrate.ts';
 
 export const MAX_PEOPLE = 30;
 export const MAX_EMBEDDINGS = 12;
-export const EMBEDDING_DIMENSIONS = 128;
+/** AdaFace IR-101 (app/face-assets.ts). Samples of any other model are kept
+ * only to tell the operator who needs to be scanned again. */
+export const FACE_MODEL = 'adaface-ir101-webface12m';
+export const LEGACY_FACE_MODEL = 'sface-2021dec';
+export const EMBEDDING_DIMENSIONS = 512;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_BODY_EMBEDDINGS = 24;
 export const BODY_DIMENSIONS = 512;
@@ -37,6 +42,8 @@ export type KnownPersonRecord = {
   createdAt: string;
   embeddings: number[][];
   bodyEmbeddings: StoredBodyEmbedding[];
+  /** Face samples of the earlier model (SFace): unusable now, the person must be scanned again. */
+  legacySamples: number;
 };
 
 export class KnownPeopleError extends Error {
@@ -76,6 +83,8 @@ export async function migrateKnownPeople(db: DatabaseAdapter): Promise<void> {
     )` },
     { sql: 'CREATE INDEX IF NOT EXISTS idx_known_body_person ON known_body_embeddings(person_id, captured_at)' },
   ]);
+  // Rows written before 2026-12-02 are SFace (128-d).
+  await addColumnIfMissing(db, 'known_face_embeddings', 'model', `TEXT NOT NULL DEFAULT '${LEGACY_FACE_MODEL}'`);
 }
 
 async function getDatabase() {
@@ -152,6 +161,7 @@ function bodyInserts(personId: string, embeddings: readonly number[][], now: num
 }
 
 export function decodeEmbedding(text: string): number[] {
+  // Only current-model rows are decoded (listKnownPeople skips the others).
   const bytes = Buffer.from(text, 'base64');
   if (bytes.byteLength !== EMBEDDING_DIMENSIONS * 4) throw new KnownPeopleError('Vector khuôn mặt đã lưu bị hỏng.', 500);
   const view = new Float32Array(new Uint8Array(bytes).buffer);
@@ -169,7 +179,7 @@ export async function listKnownPeople(): Promise<KnownPersonRecord[]> {
   const [, people, embeddings, bodies] = await db.batch([
     pruneBodies(),
     { sql: 'SELECT * FROM known_people ORDER BY created_at ASC' },
-    { sql: 'SELECT person_id, embedding FROM known_face_embeddings ORDER BY created_at ASC' },
+    { sql: 'SELECT person_id, embedding, model FROM known_face_embeddings ORDER BY created_at ASC' },
     { sql: 'SELECT person_id, embedding, captured_at FROM known_body_embeddings ORDER BY captured_at ASC' },
   ]);
   const bodyByPerson = new Map<string, StoredBodyEmbedding[]>();
@@ -179,7 +189,12 @@ export async function listKnownPeople(): Promise<KnownPersonRecord[]> {
     bodyByPerson.set(String(row.person_id), list);
   }
   const byPerson = new Map<string, number[][]>();
+  const legacy = new Map<string, number>();
   for (const row of embeddings.rows) {
+    if (String(row.model) !== FACE_MODEL) {
+      legacy.set(String(row.person_id), (legacy.get(String(row.person_id)) ?? 0) + 1);
+      continue;
+    }
     const list = byPerson.get(String(row.person_id)) ?? [];
     list.push(decodeEmbedding(String(row.embedding)));
     byPerson.set(String(row.person_id), list);
@@ -192,6 +207,7 @@ export async function listKnownPeople(): Promise<KnownPersonRecord[]> {
     createdAt: String(row.created_at),
     embeddings: byPerson.get(String(row.id)) ?? [],
     bodyEmbeddings: bodyByPerson.get(String(row.id)) ?? [],
+    legacySamples: legacy.get(String(row.id)) ?? 0,
   }));
 }
 
@@ -215,12 +231,12 @@ export async function createKnownPerson(input: {
   await db.batch([
     { sql: 'INSERT INTO known_people (id, name, consent_at, consent_note, created_at) VALUES (?, ?, ?, ?, ?)', args: [id, name, now, note, now] },
     ...embeddings.map((e, i) => ({
-      sql: 'INSERT INTO known_face_embeddings (id, person_id, embedding, created_at) VALUES (?, ?, ?, ?)',
-      args: [`${id}-${randomUUID()}`, id, encodeEmbedding(e), new Date(Date.parse(now) + i).toISOString()],
+      sql: 'INSERT INTO known_face_embeddings (id, person_id, embedding, created_at, model) VALUES (?, ?, ?, ?, ?)',
+      args: [`${id}-${randomUUID()}`, id, encodeEmbedding(e), new Date(Date.parse(now) + i).toISOString(), FACE_MODEL],
     })),
     ...bodyInserts(id, bodies, Date.parse(now)),
   ]);
-  return { id, name, consentAt: now, consentNote: note, createdAt: now, embeddings,
+  return { id, name, consentAt: now, consentNote: note, createdAt: now, embeddings, legacySamples: 0,
     bodyEmbeddings: bodies.map((embedding, i) => ({ embedding, capturedAt: new Date(Date.parse(now) + i).toISOString() })) };
 }
 
@@ -236,17 +252,19 @@ export async function addEmbeddings(personId: string, raw: unknown, rawBodies?: 
   const now = Date.now();
   const results = await db.batch([
     ...embeddings.map((e, i) => ({
-      sql: 'INSERT INTO known_face_embeddings (id, person_id, embedding, created_at) VALUES (?, ?, ?, ?)',
-      args: [`${personId}-${randomUUID()}`, personId, encodeEmbedding(e), new Date(now + i).toISOString()],
+      sql: 'INSERT INTO known_face_embeddings (id, person_id, embedding, created_at, model) VALUES (?, ?, ?, ?, ?)',
+      args: [`${personId}-${randomUUID()}`, personId, encodeEmbedding(e), new Date(now + i).toISOString(), FACE_MODEL],
     })),
+    // New-model samples replace the old model's, which cannot be compared with them.
+    ...(embeddings.length ? [{ sql: 'DELETE FROM known_face_embeddings WHERE person_id = ? AND model <> ?', args: [personId, FACE_MODEL] }] : []),
     {
-      sql: `DELETE FROM known_face_embeddings WHERE person_id = ? AND id IN (
-        SELECT id FROM known_face_embeddings WHERE person_id = ? ORDER BY created_at DESC LIMIT -1 OFFSET ?)`,
-      args: [personId, personId, MAX_EMBEDDINGS],
+      sql: `DELETE FROM known_face_embeddings WHERE person_id = ? AND model = ? AND id IN (
+        SELECT id FROM known_face_embeddings WHERE person_id = ? AND model = ? ORDER BY created_at DESC LIMIT -1 OFFSET ?)`,
+      args: [personId, FACE_MODEL, personId, FACE_MODEL, MAX_EMBEDDINGS],
     },
     pruneBodies(now),
     ...bodyInserts(personId, bodies, now),
-    { sql: 'SELECT COUNT(*) AS n FROM known_face_embeddings WHERE person_id = ?', args: [personId] },
+    { sql: 'SELECT COUNT(*) AS n FROM known_face_embeddings WHERE person_id = ? AND model = ?', args: [personId, FACE_MODEL] },
   ]);
   return Number(results.at(-1)?.rows[0]?.n ?? 0);
 }

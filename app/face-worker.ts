@@ -1,9 +1,11 @@
 /// <reference lib="webworker" />
 
 /**
- * Face detection (YuNet), face embedding (SFace) and clothing signatures, in a
- * WASM runtime of its own so a fault here cannot reach the page's detectors
- * (the same isolation as app/knife-worker.ts).
+ * Face detection (YuNet), face embedding (AdaFace IR-101) and clothing
+ * signatures, in an ONNX Runtime realm of its own so a fault here cannot reach
+ * the page's detectors (the same isolation as app/knife-worker.ts). The
+ * detector runs on WASM; AdaFace (about 12 GFLOP per face) on WebGPU when this
+ * worker gets an adapter, otherwise on multi-threaded WASM.
  *
  * It names nobody. It returns embeddings and histograms; the page's
  * PersonIdentityTracker (lib/ai/person-identity.ts) decides, over several
@@ -12,16 +14,17 @@
 
 import { appearanceSignature } from '../lib/ai/appearance.ts';
 import {
-  SFACE_INPUT, YUNET_INPUT, alignedFaceTensor, decodeYunet, normalizeEmbedding, usableFace, yunetScale, yunetTensor,
+  ADAFACE_EMBEDDING_SIZE as EMBEDDING_DIMENSIONS, FACE_INPUT, YUNET_INPUT, adafaceTensor, decodeYunet, embeddingWithQuality, usableFace, yunetScale, yunetTensor,
   type FaceBox, type Pixels,
 } from '../lib/ai/face-pipeline.ts';
 import { competingFaces, faceOutsideBody, faceTrackTransfers, type FaceTrackResult, type FaceWorkerRequest, type FaceWorkerResponse, type Rect } from './face-protocol.ts';
 
-type OrtWasm = typeof import('onnxruntime-web/wasm');
-type Session = Awaited<ReturnType<OrtWasm['InferenceSession']['create']>>;
+type OrtWeb = typeof import('onnxruntime-web/webgpu');
+type Session = Awaited<ReturnType<OrtWeb['InferenceSession']['create']>>;
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-let ort: OrtWasm | null = null;
+let ort: OrtWeb | null = null;
+let embedderBackend: 'webgpu' | 'wasm' = 'wasm';
 let detector: Session | null = null;
 let embedder: Session | null = null;
 const square = new OffscreenCanvas(YUNET_INPUT, YUNET_INPUT);
@@ -52,23 +55,47 @@ async function verifiedBytes(url: string, sha256: string): Promise<Uint8Array> {
   return new Uint8Array(buffer);
 }
 
+async function probeEmbedder(candidate: Session) {
+  const runtime = ort!;
+  const out = await candidate.run({ [candidate.inputNames[0]]: new runtime.Tensor('float32', new Float32Array(3 * FACE_INPUT * FACE_INPUT), [1, 3, FACE_INPUT, FACE_INPUT]) });
+  const data = out[candidate.outputNames[0]].data as Float32Array;
+  if (data.length !== EMBEDDING_DIMENSIONS || !data.every(Number.isFinite)) throw new Error('Model khuôn mặt trả về kết quả không hợp lệ.');
+}
+
 async function init(request: Extract<FaceWorkerRequest, { type: 'init' }>) {
-  ort = await import('onnxruntime-web/wasm');
+  ort = await import('onnxruntime-web/webgpu');
   ort.env.logLevel = 'error';
-  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.numThreads = globalThis.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
   ort.env.wasm.proxy = false;
-  const [d, e] = await Promise.all([verifiedBytes(request.detector.url, request.detector.sha256),
-    verifiedBytes(request.embedder.url, request.embedder.sha256)]);
+  const [d, e, ...parts] = await Promise.all([verifiedBytes(request.detector.url, request.detector.sha256),
+    verifiedBytes(request.embedder.url, request.embedder.sha256),
+    ...request.embedder.externalData.map((file) => verifiedBytes(file.url, file.sha256))]);
+  const externalData = request.embedder.externalData.map((file, i) => ({ path: file.path, data: parts[i] }));
   detector = await ort.InferenceSession.create(d, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-  embedder = await ort.InferenceSession.create(e, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-  post({ type: 'ready', modelBytes: d.length + e.length });
+  if ((navigator as Navigator & { gpu?: unknown }).gpu) {
+    let candidate: Session | null = null;
+    try {
+      candidate = await ort.InferenceSession.create(e.slice(), { executionProviders: ['webgpu'], graphOptimizationLevel: 'all', externalData });
+      await probeEmbedder(candidate);
+      embedder = candidate;
+      embedderBackend = 'webgpu';
+    } catch {
+      await candidate?.release().catch(() => undefined);
+    }
+  }
+  if (!embedder) {
+    embedder = await ort.InferenceSession.create(e, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', externalData });
+    await probeEmbedder(embedder);
+    embedderBackend = 'wasm';
+  }
+  post({ type: 'ready', modelBytes: d.length + e.length + parts.reduce((sum, p) => sum + p.length, 0), backend: embedderBackend });
 }
 
 /** Draw `region` of the bitmap into the 640 square (top-left), detect, and
  * embed its one usable face. Landmarks stay in square pixels, which is also
  * where the face is aligned from. */
 async function findFace(bitmap: ImageBitmap, region: Rect, minSourcePx: number): Promise<{
-  embedding: Float32Array; face: FaceBox; faceRect: Rect;
+  embedding: Float32Array; quality: number; face: FaceBox; faceRect: Rect;
 } | null | 'none' | { multiple: Rect[] }> {
   if (!ort || !detector || !embedder) throw new Error('Worker khuôn mặt chưa sẵn sàng.');
   const scale = Math.min(yunetScale(region.width, region.height), MAX_UPSCALE);
@@ -85,10 +112,10 @@ async function findFace(bitmap: ImageBitmap, region: Rect, minSourcePx: number):
   if (competing.length > 1) return { multiple: faces.map(toFrame) };
   const [face] = competing;
   if (face.width / scale < minSourcePx || !usableFace(face, minSourcePx * scale)) return null;
-  embedInput = alignedFaceTensor(pixels, face.landmarks, embedInput);
-  const out = await embedder.run({ [embedder.inputNames[0]]: new ort.Tensor('float32', embedInput, [1, 3, SFACE_INPUT, SFACE_INPUT]) });
-  return { embedding: normalizeEmbedding(out[embedder.outputNames[0]].data as Float32Array), face,
-    faceRect: toFrame(face) };
+  embedInput = adafaceTensor(pixels, face.landmarks, embedInput);
+  const out = await embedder.run({ [embedder.inputNames[0]]: new ort.Tensor('float32', embedInput, [1, 3, FACE_INPUT, FACE_INPUT]) });
+  const { embedding, quality } = embeddingWithQuality(out[embedder.outputNames[0]].data as Float32Array, EMBEDDING_DIMENSIONS);
+  return { embedding, quality, face, faceRect: toFrame(face) };
 }
 
 function clothing(bitmap: ImageBitmap, rect: Rect, skeleton: readonly (readonly [number, number, number])[] | null) {
@@ -119,6 +146,7 @@ async function runFrame(request: Extract<FaceWorkerRequest, { type: 'frame' }>) 
         trackId: target.trackId,
         embedding: ambiguous ? null : face?.embedding ?? null,
         faceScore: ambiguous ? null : face?.face.score ?? null,
+        faceQuality: ambiguous ? null : face?.quality ?? null,
         faceRect: ambiguous ? undefined : bounds,
         ambiguous,
         seenFaces: multiple ?? undefined,
@@ -144,7 +172,7 @@ async function enroll(request: Extract<FaceWorkerRequest, { type: 'enroll' }>) {
     else if (!found) {
       post({ type: 'enrolled', requestId: request.requestId, embedding: null, faces: 1,
         reason: 'Khuôn mặt quá nhỏ hoặc quay nghiêng. Nhìn thẳng vào camera, lại gần hơn.' });
-    } else post({ type: 'enrolled', requestId: request.requestId, embedding: found.embedding, faces: 1, reason: null }, [found.embedding.buffer]);
+    } else post({ type: 'enrolled', requestId: request.requestId, embedding: found.embedding, quality: found.quality, faces: 1, reason: null }, [found.embedding.buffer]);
   } catch (reason) {
     post({ type: 'error', phase: 'enroll', requestId: request.requestId, message: reason instanceof Error ? reason.message : String(reason) });
   } finally {

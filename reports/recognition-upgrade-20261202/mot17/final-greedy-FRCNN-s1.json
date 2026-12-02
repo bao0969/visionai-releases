@@ -1,0 +1,66 @@
+{
+ "MOT17-02-FRCNN": {
+  "idf1": 0.4052004334,
+  "mota": 0.2614498681,
+  "num_switches": 88,
+  "num_fragmentations": 192,
+  "mostly_tracked": 7,
+  "num_unique_objects": 62
+ },
+ "MOT17-04-FRCNN": {
+  "idf1": 0.6194068165,
+  "mota": 0.5167903779,
+  "num_switches": 41,
+  "num_fragmentations": 169,
+  "mostly_tracked": 19,
+  "num_unique_objects": 83
+ },
+ "MOT17-05-FRCNN": {
+  "idf1": 0.5348815606,
+  "mota": 0.4989157149,
+  "num_switches": 89,
+  "num_fragmentations": 101,
+  "mostly_tracked": 28,
+  "num_unique_objects": 133
+ },
+ "MOT17-09-FRCNN": {
+  "idf1": 0.5122999761,
+  "mota": 0.5564319249,
+  "num_switches": 38,
+  "num_fragmentations": 54,
+  "mostly_tracked": 7,
+  "num_unique_objects": 26
+ },
+ "MOT17-10-FRCNN": {
+  "idf1": 0.3837622005,
+  "mota": 0.4152971415,
+  "num_switches": 461,
+  "num_fragmentations": 393,
+  "mostly_tracked": 17,
+  "num_unique_objects": 57
+ },
+ "MOT17-11-FRCNN": {
+  "idf1": 0.5869325908,
+  "mota": 0.5687791437,
+  "num_switches": 78,
+  "num_fragmentations": 80,
+  "mostly_tracked": 18,
+  "num_unique_objects": 75
+ },
+ "MOT17-13-FRCNN": {
+  "idf1": 0.3508265286,
+  "mota": 0.3739907232,
+  "num_switches": 926,
+  "num_fragmentations": 442,
+  "mostly_tracked": 37,
+  "num_unique_objects": 110
+ },
+ "OVERALL": {
+  "idf1": 0.5152165214,
+  "mota": 0.4532801411,
+  "num_switches": 1721,
+  "num_fragmentations": 1431,
+  "mostly_tracked": 133,
+  "num_unique_objects": 546
+ }
+}

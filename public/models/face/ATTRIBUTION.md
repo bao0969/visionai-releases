@@ -27,3 +27,17 @@ operator's recorded consent, and they can be deleted from the dashboard.
 - SFace uses the `face_recognition_sface_2021dec_int8.onnx` weights under the Apache 2.0 license. [Source](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface)
 
 The weights are redistributed without modification. See [YuNet license](LICENSE-YuNet.txt) and [SFace license](LICENSE-SFace.txt).
+
+## AdaFace IR-101 (since 2026-12-02)
+
+`adaface/adaface-ir101.onnx` + `adaface-ir101.part0-6.bin`: AdaFace IR-101 trained on
+WebFace12M (Minchul Kim et al., "AdaFace: Quality Adaptive Margin for Face
+Recognition", CVPR 2022), from `minchul/cvlface_adaface_ir101_webface12m`
+(CVLFace, MIT licence, `LICENSE-adaface-MIT.txt`). The training set WebFace12M
+is licensed for non-commercial research; the owner accepted this for VisionAI
+on 2026-12-02. Exported from `model.safetensors` (SHA-256
+`2ea535a43877bd3de8091903935c783ce335be66a9f8917fae9a7a18ae4bbf56`) and packed
+with float16 weights in parts, computed in float32
+(`reports/recognition-upgrade-20261202/scripts/`). SHA-256 of each file is
+pinned in `app/face-assets.ts`. SFace (`sface-2021dec.onnx`) is kept only for
+the parity fixture.

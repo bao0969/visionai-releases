@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export type KnownPersonSummary = Readonly<{ id: string; name: string; samples: number; bodySamples: number; consentAt: string }>;
+export type KnownPersonSummary = Readonly<{ id: string; name: string; samples: number; bodySamples: number; legacySamples?: number; consentAt: string }>;
 
 export type VideoCapture = { embeddings: number[][]; bodyEmbeddings: number[][]; reason: string | null };
 
@@ -132,6 +132,9 @@ export default function KnownPeoplePanel({ people, running, status, captureFromC
               <span>
                 <strong>{person.name}</strong> · {person.samples} mẫu mặt
                 {person.bodySamples > 0 && ` · ${person.bodySamples} mẫu dáng người`}
+                {person.samples === 0 && (person.legacySamples ?? 0) > 0 && (
+                  <em className="known-people-rescan"> · cần quét lại (model khuôn mặt mới, mẫu cũ không dùng được)</em>
+                )}
               </span>
               <button type="button" className="kp-button" disabled={busy}
                 onClick={async () => {

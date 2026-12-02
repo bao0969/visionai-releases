@@ -1264,6 +1264,7 @@ export default function Home() {
       const payload = await response.json().catch(() => null) as { people?: Array<{
         id: string; name: string; consentAt: string; embeddings: number[][];
         bodyEmbeddings?: Array<{ embedding: number[]; capturedAt: string }>;
+        legacySamples?: number;
       }>; error?: string } | null;
       if (!response.ok || !payload?.people) return payload?.error ?? 'Không đọc được danh sách người quen.';
       if (signal?.aborted) return null;
@@ -1278,6 +1279,7 @@ export default function Home() {
       setKnownPeople(payload.people.map((person) => ({
         id: person.id, name: person.name, samples: person.embeddings.length, consentAt: person.consentAt,
         bodySamples: (person.bodyEmbeddings ?? []).filter((body) => Date.now() - Date.parse(body.capturedAt) <= bodyFreshMs).length,
+        legacySamples: person.legacySamples ?? 0,
       })));
       faceClientRef.current?.setPeople(knownPeopleRef.current);
       // First enrolment while the camera runs: start recognising without a restart.

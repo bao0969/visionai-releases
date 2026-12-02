@@ -12,6 +12,9 @@ import { PersonIdentityTracker, type KnownPerson } from '../lib/ai/person-identi
 import { BodyReidClient } from './reid-client.ts';
 
 export type FaceClientStatus = 'idle' | 'loading' | 'ready' | 'failed';
+export type EnrollResult = { embedding: Float32Array | null; quality?: number | null; reason: string | null };
+/** Minimum AdaFace quality (feature norm) for an enrolment sample; see reports/person-reid-20261130.md. */
+export const FACE_ENROLL_QUALITY_MIN = 17;
 
 /** At most this many people per run: each costs one YuNet + one SFace pass.
  * Bodies are embedded separately (app/reid-client.ts), up to 8 per run. */
@@ -20,7 +23,8 @@ export const FACE_MIN_INTERVAL_MS = 700;
 /** An unnamed person counts as if last looked at this much earlier. */
 export const UNNAMED_HEAD_START_MS = 1_500;
 const WATCHDOG_MS = 15_000;
-const LOAD_TIMEOUT_MS = 45_000;
+/** First load fetches and hashes ~130 MB of AdaFace weights. */
+const LOAD_TIMEOUT_MS = 180_000;
 
 type PersonBox = Readonly<{ trackId?: number; x1: number; y1: number; x2: number; y2: number }>;
 
@@ -75,7 +79,7 @@ export class FaceIdentityClient {
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   private loadTimer: ReturnType<typeof setTimeout> | null = null;
   private enrollSeq = 0;
-  private enrollWaiters = new Map<number, (result: { embedding: Float32Array | null; reason: string | null }) => void>();
+  private enrollWaiters = new Map<number, (result: EnrollResult) => void>();
   private readyWaiters: (() => void)[] = [];
   private readonly currentGeneration: () => number;
   private readonly nowMs: () => number;
@@ -119,7 +123,8 @@ export class FaceIdentityClient {
     });
     this.loadTimer = setTimeout(() => this.fail('Model khuôn mặt tải quá lâu.'), LOAD_TIMEOUT_MS);
     this.post({ type: 'init', detector: { url: FACE_DETECTOR_MODEL.url, sha256: FACE_DETECTOR_MODEL.sha256 },
-      embedder: { url: FACE_EMBEDDING_MODEL.url, sha256: FACE_EMBEDDING_MODEL.sha256 } });
+      embedder: { url: FACE_EMBEDDING_MODEL.url, sha256: FACE_EMBEDDING_MODEL.sha256,
+        externalData: FACE_EMBEDDING_MODEL.externalData.map(({ path, url, sha256 }) => ({ path, url, sha256 })) } });
   }
 
   setPeople(people: readonly KnownPerson[]): void { this.identity.setPeople(people); }
@@ -167,7 +172,7 @@ export class FaceIdentityClient {
   lastScanAt(trackId: number): number { return this.lastScan.get(trackId) ?? -Infinity; }
 
   /** Embedding of the one clear face in an image (camera frame or uploaded photo). */
-  async enroll(bitmap: ImageBitmap): Promise<{ embedding: Float32Array | null; reason: string | null }> {
+  async enroll(bitmap: ImageBitmap): Promise<EnrollResult> {
     this.start();
     if (this.status === 'loading') await new Promise<void>((resolve) => this.readyWaiters.push(resolve));
     if (this.status !== 'ready') { bitmap.close(); return { embedding: null, reason: this.lastError ?? 'Model khuôn mặt chưa sẵn sàng.' }; }
@@ -188,7 +193,12 @@ export class FaceIdentityClient {
       return;
     }
     if (message.type === 'enrolled') {
-      this.enrollWaiters.get(message.requestId)?.({ embedding: message.embedding, reason: message.reason });
+      const quality = message.quality ?? null;
+      // A sample enrolled from a blurred or turned face would match too many people.
+      const tooPoor = message.embedding && quality !== null && quality < FACE_ENROLL_QUALITY_MIN;
+      this.enrollWaiters.get(message.requestId)?.(tooPoor
+        ? { embedding: null, quality, reason: 'Ảnh khuôn mặt chưa đủ rõ để đăng ký (mờ, tối hoặc quay nghiêng). Nhìn thẳng, đủ sáng, lại gần hơn.' }
+        : { embedding: message.embedding, quality, reason: message.reason });
       this.enrollWaiters.delete(message.requestId);
       return;
     }
@@ -219,7 +229,7 @@ export class FaceIdentityClient {
       this.identity.observeAmbiguousFace(trackId, message.captureTime);
       return false;
     });
-    const evidence = usableTracks.flatMap(({ trackId, embedding }) => embedding ? [{ trackId, embedding }] : []);
+    const evidence = usableTracks.flatMap(({ trackId, embedding, faceQuality }) => embedding ? [{ trackId, embedding, quality: faceQuality ?? null }] : []);
     this.facesSeen += evidence.length;
     const blocked = this.identity.observeFaces(evidence, message.captureTime);
     for (const track of usableTracks) {

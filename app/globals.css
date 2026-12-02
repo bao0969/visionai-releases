@@ -457,6 +457,7 @@ input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 
 .known-people-note { margin: 0 0 10px; font-size: 13px; color: var(--muted, inherit); line-height: 1.45; }
 .known-people-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .known-people-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+.known-people-rescan { color: #f0b35b; font-style: normal; }
 .known-people-form { display: grid; gap: 8px; }
 .known-people-form > label { display: grid; gap: 4px; font-size: 13px; }
 .known-people-form input:not([type="checkbox"]), .known-people-form select { min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface, transparent); color: var(--text); font: inherit; }

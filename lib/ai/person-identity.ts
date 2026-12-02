@@ -73,6 +73,8 @@ export type AppearanceSignature = Readonly<{ upper: Float32Array; lower: Float32
 
 export type IdentityOptions = Readonly<{
   faceThreshold: number;
+  /** Faces whose quality (AdaFace norm) is below this are not used at all. */
+  faceQualityMin: number;
   faceMargin: number;
   strangerBelow: number;
   appearanceThreshold: number;
@@ -102,11 +104,17 @@ export type IdentityOptions = Readonly<{
 }>;
 
 export const DEFAULT_IDENTITY_OPTIONS: IdentityOptions = {
-  // SFace on LFW: 0.03% of different-person pairs reach 0.40, 2.3% of
-  // same-person pairs fall below it. Two agreeing frames are required on top.
-  faceThreshold: 0.40,
+  // AdaFace IR-101 on LFW with the app's alignment (reports/person-reid-20261130.md):
+  // 1 in 10,000 different-person pairs reaches 0.26, the maximum of 1,000,000
+  // was 0.71; same-person pairs pass 0.34 in 99.9% (clean), 99.0% (40 px face)
+  // and 79.5% (28 px face) of single frames. Two agreeing frames are required
+  // on top, and the track's template pools several frames.
+  faceThreshold: 0.34,
+  // Feature norm: clean LFW faces are 19.5-24.5 (p10-p90); below 15 is rare and unreliable.
+  faceQualityMin: 15,
   faceMargin: 0.05,
-  strangerBelow: 0.25,
+  // 99% of different-person pairs score below 0.14; 1% of same-person 28 px faces below 0.20.
+  strangerBelow: 0.15,
   // Clothing alone, measured on GMDCSA-24 (four men in similar dark clothes,
   // reports/face-identity-20261125.md): at 0.94 / 0.15 about 85% of the guesses
   // it made named the right person, and it abstained on most clips. Good
@@ -166,6 +174,8 @@ type TrackState = {
   namedSignature: AppearanceSignature | null;
   /** Faces captured at or before this time do not count (the tracker may have swapped ids then). */
   holdSince: number;
+  /** Recent usable faces of this track, for its quality-weighted template. */
+  faceSamples: FaceSample[];
   /** Tracks whose boxes touched this one at the last position update. */
   closeTo: Set<number>;
   /** Clean (unoccluded) body embeddings of this track, newest last. */
@@ -184,11 +194,29 @@ type Departed = { personId: string; name: string; box: Box; at: number; signatur
 type BodySample = { at: number; embedding: ArrayLike<number> };
 
 export type FaceMatch = Readonly<{ personId: string | null; name: string | null; score: number; secondScore: number }>;
-type FaceEvidence = Readonly<{ trackId: number; embedding: ArrayLike<number> }>;
+/** `quality`: AdaFace feature norm (app/face-worker.ts); absent in older callers and tests. */
+type FaceEvidence = Readonly<{ trackId: number; embedding: ArrayLike<number>; quality?: number | null }>;
+type FaceSample = { embedding: ArrayLike<number>; weight: number };
+/** Faces kept per track for its template (quality-weighted mean). */
+export const FACE_TEMPLATE_SAMPLES = 6;
+
+function faceTemplate(samples: readonly FaceSample[]): Float32Array | null {
+  if (!samples.length) return null;
+  const out = new Float32Array(samples[0].embedding.length);
+  for (const { embedding, weight } of samples) for (let i = 0; i < out.length; i += 1) out[i] += weight * embedding[i];
+  let norm = 0;
+  for (const v of out) norm += v * v;
+  norm = Math.sqrt(norm);
+  if (!(norm > 0)) return null;
+  for (let i = 0; i < out.length; i += 1) out[i] /= norm;
+  return out;
+}
 
 function contestIdentity(state: TrackState): void {
   if (!state.contested) {
     state.votes = [];
+    // Unnamed: an unclear face adds nothing but takes nothing away either.
+    if (state.identity?.kind === 'known') state.faceSamples = [];
     state.appearance = [];
     state.namedSignature = null;
     state.body = [];
@@ -227,6 +255,7 @@ function holdFaces(state: TrackState, at: number, bodyCheck = false, rival: Trac
 }
 
 function hardHold(state: TrackState): void {
+  state.faceSamples = [];
   state.verifyRef = null;
   state.verifyRivals = [];
   state.body = [];
@@ -240,6 +269,7 @@ function hardHold(state: TrackState): void {
 function withdrawIdentity(state: TrackState): void {
   state.identity = null;
   state.votes = [];
+  state.faceSamples = [];
   state.appearance = [];
   state.namedSignature = null;
   state.body = [];
@@ -332,7 +362,7 @@ export class PersonIdentityTracker {
     let state = this.tracks.get(trackId);
     if (!state) {
       state = { votes: [], lastFaceAt: -Infinity, appearance: [], identity: null, box: null, boxAt: 0, contested: false, namedSignature: null,
-        holdSince: -Infinity, closeTo: new Set(), body: [], namedBody: null, bodyStrikes: 0, verifyRef: null, verifyRivals: [], verifyFrom: 0, verifyAfter: 0 };
+        holdSince: -Infinity, closeTo: new Set(), faceSamples: [], body: [], namedBody: null, bodyStrikes: 0, verifyRef: null, verifyRivals: [], verifyFrom: 0, verifyAfter: 0 };
       this.tracks.set(trackId, state);
     }
     return state;
@@ -348,12 +378,13 @@ export class PersonIdentityTracker {
   /** All usable faces from one scan. A profile claimed by two people gives neither a vote. */
   observeFaces(samples: readonly FaceEvidence[], at: number): ReadonlySet<number> {
     const seenTracks = new Set<number>();
-    const matches = samples.flatMap(({ trackId, embedding }) => {
+    const matches = samples.flatMap(({ trackId, embedding, quality }) => {
       const known = this.tracks.get(trackId);
       if (!Number.isFinite(at) || at <= Math.max(known?.lastFaceAt ?? -Infinity, known?.holdSince ?? -Infinity) || seenTracks.has(trackId)) return [];
+      // A blurred, tiny or turned face says nothing either way: no vote, no doubt.
+      if (typeof quality === 'number' && quality < this.options.faceQualityMin) return [];
       seenTracks.add(trackId);
-      const match = matchFace(embedding, this.people);
-      return [{ trackId, match, personId: this.confidentPerson(match) }];
+      return [{ trackId, ...this.templateMatch(this.state(trackId), embedding, quality) }];
     });
     const counts = new Map<string, number>();
     for (const { personId } of matches) {
@@ -377,6 +408,25 @@ export class PersonIdentityTracker {
       }
     }
     return blocked;
+  }
+
+  /** Match of the track's quality-weighted template of recent faces. A face that
+   * confidently names someone else than the template does starts a new template. */
+  private templateMatch(state: TrackState, embedding: ArrayLike<number>, quality: number | null | undefined): { match: FaceMatch; personId: string | null } {
+    const single = matchFace(embedding, this.people);
+    const singlePerson = this.confidentPerson(single);
+    const weight = typeof quality === 'number' && quality > 0 ? quality : 1;
+    state.faceSamples.push({ embedding, weight });
+    if (state.faceSamples.length > FACE_TEMPLATE_SAMPLES) state.faceSamples.shift();
+    const template = state.faceSamples.length > 1 ? faceTemplate(state.faceSamples) : null;
+    if (!template) return { match: single, personId: singlePerson };
+    const match = matchFace(template, this.people);
+    const personId = this.confidentPerson(match);
+    if (singlePerson !== null && singlePerson !== personId) {
+      state.faceSamples = [{ embedding, weight }];
+      return { match: single, personId: singlePerson };
+    }
+    return { match, personId };
   }
 
   observeAmbiguousFace(trackId: number, at: number): void {
